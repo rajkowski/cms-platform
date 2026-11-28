@@ -215,7 +215,12 @@ class VisualWorkspacePropertyCatalogTest {
         property("theme.callout.box.text.color", "color"),
         property("theme.callout.dark.box.backgroundColor", "color"),
         property("theme.callout.dark.box.text.color", "color"),
+        property("theme.pagination.border.color", "color"),
+        property("theme.pagination.link.color", "color"),
         property("theme.pagination.current.backgroundColor", "color"),
+        property("theme.pagination.dark.border.color", "color"),
+        property("theme.pagination.dark.link.color", "color"),
+        property("theme.pagination.dark.current.backgroundColor", "color"),
         property("theme.label.success.backgroundColor", "color"),
         property("theme.badge.text.color", "color"),
         property("theme.progress.meter.warning.backgroundColor", "color"),
@@ -237,7 +242,22 @@ class VisualWorkspacePropertyCatalogTest {
           .allMatch(themeProperty -> "#ffffff".equals(themeProperty.getValue())));
       Assertions.assertEquals(
           propertyValue(theme, "theme.body.link.color"),
+          propertyValue(theme, "theme.pagination.border.color"));
+      Assertions.assertEquals(
+          propertyValue(theme, "theme.body.link.color"),
+          propertyValue(theme, "theme.pagination.link.color"));
+      Assertions.assertEquals(
+          propertyValue(theme, "theme.body.link.color"),
           propertyValue(theme, "theme.pagination.current.backgroundColor"));
+      Assertions.assertEquals(
+          propertyValue(theme, "theme.body.link.color"),
+          propertyValue(theme, "theme.pagination.dark.border.color"));
+      Assertions.assertEquals(
+          propertyValue(theme, "theme.body.link.color"),
+          propertyValue(theme, "theme.pagination.dark.link.color"));
+      Assertions.assertEquals(
+          propertyValue(theme, "theme.body.link.color"),
+          propertyValue(theme, "theme.pagination.dark.current.backgroundColor"));
       Assertions.assertEquals("#000000", propertyValue(theme, "theme.badge.text.color"));
       Assertions.assertEquals("#10151d", propertyValue(theme, "theme.body.dark.backgroundColor"));
       Assertions.assertEquals("#ffffff", propertyValue(theme, "theme.callout.box.backgroundColor"));

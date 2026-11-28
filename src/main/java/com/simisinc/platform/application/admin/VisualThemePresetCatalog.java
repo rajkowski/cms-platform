@@ -237,10 +237,7 @@ public class VisualThemePresetCatalog {
       if (name.endsWith(".text.color")) {
         return name.contains(".current.") ? "#ffffff" : palette.accent;
       }
-      if (name.contains(".current.")) {
-        return palette.accent;
-      }
-      return palette.accentSoft;
+      return palette.accent;
     }
     if (name.startsWith("theme.label.") || name.startsWith("theme.badge.")) {
       if (name.endsWith(".text.color")) {
@@ -296,9 +293,6 @@ public class VisualThemePresetCatalog {
       return "#252d38";
     }
     if (name.startsWith("theme.pagination.")) {
-      if (name.equals("theme.pagination.border.color")) {
-        return "#46505d";
-      }
       if (name.contains(".current.")) {
         return name.endsWith(".text.color") ? "#ffffff" : palette.accent;
       }
