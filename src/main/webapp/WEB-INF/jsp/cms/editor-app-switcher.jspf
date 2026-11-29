@@ -96,10 +96,10 @@
         <span>Theme</span>
       </a>
     </c:if>
-    <c:if test="${activeApp == 'workspace' || userSession.hasRole('admin') || userSession.hasRole('content-manager')}">
-      <a href="${ctx}/admin/visual-workspace-editor" class="editor-app-item ${activeApp == 'workspace' ? 'active' : ''} confirm-exit" title="Edit Workspace Settings">
+    <c:if test="${activeApp == 'settings' || userSession.hasRole('admin') || userSession.hasRole('content-manager')}">
+      <a href="${ctx}/admin/visual-workspace-editor" class="editor-app-item ${activeApp == 'settings' ? 'active' : ''} confirm-exit" title="Edit Workspace Settings">
         <i class="${font:far()} fa-sliders"></i>
-        <span>Properties</span>
+        <span>Settings</span>
       </a>
     </c:if>
     <c:if test="${activeApp == 'scheduler' || userSession.hasRole('admin')}">

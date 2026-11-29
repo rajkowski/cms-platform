@@ -27,12 +27,11 @@
 </g:compress>
 
 <div id="visual-workspace-editor-wrapper">
-  <%@include file="../page_messages.jspf" %>
   <div id="editor-toolbar">
     <div class="titlebar-left">
       <a href="${ctx}/"><img src="${ctx}/images/favicon.png" alt="Site home" /></a>
-      <c:set var="editorName" value="Workspace" />
-      <c:set var="activeApp" value="workspace" />
+      <c:set var="editorName" value="Settings" />
+      <c:set var="activeApp" value="settings" />
       <%@include file="editor-app-switcher.jspf" %>
     </div>
     <div class="toolbar-section left">
@@ -42,6 +41,14 @@
     </div>
     <div class="titlebar-right">
       <%@include file="editor-site-exit.jspf" %>
+    </div>
+  </div>
+
+  <div class="grid-container margin-top-20 no-gap-all">
+    <div class="grid-x">
+      <div class="small-12 cell">
+        <%@include file="../page_messages.jspf" %>
+      </div>
     </div>
   </div>
 
