@@ -17,6 +17,7 @@
 package com.simisinc.platform.application.admin;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 
@@ -59,6 +60,8 @@ public class VisualWorkspacePropertyCatalog {
     List<SiteProperty> properties = new ArrayList<>();
     addEditableProperties(properties, SitePropertyRepository.findAllByPrefix("site"));
     addEditableProperties(properties, SitePropertyRepository.findAllByPrefix("theme"));
+    properties.sort(Comparator.<SiteProperty>comparingInt(property -> property.getPropertyOrder())
+        .thenComparing(property -> property.getName()));
     return properties;
   }
 

@@ -150,6 +150,7 @@ public class SitePropertyRepository {
     try {
       SiteProperty record = new SiteProperty();
       record.setId(rs.getInt("property_id"));
+      record.setPropertyOrder(rs.getInt("property_order"));
       record.setLabel(rs.getString("property_label"));
       record.setName(rs.getString("property_name"));
       record.setValue(rs.getString("property_value"));

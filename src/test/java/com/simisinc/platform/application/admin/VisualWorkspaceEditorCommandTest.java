@@ -34,6 +34,23 @@ import com.simisinc.platform.infrastructure.persistence.SitePropertyRepository;
 class VisualWorkspaceEditorCommandTest {
 
   @Test
+  void ordersEditablePropertiesByDatabaseOrder() {
+    try (MockedStatic<SitePropertyRepository> repository = mockStatic(SitePropertyRepository.class)) {
+      SiteProperty second = property("site.description", "text", "Second");
+      second.setPropertyOrder(20);
+      SiteProperty first = property("site.name", "text", "First");
+      first.setPropertyOrder(10);
+      repository.when(() -> SitePropertyRepository.findAllByPrefix("site")).thenReturn(List.of(second, first));
+      repository.when(() -> SitePropertyRepository.findAllByPrefix("theme")).thenReturn(List.of());
+
+      List<SiteProperty> properties = VisualWorkspaceEditorCommand.loadEditableProperties();
+
+      Assertions.assertEquals(List.of("site.name", "site.description"),
+          properties.stream().map(property -> property.getName()).toList());
+    }
+  }
+
+  @Test
   void rejectsUrlTamperingWithoutSavingOtherSubmittedValues() {
     try (MockedStatic<SitePropertyRepository> repository = mockStatic(SitePropertyRepository.class)) {
       repository.when(() -> SitePropertyRepository.findAllByPrefix("site")).thenReturn(List.of(property("site.name", "text", "Original")));

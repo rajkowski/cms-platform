@@ -1,4 +1,5 @@
 /*
+ * Copyright 2026 Matt Rajkowski (https://github.com/rajkowski)
  * Copyright 2022 SimIS Inc. (https://www.simiscms.com)
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -25,6 +26,7 @@ package com.simisinc.platform.domain.model;
 public class SiteProperty extends Entity {
 
   private int id = -1;
+  private int propertyOrder = 0;
 
   private String label = null;
   private String name = null;
@@ -45,6 +47,14 @@ public class SiteProperty extends Entity {
 
   public void setId(int id) {
     this.id = id;
+  }
+
+  public int getPropertyOrder() {
+    return propertyOrder;
+  }
+
+  public void setPropertyOrder(int propertyOrder) {
+    this.propertyOrder = propertyOrder;
   }
 
   public String getLabel() {
