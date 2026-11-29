@@ -107,6 +107,17 @@
                       </button>
                     </div>
                   </div>
+                  <div class="workspace-editor-image-upload">
+                    <label for="site-setting-${property.id}-upload" class="button small secondary">
+                      <i class="${font:far()} fa-upload" aria-hidden="true"></i> Upload Image File...
+                    </label>
+                    <input type="file" id="site-setting-${property.id}-upload" class="show-for-sr"
+                           accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                           data-image-upload-input="site-setting-${property.id}"
+                           data-image-upload-preview="site-setting-${property.id}-preview"/>
+                    <span class="workspace-editor-image-upload-status" data-image-upload-status-for="site-setting-${property.id}"
+                          role="status" aria-live="polite"></span>
+                  </div>
                   <img id="site-setting-${property.id}-preview" class="workspace-property-image-preview"
                        data-image-preview-for="site-setting-${property.id}"
                        <c:if test="${not empty inputValue}">src="<c:out value="${inputValue}"/>"</c:if>

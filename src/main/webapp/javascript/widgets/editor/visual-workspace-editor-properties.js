@@ -138,6 +138,71 @@
     }
   });
 
+  const editor = document.getElementById("visual-workspace-editor-wrapper");
+  document.querySelectorAll("[data-image-upload-input]").forEach((fileInput) => {
+    const input = document.getElementById(fileInput.dataset.imageUploadInput);
+    const preview = document.getElementById(fileInput.dataset.imageUploadPreview);
+    const status = document.querySelector(`[data-image-upload-status-for="${fileInput.dataset.imageUploadInput}"]`);
+    const uploadUrl = editor?.dataset.imageUploadUrl;
+    if (!input || !uploadUrl) {
+      return;
+    }
+
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files?.[0];
+      if (!file) {
+        return;
+      }
+
+      const finishUpload = (message) => {
+        fileInput.disabled = false;
+        fileInput.value = "";
+        if (status) {
+          status.textContent = message || "";
+        }
+      };
+      const failUpload = () => {
+        finishUpload("Upload failed. Use a .jpg or .png image.");
+        window.alert("There was an error with the file. Make sure to use a .jpg or .png");
+      };
+
+      fileInput.disabled = true;
+      if (status) {
+        status.textContent = "Uploading...";
+      }
+
+      const formData = new FormData();
+      formData.append("file", file);
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", uploadUrl);
+      xhr.onload = () => {
+        if (xhr.status < 200 || xhr.status >= 300) {
+          failUpload();
+          return;
+        }
+        let fileData;
+        try {
+          fileData = JSON.parse(xhr.responseText);
+        } catch (error) {
+          failUpload();
+          return;
+        }
+        if (!fileData.location) {
+          failUpload();
+          return;
+        }
+        input.value = fileData.location;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        if (preview) {
+          preview.src = fileData.location;
+        }
+        finishUpload("Image uploaded");
+      };
+      xhr.onerror = failUpload;
+      xhr.send(formData);
+    });
+  });
+
   let imageBrowserInputId = null;
   let imageBrowserPreviewId = null;
   document.querySelectorAll("[data-image-browser-input]").forEach((button) => {
@@ -150,7 +215,6 @@
     if (!imageBrowserInputId) {
       return;
     }
-    const editor = document.getElementById("visual-workspace-editor-wrapper");
     const contextPath = editor?.dataset.contextPath ?? "";
     const reveal = $("#imageBrowserReveal");
     reveal.html("<h3>Loading...</h3>");

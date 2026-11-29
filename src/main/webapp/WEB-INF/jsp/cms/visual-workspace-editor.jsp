@@ -26,7 +26,8 @@
   <script src="${ctx}/javascript/apps-menu-controller.js"></script>
 </g:compress>
 
-<div id="visual-workspace-editor-wrapper" data-context-path="<c:out value="${ctx}"/>">
+<div id="visual-workspace-editor-wrapper" data-context-path="<c:out value="${ctx}"/>"
+     data-image-upload-url="<c:out value="${ctx}"/>/image-upload?widget=imageUpload1&amp;token=<c:out value="${userSession.formToken}"/>">
   <div id="editor-toolbar">
     <div class="titlebar-left">
       <a href="${ctx}/"><img src="${ctx}/images/favicon.png" alt="Site home" /></a>

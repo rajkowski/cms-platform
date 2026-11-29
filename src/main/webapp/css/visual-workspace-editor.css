@@ -1084,6 +1084,22 @@
   margin-bottom: 0;
 }
 
+.workspace-editor-image-upload {
+  align-items: center;
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.workspace-editor-image-upload .button {
+  margin: 0;
+}
+
+.workspace-editor-image-upload-status {
+  color: var(--workspace-editor-muted);
+  font-size: 0.8rem;
+}
+
 .workspace-editor-setting .workspace-editor-image-input input.input-group-field {
   border-radius: 0.55rem 0 0 0.55rem;
 }
