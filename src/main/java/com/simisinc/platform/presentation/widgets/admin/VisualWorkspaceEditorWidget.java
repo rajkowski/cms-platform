@@ -19,6 +19,7 @@ package com.simisinc.platform.presentation.widgets.admin;
 import java.sql.Timestamp;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -119,6 +120,8 @@ public class VisualWorkspaceEditorWidget extends GenericWidget {
     context.getRequest().setAttribute("sitePropertyGroups", sitePropertyGroups);
     context.getRequest().setAttribute("propertyDraftValues", propertyDraftValues);
     context.getRequest().setAttribute("propertyErrors", errors);
+    context.getRequest().setAttribute("timeZoneOptions", ZoneId.getAvailableZoneIds().stream()
+        .sorted(Comparator.naturalOrder()).toList());
     context.getRequest().setAttribute("editorReturnPage", "/admin");
     context.setJsp(EDITOR_JSP);
   }

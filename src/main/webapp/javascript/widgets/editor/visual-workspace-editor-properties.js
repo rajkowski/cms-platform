@@ -109,12 +109,58 @@
     });
   });
 
+  document.querySelectorAll("[data-boolean-toggle-for]").forEach((toggle) => {
+    const input = document.getElementById(toggle.dataset.booleanToggleFor);
+    if (!input) {
+      return;
+    }
+    function syncToggle() {
+      toggle.checked = input.value === "true";
+    }
+    toggle.addEventListener("change", () => {
+      input.value = toggle.checked ? "true" : "false";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    input.addEventListener("workspace-editor:value-change", syncToggle);
+    syncToggle();
+  });
+
   document.querySelectorAll("[data-image-preview-for]").forEach((image) => {
     const input = document.getElementById(image.dataset.imagePreviewFor);
     if (input) {
       input.addEventListener("input", () => {
-        image.src = input.value;
+        if (input.value) {
+          image.src = input.value;
+        } else {
+          image.removeAttribute("src");
+        }
       });
     }
+  });
+
+  let imageBrowserInputId = null;
+  let imageBrowserPreviewId = null;
+  document.querySelectorAll("[data-image-browser-input]").forEach((button) => {
+    button.addEventListener("click", () => {
+      imageBrowserInputId = button.dataset.imageBrowserInput;
+      imageBrowserPreviewId = button.dataset.imageBrowserPreview;
+    });
+  });
+  $("#imageBrowserReveal").on("open.zf.reveal", () => {
+    if (!imageBrowserInputId) {
+      return;
+    }
+    const editor = document.getElementById("visual-workspace-editor-wrapper");
+    const contextPath = editor?.dataset.contextPath ?? "";
+    const reveal = $("#imageBrowserReveal");
+    reveal.html("<h3>Loading...</h3>");
+    $.ajax({
+      url: `${contextPath}/image-browser?inputId=${encodeURIComponent(imageBrowserInputId)}&previewId=${encodeURIComponent(imageBrowserPreviewId)}&view=reveal`,
+      cache: false,
+      dataType: "html"
+    }).done((content) => {
+      reveal.html(content);
+      reveal.trigger("resizeme.zf.trigger");
+    });
   });
 })();

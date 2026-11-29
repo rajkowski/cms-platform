@@ -61,13 +61,22 @@
             </div>
             <c:choose>
               <c:when test="${property.type eq 'boolean'}">
-                <select id="site-setting-${property.id}" name="<c:out value="${property.name}"/>"
-                        data-property-input data-saved-value="<c:out value="${property.value}"/>"
-                        aria-invalid="<c:out value="${settingHasError}"/>"
-                        <c:if test="${settingHasError}">aria-describedby="site-setting-error-${property.id}"</c:if>>
-                  <option value="true"<c:if test="${inputValue eq 'true'}"> selected</c:if>>Yes</option>
-                  <option value="false"<c:if test="${inputValue ne 'true'}"> selected</c:if>>No</option>
-                </select>
+                <div class="workspace-editor-boolean-input">
+                  <input type="hidden" id="site-setting-${property.id}" name="<c:out value="${property.name}"/>"
+                         value="<c:out value="${inputValue}"/>" data-property-input
+                         data-saved-value="<c:out value="${property.value}"/>"/>
+                  <input type="checkbox" class="workspace-editor-boolean-checkbox" id="site-setting-${property.id}-toggle"
+                         data-boolean-toggle-for="site-setting-${property.id}"
+                         <c:if test="${inputValue eq 'true'}">checked</c:if>
+                         aria-label="<c:out value="${property.label}"/>"
+                         aria-invalid="<c:out value="${settingHasError}"/>"
+                         <c:if test="${settingHasError}">aria-describedby="site-setting-error-${property.id}"</c:if>/>
+                  <label class="workspace-editor-boolean-switch" for="site-setting-${property.id}-toggle">
+                    <span class="workspace-editor-boolean-knob" aria-hidden="true"></span>
+                    <span class="workspace-editor-boolean-state workspace-editor-boolean-state-on" aria-hidden="true">Yes</span>
+                    <span class="workspace-editor-boolean-state workspace-editor-boolean-state-off" aria-hidden="true">No</span>
+                  </label>
+                </div>
               </c:when>
               <c:when test="${property.type eq 'color'}">
                 <div class="workspace-editor-color-inputs">
@@ -81,16 +90,38 @@
                 </div>
               </c:when>
               <c:when test="${property.type eq 'image'}">
-                <input type="text" id="site-setting-${property.id}" name="<c:out value="${property.name}"/>"
-                       data-property-input value="<c:out value="${inputValue}"/>"
-                       data-saved-value="<c:out value="${property.value}"/>"
-                       aria-invalid="<c:out value="${settingHasError}"/>"
-                       <c:if test="${settingHasError}">aria-describedby="site-setting-error-${property.id}"</c:if>
-                       placeholder="Image path or URL"/>
-                <c:if test="${not empty inputValue}">
-                  <img class="workspace-property-image-preview" data-image-preview-for="site-setting-${property.id}"
-                       src="<c:out value="${inputValue}"/>" alt="<c:out value="${property.label}"/> preview"/>
-                </c:if>
+                <div class="workspace-editor-image-input">
+                  <div class="input-group">
+                    <input class="input-group-field" type="text" id="site-setting-${property.id}" name="<c:out value="${property.name}"/>"
+                           data-property-input value="<c:out value="${inputValue}"/>"
+                           data-saved-value="<c:out value="${property.value}"/>"
+                           aria-invalid="<c:out value="${settingHasError}"/>"
+                           <c:if test="${settingHasError}">aria-describedby="site-setting-error-${property.id}"</c:if>
+                           placeholder="Image path or URL"/>
+                    <div class="input-group-button">
+                      <button type="button" class="button primary no-gap"
+                              data-open="imageBrowserReveal"
+                              data-image-browser-input="site-setting-${property.id}"
+                              data-image-browser-preview="site-setting-${property.id}-preview">
+                        Browse Images
+                      </button>
+                    </div>
+                  </div>
+                  <img id="site-setting-${property.id}-preview" class="workspace-property-image-preview"
+                       data-image-preview-for="site-setting-${property.id}"
+                       <c:if test="${not empty inputValue}">src="<c:out value="${inputValue}"/>"</c:if>
+                       alt="<c:out value="${property.label}"/> preview"/>
+                </div>
+              </c:when>
+              <c:when test="${property.type eq 'timezone'}">
+                <select id="site-setting-${property.id}" name="<c:out value="${property.name}"/>"
+                        data-property-input data-saved-value="<c:out value="${property.value}"/>"
+                        aria-invalid="<c:out value="${settingHasError}"/>"
+                        <c:if test="${settingHasError}">aria-describedby="site-setting-error-${property.id}"</c:if>>
+                  <c:forEach items="${timeZoneOptions}" var="timeZoneOption">
+                    <option value="<c:out value="${timeZoneOption}"/>"<c:if test="${inputValue eq timeZoneOption}"> selected</c:if>><c:out value="${timeZoneOption}"/></option>
+                  </c:forEach>
+                </select>
               </c:when>
               <c:otherwise>
                 <input type="text" id="site-setting-${property.id}" name="<c:out value="${property.name}"/>"

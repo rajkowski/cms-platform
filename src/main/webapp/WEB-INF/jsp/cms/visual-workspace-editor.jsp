@@ -26,7 +26,7 @@
   <script src="${ctx}/javascript/apps-menu-controller.js"></script>
 </g:compress>
 
-<div id="visual-workspace-editor-wrapper">
+<div id="visual-workspace-editor-wrapper" data-context-path="<c:out value="${ctx}"/>">
   <div id="editor-toolbar">
     <div class="titlebar-left">
       <a href="${ctx}/"><img src="${ctx}/images/favicon.png" alt="Site home" /></a>
@@ -60,6 +60,10 @@
       <%@include file="visual-workspace-editor-properties.jspf" %>
     </form>
   </div>
+</div>
+
+<div class="reveal large" id="imageBrowserReveal" data-reveal data-animation-in="slide-in-down fast">
+  <h3>Loading...</h3>
 </div>
 
 <script src="${ctx}/javascript/widgets/editor/visual-workspace-editor-state.js"></script>
