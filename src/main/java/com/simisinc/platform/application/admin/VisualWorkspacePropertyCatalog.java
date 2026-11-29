@@ -81,7 +81,7 @@ public class VisualWorkspacePropertyCatalog {
       if ("body".equals(target)) {
         return "Theme: Body";
       } else if ("utilitybar".equals(target)) {
-        return "Theme: Utility Bar";
+        return "Theme: Announcements";
       } else if ("topbar".equals(target)) {
         return "Theme: Navigation";
       } else if ("button".equals(target)) {

@@ -120,11 +120,11 @@
     </section>
   </page>
 
-  <page name="/admin/site-header-properties" role="admin,content-manager" title="Utility Bar Settings">
+  <page name="/admin/site-header-properties" role="admin,content-manager" title="Announcements Settings">
     <section>
       <column class="small-12 cell">
         <widget name="sitePropertiesEditor">
-          <title>Header Settings</title>
+          <title>Announcements Settings</title>
           <prefix>site.header,theme.utilitybar</prefix>
         </widget>
       </column>

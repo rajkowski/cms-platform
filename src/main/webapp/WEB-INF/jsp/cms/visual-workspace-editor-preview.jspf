@@ -1,8 +1,8 @@
 <div class="workspace-editor-preview-layout">
   <div class="workspace-editor-preview-column">
-    <article id="workspace-preview-page" class="workspace-preview-page" data-preview-area="body" data-preview-label="Page body" data-preview-mode="light">
+    <article id="workspace-preview-page" class="workspace-preview-page" data-preview-area="body" data-preview-label="Page Body" data-preview-mode="light">
       <nav class="workspace-preview-platform-menu" data-preview-area="topbar" data-preview-label="Navigation" aria-label="Site navigation preview">
-        <div class="utility-bar workspace-preview-utilitybar" data-preview-area="utilitybar" data-preview-label="Utility bar">
+        <div class="utility-bar workspace-preview-utilitybar" data-preview-area="utilitybar" data-preview-label="Announcements">
           <div class="grid-container">
             Welcome to the site!
             <a href="#" onclick="return false;">Latest News</a>
@@ -149,9 +149,9 @@
   <aside class="workspace-editor-color-panel" aria-labelledby="workspace-theme-controls-title">
     <header class="workspace-editor-panel-header">
       <div class="workspace-editor-panel-heading">
-        <span class="workspace-editor-panel-eyebrow">Theme designer</span>
+        <span class="workspace-editor-panel-eyebrow">Theme Editor</span>
         <h2 id="workspace-theme-controls-title">Make it yours</h2>
-        <p>Pick a component below or select it in the preview.</p>
+        <p>Pick a component below or select one in the preview.</p>
       </div>
 
       <div class="workspace-editor-control-row">
@@ -169,15 +169,15 @@
       <div class="workspace-editor-component-picker">
         <span class="workspace-editor-control-label">Component</span>
         <div class="workspace-editor-preview-toolbar" role="group" aria-label="Select a site component to edit">
-          <button type="button" class="button secondary active" data-preview-select="utilitybar" data-preview-display-name="Utility bar" aria-pressed="true">Bar</button>
+          <button type="button" class="button secondary active" data-preview-select="utilitybar" data-preview-display-name="Announcements" aria-pressed="true">Announcements</button>
           <button type="button" class="button secondary" data-preview-select="topbar" data-preview-display-name="Navigation" aria-pressed="false">Nav</button>
-          <button type="button" class="button secondary" data-preview-select="body" data-preview-display-name="Page body" aria-pressed="false">Body</button>
+          <button type="button" class="button secondary" data-preview-select="body" data-preview-display-name="Page Body" aria-pressed="false">Body</button>
           <button type="button" class="button secondary" data-preview-select="button" data-preview-display-name="Buttons" aria-pressed="false">Buttons</button>
           <button type="button" class="button secondary" data-preview-select="callout" data-preview-display-name="Callouts" aria-pressed="false">Callouts</button>
           <button type="button" class="button secondary" data-preview-select="pagination" data-preview-display-name="Pagination" aria-pressed="false">Pages</button>
           <button type="button" class="button secondary" data-preview-select="label" data-preview-display-name="Labels" aria-pressed="false">Labels</button>
           <button type="button" class="button secondary" data-preview-select="badge" data-preview-display-name="Badges" aria-pressed="false">Badges</button>
-          <button type="button" class="button secondary" data-preview-select="progress" data-preview-display-name="Progress meters" aria-pressed="false">Progress</button>
+          <button type="button" class="button secondary" data-preview-select="progress" data-preview-display-name="Progress Meters" aria-pressed="false">Progress</button>
           <button type="button" class="button secondary" data-preview-select="footer" data-preview-display-name="Footer" aria-pressed="false">Footer</button>
         </div>
       </div>
@@ -186,7 +186,7 @@
     <div class="workspace-editor-settings-heading">
       <div>
         <span class="workspace-editor-control-label">Editing colors for</span>
-        <h3 id="workspace-theme-selected-name">Utility bar</h3>
+        <h3 id="workspace-theme-selected-name">Announcements</h3>
       </div>
       <span class="workspace-editor-color-count" id="workspace-theme-color-count" aria-live="polite"></span>
     </div>

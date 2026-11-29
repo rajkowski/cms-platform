@@ -29,7 +29,6 @@
 </g:compress>
 
 <div id="visual-theme-editor-wrapper">
-  <%@include file="../page_messages.jspf" %>
   <div id="editor-toolbar">
     <div class="titlebar-left">
       <a href="${ctx}/"><img src="${ctx}/images/favicon.png" alt="Site home" /></a>
@@ -73,6 +72,14 @@
     </div>
     <div class="titlebar-right">
       <%@include file="editor-site-exit.jspf" %>
+    </div>
+  </div>
+
+  <div class="grid-container margin-top-20 no-gap-all">
+    <div class="grid-x">
+      <div class="small-12 cell">
+        <%@include file="../page_messages.jspf" %>
+      </div>
     </div>
   </div>
 
