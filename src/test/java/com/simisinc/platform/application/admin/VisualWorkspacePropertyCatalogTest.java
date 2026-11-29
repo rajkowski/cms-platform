@@ -210,6 +210,8 @@ class VisualWorkspacePropertyCatalogTest {
         property("theme.button.success.text.color", "color"),
         property("theme.button.warning.text.color", "color"),
         property("theme.button.alert.text.color", "color"),
+        property("theme.callout.text.color", "color"),
+        property("theme.callout.primary.text.color", "color"),
         property("theme.callout.alert.backgroundColor", "color"),
         property("theme.callout.box.backgroundColor", "color"),
         property("theme.callout.box.text.color", "color"),
@@ -262,6 +264,10 @@ class VisualWorkspacePropertyCatalogTest {
       Assertions.assertEquals("#10151d", propertyValue(theme, "theme.body.dark.backgroundColor"));
       Assertions.assertEquals("#ffffff", propertyValue(theme, "theme.callout.box.backgroundColor"));
       Assertions.assertEquals("#17202a", propertyValue(theme, "theme.callout.box.text.color"));
+      String lightCalloutText = List.of("Blacklight", "Cosmic Pudding", "Midnight", "Moon Cheese", "Neon Grid")
+          .contains(theme.getName()) ? "#ffffff" : "#17202a";
+      Assertions.assertEquals(lightCalloutText, propertyValue(theme, "theme.callout.text.color"));
+      Assertions.assertEquals(lightCalloutText, propertyValue(theme, "theme.callout.primary.text.color"));
       Assertions.assertEquals("#252d38", propertyValue(theme, "theme.callout.dark.box.backgroundColor"));
       Assertions.assertEquals("#e8edf2", propertyValue(theme, "theme.callout.dark.box.text.color"));
       Assertions.assertNotEquals(

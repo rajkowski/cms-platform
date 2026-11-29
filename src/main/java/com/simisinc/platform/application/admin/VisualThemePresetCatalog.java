@@ -23,6 +23,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import org.apache.commons.lang3.StringUtils;
 
@@ -42,6 +43,8 @@ public class VisualThemePresetCatalog {
   public static final int FILE_VERSION = 1;
   private static final ObjectMapper MAPPER = new ObjectMapper()
       .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+  private static final Set<String> WHITE_LIGHT_CALLOUT_TEXT_PALETTES = Set.of(
+      "Blacklight", "Cosmic Pudding", "Midnight", "Moon Cheese", "Neon Grid");
 
   private static final List<Palette> PALETTES = List.of(
       new Palette("Classic Blue", "#ffffff", "#1f2937", "#1779ba", "#126195", "#d7ecfa", "#353535", "#ffffff"),
@@ -211,6 +214,10 @@ public class VisualThemePresetCatalog {
     }
     if (name.startsWith("theme.callout.")) {
       if (name.endsWith(".text.color") || name.equals("theme.callout.text.color")) {
+        if (WHITE_LIGHT_CALLOUT_TEXT_PALETTES.contains(palette.name)
+            && (name.equals("theme.callout.text.color") || name.equals("theme.callout.primary.text.color"))) {
+          return "#ffffff";
+        }
         return "#17202a";
       }
       if (name.contains(".primary.")) {
