@@ -14,11 +14,13 @@
 #visual-theme-editor {
   --workspace-editor-border: #d7dce2;
   --workspace-editor-muted: #5f6b78;
+  --workspace-editor-accent: #1768ac;
+  --workspace-editor-accent-soft: #e8f3fb;
   flex: 1;
   min-height: 0;
   overflow: visible;
   color: #242a31;
-  padding: 1rem;
+  padding: 1.25rem;
 }
 
 #workspace-editor-form {
@@ -81,23 +83,61 @@
   margin-bottom: 1rem;
 }
 
+.workspace-editor-preview-column {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.workspace-editor-preview-hint {
+  align-items: center;
+  background: linear-gradient(135deg, #eef8ff, #f7efff);
+  border: 1px solid #cbddec;
+  border-radius: 0.75rem;
+  box-shadow: 0 0.25rem 0.75rem rgb(23 104 172 / 8%);
+  color: #31465a;
+  display: flex;
+  font-size: 0.9rem;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+
+.workspace-editor-preview-hint-icon {
+  align-items: center;
+  background: #1768ac;
+  border-radius: 50%;
+  color: #fff;
+  display: inline-flex;
+  flex: 0 0 2rem;
+  height: 2rem;
+  justify-content: center;
+  width: 2rem;
+}
+
 .workspace-editor-tab,
 .workspace-property-category,
 .workspace-editor-mode {
-  background: #f3f5f7;
+  align-items: center;
+  background: #fff;
   border: 1px solid var(--workspace-editor-border);
-  border-radius: 0.25rem;
+  border-radius: 0.5rem;
   color: #242a31;
   cursor: pointer;
-  padding: 0.5rem 0.75rem;
+  display: inline-flex;
+  font-weight: 600;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  padding: 0.45rem 0.75rem;
+  transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
 
 .workspace-editor-tab.active,
 .workspace-property-category.active,
 .workspace-editor-mode.active,
 .workspace-editor-preview-toolbar button.active {
-  background: #164b78;
-  border-color: #164b78;
+  background: var(--workspace-editor-accent);
+  border-color: var(--workspace-editor-accent);
+  box-shadow: 0 0.2rem 0.5rem rgb(23 104 172 / 20%);
   color: #fff;
 }
 
@@ -111,7 +151,7 @@
 .workspace-editor-properties-layout {
   display: grid;
   gap: 1.25rem;
-  grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
+  grid-template-columns: minmax(0, 2fr) minmax(20rem, 1fr);
 }
 
 .workspace-editor-preview-column,
@@ -126,7 +166,8 @@
 .workspace-property-catalog {
   background: #fff;
   border: 1px solid var(--workspace-editor-border);
-  border-radius: 0.375rem;
+  border-radius: 0.75rem;
+  box-shadow: 0 0.5rem 1.5rem rgb(28 39 49 / 8%);
   padding: 1rem;
 }
 
@@ -139,10 +180,47 @@
 }
 
 .workspace-editor-panel-header {
-  background: #f3f5f7;
+  background: linear-gradient(145deg, #f7fbfe, #eef6fb);
   border-bottom: 1px solid var(--workspace-editor-border);
   margin: -1rem -1rem 1rem;
   padding: 1rem;
+}
+
+.workspace-editor-panel-heading {
+  margin-bottom: 1rem;
+}
+
+.workspace-editor-panel-heading h2 {
+  font-size: 1.35rem;
+  margin: 0.1rem 0 0.2rem;
+}
+
+.workspace-editor-panel-heading p {
+  color: var(--workspace-editor-muted);
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.workspace-editor-panel-eyebrow,
+.workspace-editor-control-label {
+  color: #49657d;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.workspace-editor-control-row {
+  align-items: center;
+  display: flex;
+  gap: 0.75rem;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.workspace-editor-component-picker > .workspace-editor-control-label {
+  display: block;
+  margin-bottom: 0.4rem;
 }
 
 .workspace-editor-panel-header .workspace-editor-preview-mode {
@@ -156,7 +234,8 @@
 }
 
 .workspace-editor-panel-header .workspace-editor-preview-toolbar {
-  margin-top: 0.75rem;
+  gap: 0.4rem;
+  margin-top: 0;
 }
 
 .workspace-editor-panel-header .workspace-editor-preview-mode > span {
@@ -164,6 +243,49 @@
   font-size: 0.8rem;
   font-weight: 600;
   margin-right: 0.25rem;
+}
+
+.workspace-editor-panel-header .workspace-editor-preview-toolbar .button {
+  border-radius: 0.5rem;
+  font-size: 0.8rem;
+  margin: 0;
+  padding: 0.45rem 0.6rem;
+}
+
+.workspace-editor-preview-toolbar .button:hover,
+.workspace-editor-mode:hover {
+  border-color: #8fb7d5;
+  transform: translateY(-1px);
+}
+
+.workspace-editor-settings-heading {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.workspace-editor-settings-heading h3 {
+  font-size: 1.15rem;
+  margin: 0.15rem 0 0;
+}
+
+.workspace-editor-color-count {
+  background: var(--workspace-editor-accent-soft);
+  border-radius: 999px;
+  color: #14547d;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.3rem 0.65rem;
+}
+
+.workspace-editor-empty {
+  background: #f5f7f9;
+  border: 1px dashed var(--workspace-editor-border);
+  border-radius: 0.5rem;
+  color: var(--workspace-editor-muted);
+  padding: 1rem;
+  text-align: center;
 }
 
 .workspace-theme-settings-grid {
@@ -186,6 +308,24 @@
   overflow: hidden;
 }
 
+.workspace-preview-page.is-preview-selectable,
+.workspace-preview-page [data-preview-area].is-preview-selectable {
+  cursor: pointer;
+  transition: box-shadow 150ms ease, outline-color 150ms ease;
+}
+
+.workspace-preview-page.is-preview-selectable:hover,
+.workspace-preview-page [data-preview-area].is-preview-selectable:hover {
+  outline: 2px dashed rgb(23 104 172 / 55%);
+  outline-offset: -5px;
+}
+
+.workspace-preview-page.is-preview-selectable:focus-visible,
+.workspace-preview-page [data-preview-area].is-preview-selectable:focus-visible {
+  outline: 3px solid #1768ac;
+  outline-offset: -3px;
+}
+
 .workspace-preview-page[data-preview-mode="dark"] {
   background: #1d232b;
   color: #e7ebf0;
@@ -194,8 +334,9 @@
 
 .workspace-preview-page.is-selected,
 .workspace-preview-page [data-preview-area].is-selected {
-  outline: 3px solid #1779ba8e;
-  outline-offset: -3px;
+  /* outline: 3px solid var(--workspace-editor-accent); */
+  /* outline-offset: -3px; */
+  box-shadow: inset 0 0 0 9999px rgb(23 104 172 / 3%);
 }
 
 .workspace-preview-platform-menu {
@@ -662,9 +803,11 @@
 }
 
 .workspace-editor-setting {
-  border-bottom: 1px solid #e8ebee;
+  background: #fbfcfd;
+  border: 1px solid #e4e9ed;
+  border-radius: 0.6rem;
   margin-bottom: 0.75rem;
-  padding-bottom: 0.75rem;
+  padding: 0.75rem;
 }
 
 .workspace-editor-setting label {
@@ -721,5 +864,9 @@
     max-height: none;
     overflow: visible;
     position: static;
+  }
+
+  .workspace-editor-preview-hint {
+    align-items: flex-start;
   }
 }

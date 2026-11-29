@@ -8,6 +8,9 @@
   const modeButtons = Array.from(document.querySelectorAll("[data-preview-mode-select]"));
   const themeControls = Array.from(document.querySelectorAll("[data-theme-color-item]"));
   const emptyMessage = document.getElementById("workspace-theme-empty");
+  const selectedName = document.getElementById("workspace-theme-selected-name");
+  const colorCount = document.getElementById("workspace-theme-color-count");
+  const selectableTargets = new Set(selectionButtons.map((button) => button.dataset.previewSelect));
   const topbarColors = { light: {}, dark: {} };
   const topbarMenuProperties = {
     "menu.text.color": "--workspace-preview-menu-text-color",
@@ -261,20 +264,57 @@
   }
 
   function selectTarget(target) {
+    if (!selectableTargets.has(target)) {
+      return;
+    }
+    let selectedButton;
     selectionButtons.forEach((button) => {
       const selected = button.dataset.previewSelect === target;
       button.classList.toggle("active", selected);
       button.setAttribute("aria-pressed", selected ? "true" : "false");
+      if (selected) {
+        selectedButton = button;
+      }
     });
+    preview.querySelectorAll("[data-preview-area].is-selected").forEach((element) => {
+      element.classList.remove("is-selected");
+    });
+    preview.classList.toggle("is-selected", preview.dataset.previewArea === target);
+    const selectedArea = preview.dataset.previewArea === target
+      ? preview
+      : preview.querySelector(`[data-preview-area="${target}"]`);
+    selectedArea?.classList.add("is-selected");
+
     themeControls.forEach((control) => {
       const mode = preview.dataset.previewMode || "light";
       const modeMatches = isControlVisibleInMode(control, mode);
       control.hidden = control.dataset.previewTarget !== target || !modeMatches;
     });
+    const visibleControlCount = themeControls.filter((control) => !control.hidden).length;
     if (emptyMessage) {
-      emptyMessage.hidden = themeControls.some((control) =>
-        control.dataset.previewTarget === target && !control.hidden);
+      emptyMessage.hidden = visibleControlCount > 0;
     }
+    if (selectedName) {
+      selectedName.textContent = selectedButton?.dataset.previewDisplayName || target;
+    }
+    if (colorCount) {
+      colorCount.textContent = `${visibleControlCount} ${visibleControlCount === 1 ? "color" : "colors"}`;
+    }
+  }
+
+  function targetForElement(element) {
+    let current = element instanceof Element ? element : null;
+    while (current && preview.contains(current)) {
+      const target = current.dataset?.previewArea;
+      if (target && selectableTargets.has(target)) {
+        return target;
+      }
+      if (current === preview) {
+        break;
+      }
+      current = current.parentElement;
+    }
+    return null;
   }
 
   function selectMode(mode) {
@@ -302,6 +342,35 @@
 
   modeButtons.forEach((button) => {
     button.addEventListener("click", () => selectMode(button.dataset.previewModeSelect));
+  });
+
+  preview.querySelectorAll("[data-preview-area]").forEach((area) => {
+    if (selectableTargets.has(area.dataset.previewArea)) {
+      area.classList.add("is-preview-selectable");
+      area.tabIndex = 0;
+      area.setAttribute("aria-label", `Edit ${area.dataset.previewLabel || area.dataset.previewArea} colors`);
+    }
+  });
+
+  preview.addEventListener("click", (event) => {
+    const target = targetForElement(event.target);
+    if (!target) {
+      return;
+    }
+    event.preventDefault();
+    selectTarget(target);
+  });
+
+  preview.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") {
+      return;
+    }
+    const target = targetForElement(event.target);
+    if (!target) {
+      return;
+    }
+    event.preventDefault();
+    selectTarget(target);
   });
 
   document.addEventListener("workspace-editor:value-change", (event) => {
