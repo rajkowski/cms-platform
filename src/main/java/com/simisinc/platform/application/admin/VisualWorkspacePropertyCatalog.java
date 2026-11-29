@@ -37,10 +37,10 @@ public class VisualWorkspacePropertyCatalog {
       "site.header.line1",
       "site.header.link",
       "site.header.page",
-      "site.footer.line1",
-      "site.footer.line2",
-      "site.privacy.policy",
-      "site.terms.conditions",
+      // "site.footer.line1",
+      // "site.footer.line2",
+      // "site.privacy.policy",
+      // "site.terms.conditions",
       "site.timezone",
       "site.confirmation",
       "site.confirmation.line1",
@@ -100,7 +100,7 @@ public class VisualWorkspacePropertyCatalog {
         return "Theme: Footer";
       }
     } else if (name.startsWith("site.header.")) {
-      return "Site: Header";
+      return "Site: Announcement";
     } else if (name.startsWith("site.footer.")) {
       return "Site: Footer";
     } else if (name.startsWith("site.newsletter.")) {
@@ -112,7 +112,9 @@ public class VisualWorkspacePropertyCatalog {
     } else if ("site.timezone".equals(name)) {
       return "Site: Locale";
     } else if ("site.image".equals(name)) {
-      return "Site: Search and Sharing";
+      return "Site: Logos";
+    } else if ("site.privacy.policy".equals(name) || "site.terms.conditions".equals(name)) {
+      return "Site: Terms and Conditions";
     }
     return "Site: Identity";
   }

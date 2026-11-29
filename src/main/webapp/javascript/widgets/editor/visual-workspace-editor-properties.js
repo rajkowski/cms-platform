@@ -17,7 +17,8 @@
     button.addEventListener("click", () => selectCategory(button.dataset.propertyCategorySelect));
   });
   if (categoryButtons.length > 0) {
-    selectCategory(categoryButtons[0].dataset.propertyCategorySelect);
+    const errorButton = categoryButtons.find((button) => button.dataset.propertyCategoryError === "true");
+    selectCategory((errorButton || categoryButtons[0]).dataset.propertyCategorySelect);
   }
 
   document.querySelectorAll("[data-spectrum-color-picker]").forEach((input) => {
