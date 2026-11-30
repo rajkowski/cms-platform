@@ -129,7 +129,7 @@ public class WebRequestFilter implements Filter {
     DB.clearTenantDataSource();
 
     String scheme = request.getScheme();
-    String contextPath = request.getServletContext().getContextPath();
+    String contextPath = httpServletRequest.getContextPath();
     String requestURI = httpServletRequest.getRequestURI();
     String resource = requestURI.substring(contextPath.length());
     String ipAddress = request.getRemoteAddr();

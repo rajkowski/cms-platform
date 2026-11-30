@@ -93,7 +93,7 @@ public class ServiceContext implements Serializable {
   }
 
   public String getContextPath() {
-    return request.getServletContext().getContextPath();
+    return request.getContextPath();
   }
 
   public long getUserId() {

@@ -63,7 +63,7 @@ public class PageRequest implements Serializable {
     this.scheme = request.getScheme();
     this.serverName = request.getServerName();
     this.port = request.getServerPort();
-    this.contextPath = request.getServletContext().getContextPath();
+    this.contextPath = request.getContextPath();
     this.uri = request.getRequestURI();
     this.queryString = request.getQueryString();
     this.secure = request.isSecure();

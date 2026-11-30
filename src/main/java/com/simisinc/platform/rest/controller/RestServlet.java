@@ -132,7 +132,7 @@ public class RestServlet extends HttpServlet {
 
     // Determine request values
     String requestMethod = request.getMethod().toLowerCase();
-    String contextPath = request.getServletContext().getContextPath();
+    String contextPath = request.getContextPath();
     String requestURI = request.getRequestURI();
     String endpoint = requestURI.substring(contextPath.length() + "/api/".length());
     String pathParam = null;

@@ -58,7 +58,7 @@ public class StylesheetServlet extends HttpServlet {
   }
 
   public void service(HttpServletRequest request, HttpServletResponse response) throws IOException, ServletException {
-    String contextPath = request.getServletContext().getContextPath();
+    String contextPath = request.getContextPath();
     String requestURI = request.getRequestURI();
     String pagePath = requestURI.substring(contextPath.length());
     LOG.debug("Using resource: " + pagePath);

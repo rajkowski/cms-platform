@@ -110,8 +110,8 @@ public class RestRequestFilter implements Filter {
     LOG.debug("RestRequestFilter.doFilterInternal()");
 
     HttpServletRequest httpServletRequest = (HttpServletRequest) request;
-    String requestMethod = ((HttpServletRequest) request).getMethod().toLowerCase();
-    String contextPath = request.getServletContext().getContextPath();
+    String requestMethod = httpServletRequest.getMethod().toLowerCase();
+    String contextPath = httpServletRequest.getContextPath();
     String requestURI = httpServletRequest.getRequestURI();
     String resource = requestURI.substring(contextPath.length());
     String ipAddress = request.getRemoteAddr();

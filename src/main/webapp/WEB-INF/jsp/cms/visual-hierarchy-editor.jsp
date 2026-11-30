@@ -159,10 +159,10 @@
 
 <!-- JavaScript Modules -->
 <g:compress>
-  <script src="/javascript/widgets/editor/page-tree-manager.js"></script>
-  <script src="/javascript/widgets/editor/page-library.js"></script>
-  <script src="/javascript/widgets/editor/visual-hierarchy-editor.js"></script>
-  <script src="/javascript/widgets/editor/content-editor-bridge.js"></script>
-  <script src="/javascript/widgets/editor/preview-manager.js"></script>
-  <script src="/javascript/widgets/editor/visual-hierarchy-editor-init.js"></script>
+  <script src="${ctx}/javascript/widgets/editor/page-tree-manager.js"></script>
+  <script src="${ctx}/javascript/widgets/editor/page-library.js"></script>
+  <script src="${ctx}/javascript/widgets/editor/visual-hierarchy-editor.js"></script>
+  <script src="${ctx}/javascript/widgets/editor/content-editor-bridge.js"></script>
+  <script src="${ctx}/javascript/widgets/editor/preview-manager.js"></script>
+  <script src="${ctx}/javascript/widgets/editor/visual-hierarchy-editor-init.js"></script>
 </g:compress>
