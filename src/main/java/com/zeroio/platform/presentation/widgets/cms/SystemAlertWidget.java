@@ -42,6 +42,9 @@ public class SystemAlertWidget extends GenericWidget {
   public WidgetContext execute(WidgetContext context) {
     // Check if the widget has content and can be displayed
     Map<String, String> sitePropertyMap = LoadSitePropertyCommand.loadAsMap("site");
+    if (!"true".equals(sitePropertyMap.get("site.header"))) {
+      return context;
+    }
     if (StringUtils.isBlank(sitePropertyMap.get("site.header.line1"))) {
       return context;
     }

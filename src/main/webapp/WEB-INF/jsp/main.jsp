@@ -41,7 +41,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Content-Language" content="en">
 <c:choose>
-  <c:when test="${!empty sitePropertyMap['site.header.line1'] || userSession.hasRole('admin')}">
+  <c:when test="${(!empty sitePropertyMap['site.header.line1'] && sitePropertyMap['site.header'] == 'true') || userSession.hasRole('admin')}">
     <c:if test="${!empty themePropertyMap['theme.utilitybar.backgroundColor']}">
       <meta name="theme-color" content="<c:out value="${themePropertyMap['theme.utilitybar.backgroundColor']}" />" media="(prefers-color-scheme: light)">
       <meta name="theme-color" content="<c:out value="${empty themePropertyMap['theme.utilitybar.dark.backgroundColor'] ? themePropertyMap['theme.utilitybar.backgroundColor'] : themePropertyMap['theme.utilitybar.dark.backgroundColor']}" />" media="(prefers-color-scheme: dark)">

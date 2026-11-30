@@ -35,6 +35,7 @@ public class VisualWorkspacePropertyCatalog {
       "site.description",
       "site.keywords",
       "site.image",
+      "site.header",
       "site.header.line1",
       "site.header.link",
       "site.header.page",
@@ -102,7 +103,7 @@ public class VisualWorkspacePropertyCatalog {
       } else if ("footer".equals(target)) {
         return "Theme: Footer";
       }
-    } else if (name.startsWith("site.header.")) {
+    } else if (name.startsWith("site.header.") || "site.header".equals(name)) {
       return "Site: Announcement";
     } else if (name.startsWith("site.footer.")) {
       return "Site: Footer";
