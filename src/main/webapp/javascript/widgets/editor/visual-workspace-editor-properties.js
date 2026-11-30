@@ -2,6 +2,25 @@
   const categoryButtons = Array.from(document.querySelectorAll("[data-property-category-select]"));
   const categoryPanels = Array.from(document.querySelectorAll("[data-property-category]"));
 
+  function isSafeImageUrl(value) {
+    if (!value) {
+      return false;
+    }
+    const trimmedValue = value.trim();
+    if (trimmedValue.startsWith("/") || trimmedValue.startsWith("./") || trimmedValue.startsWith("../")) {
+      return true;
+    }
+    if (/^data:image\/(?:png|gif|jpe?g|webp|bmp|svg\+xml);base64,[a-z0-9+/=]+$/i.test(trimmedValue)) {
+      return true;
+    }
+    try {
+      const parsed = new URL(trimmedValue, window.location.origin);
+      return parsed.protocol === "http:" || parsed.protocol === "https:";
+    } catch (e) {
+      return false;
+    }
+  }
+
   function selectCategory(category) {
     categoryButtons.forEach((button) => {
       const selected = button.dataset.propertyCategorySelect === category;
@@ -129,8 +148,8 @@
     const input = document.getElementById(image.dataset.imagePreviewFor);
     if (input) {
       input.addEventListener("input", () => {
-        if (input.value) {
-          image.src = input.value;
+        if (isSafeImageUrl(input.value)) {
+          image.src = input.value.trim();
         } else {
           image.removeAttribute("src");
         }
