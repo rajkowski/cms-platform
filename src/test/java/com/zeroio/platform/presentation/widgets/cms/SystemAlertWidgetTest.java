@@ -40,7 +40,7 @@ class SystemAlertWidgetTest extends WidgetBase {
   void blankModernAnnouncementsAreHiddenEvenForAdministrators() {
     setRoles(widgetContext, ADMIN);
     try (MockedStatic<LoadSitePropertyCommand> property = mockStatic(LoadSitePropertyCommand.class)) {
-      property.when(() -> LoadSitePropertyCommand.loadAsMap("site")).thenReturn(Map.of());
+      property.when(() -> LoadSitePropertyCommand.loadAsMap("site")).thenReturn(Map.of("site.header", "true"));
       new SystemAlertWidget().execute(widgetContext);
       Assertions.assertNull(widgetContext.getJsp());
     }
@@ -53,7 +53,7 @@ class SystemAlertWidgetTest extends WidgetBase {
     org.mockito.Mockito.when(pageRequest.getContextPath()).thenReturn("/cms");
     try (MockedStatic<LoadSitePropertyCommand> property = mockStatic(LoadSitePropertyCommand.class)) {
       property.when(() -> LoadSitePropertyCommand.loadAsMap("site"))
-          .thenReturn(Map.of("site.header.line1", "Message", "site.header.page", "/details"));
+          .thenReturn(Map.of("site.header", "true", "site.header.line1", "Message", "site.header.page", "/details"));
       new SystemAlertWidget().execute(widgetContext);
       Assertions.assertEquals("Details", pageRequest.getAttribute("announcementLinkLabel"));
       Assertions.assertEquals("/cms/details", pageRequest.getAttribute("announcementLink"));
@@ -64,7 +64,8 @@ class SystemAlertWidgetTest extends WidgetBase {
   @Test
   void modernAnnouncementsUseASeparateView() {
     try (MockedStatic<LoadSitePropertyCommand> property = mockStatic(LoadSitePropertyCommand.class)) {
-      property.when(() -> LoadSitePropertyCommand.loadAsMap("site")).thenReturn(Map.of("site.header.line1", "Announcement"));
+      property.when(() -> LoadSitePropertyCommand.loadAsMap("site"))
+          .thenReturn(Map.of("site.header", "true", "site.header.line1", "Announcement"));
       new SystemAlertWidget().execute(widgetContext);
       Assertions.assertEquals("/cms/system-alert.jsp", widgetContext.getJsp());
     }
@@ -74,6 +75,7 @@ class SystemAlertWidgetTest extends WidgetBase {
   void execute() {
     String siteHeaderLine1 = "Welcome to the site";
     Map<String, String> sitePropertyMap = new HashMap<>();
+    sitePropertyMap.put("site.header", "true");
     sitePropertyMap.put("site.header.line1", siteHeaderLine1);
 
     try (MockedStatic<LoadSitePropertyCommand> property = mockStatic(LoadSitePropertyCommand.class)) {
@@ -84,7 +86,8 @@ class SystemAlertWidgetTest extends WidgetBase {
 
       Assertions.assertEquals(SystemAlertWidget.JSP, widgetContext.getJsp());
       Map requestSitePropertyMap = (Map) pageRequest.getAttribute("sitePropertyMap");
-      Assertions.assertEquals(1, requestSitePropertyMap.size());
+      Assertions.assertEquals(2, requestSitePropertyMap.size());
+      Assertions.assertEquals("true", requestSitePropertyMap.get("site.header"));
       Assertions.assertEquals(siteHeaderLine1, requestSitePropertyMap.get("site.header.line1"));
     }
   }
