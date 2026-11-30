@@ -32,11 +32,11 @@
    *  Publisher: Calendarverse GmbH (https://add-to-calendar-pro.com)
    *  Project: https://github.com/add2cal/add-to-calendar-button
    *  License: Elastic License 2.0 (ELv2) (https://github.com/add2cal/add-to-calendar-button/blob/main/LICENSE.txt)
-   *  Version: 3.6.3
+   *  Version: 3.7.0
    *  Note: DO NOT REMOVE THE COPYRIGHT NOTICE ABOVE!
    *
    */
-  var atcbVersion = "3.6.3";
+  var atcbVersion = "3.7.0";
   var isBrowser = () => {
     if (typeof window === "undefined") {
       return false;
@@ -5989,6 +5989,10 @@ LAST-MODIFIED:` + r4[1].replace(/[^\w\-:,;=+/<>]/g, "").replace(/<br>/g, `\r
     class AddToCalendarButton extends i4 {
       constructor() {
         super();
+        this.renderPending = false;
+        this.updateRequested = false;
+        this.disconnectPending = false;
+        this.needsRebuild = false;
         this._initialized = new Promise((resolve) => this._initializedResolver = resolve);
         if (this.shadowRoot) {
           this._ssrShellNodes = Array.from(this.shadowRoot.children);
@@ -6043,10 +6047,29 @@ LAST-MODIFIED:` + r4[1].replace(/[^\w\-:,;=+/<>]/g, "").replace(/<br>/g, `\r
         if (this._ssrShellNodes.length === 0) {
           (_a6 = this.querySelector(":scope > template[shadowrootmode]")) == null ? void 0 : _a6.remove();
         }
-        if (!this.initializing) {
-          this.initializing = true;
-          setTimeout(() => this.initializeComponent(), 0);
-        }
+        if (!this.state.ready || this.needsRebuild) this.scheduleRender();
+      }
+      scheduleRender() {
+        if (this.renderPending) return;
+        this.renderPending = true;
+        setTimeout(async () => {
+          if (!this.isConnected) {
+            this.renderPending = false;
+            return;
+          }
+          this.needsRebuild = false;
+          this.updateRequested = false;
+          try {
+            if (this.state.ready) await this.updateComponent();
+            else await this.initializeComponent();
+          } finally {
+            this.renderPending = false;
+            if (this.needsRebuild) {
+              cleanup(this.shadowRoot, this.identifier);
+            }
+            if (this.isConnected && (this.needsRebuild || this.updateRequested)) this.scheduleRender();
+          }
+        }, 0);
       }
       async initializeComponent() {
         if (this.state.ready) {
@@ -6105,18 +6128,22 @@ LAST-MODIFIED:` + r4[1].replace(/[^\w\-:,;=+/<>]/g, "").replace(/<br>/g, `\r
         return this._initialized;
       }
       disconnectedCallback() {
-        var _a6;
         super.disconnectedCallback();
-        (_a6 = this._groupOverviewAbort) == null ? void 0 : _a6.abort();
-        remove_client_group_overview_skeleton(this._clientGroupOverviewSkeleton || null);
-        this._clientGroupOverviewSkeleton = void 0;
-        cleanup(this.shadowRoot, this.identifier);
-        if (this.debug) {
-          console.log('Add to Calendar Button "' + (this.identifier || this.getAttribute("identifier") || "not yet initialized") + '" destroyed');
-        }
-        if (document.querySelectorAll("add-to-calendar-button").length === 0) {
-          buttonCount = 0;
-        }
+        if (this.disconnectPending) return;
+        this.disconnectPending = true;
+        queueMicrotask(() => {
+          var _a6;
+          this.disconnectPending = false;
+          if (this.isConnected) return;
+          this.needsRebuild = true;
+          (_a6 = this._groupOverviewAbort) == null ? void 0 : _a6.abort();
+          remove_client_group_overview_skeleton(this._clientGroupOverviewSkeleton || null);
+          this._clientGroupOverviewSkeleton = void 0;
+          cleanup(this.shadowRoot, this.identifier);
+          if (this.debug) {
+            console.log('Add to Calendar Button "' + (this.identifier || this.getAttribute("identifier") || "not yet initialized") + '" destroyed');
+          }
+        });
       }
       static get observedAttributes() {
         var _a6;
@@ -6131,13 +6158,10 @@ LAST-MODIFIED:` + r4[1].replace(/[^\w\-:,;=+/<>]/g, "").replace(/<br>/g, `\r
         if (this.debug && this.state.initialized) {
           console.log(`${name}'s value has been changed from ${oldValue} to ${newValue}`);
         }
-        if (!this.updatePending) {
-          this.updatePending = true;
-          setTimeout(() => this.updateComponent(), 0);
-        }
+        this.updateRequested = true;
+        this.scheduleRender();
       }
       async updateComponent() {
-        if (!this.updatePending) return;
         this.data = {};
         this._buttonTemplate = null;
         await this.updateComplete;
@@ -6157,7 +6181,6 @@ LAST-MODIFIED:` + r4[1].replace(/[^\w\-:,;=+/<>]/g, "").replace(/<br>/g, `\r
             if (should_render_group_overview(this, this.data)) {
               cleanup(this.shadowRoot, this.identifier);
               await this.initGroupOverview();
-              this.updatePending = false;
               return;
             }
             remove_client_group_overview_skeleton(this._clientGroupOverviewSkeleton || null);
@@ -6172,16 +6195,14 @@ LAST-MODIFIED:` + r4[1].replace(/[^\w\-:,;=+/<>]/g, "").replace(/<br>/g, `\r
             console.error(e6);
             render_debug_msg(this.shadowRoot, e6);
           }
-          this.updatePending = false;
           return;
         }
         cleanup(this.shadowRoot, this.identifier);
         await this.initButton();
-        this.updatePending = false;
       }
       async initGroupOverview() {
         var _a6, _b2;
-        if (!this.isConnected) return;
+        if (!this.isConnected || this.needsRebuild) return;
         if (!this.identifier) this.identifier = "atcb-btn-" + ++buttonCount;
         this.data.identifier = this.identifier;
         this.setAttribute("atcb-button-id", this.identifier);
@@ -6217,7 +6238,7 @@ LAST-MODIFIED:` + r4[1].replace(/[^\w\-:,;=+/<>]/g, "").replace(/<br>/g, `\r
         } catch (error) {
           remove_client_group_overview_skeleton(clientLoading);
           this._clientGroupOverviewSkeleton = void 0;
-          if (!this.isConnected) {
+          if (!this.isConnected || overviewAbort.signal.aborted) {
             this.removeSsrShell();
             return;
           }
