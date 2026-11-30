@@ -70,8 +70,8 @@ class HeaderAccountMenuWidgetTest extends WidgetBase {
     return Objects.requireNonNull((String) record(value).get(key));
   }
 
-  private Set<String> actionNames() {
-    Object value = pageRequest.getAttribute("headerAccountSections");
+  private Set<String> actionNames(String attribute) {
+    Object value = pageRequest.getAttribute(attribute);
     Set<String> names = new HashSet<>();
     if (value instanceof List<?> sections) {
       for (Object section : sections) {
@@ -89,8 +89,7 @@ class HeaderAccountMenuWidgetTest extends WidgetBase {
 
   @Test
   void configuredVisibilityCannotBroadenAnyBuiltInPermissionCeiling() {
-    List<String> actions = List.of("pageInfo", "pageAnalytics", "pageDesign", "files", "images", "hierarchy", "instructions",
-        "siteAnalytics", "users", "announcement", "siteCss", "setup", "appearance", "account", "logout", "link");
+    List<String> actions = List.of("appearance", "account", "logout", "link");
     StringBuilder xml = new StringBuilder("<widget name='headerAccountMenu'><links>");
     for (String action : actions) {
       xml.append("<link action='").append(action).append("' name='").append(action).append("' role='users'");
@@ -114,28 +113,8 @@ class HeaderAccountMenuWidgetTest extends WidgetBase {
       pageRequest.setAttribute("headerAccountSections", null);
       widgetContext.setJsp(null);
       new HeaderAccountMenuWidget().execute(widgetContext);
-      Set<String> expected = new HashSet<>(ordinary);
-      switch (role) {
-        case "guest":
-          expected.clear();
-          break;
-        case "admin":
-          expected.addAll(actions);
-          break;
-        case "content-manager":
-          expected.addAll(
-              List.of("pageInfo", "pageAnalytics", "pageDesign", "files", "images", "hierarchy", "instructions", "siteAnalytics"));
-          break;
-        case "community-manager":
-          expected.addAll(List.of("instructions", "users"));
-          break;
-        case "data-manager":
-          expected.add("instructions");
-          break;
-        default:
-          break;
-      }
-      assertEquals(expected, actionNames(), role);
+      Set<String> expected = "guest".equals(role) ? Set.of() : ordinary;
+      assertEquals(expected, actionNames("headerAccountSections"), role);
     }
   }
 
@@ -145,9 +124,9 @@ class HeaderAccountMenuWidgetTest extends WidgetBase {
     when(pageRequest.getPagePath()).thenReturn("/page with spaces&query");
     when(pageRequest.getContextPath()).thenReturn("/cms");
     addPreferencesFromWidgetXml(widgetContext,
-        "<widget name='headerAccountMenu'><links><link action='pageInfo' name='Info'/><link action='account' name='Account' link='/cms/account'/></links></widget>");
-    new HeaderAccountMenuWidget().execute(widgetContext);
-    List<?> sections = (List<?>) pageRequest.getAttribute("headerAccountSections");
+        "<widget name='headerSiteTools'><links><link action='pageInfo' name='Info'/><link action='link' name='Custom' link='/cms/account'/></links></widget>");
+    new HeaderSiteToolsWidget().execute(widgetContext);
+    List<?> sections = (List<?>) pageRequest.getAttribute("headerSiteToolsSections");
     List<?> actions = entries(record(sections.get(0)).get("actions"));
     assertEquals("/cms/admin/web-page?webPage=%2Fpage+with+spaces%26query", text(actions.get(0), "link"));
     assertEquals("/cms/account", text(actions.get(1), "link"));
@@ -157,17 +136,17 @@ class HeaderAccountMenuWidgetTest extends WidgetBase {
   void missingContextOnlySuppressesTheDependentAction() {
     admin();
     addPreferencesFromWidgetXml(widgetContext,
-        "<widget name='headerAccountMenu'><links><link action='pageDesign' name='Design'/><link action='account' name='Account'/></links></widget>");
-    new HeaderAccountMenuWidget().execute(widgetContext);
-    assertEquals(Set.of("account"), actionNames());
+        "<widget name='headerSiteTools'><links><link action='pageDesign' name='Design'/><link action='link' name='Custom' link='/account'/></links></widget>");
+    new HeaderSiteToolsWidget().execute(widgetContext);
+    assertEquals(Set.of("link"), actionNames("headerSiteToolsSections"));
   }
 
   @Test
   void disabledAndRestrictedGroupsAreOmitted() {
     admin();
     addPreferencesFromWidgetXml(widgetContext,
-        "<widget name='headerAccountMenu'><links><link action='setup' name='Disabled' enabled='false' section='tools' sectionLabel='Tools'/><link action='account' name='Restricted' group='missing'/></links></widget>");
-    new HeaderAccountMenuWidget().execute(widgetContext);
+        "<widget name='headerSiteTools'><links><link action='setup' name='Disabled' enabled='false' section='tools' sectionLabel='Tools'/><link action='setup' name='Restricted' group='missing'/></links></widget>");
+    new HeaderSiteToolsWidget().execute(widgetContext);
     assertNull(widgetContext.getJsp());
   }
 
@@ -176,9 +155,9 @@ class HeaderAccountMenuWidgetTest extends WidgetBase {
     admin();
     when(pageRequest.getPagePath()).thenReturn("/current");
     addPreferencesFromWidgetXml(widgetContext,
-        "<widget name='headerAccountMenu'><links><link action='pageInfo' name='Info' link='https://example.org//tools/page?mode=info#details'/></links></widget>");
-    new HeaderAccountMenuWidget().execute(widgetContext);
-    List<?> sections = (List<?>) pageRequest.getAttribute("headerAccountSections");
+        "<widget name='headerSiteTools'><links><link action='pageInfo' name='Info' link='https://example.org//tools/page?mode=info#details'/></links></widget>");
+    new HeaderSiteToolsWidget().execute(widgetContext);
+    List<?> sections = (List<?>) pageRequest.getAttribute("headerSiteToolsSections");
     List<?> actions = entries(record(sections.get(0)).get("actions"));
     java.net.URI uri = java.net.URI.create(text(actions.get(0), "link"));
     assertEquals("example.org", uri.getHost());
@@ -190,13 +169,13 @@ class HeaderAccountMenuWidgetTest extends WidgetBase {
     admin();
     setGroups(widgetContext, "editors");
     addPreferencesFromWidgetXml(widgetContext,
-        "<widget name='headerAccountMenu'><links><link action='setup' name='Restricted' role='community-manager'/><link action='account' name='Allowed group' group='editors' rule='site.feature'/><link action='logout' name='Denied group' group='missing'/></links></widget>");
+        "<widget name='headerSiteTools'><links><link action='setup' name='Restricted' role='community-manager'/><link action='link' name='Allowed group' link='/allowed' group='editors' rule='site.feature'/><link action='setup' name='Denied group' group='missing'/></links></widget>");
     try (var properties = mockStatic(com.simisinc.platform.application.admin.LoadSitePropertyCommand.class)) {
       properties.when(() -> com.simisinc.platform.application.admin.LoadSitePropertyCommand.loadByNameAsBoolean("site.feature"))
           .thenReturn(true);
-      new HeaderAccountMenuWidget().execute(widgetContext);
+      new HeaderSiteToolsWidget().execute(widgetContext);
     }
-    assertEquals(Set.of("account"), actionNames());
+    assertEquals(Set.of("link"), actionNames("headerSiteToolsSections"));
   }
 
   @Test
@@ -204,9 +183,9 @@ class HeaderAccountMenuWidgetTest extends WidgetBase {
     admin();
     when(pageRequest.getPagePath()).thenReturn("/current");
     addPreferencesFromWidgetXml(widgetContext,
-        "<widget name='headerAccountMenu'><links><link action='pageInfo' name='Info' link='/admin/web-page?webPage=%2Fwrong&amp;mode=info'/></links></widget>");
-    new HeaderAccountMenuWidget().execute(widgetContext);
-    List<?> sections = (List<?>) pageRequest.getAttribute("headerAccountSections");
+        "<widget name='headerSiteTools'><links><link action='pageInfo' name='Info' link='/admin/web-page?webPage=%2Fwrong&amp;mode=info'/></links></widget>");
+    new HeaderSiteToolsWidget().execute(widgetContext);
+    List<?> sections = (List<?>) pageRequest.getAttribute("headerSiteToolsSections");
     List<?> actions = entries(record(sections.get(0)).get("actions"));
     String link = text(actions.get(0), "link");
     assertTrue(link.contains("webPage=%2Fcurrent"));
@@ -218,9 +197,9 @@ class HeaderAccountMenuWidgetTest extends WidgetBase {
     admin();
     when(pageRequest.getPagePath()).thenReturn("/current");
     addPreferencesFromWidgetXml(widgetContext,
-        "<widget name='headerAccountMenu'><links><link action='pageInfo' name='Info' link='/admin/web-page?mode=info#details'/></links></widget>");
-    new HeaderAccountMenuWidget().execute(widgetContext);
-    List<?> sections = (List<?>) pageRequest.getAttribute("headerAccountSections");
+        "<widget name='headerSiteTools'><links><link action='pageInfo' name='Info' link='/admin/web-page?mode=info#details'/></links></widget>");
+    new HeaderSiteToolsWidget().execute(widgetContext);
+    List<?> sections = (List<?>) pageRequest.getAttribute("headerSiteToolsSections");
     List<?> actions = entries(record(sections.get(0)).get("actions"));
     java.net.URI uri = java.net.URI.create(text(actions.get(0), "link"));
     assertEquals("details", uri.getFragment());

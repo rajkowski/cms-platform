@@ -41,16 +41,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Content-Language" content="en">
 <c:choose>
-  <c:when test="${!empty sitePropertyMap['site.header.line1'] || userSession.hasRole('admin')}">
+  <c:when test="${(!empty sitePropertyMap['site.header.line1'] && sitePropertyMap['site.header'] == 'true') || userSession.hasRole('admin')}">
     <c:if test="${!empty themePropertyMap['theme.utilitybar.backgroundColor']}">
       <meta name="theme-color" content="<c:out value="${themePropertyMap['theme.utilitybar.backgroundColor']}" />" media="(prefers-color-scheme: light)">
-      <meta name="theme-color" content="<c:out value="${themePropertyMap['theme.utilitybar.backgroundColor']}" />" media="(prefers-color-scheme: dark)">
+      <meta name="theme-color" content="<c:out value="${empty themePropertyMap['theme.utilitybar.dark.backgroundColor'] ? themePropertyMap['theme.utilitybar.backgroundColor'] : themePropertyMap['theme.utilitybar.dark.backgroundColor']}" />" media="(prefers-color-scheme: dark)">
     </c:if>
   </c:when>
   <c:otherwise>
     <c:if test="${!empty themePropertyMap['theme.topbar.backgroundColor']}">
       <meta name="theme-color" content="<c:out value="${themePropertyMap['theme.topbar.backgroundColor']}" />" media="(prefers-color-scheme: light)">
-      <meta name="theme-color" content="<c:out value="${themePropertyMap['theme.topbar.backgroundColor']}" />" media="(prefers-color-scheme: dark)">
+      <meta name="theme-color" content="<c:out value="${empty themePropertyMap['theme.topbar.dark.backgroundColor'] ? themePropertyMap['theme.topbar.backgroundColor'] : themePropertyMap['theme.topbar.dark.backgroundColor']}" />" media="(prefers-color-scheme: dark)">
     </c:if>
   </c:otherwise>
 </c:choose>
@@ -103,6 +103,44 @@
   <c:if test="${!empty themePropertyMap}">
     <g:compress>
       <style><%-- Prevent top-bar flicker --%>
+        :root {
+          <c:if test="${!empty themePropertyMap['theme.body.backgroundColor']}">--theme-body-background-color:<c:out value="${themePropertyMap['theme.body.backgroundColor']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.body.text.color']}">--theme-body-text-color:<c:out value="${themePropertyMap['theme.body.text.color']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.body.link.color']}">--theme-body-link-color:<c:out value="${themePropertyMap['theme.body.link.color']}" />;--swiper-theme-color:<c:out value="${themePropertyMap['theme.body.link.color']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.callout.box.backgroundColor']}">--theme-surface-background-color:<c:out value="${themePropertyMap['theme.callout.box.backgroundColor']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.callout.box.text.color']}">--theme-surface-text-color:<c:out value="${themePropertyMap['theme.callout.box.text.color']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.callout.secondary.backgroundColor']}">--theme-secondary-background-color:<c:out value="${themePropertyMap['theme.callout.secondary.backgroundColor']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.callout.secondary.backgroundColor']}">--theme-neutral-background-color:<c:out value="${themePropertyMap['theme.callout.secondary.backgroundColor']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.callout.secondary.text.color']}">--theme-secondary-text-color:<c:out value="${themePropertyMap['theme.callout.secondary.text.color']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.button.primary.backgroundColor']}">--theme-primary-background-color:<c:out value="${themePropertyMap['theme.button.primary.backgroundColor']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.button.primary.text.color']}">--theme-primary-text-color:<c:out value="${themePropertyMap['theme.button.primary.text.color']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.button.success.backgroundColor']}">--theme-success-background-color:<c:out value="${themePropertyMap['theme.button.success.backgroundColor']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.button.success.text.color']}">--theme-success-text-color:<c:out value="${themePropertyMap['theme.button.success.text.color']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.button.warning.backgroundColor']}">--theme-warning-background-color:<c:out value="${themePropertyMap['theme.button.warning.backgroundColor']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.button.warning.text.color']}">--theme-warning-text-color:<c:out value="${themePropertyMap['theme.button.warning.text.color']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.button.alert.backgroundColor']}">--theme-alert-background-color:<c:out value="${themePropertyMap['theme.button.alert.backgroundColor']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.button.alert.text.color']}">--theme-alert-text-color:<c:out value="${themePropertyMap['theme.button.alert.text.color']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.topbar.backgroundColor']}">--theme-topbar-background-color:<c:out value="${themePropertyMap['theme.topbar.backgroundColor']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.topbar.menu.text.color']}">--theme-topbar-text-color:<c:out value="${themePropertyMap['theme.topbar.menu.text.color']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.footer.backgroundColor']}">--theme-footer-background-color:<c:out value="${themePropertyMap['theme.footer.backgroundColor']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.footer.text.color']}">--theme-footer-text-color:<c:out value="${themePropertyMap['theme.footer.text.color']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.footer.links.color']}">--theme-footer-link-color:<c:out value="${themePropertyMap['theme.footer.links.color']}" />;--theme-footer-link-hover-color:<c:out value="${themePropertyMap['theme.footer.links.color']}" />;</c:if>
+        }
+        html[data-theme="dark"] {
+          <c:if test="${!empty themePropertyMap['theme.body.dark.backgroundColor']}">--theme-body-background-color:<c:out value="${themePropertyMap['theme.body.dark.backgroundColor']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.body.dark.text.color']}">--theme-body-text-color:<c:out value="${themePropertyMap['theme.body.dark.text.color']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.body.dark.link.color']}">--theme-body-link-color:<c:out value="${themePropertyMap['theme.body.dark.link.color']}" />;--swiper-theme-color:<c:out value="${themePropertyMap['theme.body.dark.link.color']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.callout.dark.box.backgroundColor']}">--theme-surface-background-color:<c:out value="${themePropertyMap['theme.callout.dark.box.backgroundColor']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.callout.dark.box.text.color']}">--theme-surface-text-color:<c:out value="${themePropertyMap['theme.callout.dark.box.text.color']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.callout.dark.secondary.backgroundColor']}">--theme-secondary-background-color:<c:out value="${themePropertyMap['theme.callout.dark.secondary.backgroundColor']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.callout.dark.secondary.backgroundColor']}">--theme-neutral-background-color:<c:out value="${themePropertyMap['theme.callout.dark.secondary.backgroundColor']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.callout.dark.secondary.text.color']}">--theme-secondary-text-color:<c:out value="${themePropertyMap['theme.callout.dark.secondary.text.color']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.topbar.dark.backgroundColor']}">--theme-topbar-background-color:<c:out value="${themePropertyMap['theme.topbar.dark.backgroundColor']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.topbar.dark.menu.text.color']}">--theme-topbar-text-color:<c:out value="${themePropertyMap['theme.topbar.dark.menu.text.color']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.footer.dark.backgroundColor']}">--theme-footer-background-color:<c:out value="${themePropertyMap['theme.footer.dark.backgroundColor']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.footer.dark.text.color']}">--theme-footer-text-color:<c:out value="${themePropertyMap['theme.footer.dark.text.color']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.footer.dark.links.color']}">--theme-footer-link-color:<c:out value="${themePropertyMap['theme.footer.dark.links.color']}" />;--theme-footer-link-hover-color:<c:out value="${themePropertyMap['theme.footer.dark.links.color']}" />;</c:if>
+        }
         .no-js .top-bar { display: none; }
         @media screen and (min-width: 40em) {
           .no-js .top-bar { display: block; }
@@ -110,9 +148,31 @@
         }
         <c:if test="${!empty themePropertyMap['theme.body.text.color']}">body{color:<c:out value="${themePropertyMap['theme.body.text.color']}" />}</c:if>
         <c:if test="${!empty themePropertyMap['theme.body.backgroundColor']}">body{background-color:<c:out value="${themePropertyMap['theme.body.backgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.body.link.color']}">body a:not(.button){color:<c:out value="${themePropertyMap['theme.body.link.color']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.body.text.color']}">.breadcrumbs li,.breadcrumbs li:not(:last-child)::after{color:<c:out value="${themePropertyMap['theme.body.text.color']}" />}.breadcrumbs li:not(:last-child)::after{opacity:.55}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.body.link.color']}">.breadcrumbs a,.breadcrumbs a:hover,.breadcrumbs a:focus{color:<c:out value="${themePropertyMap['theme.body.link.color']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.callout.box.backgroundColor']}">.platform-toc-container li{background-color:<c:out value="${themePropertyMap['theme.callout.box.backgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.callout.secondary.text.color']}">.platform-toc-container ul.vertical.menu li a{color:<c:out value="${themePropertyMap['theme.callout.secondary.text.color']}" /> !important}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.topbar.menu.activeBackgroundColor']}">.platform-toc-container li.is-active,.platform-toc-container ul.vertical.menu li.is-active>a{background-color:<c:out value="${themePropertyMap['theme.topbar.menu.activeBackgroundColor']}" />}.platform-toc-container .menu .is-active>a{border-left-color:<c:out value="${themePropertyMap['theme.topbar.menu.activeBackgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.topbar.menu.text.hoverBackgroundColor']}">.platform-toc-container li:hover,.platform-toc-container ul.vertical.menu li:hover>a{background-color:<c:out value="${themePropertyMap['theme.topbar.menu.text.hoverBackgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.topbar.menu.activeTextColor']}">.platform-toc-container ul.vertical.menu li.is-active a,.platform-toc-container ul.vertical.menu li.is-active:hover a{color:<c:out value="${themePropertyMap['theme.topbar.menu.activeTextColor']}" /> !important}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.topbar.menu.hoverTextColor']}">.platform-toc-container ul.vertical.menu li a:hover,.platform-toc-container ul.vertical.menu li a:focus{color:<c:out value="${themePropertyMap['theme.topbar.menu.hoverTextColor']}" /> !important}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.callout.box.backgroundColor']}">.platform-content-container .tabs,.platform-content-container .tabs li a,.platform-content-container .tabs-content,.platform-content-container .tabs-panel{background-color:<c:out value="${themePropertyMap['theme.callout.box.backgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.callout.secondary.text.color']}">.platform-content-container .tabs li a{color:<c:out value="${themePropertyMap['theme.callout.secondary.text.color']}" /> !important}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.callout.box.text.color']}">.platform-content-container .tabs-content,.platform-content-container .tabs-panel{color:<c:out value="${themePropertyMap['theme.callout.box.text.color']}" /> !important}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.topbar.menu.activeBackgroundColor']}">.platform-content-container .tabs .tabs-title.is-active a,.platform-content-container .tabs .tabs-title>a[aria-selected=true]{background-color:<c:out value="${themePropertyMap['theme.topbar.menu.activeBackgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.topbar.menu.text.hoverBackgroundColor']}">.platform-content-container .tabs .tabs-title>a:hover,.platform-content-container .tabs .tabs-title>a:focus{background-color:<c:out value="${themePropertyMap['theme.topbar.menu.text.hoverBackgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.topbar.menu.activeTextColor']}">.platform-content-container .tabs .tabs-title>a[aria-selected=true],.platform-content-container .tabs .tabs-title.is-active a{color:<c:out value="${themePropertyMap['theme.topbar.menu.activeTextColor']}" /> !important}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.topbar.menu.hoverTextColor']}">.platform-content-container .tabs .tabs-title>a:hover,.platform-content-container .tabs .tabs-title>a:focus{color:<c:out value="${themePropertyMap['theme.topbar.menu.hoverTextColor']}" /> !important}</c:if>
         <c:if test="${!empty themePropertyMap['theme.button.text.color']}">.button{color:<c:out value="${themePropertyMap['theme.button.text.color']}" /> !important}</c:if>
-        <c:if test="${!empty themePropertyMap['theme.button.default.backgroundColor']}">.button{background-color:<c:out value="${themePropertyMap['theme.button.default.backgroundColor']}" />}</c:if>
-        <c:if test="${!empty themePropertyMap['theme.button.default.hoverBackgroundColor']}">.button:hover, .button:focus{background-color:<c:out value="${themePropertyMap['theme.button.default.hoverBackgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.button.default.text.color']}">.button.base,.button:not(.primary):not(.secondary):not(.success):not(.warning):not(.alert){color:<c:out value="${themePropertyMap['theme.button.default.text.color']}" /> !important}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.button.primary.text.color']}">.button.primary{color:<c:out value="${themePropertyMap['theme.button.primary.text.color']}" /> !important}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.button.secondary.text.color']}">.button.secondary{color:<c:out value="${themePropertyMap['theme.button.secondary.text.color']}" /> !important}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.button.success.text.color']}">.button.success{color:<c:out value="${themePropertyMap['theme.button.success.text.color']}" /> !important}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.button.warning.text.color']}">.button.warning{color:<c:out value="${themePropertyMap['theme.button.warning.text.color']}" /> !important}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.button.alert.text.color']}">.button.alert{color:<c:out value="${themePropertyMap['theme.button.alert.text.color']}" /> !important}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.button.default.backgroundColor']}">.button.base,.button:not(.primary):not(.secondary):not(.success):not(.warning):not(.alert){background-color:<c:out value="${themePropertyMap['theme.button.default.backgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.button.default.hoverBackgroundColor']}">.button.base:hover,.button.base:focus,.button:not(.primary):not(.secondary):not(.success):not(.warning):not(.alert):hover,.button:not(.primary):not(.secondary):not(.success):not(.warning):not(.alert):focus{background-color:<c:out value="${themePropertyMap['theme.button.default.hoverBackgroundColor']}" />}</c:if>
         <c:if test="${!empty themePropertyMap['theme.button.primary.backgroundColor']}">.button.primary{background-color:<c:out value="${themePropertyMap['theme.button.primary.backgroundColor']}" />}</c:if>
         <c:if test="${!empty themePropertyMap['theme.button.primary.hoverBackgroundColor']}">.button.primary:hover, .button.primary:focus, #platform-menu ul.menu li a.button.primary:hover{background-color:<c:out value="${themePropertyMap['theme.button.primary.hoverBackgroundColor']}" />}</c:if>
         <c:if test="${!empty themePropertyMap['theme.button.secondary.backgroundColor']}">.button.secondary{background-color:<c:out value="${themePropertyMap['theme.button.secondary.backgroundColor']}" />}</c:if>
@@ -135,6 +195,53 @@
         <c:if test="${!empty themePropertyMap['theme.callout.warning.text.color']}">.callout.warning,.callout.warning label{color:<c:out value="${themePropertyMap['theme.callout.warning.text.color']}" />}</c:if>
         <c:if test="${!empty themePropertyMap['theme.callout.alert.backgroundColor']}">.callout.alert{background-color:<c:out value="${themePropertyMap['theme.callout.alert.backgroundColor']}" />}</c:if>
         <c:if test="${!empty themePropertyMap['theme.callout.alert.text.color']}">.callout.alert,.callout.alert label{color:<c:out value="${themePropertyMap['theme.callout.alert.text.color']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.callout.box.backgroundColor']}">.callout.box{background:<c:out value="${themePropertyMap['theme.callout.box.backgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.callout.box.text.color']}">.callout.box,.callout.box label{color:<c:out value="${themePropertyMap['theme.callout.box.text.color']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.pagination.border.color']}">ul.pagination li.page,ul.pagination li.current{border-color:<c:out value="${themePropertyMap['theme.pagination.border.color']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.pagination.link.color']}">
+          ul.pagination li.page a,ul.pagination li.pagination-previous a,ul.pagination li.pagination-next a{color:<c:out value="${themePropertyMap['theme.pagination.link.color']}" />}
+          ul.pagination li.page:hover{border-color:<c:out value="${themePropertyMap['theme.pagination.link.color']}" />}
+        </c:if>
+        <c:if test="${!empty themePropertyMap['theme.pagination.current.backgroundColor']}">
+          ul.pagination li.current{background-color:<c:out value="${themePropertyMap['theme.pagination.current.backgroundColor']}" />;border-color:<c:out value="${themePropertyMap['theme.pagination.current.backgroundColor']}" />}
+        </c:if>
+        <c:if test="${!empty themePropertyMap['theme.pagination.current.text.color']}">ul.pagination li.current{color:<c:out value="${themePropertyMap['theme.pagination.current.text.color']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.label.backgroundColor']}">.label:not(.primary):not(.secondary):not(.success):not(.warning):not(.alert){background-color:<c:out value="${themePropertyMap['theme.label.backgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.label.text.color']}">.label:not(.primary):not(.secondary):not(.success):not(.warning):not(.alert){color:<c:out value="${themePropertyMap['theme.label.text.color']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.label.primary.backgroundColor']}">.label.primary{background-color:<c:out value="${themePropertyMap['theme.label.primary.backgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.label.primary.text.color']}">.label.primary{color:<c:out value="${themePropertyMap['theme.label.primary.text.color']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.label.secondary.backgroundColor']}">.label.secondary{background-color:<c:out value="${themePropertyMap['theme.label.secondary.backgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.label.secondary.text.color']}">.label.secondary{color:<c:out value="${themePropertyMap['theme.label.secondary.text.color']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.label.success.backgroundColor']}">.label.success{background-color:<c:out value="${themePropertyMap['theme.label.success.backgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.label.success.text.color']}">.label.success{color:<c:out value="${themePropertyMap['theme.label.success.text.color']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.label.warning.backgroundColor']}">.label.warning{background-color:<c:out value="${themePropertyMap['theme.label.warning.backgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.label.warning.text.color']}">.label.warning{color:<c:out value="${themePropertyMap['theme.label.warning.text.color']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.label.alert.backgroundColor']}">.label.alert{background-color:<c:out value="${themePropertyMap['theme.label.alert.backgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.label.alert.text.color']}">.label.alert{color:<c:out value="${themePropertyMap['theme.label.alert.text.color']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.badge.backgroundColor']}">
+          .badge:not(.primary):not(.secondary):not(.success):not(.warning):not(.alert):not(.new):not(.updated){background-color:<c:out value="${themePropertyMap['theme.badge.backgroundColor']}" />}
+        </c:if>
+        <c:if test="${!empty themePropertyMap['theme.badge.text.color']}">
+          .badge:not(.primary):not(.secondary):not(.success):not(.warning):not(.alert):not(.new):not(.updated){color:<c:out value="${themePropertyMap['theme.badge.text.color']}" />}
+        </c:if>
+        <c:if test="${!empty themePropertyMap['theme.badge.primary.backgroundColor']}">.badge.primary{background-color:<c:out value="${themePropertyMap['theme.badge.primary.backgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.badge.primary.text.color']}">.badge.primary{color:<c:out value="${themePropertyMap['theme.badge.primary.text.color']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.badge.secondary.backgroundColor']}">.badge.secondary{background-color:<c:out value="${themePropertyMap['theme.badge.secondary.backgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.badge.secondary.text.color']}">.badge.secondary{color:<c:out value="${themePropertyMap['theme.badge.secondary.text.color']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.badge.success.backgroundColor']}">.badge.success{background-color:<c:out value="${themePropertyMap['theme.badge.success.backgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.badge.success.text.color']}">.badge.success{color:<c:out value="${themePropertyMap['theme.badge.success.text.color']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.badge.warning.backgroundColor']}">.badge.warning{background-color:<c:out value="${themePropertyMap['theme.badge.warning.backgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.badge.warning.text.color']}">.badge.warning{color:<c:out value="${themePropertyMap['theme.badge.warning.text.color']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.badge.alert.backgroundColor']}">.badge.alert{background-color:<c:out value="${themePropertyMap['theme.badge.alert.backgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.badge.alert.text.color']}">.badge.alert{color:<c:out value="${themePropertyMap['theme.badge.alert.text.color']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.progress.backgroundColor']}">.progress{background-color:<c:out value="${themePropertyMap['theme.progress.backgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.progress.text.color']}">.progress .progress-meter,.progress .progress-meter .progress-meter-text{color:<c:out value="${themePropertyMap['theme.progress.text.color']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.progress.meter.backgroundColor']}">.progress:not(.primary):not(.secondary):not(.success):not(.warning):not(.alert) .progress-meter{background-color:<c:out value="${themePropertyMap['theme.progress.meter.backgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.progress.meter.primary.backgroundColor']}">.progress.primary .progress-meter{background-color:<c:out value="${themePropertyMap['theme.progress.meter.primary.backgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.progress.meter.secondary.backgroundColor']}">.progress.secondary .progress-meter{background-color:<c:out value="${themePropertyMap['theme.progress.meter.secondary.backgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.progress.meter.success.backgroundColor']}">.progress.success .progress-meter{background-color:<c:out value="${themePropertyMap['theme.progress.meter.success.backgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.progress.meter.warning.backgroundColor']}">.progress.warning .progress-meter{background-color:<c:out value="${themePropertyMap['theme.progress.meter.warning.backgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.progress.meter.alert.backgroundColor']}">.progress.alert .progress-meter{background-color:<c:out value="${themePropertyMap['theme.progress.meter.alert.backgroundColor']}" />}</c:if>
         <c:if test="${!empty themePropertyMap['theme.footer.backgroundColor']}">.platform-footer{background-color:<c:out value="${themePropertyMap['theme.footer.backgroundColor']}" />}.platform-footer .fa-inverse{color:<c:out value="${themePropertyMap['theme.footer.backgroundColor']}" />}</c:if>
         <c:if test="${!empty themePropertyMap['theme.footer.text.color']}">.platform-footer,.platform-footer p{color:<c:out value="${themePropertyMap['theme.footer.text.color']}" />}</c:if>
         <c:if test="${!empty themePropertyMap['theme.utilitybar.text.color']}">#platform-menu .utility-bar{color:<c:out value="${themePropertyMap['theme.utilitybar.text.color']}" />}</c:if>
@@ -153,7 +260,89 @@
         <c:if test="${!empty themePropertyMap['theme.topbar.menu.dropdown.text.color']}">#platform-menu ul.is-dropdown-submenu li.is-dropdown-submenu-item a{color:<c:out value="${themePropertyMap['theme.topbar.menu.dropdown.text.color']}" />;}</c:if>
         <c:if test="${!empty themePropertyMap['theme.topbar.menu.activeBackgroundColor']}">#platform-menu ul.menu .active > a{background-color:<c:out value="${themePropertyMap['theme.topbar.menu.activeBackgroundColor']}" />}</c:if>
         <c:if test="${!empty themePropertyMap['theme.topbar.menu.activeTextColor']}">#platform-menu ul.menu .active > a{color:<c:out value="${themePropertyMap['theme.topbar.menu.activeTextColor']}" />}</c:if>
+        .modern-header {
+          <c:if test="${!empty themePropertyMap['theme.topbar.text.color']}">--header-text:<c:out value="${themePropertyMap['theme.topbar.text.color']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.topbar.backgroundColor']}">--header-bg:<c:out value="${themePropertyMap['theme.topbar.backgroundColor']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.topbar.menu.text.color']}">--nav-link-color:<c:out value="${themePropertyMap['theme.topbar.menu.text.color']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.topbar.menu.arrow.color']}">--nav-arrow-color:<c:out value="${themePropertyMap['theme.topbar.menu.arrow.color']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.topbar.menu.text.hoverBackgroundColor']}">--nav-hover-bg:<c:out value="${themePropertyMap['theme.topbar.menu.text.hoverBackgroundColor']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.topbar.menu.hoverTextColor']}">--nav-hover-text:<c:out value="${themePropertyMap['theme.topbar.menu.hoverTextColor']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.topbar.menu.dropdown.backgroundColor']}">--nav-dropdown-bg:<c:out value="${themePropertyMap['theme.topbar.menu.dropdown.backgroundColor']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.topbar.menu.dropdown.text.color']}">--nav-dropdown-text:<c:out value="${themePropertyMap['theme.topbar.menu.dropdown.text.color']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.topbar.menu.activeBackgroundColor']}">--nav-active-bg:<c:out value="${themePropertyMap['theme.topbar.menu.activeBackgroundColor']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.topbar.menu.activeTextColor']}">--nav-active-text:<c:out value="${themePropertyMap['theme.topbar.menu.activeTextColor']}" />;</c:if>
+        }
         <c:if test="${!empty themePropertyMap['theme.footer.links.color']}">.platform-footer a{color:<c:out value="${themePropertyMap['theme.footer.links.color']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.body.dark.backgroundColor']}">html[data-theme="dark"] body{background-color:<c:out value="${themePropertyMap['theme.body.dark.backgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.body.dark.text.color']}">html[data-theme="dark"] body,html[data-theme="dark"] .breadcrumbs li,html[data-theme="dark"] .breadcrumbs li:not(:last-child)::after{color:<c:out value="${themePropertyMap['theme.body.dark.text.color']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.body.dark.link.color']}">html[data-theme="dark"] body a:not(.button),html[data-theme="dark"] .breadcrumbs a,html[data-theme="dark"] .breadcrumbs a:hover,html[data-theme="dark"] .breadcrumbs a:focus{color:<c:out value="${themePropertyMap['theme.body.dark.link.color']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.utilitybar.dark.backgroundColor']}">html[data-theme="dark"] #platform-menu .utility-bar{background-color:<c:out value="${themePropertyMap['theme.utilitybar.dark.backgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.utilitybar.dark.text.color']}">html[data-theme="dark"] #platform-menu .utility-bar{color:<c:out value="${themePropertyMap['theme.utilitybar.dark.text.color']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.utilitybar.dark.link.color']}">html[data-theme="dark"] #platform-menu .utility-bar a,html[data-theme="dark"] #platform-menu .utility-bar button.button i.fa{color:<c:out value="${themePropertyMap['theme.utilitybar.dark.link.color']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.callout.dark.backgroundColor']}">html[data-theme="dark"] .callout:not(.primary):not(.secondary):not(.success):not(.warning):not(.alert){background-color:<c:out value="${themePropertyMap['theme.callout.dark.backgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.callout.dark.text.color']}">html[data-theme="dark"] .callout:not(.primary):not(.secondary):not(.success):not(.warning):not(.alert),html[data-theme="dark"] .callout:not(.primary):not(.secondary):not(.success):not(.warning):not(.alert) label{color:<c:out value="${themePropertyMap['theme.callout.dark.text.color']}" />}</c:if>
+        <c:forEach items="${fn:split('primary,secondary,success,warning,alert,box', ',')}" var="themeCalloutVariant">
+          <c:set var="themeDarkCalloutBackground" value="${themePropertyMap['theme.callout.dark.'.concat(themeCalloutVariant).concat('.backgroundColor')]}" />
+          <c:set var="themeDarkCalloutText" value="${themePropertyMap['theme.callout.dark.'.concat(themeCalloutVariant).concat('.text.color')]}" />
+          <c:if test="${!empty themeDarkCalloutBackground}">html[data-theme="dark"] .callout.${themeCalloutVariant}{background:<c:out value="${themeDarkCalloutBackground}" />}</c:if>
+          <c:if test="${!empty themeDarkCalloutText}">html[data-theme="dark"] .callout.${themeCalloutVariant},html[data-theme="dark"] .callout.${themeCalloutVariant} label{color:<c:out value="${themeDarkCalloutText}" />}</c:if>
+        </c:forEach>
+        <c:if test="${!empty themePropertyMap['theme.topbar.dark.backgroundColor']}">html[data-theme="dark"] .platform-toc-container li:not(.is-active),html[data-theme="dark"] .platform-content-container .tabs,html[data-theme="dark"] .platform-content-container .tabs .tabs-title:not(.is-active)>a[aria-selected=false],html[data-theme="dark"] .platform-content-container .tabs-content,html[data-theme="dark"] .platform-content-container .tabs-panel{background-color:<c:out value="${themePropertyMap['theme.topbar.dark.backgroundColor']}" /> !important}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.topbar.dark.menu.text.color']}">html[data-theme="dark"] .platform-toc-container ul.vertical.menu li:not(.is-active) a,html[data-theme="dark"] .platform-content-container .tabs .tabs-title:not(.is-active)>a[aria-selected=false],html[data-theme="dark"] .platform-content-container .tabs-content,html[data-theme="dark"] .platform-content-container .tabs-panel{color:<c:out value="${themePropertyMap['theme.topbar.dark.menu.text.color']}" /> !important}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.topbar.dark.menu.activeBackgroundColor']}">html[data-theme="dark"] .platform-toc-container li.is-active,html[data-theme="dark"] .platform-toc-container ul.vertical.menu li.is-active>a,html[data-theme="dark"] .platform-content-container .tabs .tabs-title.is-active a,html[data-theme="dark"] .platform-content-container .tabs .tabs-title>a[aria-selected=true]{background-color:<c:out value="${themePropertyMap['theme.topbar.dark.menu.activeBackgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.topbar.dark.menu.text.hoverBackgroundColor']}">html[data-theme="dark"] .platform-toc-container li:hover,html[data-theme="dark"] .platform-toc-container ul.vertical.menu li:hover>a,html[data-theme="dark"] .platform-content-container .tabs .tabs-title>a:hover,html[data-theme="dark"] .platform-content-container .tabs .tabs-title>a:focus{background-color:<c:out value="${themePropertyMap['theme.topbar.dark.menu.text.hoverBackgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.topbar.dark.menu.activeTextColor']}">html[data-theme="dark"] .platform-toc-container ul.vertical.menu li.is-active a,html[data-theme="dark"] .platform-toc-container ul.vertical.menu li.is-active:hover a,html[data-theme="dark"] .platform-content-container .tabs .tabs-title.is-active a,html[data-theme="dark"] .platform-content-container .tabs .tabs-title>a[aria-selected=true]{color:<c:out value="${themePropertyMap['theme.topbar.dark.menu.activeTextColor']}" /> !important}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.topbar.dark.menu.hoverTextColor']}">html[data-theme="dark"] .platform-toc-container ul.vertical.menu li a:hover,html[data-theme="dark"] .platform-toc-container ul.vertical.menu li a:focus,html[data-theme="dark"] .platform-content-container .tabs .tabs-title>a:hover,html[data-theme="dark"] .platform-content-container .tabs .tabs-title>a:focus{color:<c:out value="${themePropertyMap['theme.topbar.dark.menu.hoverTextColor']}" /> !important}</c:if>
+        html[data-theme="dark"] .modern-header {
+          <c:if test="${!empty themePropertyMap['theme.topbar.dark.text.color']}">--header-text:<c:out value="${themePropertyMap['theme.topbar.dark.text.color']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.topbar.dark.backgroundColor']}">--header-bg:<c:out value="${themePropertyMap['theme.topbar.dark.backgroundColor']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.topbar.dark.menu.text.color']}">--nav-link-color:<c:out value="${themePropertyMap['theme.topbar.dark.menu.text.color']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.topbar.dark.menu.arrow.color']}">--nav-arrow-color:<c:out value="${themePropertyMap['theme.topbar.dark.menu.arrow.color']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.topbar.dark.menu.text.hoverBackgroundColor']}">--nav-hover-bg:<c:out value="${themePropertyMap['theme.topbar.dark.menu.text.hoverBackgroundColor']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.topbar.dark.menu.hoverTextColor']}">--nav-hover-text:<c:out value="${themePropertyMap['theme.topbar.dark.menu.hoverTextColor']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.topbar.dark.menu.dropdown.backgroundColor']}">--nav-dropdown-bg:<c:out value="${themePropertyMap['theme.topbar.dark.menu.dropdown.backgroundColor']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.topbar.dark.menu.dropdown.text.color']}">--nav-dropdown-text:<c:out value="${themePropertyMap['theme.topbar.dark.menu.dropdown.text.color']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.topbar.dark.menu.activeBackgroundColor']}">--nav-active-bg:<c:out value="${themePropertyMap['theme.topbar.dark.menu.activeBackgroundColor']}" />;</c:if>
+          <c:if test="${!empty themePropertyMap['theme.topbar.dark.menu.activeTextColor']}">--nav-active-text:<c:out value="${themePropertyMap['theme.topbar.dark.menu.activeTextColor']}" />;</c:if>
+        }
+        <c:if test="${!empty themePropertyMap['theme.topbar.dark.menu.text.color']}">
+          html[data-theme="dark"] .modern-header a.nav-link,
+          html[data-theme="dark"] .modern-header a.header-btn:not(.primary) {
+            color:<c:out value="${themePropertyMap['theme.topbar.dark.menu.text.color']}" />;
+          }
+        </c:if>
+        <c:if test="${!empty themePropertyMap['theme.topbar.dark.menu.hoverTextColor']}">
+          html[data-theme="dark"] .modern-header a.nav-link:hover,
+          html[data-theme="dark"] .modern-header a.nav-link:focus,
+          html[data-theme="dark"] .modern-header a.header-btn:not(.primary):hover,
+          html[data-theme="dark"] .modern-header a.header-btn:not(.primary):focus {
+            color:<c:out value="${themePropertyMap['theme.topbar.dark.menu.hoverTextColor']}" />;
+          }
+        </c:if>
+        <c:if test="${!empty themePropertyMap['theme.topbar.dark.menu.activeTextColor']}">
+          html[data-theme="dark"] .modern-header a.nav-link.active,
+          html[data-theme="dark"] .modern-header .dropdown-item.active {
+            color:<c:out value="${themePropertyMap['theme.topbar.dark.menu.activeTextColor']}" />;
+          }
+        </c:if>
+        <c:if test="${!empty themePropertyMap['theme.topbar.dark.menu.dropdown.text.color']}">
+          html[data-theme="dark"] .modern-header a.dropdown-item {
+            color:<c:out value="${themePropertyMap['theme.topbar.dark.menu.dropdown.text.color']}" />;
+          }
+        </c:if>
+        <c:if test="${!empty themePropertyMap['theme.callout.dark.box.backgroundColor']}">html[data-theme="dark"] table,html[data-theme="dark"] table thead,html[data-theme="dark"] table tbody,html[data-theme="dark"] table tr,html[data-theme="dark"] table th,html[data-theme="dark"] table td{background-color:<c:out value="${themePropertyMap['theme.callout.dark.box.backgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.callout.dark.box.text.color']}">html[data-theme="dark"] table,html[data-theme="dark"] table thead,html[data-theme="dark"] table tbody,html[data-theme="dark"] table tr,html[data-theme="dark"] table th,html[data-theme="dark"] table td{color:<c:out value="${themePropertyMap['theme.callout.dark.box.text.color']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.pagination.dark.border.color']}">html[data-theme="dark"] ul.pagination li.page,html[data-theme="dark"] ul.pagination li.current{border-color:<c:out value="${themePropertyMap['theme.pagination.dark.border.color']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.pagination.dark.link.color']}">html[data-theme="dark"] ul.pagination li.page a,html[data-theme="dark"] ul.pagination li.pagination-previous a,html[data-theme="dark"] ul.pagination li.pagination-next a{color:<c:out value="${themePropertyMap['theme.pagination.dark.link.color']}" />}html[data-theme="dark"] ul.pagination li.page:hover{border-color:<c:out value="${themePropertyMap['theme.pagination.dark.link.color']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.pagination.dark.current.backgroundColor']}">html[data-theme="dark"] ul.pagination li.current{background-color:<c:out value="${themePropertyMap['theme.pagination.dark.current.backgroundColor']}" />;border-color:<c:out value="${themePropertyMap['theme.pagination.dark.current.backgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.pagination.dark.current.text.color']}">html[data-theme="dark"] ul.pagination li.current{color:<c:out value="${themePropertyMap['theme.pagination.dark.current.text.color']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.badge.dark.backgroundColor']}">html[data-theme="dark"] .badge:not(.primary):not(.secondary):not(.success):not(.warning):not(.alert):not(.new):not(.updated){background-color:<c:out value="${themePropertyMap['theme.badge.dark.backgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.badge.dark.text.color']}">html[data-theme="dark"] .badge:not(.primary):not(.secondary):not(.success):not(.warning):not(.alert):not(.new):not(.updated){color:<c:out value="${themePropertyMap['theme.badge.dark.text.color']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.progress.dark.backgroundColor']}">html[data-theme="dark"] .progress{background-color:<c:out value="${themePropertyMap['theme.progress.dark.backgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.progress.dark.text.color']}">html[data-theme="dark"] .progress .progress-meter,html[data-theme="dark"] .progress .progress-meter .progress-meter-text{color:<c:out value="${themePropertyMap['theme.progress.dark.text.color']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.footer.dark.backgroundColor']}">html[data-theme="dark"] .platform-footer{background-color:<c:out value="${themePropertyMap['theme.footer.dark.backgroundColor']}" />}html[data-theme="dark"] .platform-footer .fa-inverse{color:<c:out value="${themePropertyMap['theme.footer.dark.backgroundColor']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.footer.dark.text.color']}">html[data-theme="dark"] .platform-footer,html[data-theme="dark"] .platform-footer p{color:<c:out value="${themePropertyMap['theme.footer.dark.text.color']}" />}</c:if>
+        <c:if test="${!empty themePropertyMap['theme.footer.dark.links.color']}">html[data-theme="dark"] .platform-footer a{color:<c:out value="${themePropertyMap['theme.footer.dark.links.color']}" />}</c:if>
         #site-newsletter-overlay, #site-promo-overlay {
           position: fixed;
           bottom: 0;

@@ -118,6 +118,8 @@ test.each([
 ])('selects into the current admin frame and updates the preview for %s', async (inputId, previewId) => {
   jest.spyOn(document, 'readyState', 'get').mockReturnValue('complete');
   document.body.insertAdjacentHTML('beforeend', `<input id="${inputId}"><img id="${previewId || `${inputId}Preview`}">`);
+  const inputEvent = jest.fn();
+  document.getElementById(inputId).addEventListener('input', inputEvent);
   const topLookup = jest.fn(() => null);
   context.top = { document: { getElementById: topLookup } };
   const foundation = jest.fn();
@@ -130,6 +132,7 @@ test.each([
 
   expect(document.getElementById(inputId).value).toBe('/cms/images/photo.jpg');
   expect(document.getElementById(previewId || `${inputId}Preview`).getAttribute('src')).toBe('/cms/images/photo.jpg');
+  expect(inputEvent).toHaveBeenCalledTimes(1);
   expect(topLookup).not.toHaveBeenCalled();
   expect(context.$).toHaveBeenCalledWith('#imageBrowserReveal');
   expect(foundation).toHaveBeenCalledWith('close');

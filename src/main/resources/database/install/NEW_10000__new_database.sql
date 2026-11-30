@@ -66,6 +66,7 @@ INSERT INTO site_properties (property_order, property_label, property_name, prop
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (23, 'Show cart?', 'site.cart', 'false', 'boolean');
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (24, 'Allow registrations?', 'site.registrations', 'false', 'boolean');
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (26, 'Show login?', 'site.login', 'false', 'boolean');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (29, 'Show announcement?', 'site.header', 'false', 'boolean');
 INSERT INTO site_properties (property_order, property_label, property_name, property_value) VALUES (30, 'Text to display', 'site.header.line1', '');
 INSERT INTO site_properties (property_order, property_label, property_name, property_value) VALUES (31, 'Optional title for link', 'site.header.link', '');
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (32, 'Optional page to link to (/page)', 'site.header.page', '', 'web-page');
@@ -93,6 +94,7 @@ INSERT INTO site_properties (property_order, property_label, property_name, prop
 
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (14, 'Web Page Background', 'theme.body.backgroundColor', '#ffffff', 'color');
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (15, 'Web Page Text Color', 'theme.body.text.color', '#000000', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (16, 'Web Page Link Color', 'theme.body.link.color', '#1779ba', 'color');
 
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (17, 'Bar Background Color', 'theme.utilitybar.backgroundColor', '#0067ff', 'color');
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (18, 'Bar Text Color', 'theme.utilitybar.text.color', '#ffffff', 'color');
@@ -124,16 +126,22 @@ INSERT INTO site_properties (property_order, property_label, property_name, prop
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (47, 'Dark Drop Down Menu Text', 'theme.topbar.dark.menu.dropdown.text.color', '#e0e0e0', 'color');
 
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (50, 'Button Text', 'theme.button.text.color', '#FFFFFF', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (51, 'Default Button Text', 'theme.button.default.text.color', '#FFFFFF', 'color');
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (52, 'Default Button', 'theme.button.default.backgroundColor', '#1779ba', 'color');
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (54, 'Default Button Hover', 'theme.button.default.hoverBackgroundColor', '#126195', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (55, 'Primary Button Text', 'theme.button.primary.text.color', '#FFFFFF', 'color');
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (56, 'Primary Button', 'theme.button.primary.backgroundColor', '#1779ba', 'color');
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (58, 'Primary Button Hover', 'theme.button.primary.hoverBackgroundColor', '#126195', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (59, 'Secondary Button Text', 'theme.button.secondary.text.color', '#FFFFFF', 'color');
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (60, 'Secondary Button', 'theme.button.secondary.backgroundColor', '#767676', 'color');
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (62, 'Secondary Button Hover', 'theme.button.secondary.hoverBackgroundColor', '#5e5e5e', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (63, 'Success Button Text', 'theme.button.success.text.color', '#FFFFFF', 'color');
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (64, 'Success Button', 'theme.button.success.backgroundColor', '#43AC6A', 'color');
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (66, 'Success Button Hover', 'theme.button.success.hoverBackgroundColor', '#3a9158', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (67, 'Warning Button Text', 'theme.button.warning.text.color', '#FFFFFF', 'color');
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (68, 'Warning Button', 'theme.button.warning.backgroundColor', '#ffae00', 'color');
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (70, 'Warning Button Hover', 'theme.button.warning.hoverBackgroundColor', '#cc8b00', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (71, 'Alert Button Text', 'theme.button.alert.text.color', '#FFFFFF', 'color');
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (72, 'Alert Button', 'theme.button.alert.backgroundColor', '#cc4b37', 'color');
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (74, 'Alert Button Hover', 'theme.button.alert.hoverBackgroundColor', '#a53b2a', 'color');
 
@@ -149,10 +157,84 @@ INSERT INTO site_properties (property_order, property_label, property_name, prop
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (93, 'Warning Callout Text Color', 'theme.callout.warning.text.color', '#0a0a0a', 'color');
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (95, 'Alert Callout Background', 'theme.callout.alert.backgroundColor', '#f7e4e1', 'color');
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (96, 'Alert Callout Text Color', 'theme.callout.alert.text.color', '#0a0a0a', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (97, 'Box Callout Background', 'theme.callout.box.backgroundColor', '#ffffff', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (97, 'Box Callout Text Color', 'theme.callout.box.text.color', '#0a0a0a', 'color');
+
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (98, 'Pagination Border Color', 'theme.pagination.border.color', '#d1d1d1', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (99, 'Pagination Link Color', 'theme.pagination.link.color', '#1779ba', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (100, 'Current Page Background', 'theme.pagination.current.backgroundColor', '#1779ba', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (101, 'Current Page Text', 'theme.pagination.current.text.color', '#ffffff', 'color');
+
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (140, 'Label Background', 'theme.label.backgroundColor', '#1779ba', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (141, 'Label Text', 'theme.label.text.color', '#ffffff', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (142, 'Primary Label Background', 'theme.label.primary.backgroundColor', '#1779ba', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (143, 'Primary Label Text', 'theme.label.primary.text.color', '#ffffff', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (144, 'Secondary Label Background', 'theme.label.secondary.backgroundColor', '#767676', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (145, 'Secondary Label Text', 'theme.label.secondary.text.color', '#ffffff', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (146, 'Success Label Background', 'theme.label.success.backgroundColor', '#43ac6a', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (147, 'Success Label Text', 'theme.label.success.text.color', '#ffffff', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (148, 'Warning Label Background', 'theme.label.warning.backgroundColor', '#ffae00', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (149, 'Warning Label Text', 'theme.label.warning.text.color', '#ffffff', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (150, 'Alert Label Background', 'theme.label.alert.backgroundColor', '#cc4b37', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (151, 'Alert Label Text', 'theme.label.alert.text.color', '#ffffff', 'color');
+
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (152, 'Badge Background', 'theme.badge.backgroundColor', '#dfe1e6', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (153, 'Badge Text', 'theme.badge.text.color', '#000000', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (154, 'Primary Badge Background', 'theme.badge.primary.backgroundColor', '#1779ba', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (155, 'Primary Badge Text', 'theme.badge.primary.text.color', '#ffffff', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (156, 'Secondary Badge Background', 'theme.badge.secondary.backgroundColor', '#767676', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (157, 'Secondary Badge Text', 'theme.badge.secondary.text.color', '#ffffff', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (158, 'Success Badge Background', 'theme.badge.success.backgroundColor', '#43ac6a', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (159, 'Success Badge Text', 'theme.badge.success.text.color', '#ffffff', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (160, 'Warning Badge Background', 'theme.badge.warning.backgroundColor', '#ffae00', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (161, 'Warning Badge Text', 'theme.badge.warning.text.color', '#ffffff', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (162, 'Alert Badge Background', 'theme.badge.alert.backgroundColor', '#cc4b37', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (163, 'Alert Badge Text', 'theme.badge.alert.text.color', '#ffffff', 'color');
+
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (164, 'Progress Track', 'theme.progress.backgroundColor', '#e6e6e6', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (165, 'Progress Text', 'theme.progress.text.color', '#ffffff', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (166, 'Progress Meter', 'theme.progress.meter.backgroundColor', '#1779ba', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (167, 'Primary Progress Meter', 'theme.progress.meter.primary.backgroundColor', '#1779ba', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (168, 'Secondary Progress Meter', 'theme.progress.meter.secondary.backgroundColor', '#767676', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (169, 'Success Progress Meter', 'theme.progress.meter.success.backgroundColor', '#43ac6a', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (170, 'Warning Progress Meter', 'theme.progress.meter.warning.backgroundColor', '#ffae00', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (171, 'Alert Progress Meter', 'theme.progress.meter.alert.backgroundColor', '#cc4b37', 'color');
 
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (112, 'Footer Background', 'theme.footer.backgroundColor', '', 'color');
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (114, 'Footer Text Color', 'theme.footer.text.color', '', 'color');
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (116, 'Footer Links Color', 'theme.footer.links.color', '', 'color');
+
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (214, 'Dark Web Page Background', 'theme.body.dark.backgroundColor', '#10151d', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (215, 'Dark Web Page Text Color', 'theme.body.dark.text.color', '#e8edf2', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (216, 'Dark Web Page Link Color', 'theme.body.dark.link.color', '#60a5fa', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (217, 'Dark Bar Background Color', 'theme.utilitybar.dark.backgroundColor', '#17212c', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (218, 'Dark Bar Text Color', 'theme.utilitybar.dark.text.color', '#f3f4f6', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (219, 'Dark Bar Link Color', 'theme.utilitybar.dark.link.color', '#f3f4f6', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (280, 'Dark Callout Background', 'theme.callout.dark.backgroundColor', '#252d38', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (281, 'Dark Callout Text Color', 'theme.callout.dark.text.color', '#e8edf2', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (283, 'Dark Primary Callout Background', 'theme.callout.dark.primary.backgroundColor', '#17283a', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (284, 'Dark Primary Callout Text Color', 'theme.callout.dark.primary.text.color', '#e8edf2', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (286, 'Dark Secondary Callout Background', 'theme.callout.dark.secondary.backgroundColor', '#252d38', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (287, 'Dark Secondary Callout Text Color', 'theme.callout.dark.secondary.text.color', '#e8edf2', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (289, 'Dark Success Callout Background', 'theme.callout.dark.success.backgroundColor', '#173d2b', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (290, 'Dark Success Callout Text Color', 'theme.callout.dark.success.text.color', '#e8edf2', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (292, 'Dark Warning Callout Background', 'theme.callout.dark.warning.backgroundColor', '#4a3513', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (293, 'Dark Warning Callout Text Color', 'theme.callout.dark.warning.text.color', '#fff4d6', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (295, 'Dark Alert Callout Background', 'theme.callout.dark.alert.backgroundColor', '#492423', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (296, 'Dark Alert Callout Text Color', 'theme.callout.dark.alert.text.color', '#fde8e7', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (297, 'Dark Box Callout Background', 'theme.callout.dark.box.backgroundColor', '#252d38', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (297, 'Dark Box Callout Text Color', 'theme.callout.dark.box.text.color', '#e8edf2', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (298, 'Dark Pagination Border Color', 'theme.pagination.dark.border.color', '#46505d', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (299, 'Dark Pagination Link Color', 'theme.pagination.dark.link.color', '#60a5fa', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (300, 'Dark Current Page Background', 'theme.pagination.dark.current.backgroundColor', '#60a5fa', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (301, 'Dark Current Page Text', 'theme.pagination.dark.current.text.color', '#ffffff', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (352, 'Dark Badge Background', 'theme.badge.dark.backgroundColor', '#3b4654', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (353, 'Dark Badge Text', 'theme.badge.dark.text.color', '#f3f4f6', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (364, 'Dark Progress Track', 'theme.progress.dark.backgroundColor', '#343d49', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (365, 'Dark Progress Text', 'theme.progress.dark.text.color', '#ffffff', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (412, 'Dark Footer Background', 'theme.footer.dark.backgroundColor', '#0b1118', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (414, 'Dark Footer Text Color', 'theme.footer.dark.text.color', '#dce2e8', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (416, 'Dark Footer Links Color', 'theme.footer.dark.links.color', '#60a5fa', 'color');
 
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (130, 'Header XML Name', 'theme.header.name', '', 'text');
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (132, 'Footer XML Name', 'theme.footer.name', '', 'text');

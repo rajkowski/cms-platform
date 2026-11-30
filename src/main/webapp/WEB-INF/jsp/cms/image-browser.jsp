@@ -302,7 +302,9 @@
     <c:when test="${!empty inputId}">
       <%-- Directly called by a web page --%>
       function mySubmit(itemUrl) {
-        document.getElementById("<c:out value="${inputId}" />").value = itemUrl;
+        var input = document.getElementById("<c:out value="${inputId}" />");
+        input.value = itemUrl;
+        input.dispatchEvent(new input.ownerDocument.defaultView.Event("input", { bubbles: true }));
         var imagePreview = document.getElementById("<c:out value="${param.previewId}" default="${inputId}Preview" />");
         if (imagePreview) {
           imagePreview.src = itemUrl;

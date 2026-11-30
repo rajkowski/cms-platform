@@ -228,6 +228,7 @@ public class XMLHeaderLoader implements Serializable {
           // validateOptionalPreferences(header, widget);
           String control = null;
           if ("searchForm".equals(widget.getWidgetName()) || "headerAccountMenu".equals(widget.getWidgetName())
+              || "headerSiteTools".equals(widget.getWidgetName())
               || "mainMenu".equals(widget.getWidgetName())) {
             control = widget.getWidgetName();
           } else if ("headerControl".equals(widget.getWidgetName())) {

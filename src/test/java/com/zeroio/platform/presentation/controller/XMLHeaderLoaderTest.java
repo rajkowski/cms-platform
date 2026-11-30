@@ -78,6 +78,16 @@ class XMLHeaderLoaderTest {
         () -> load("<header name='header.test'><widget name='searchForm'/><widget name='searchForm'/></header>"));
     assertThrows(IllegalArgumentException.class, () -> load(
         "<header name='header.test'><widget name='headerControl'><type>region</type></widget><widget name='headerControl'><type>region</type></widget></header>"));
+    assertThrows(IllegalArgumentException.class,
+        () -> load("<header name='header.test'><widget name='headerSiteTools'/><widget name='headerSiteTools'/></header>"));
+  }
+
+  @Test
+  void accountAndSiteToolsMenusCanBePlacedIndependently() throws Exception {
+    Header header = load(
+        "<header name='header.test'><section><widget name='headerAccountMenu'/></section><section><widget name='headerSiteTools'/></section></header>");
+    assertEquals("headerAccountMenu", header.getSections().get(0).getColumns().get(0).getWidgets().get(0).getWidgetName());
+    assertEquals("headerSiteTools", header.getSections().get(1).getColumns().get(0).getWidgets().get(0).getWidgetName());
   }
 
   @Test

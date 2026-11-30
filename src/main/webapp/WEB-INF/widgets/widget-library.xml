@@ -31,6 +31,8 @@
   <widget name="visualDocumentEditor" class="com.zeroio.platform.presentation.widgets.editor.VisualDocumentEditorWidget" />
   <widget name="visualDataEditor" class="com.zeroio.platform.presentation.widgets.editor.VisualDataEditorWidget" />
   <widget name="visualContentEditor" class="com.zeroio.platform.presentation.widgets.editor.VisualContentEditorWidget" />
+  <widget name="visualThemeEditor" class="com.simisinc.platform.presentation.widgets.admin.VisualThemeEditorWidget" />
+  <widget name="visualWorkspaceEditor" class="com.simisinc.platform.presentation.widgets.admin.VisualWorkspaceEditorWidget" />
   <widget name="visualFormsEditor" class="com.zeroio.platform.presentation.widgets.editor.VisualFormsEditorWidget" />
   <widget name="visualHierarchyEditor" class="com.zeroio.platform.presentation.widgets.editor.VisualHierarchyEditorWidget" />
   <widget name="visualWebSyncEditor" class="com.zeroio.platform.presentation.widgets.editor.VisualWebSyncWidget" />
@@ -44,6 +46,7 @@
   <widget name="mainMenu" class="com.zeroio.platform.presentation.widgets.cms.MainMenuWidget" />
   <widget name="headerControl" class="com.zeroio.platform.presentation.widgets.cms.HeaderControlWidget" />
   <widget name="headerAccountMenu" class="com.zeroio.platform.presentation.widgets.cms.HeaderAccountMenuWidget" />
+  <widget name="headerSiteTools" class="com.zeroio.platform.presentation.widgets.cms.HeaderSiteToolsWidget" />
   <widget name="globalMessage" class="com.simisinc.platform.presentation.widgets.cms.GlobalMessageWidget" />
   <widget name="breadcrumbs" class="com.simisinc.platform.presentation.widgets.cms.BreadCrumbsWidget" />
   <widget name="searchControl" class="com.zeroio.platform.presentation.widgets.cms.SearchControlWidget" />

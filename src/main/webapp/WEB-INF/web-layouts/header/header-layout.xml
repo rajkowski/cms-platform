@@ -32,7 +32,7 @@
         <widget name="headerControl"><type>region</type></widget>
         <widget name="menu">
           <links>
-            <link name="Contact" link="/contact-us" icon="fa-envelope" />
+            <link name="Contact Us" link="/contact-us" icon="fa-envelope" />
           </links>
         </widget>
         <widget name="headerControl" role="guest"><type>appearance</type></widget>
@@ -44,7 +44,7 @@
         </widget>
         <widget name="cartMenu"></widget>
         <widget name="headerControl" role="users"><type>workspaces</type></widget>
-        <widget name="headerAccountMenu" title="Account menu">
+        <widget name="headerSiteTools" title="Site Tools">
           <links>
             <link action="pageInfo" section="page" sectionLabel="Page Tools" name="Page Info" icon="fa-info-circle" />
             <link action="pageAnalytics" section="page" sectionLabel="Page Tools" name="Page Analytics" icon="fa-chart-area" />
@@ -54,11 +54,17 @@
             <link action="hierarchy" section="content" sectionLabel="Content Tools" name="Page Hierarchy" icon="fa-sitemap" />
             <link action="instructions" section="admin" sectionLabel="Admin Tools" name="Instructions" icon="fa-circle-info" />
             <link action="siteAnalytics" section="admin" sectionLabel="Admin Tools" name="Site Analytics" icon="fa-chart-line" />
-            <link action="users" section="admin" sectionLabel="Admin Tools" name="Users" icon="fa-users" />
-            <link action="workspaces" section="admin" sectionLabel="Admin Tools" name="Workspaces" icon="fa-cubes" />
             <link action="announcement" section="admin" sectionLabel="Admin Tools" name="Announcement" icon="fa-bullhorn" />
+            <link action="workspaces" section="admin" sectionLabel="Admin Tools" name="Workspaces" icon="fa-cubes" />
+            <link action="theme" section="admin" sectionLabel="Admin Tools" name="Theme" icon="fa-palette" />
             <link action="siteCss" section="admin" sectionLabel="Admin Tools" name="Site CSS" icon="fa-brands fa-css" />
+            <link action="users" section="admin" sectionLabel="Admin Tools" name="Users" icon="fa-users" />
+            <link action="settings" section="admin" sectionLabel="Admin Tools" name="Settings" icon="fa-sliders" />
             <link action="setup" section="admin" sectionLabel="Admin Tools" name="Setup" icon="fa-cog" />
+          </links>
+        </widget>
+        <widget name="headerAccountMenu" title="Account menu">
+          <links>
             <link action="appearance" name="Toggle Light/Dark Mode" icon="fa-moon" />
             <link action="account" name="My Account" icon="fa-user-cog" />
             <link action="logout" name="Logout" icon="fa-sign-out-alt" />

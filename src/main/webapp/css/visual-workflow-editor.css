@@ -215,13 +215,21 @@
   overflow-x: auto;
 }
 
-.workflow-table {
+#visual-workflow-editor-wrapper .workflow-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
+  background: var(--editor-bg);
+  color: var(--editor-text);
 }
 
-.workflow-table thead th {
+#visual-workflow-editor-wrapper .workflow-table thead,
+#visual-workflow-editor-wrapper .workflow-table thead tr {
+  background: var(--editor-panel-bg);
+  color: var(--editor-text-muted);
+}
+
+#visual-workflow-editor-wrapper .workflow-table thead th {
   background: var(--editor-panel-bg);
   border: 1px solid var(--editor-border);
   border-bottom-width: 2px;
@@ -234,37 +242,35 @@
   letter-spacing: 0.05em;
 }
 
-.workflow-table tbody tr {
+#visual-workflow-editor-wrapper .workflow-table tbody {
+  background: var(--editor-bg);
+}
+
+#visual-workflow-editor-wrapper .workflow-table tbody tr {
+  background: var(--editor-bg);
   border-bottom: 1px solid var(--editor-border);
   cursor: pointer;
   transition: background 0.15s;
 }
 
-.workflow-table tbody tr:hover {
+#visual-workflow-editor-wrapper .workflow-table tbody tr:hover {
   background: var(--editor-hover-bg);
 }
 
-.workflow-table tbody tr.active {
+#visual-workflow-editor-wrapper .workflow-table tbody tr.active {
   background: var(--editor-active-bg);
 }
 
-.workflow-table tbody td {
+#visual-workflow-editor-wrapper .workflow-table tbody td {
   padding: 10px 12px;
   vertical-align: top;
   color: var(--editor-text);
+  background: inherit;
   border: 1px solid var(--editor-border);
 }
 
-[data-theme="dark"] .workflow-table {
+[data-theme="dark"] #visual-workflow-editor-wrapper .workflow-table {
   border-color: var(--editor-border);
-}
-
-[data-theme="dark"] .workflow-table tbody tr {
-  background: var(--editor-bg);
-}
-
-[data-theme="dark"] .workflow-table tbody tr:hover {
-  background: var(--editor-hover-bg);
 }
 
 /* Detail View */

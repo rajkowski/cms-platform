@@ -1,0 +1,158 @@
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+
+<div class="workspace-editor-properties-layout">
+  <aside class="workspace-property-sidebar">
+    <div class="workspace-property-sidebar-heading">
+      <span class="workspace-editor-panel-eyebrow">Site settings</span>
+      <h2>Choose a section</h2>
+      <p>Configure how your site identifies itself and communicates with visitors.</p>
+    </div>
+    <nav class="workspace-property-categories" aria-label="Site setting categories">
+      <c:set var="firstCategory" value="true"/>
+      <c:set var="categoryIndex" value="0"/>
+      <c:forEach items="${sitePropertyGroups}" var="category">
+        <c:set var="categoryHasError" value="false"/>
+        <c:forEach items="${category.value}" var="categoryProperty">
+          <c:if test="${not empty propertyErrors[categoryProperty.name]}">
+            <c:set var="categoryHasError" value="true"/>
+          </c:if>
+        </c:forEach>
+        <button type="button" class="workspace-property-category<c:if test='${firstCategory}'> active</c:if><c:if test='${categoryHasError}'> has-error</c:if>"
+                data-property-category-select="<c:out value="${category.key}"/>"
+                data-property-category-error="${categoryHasError}"
+                aria-controls="workspace-property-group-${categoryIndex}"
+                aria-pressed="<c:out value="${firstCategory}"/>">
+          <span class="workspace-property-category-marker" aria-hidden="true"></span>
+          <span class="workspace-property-category-copy">
+            <span class="workspace-property-category-title"><c:out value="${fn:replace(category.key, 'Site: ', '')}"/></span>
+            <span class="workspace-property-category-count"><c:out value="${category.value.size()}"/> <c:choose><c:when test="${category.value.size() eq 1}">setting</c:when><c:otherwise>settings</c:otherwise></c:choose></span>
+          </span>
+          <i class="${font:far()} fa-chevron-right workspace-property-category-arrow" aria-hidden="true"></i>
+        </button>
+        <c:set var="firstCategory" value="false"/>
+        <c:set var="categoryIndex" value="${categoryIndex + 1}"/>
+      </c:forEach>
+    </nav>
+  </aside>
+
+  <div class="workspace-property-catalog">
+    <c:set var="firstCategory" value="true"/>
+    <c:set var="categoryIndex" value="0"/>
+    <c:forEach items="${sitePropertyGroups}" var="category">
+      <section class="workspace-property-group" id="workspace-property-group-${categoryIndex}"
+               data-property-category="<c:out value="${category.key}"/>"
+               aria-labelledby="workspace-property-group-title-${categoryIndex}"
+               <c:if test="${not firstCategory}">hidden</c:if>>
+        <header class="workspace-property-group-header">
+          <span class="workspace-editor-panel-eyebrow">Configuration</span>
+          <h1 id="workspace-property-group-title-${categoryIndex}"><c:out value="${fn:replace(category.key, 'Site: ', '')}"/></h1>
+          <p>Update these values for the active site. Changes take effect after you save.</p>
+        </header>
+        <c:forEach items="${category.value}" var="property">
+          <c:set var="inputValue" value="${property.value}"/>
+          <c:if test="${propertyDraftValues.containsKey(property.name)}">
+            <c:set var="inputValue" value="${propertyDraftValues[property.name]}"/>
+          </c:if>
+          <c:set var="settingHasError" value="${not empty propertyErrors[property.name]}"/>
+          <div class="workspace-editor-setting<c:if test='${settingHasError}'> has-error</c:if>">
+            <div class="workspace-editor-setting-heading">
+              <label for="site-setting-${property.id}"><c:out value="${property.label}"/></label>
+              <span class="workspace-editor-setting-name"><c:out value="${property.name}"/></span>
+            </div>
+            <c:choose>
+              <c:when test="${property.type eq 'boolean'}">
+                <div class="workspace-editor-boolean-input">
+                  <input type="hidden" id="site-setting-${property.id}" name="<c:out value="${property.name}"/>"
+                         value="<c:out value="${inputValue}"/>" data-property-input
+                         data-saved-value="<c:out value="${property.value}"/>"/>
+                  <input type="checkbox" class="workspace-editor-boolean-checkbox" id="site-setting-${property.id}-toggle"
+                         data-boolean-toggle-for="site-setting-${property.id}"
+                         <c:if test="${inputValue eq 'true'}">checked</c:if>
+                         aria-label="<c:out value="${property.label}"/>"
+                         aria-invalid="<c:out value="${settingHasError}"/>"
+                         <c:if test="${settingHasError}">aria-describedby="site-setting-error-${property.id}"</c:if>/>
+                  <label class="workspace-editor-boolean-switch" for="site-setting-${property.id}-toggle">
+                    <span class="workspace-editor-boolean-knob" aria-hidden="true"></span>
+                    <span class="workspace-editor-boolean-state workspace-editor-boolean-state-on" aria-hidden="true">Yes</span>
+                    <span class="workspace-editor-boolean-state workspace-editor-boolean-state-off" aria-hidden="true">No</span>
+                  </label>
+                </div>
+              </c:when>
+              <c:when test="${property.type eq 'color'}">
+                <div class="workspace-editor-color-inputs">
+                  <input type="color" data-color-picker-for="site-setting-${property.id}" value="<c:out value="${property.value}"/>"
+                         aria-label="Choose color"/>
+                  <input type="text" id="site-setting-${property.id}" name="<c:out value="${property.name}"/>"
+                         data-property-input value="<c:out value="${inputValue}"/>"
+                         data-saved-value="<c:out value="${property.value}"/>"
+                         aria-invalid="<c:out value="${settingHasError}"/>"
+                         <c:if test="${settingHasError}">aria-describedby="site-setting-error-${property.id}"</c:if>/>
+                </div>
+              </c:when>
+              <c:when test="${property.type eq 'image'}">
+                <div class="workspace-editor-image-input">
+                  <div class="input-group">
+                    <input class="input-group-field" type="text" id="site-setting-${property.id}" name="<c:out value="${property.name}"/>"
+                           data-property-input value="<c:out value="${inputValue}"/>"
+                           data-saved-value="<c:out value="${property.value}"/>"
+                           aria-invalid="<c:out value="${settingHasError}"/>"
+                           <c:if test="${settingHasError}">aria-describedby="site-setting-error-${property.id}"</c:if>
+                           placeholder="Image path or URL"/>
+                    <div class="input-group-button">
+                      <button type="button" class="button primary no-gap"
+                              data-open="imageBrowserReveal"
+                              data-image-browser-input="site-setting-${property.id}"
+                              data-image-browser-preview="site-setting-${property.id}-preview">
+                        Browse Images
+                      </button>
+                    </div>
+                  </div>
+                  <div class="workspace-editor-image-upload">
+                    <label for="site-setting-${property.id}-upload" class="button small secondary">
+                      <i class="${font:far()} fa-upload" aria-hidden="true"></i> Upload Image File...
+                    </label>
+                    <input type="file" id="site-setting-${property.id}-upload" class="show-for-sr"
+                           accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                           data-image-upload-input="site-setting-${property.id}"
+                           data-image-upload-preview="site-setting-${property.id}-preview"/>
+                    <span class="workspace-editor-image-upload-status" data-image-upload-status-for="site-setting-${property.id}"
+                          role="status" aria-live="polite"></span>
+                  </div>
+                  <img id="site-setting-${property.id}-preview" class="workspace-property-image-preview"
+                       data-image-preview-for="site-setting-${property.id}"
+                       <c:if test="${not empty inputValue}">src="<c:out value="${inputValue}"/>"</c:if>
+                       alt="<c:out value="${property.label}"/> preview"/>
+                </div>
+              </c:when>
+              <c:when test="${property.type eq 'timezone'}">
+                <select id="site-setting-${property.id}" name="<c:out value="${property.name}"/>"
+                        data-property-input data-saved-value="<c:out value="${property.value}"/>"
+                        aria-invalid="<c:out value="${settingHasError}"/>"
+                        <c:if test="${settingHasError}">aria-describedby="site-setting-error-${property.id}"</c:if>>
+                  <c:forEach items="${timeZoneOptions}" var="timeZoneOption">
+                    <option value="<c:out value="${timeZoneOption}"/>"<c:if test="${inputValue eq timeZoneOption}"> selected</c:if>><c:out value="${timeZoneOption}"/></option>
+                  </c:forEach>
+                </select>
+              </c:when>
+              <c:otherwise>
+                <input type="text" id="site-setting-${property.id}" name="<c:out value="${property.name}"/>"
+                       data-property-input value="<c:out value="${inputValue}"/>"
+                       data-saved-value="<c:out value="${property.value}"/>"
+                       aria-invalid="<c:out value="${settingHasError}"/>"
+                       <c:if test="${settingHasError}">aria-describedby="site-setting-error-${property.id}"</c:if>/>
+              </c:otherwise>
+            </c:choose>
+            <c:if test="${settingHasError}">
+              <span class="workspace-editor-field-error" id="site-setting-error-${property.id}" role="alert">
+                <i class="${font:far()} fa-circle-exclamation" aria-hidden="true"></i>
+                <c:out value="${propertyErrors[property.name]}"/>
+              </span>
+            </c:if>
+          </div>
+        </c:forEach>
+      </section>
+      <c:set var="firstCategory" value="false"/>
+      <c:set var="categoryIndex" value="${categoryIndex + 1}"/>
+    </c:forEach>
+  </div>
+</div>
