@@ -22,8 +22,8 @@ import com.simisinc.platform.presentation.controller.WidgetContext;
 import com.simisinc.platform.presentation.widgets.GenericWidget;
 
 /**
- * Displays a button and modal for browsing and restoring item versions.
- * 
+ * Displays an item version history for review, comparison, and restoration.
+ *
  * @author matt rajkowski
  * @created 7/24/26 8:00 AM
  */

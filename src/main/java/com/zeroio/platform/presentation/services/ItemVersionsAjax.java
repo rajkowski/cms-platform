@@ -24,6 +24,8 @@ import java.util.Set;
 import org.apache.commons.lang3.StringUtils;
 
 import com.github.rajkowski.database.DataConstraints;
+import com.simisinc.platform.application.CustomFieldListJSONCommand;
+import com.simisinc.platform.application.items.CheckCollectionPermissionCommand;
 import com.simisinc.platform.application.items.LoadItemCommand;
 import com.simisinc.platform.application.json.JsonCommand;
 import com.simisinc.platform.domain.model.User;
@@ -59,8 +61,13 @@ public class ItemVersionsAjax extends GenericJsonService {
     List<ItemVersion> versions = ItemVersionRepository.findAll(specification, new DataConstraints());
     Map<Long, User> userMap = getUserMap(versions);
 
+    Item item = LoadItemCommand.loadItemById(itemId);
+    long currentEditorId = item.getModifiedBy() > 0 ? item.getModifiedBy() : item.getCreatedBy();
+    User currentEditor = currentEditorId > 0 ? UserRepository.findByUserId(currentEditorId) : null;
     StringBuilder json = new StringBuilder();
-    json.append("[");
+    json.append("{\"current\":");
+    appendCurrentItemJson(json, item, currentEditor);
+    json.append(",\"versions\":[");
     boolean first = true;
     for (ItemVersion version : versions) {
       if (!first) {
@@ -69,7 +76,7 @@ public class ItemVersionsAjax extends GenericJsonService {
       first = false;
       appendVersionJson(json, version, userMap.get(version.getCreatedBy()));
     }
-    json.append("]");
+    json.append("]}");
 
     return context.writeOk(json.toString());
   }
@@ -80,7 +87,8 @@ public class ItemVersionsAjax extends GenericJsonService {
       return false;
     }
     Item authorizedItem = LoadItemCommand.loadItemByUniqueIdForAuthorizedUser(item.getUniqueId(), context.getUserId());
-    return authorizedItem != null;
+    return authorizedItem != null
+        && CheckCollectionPermissionCommand.userHasEditPermission(item.getCollectionId(), context.getUserId());
   }
 
   private static Map<Long, User> getUserMap(List<ItemVersion> versions) {
@@ -98,6 +106,76 @@ public class ItemVersionsAjax extends GenericJsonService {
       }
     }
     return userMap;
+  }
+
+  private static void appendCurrentItemJson(StringBuilder json, Item item, User currentEditor) {
+    json.append("{");
+    json.append("\"name\":\"").append(JsonCommand.toJson(StringUtils.defaultString(item.getName()))).append("\",");
+    json.append("\"created\":\"")
+        .append(item.getModified() != null ? item.getModified().toString()
+            : item.getCreated() != null ? item.getCreated().toString() : "")
+        .append("\",");
+    json.append("\"createdByName\":\"").append(JsonCommand.toJson(currentEditor != null
+        ? StringUtils.defaultString(currentEditor.getFullName()) : "")).append("\",");
+    json.append("\"versionData\":\"").append(JsonCommand.toJson(buildCurrentVersionData(item))).append("\"");
+    json.append("}");
+  }
+
+  private static String buildCurrentVersionData(Item item) {
+    StringBuilder json = new StringBuilder();
+    json.append("{");
+    appendJsonText(json, "name", item.getName());
+    appendJsonText(json, "summary", item.getSummary());
+    appendJsonText(json, "description", item.getDescription());
+    appendJsonText(json, "location_name", item.getLocation());
+    appendJsonText(json, "street", item.getStreet());
+    appendJsonText(json, "address_line_2", item.getAddressLine2());
+    appendJsonText(json, "address_line_3", item.getAddressLine3());
+    appendJsonText(json, "city", item.getCity());
+    appendJsonText(json, "state", item.getState());
+    appendJsonText(json, "postal_code", item.getPostalCode());
+    appendJsonText(json, "county", item.getCounty());
+    appendJsonText(json, "country", item.getCountry());
+    appendJsonText(json, "phone_number", item.getPhoneNumber());
+    appendJsonText(json, "email", item.getEmail());
+    appendJsonText(json, "cost", item.getCost() != null ? item.getCost().toPlainString() : null);
+    appendJsonText(json, "expected_date", item.getExpectedDate() != null ? item.getExpectedDate().toString() : null);
+    appendJsonText(json, "start_date", item.getStartDate() != null ? item.getStartDate().toString() : null);
+    appendJsonText(json, "end_date", item.getEndDate() != null ? item.getEndDate().toString() : null);
+    appendJsonText(json, "expiration_date",
+        item.getExpirationDate() != null ? item.getExpirationDate().toString() : null);
+    appendJsonText(json, "url", item.getUrl());
+    appendJsonText(json, "image_url", item.getImageUrl());
+    appendJsonText(json, "barcode", item.getBarcode());
+    appendJsonText(json, "keywords", item.getKeywords());
+    json.append(",\"tags\":[");
+    if (item.getTags() != null) {
+      boolean firstTag = true;
+      for (String tag : item.getTags()) {
+        if (!firstTag) {
+          json.append(",");
+        }
+        firstTag = false;
+        json.append("\"").append(JsonCommand.toJson(StringUtils.defaultString(tag))).append("\"");
+      }
+    }
+    json.append("]");
+    String fieldValues = CustomFieldListJSONCommand.createJSONString(item.getCustomFieldList());
+    json.append(",\"field_values\":").append(fieldValues != null ? fieldValues : "[]");
+    json.append("}");
+    return json.toString();
+  }
+
+  private static void appendJsonText(StringBuilder json, String name, String value) {
+    if (json.length() > 1) {
+      json.append(",");
+    }
+    json.append("\"").append(name).append("\":");
+    if (value == null) {
+      json.append("null");
+    } else {
+      json.append("\"").append(JsonCommand.toJson(value)).append("\"");
+    }
   }
 
   private static void appendVersionJson(StringBuilder json, ItemVersion version, User user) {

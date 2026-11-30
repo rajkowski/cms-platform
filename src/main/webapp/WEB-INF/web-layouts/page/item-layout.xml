@@ -77,6 +77,12 @@
           <returnPage>${ctx}/show/${item.uniqueId}</returnPage>
         </widget>
         <widget name="button" role="admin,data-manager">
+          <name>Review Versions</name>
+          <leftIcon>fa-clock-rotate-left</leftIcon>
+          <link>${ctx}/show/${item.uniqueId}/versions</link>
+          <class>button radius expanded</class>
+        </widget>
+        <widget name="button" role="admin,data-manager">
           <name>Manage Documents</name>
           <leftIcon>fa-folder-open</leftIcon>
           <link>${ctx}/show/${item.uniqueId}/documents</link>
@@ -248,6 +254,27 @@
       <column class="small-12 medium-4 cell">
         <widget name="itemMemberForm" class="callout box" role="admin">
           <title>Add a user</title>
+        </widget>
+      </column>
+    </section>
+  </page>
+
+  <page name="/show/*/versions" itemUniqueId="/show/*/versions" title="Item Version History" role="admin,data-manager">
+    <section class="margin-bottom-15">
+      <column class="small-12 cell">
+        <widget name="itemMenu" />
+      </column>
+      <column class="small-12 cell">
+        <widget name="content" class="padding-top-15 padding-left-15 no-gap-all">
+          <html><![CDATA[<p><a href="${ctx}/show/${item.uniqueId}">&larr; Back to content</a></p>]]></html>
+        </widget>
+      </column>
+    </section>
+    <section>
+      <column class="small-12 cell">
+        <widget name="itemVersionHistory" class="callout box">
+          <title>Version History</title>
+          <uniqueId>${item.uniqueId}</uniqueId>
         </widget>
       </column>
     </section>

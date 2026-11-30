@@ -95,10 +95,6 @@
           <buttonClass>alert expanded</buttonClass>
           <uniqueId>${item.uniqueId}</uniqueId>
         </widget>
-        <widget name="itemVersionHistory" class="callout box">
-          <title>Version History</title>
-          <uniqueId>${item.uniqueId}</uniqueId>
-        </widget>
       </column>
     </section>
   </page>
