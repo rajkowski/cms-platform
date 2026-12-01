@@ -224,7 +224,7 @@ public class VisualThemePresetCatalog {
         return palette.accentSoft;
       }
       if (name.contains(".box.")) {
-        return "#ffffff";
+        return palette.accentSoft;
       }
       if (name.contains(".secondary.")) {
         return "#edf1f5";
