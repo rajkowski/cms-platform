@@ -77,7 +77,7 @@
     }
   </style>
 
-  <div class="page-summary-widget no-gap-all" style="position: relative;">
+  <div class="page-summary-widget no-gap-all box" style="position: relative;">
     <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 20px;">
       <div style="flex: 1;">
         <h1 style="margin-top: 0;"><c:out value="${webPage.title}"/></h1>
