@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.simisinc.platform.application.admin;
+package com.zeroio.platform.presentation.widgets.editor;
 
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -53,7 +53,8 @@ class VisualWorkspaceEditorCommandTest {
   @Test
   void rejectsUrlTamperingWithoutSavingOtherSubmittedValues() {
     try (MockedStatic<SitePropertyRepository> repository = mockStatic(SitePropertyRepository.class)) {
-      repository.when(() -> SitePropertyRepository.findAllByPrefix("site")).thenReturn(List.of(property("site.name", "text", "Original")));
+      repository.when(() -> SitePropertyRepository.findAllByPrefix("site"))
+          .thenReturn(List.of(property("site.name", "text", "Original")));
       repository.when(() -> SitePropertyRepository.findAllByPrefix("theme"))
           .thenReturn(List.of(property("theme.body.backgroundColor", "color", "#ffffff")));
 

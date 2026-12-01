@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.simisinc.platform.presentation.widgets.admin;
+package com.zeroio.platform.presentation.widgets.editor;
 
 import java.sql.Timestamp;
 import java.time.ZoneId;
@@ -33,8 +33,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
-import com.simisinc.platform.application.admin.VisualWorkspaceEditorCommand;
-import com.simisinc.platform.application.admin.VisualWorkspacePropertyCatalog;
 import com.simisinc.platform.domain.model.SiteProperty;
 import com.simisinc.platform.presentation.controller.SqlTimestampConverter;
 import com.simisinc.platform.presentation.controller.WidgetContext;

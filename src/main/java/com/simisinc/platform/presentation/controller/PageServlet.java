@@ -550,7 +550,9 @@ public class PageServlet extends HttpServlet {
       if (pageRef.checkForItemUniqueId()) {
         String subTab = "";
         // Extract the item unique id
-        String itemUniqueId = pageRequest.getUri().substring(pageRef.getItemUniqueId().indexOf("*"));
+        String pagePath = pageRequest.getPagePath();
+        String itemPagePath = pageRef.getItemUniqueId();
+        String itemUniqueId = pagePath.substring(itemPagePath.indexOf("*"));
         if (itemUniqueId.contains("/")) {
           subTab = "/_" + itemUniqueId.substring(itemUniqueId.indexOf("/") + 1) + "_";
           itemUniqueId = itemUniqueId.substring(0, itemUniqueId.indexOf("/"));

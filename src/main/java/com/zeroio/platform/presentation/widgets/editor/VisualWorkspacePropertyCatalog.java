@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.simisinc.platform.application.admin;
+package com.zeroio.platform.presentation.widgets.editor;
 
 import java.util.ArrayList;
 import java.util.Comparator;
