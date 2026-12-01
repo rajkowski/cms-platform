@@ -23,11 +23,15 @@
 <jsp:useBean id="item" class="com.simisinc.platform.domain.model.items.Item" scope="request"/>
 <jsp:useBean id="buttonName" class="java.lang.String" scope="request"/>
 <jsp:useBean id="buttonClass" class="java.lang.String" scope="request"/>
-<c:choose>
-  <c:when test="${!empty editUrl}">
-    <a class="button radius<c:if test="${!empty buttonClass}"> ${buttonClass}</c:if>" href="${editUrl}<c:if test="${!empty returnPage}">?returnPage=${returnPage}</c:if>"><i class="${font:fal()} fa-edit"></i> <c:out value="${buttonName}" /></a>
-  </c:when>
-  <c:otherwise>
-    <a class="button radius<c:if test="${!empty buttonClass}"> ${buttonClass}</c:if>" href="${ctx}/edit/<c:out value="${item.uniqueId}" /><c:if test="${!empty returnPage}">?returnPage=${returnPage}</c:if>"><i class="${font:fal()} fa-edit"></i> <c:out value="${buttonName}" /></a>
-  </c:otherwise>
-</c:choose>
+<div class="button-group expanded">
+  <c:choose>
+    <c:when test="${!empty editUrl}">
+      <a class="button radius<c:if test="${!empty buttonClass}"> ${buttonClass}</c:if>" href="${editUrl}<c:if test="${!empty returnPage}">?returnPage=${returnPage}</c:if>"><i class="${font:fal()} fa-edit"></i> <c:out value="${buttonName}" /></a>
+      <a class="button radius<c:if test="${!empty buttonClass}"> ${buttonClass}</c:if>" href="${ctx}/show/<c:out value="${item.uniqueId}" />/versions<c:if test="${!empty returnPage}">?returnPage=${returnPage}</c:if>"><i class="${font:fal()} fa-clock-rotate-left"></i> Review Versions</a>
+    </c:when>
+    <c:otherwise>
+      <a class="button radius<c:if test="${!empty buttonClass}"> ${buttonClass}</c:if>" href="${ctx}/edit/<c:out value="${item.uniqueId}" /><c:if test="${!empty returnPage}">?returnPage=${returnPage}</c:if>"><i class="${font:fal()} fa-edit"></i> <c:out value="${buttonName}" /></a>
+      <a class="button radius<c:if test="${!empty buttonClass}"> ${buttonClass}</c:if>" href="${ctx}/show/<c:out value="${item.uniqueId}" />/versions<c:if test="${!empty returnPage}">?returnPage=${returnPage}</c:if>"><i class="${font:fal()} fa-clock-rotate-left"></i> Review Versions</a>
+    </c:otherwise>
+  </c:choose>
+</div>

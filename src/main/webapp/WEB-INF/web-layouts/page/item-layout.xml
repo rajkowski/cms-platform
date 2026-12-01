@@ -77,12 +77,6 @@
           <returnPage>${ctx}/show/${item.uniqueId}</returnPage>
         </widget>
         <widget name="button" role="admin,data-manager">
-          <name>Review Versions</name>
-          <leftIcon>fa-clock-rotate-left</leftIcon>
-          <link>${ctx}/show/${item.uniqueId}/versions</link>
-          <class>button radius expanded</class>
-        </widget>
-        <widget name="button" role="admin,data-manager">
           <name>Manage Documents</name>
           <leftIcon>fa-folder-open</leftIcon>
           <link>${ctx}/show/${item.uniqueId}/documents</link>
