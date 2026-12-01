@@ -106,7 +106,15 @@ public class WorkspaceCoordinatorCommand {
     // Create or update the user record in the workspace
     User defaultUser = WorkspaceContextManager.withoutWorkspace(
         () -> UserRepository.findByUserId(handoff.getMainTenantUserId()));
+    if (defaultUser == null) {
+      LOG.warn("The main tenant user could not be loaded: " + handoff.getMainTenantUserId());
+      return null;
+    }
     WorkspaceAccessGrant accessGrant = WorkspaceAccessCommand.loadAccessGrant(handoff.getMainTenantUserId(), workspace);
+    if (accessGrant == null) {
+      LOG.warn("The workspace access grant could not be loaded for workspaceId: " + handoff.getWorkspaceId());
+      return null;
+    }
 
     User user = WorkspaceUserCommand.createOrUpdateUserInTenant(defaultUser, accessGrant);
     if (user == null) {
