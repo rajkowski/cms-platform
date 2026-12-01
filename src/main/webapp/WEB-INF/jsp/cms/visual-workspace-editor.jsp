@@ -67,7 +67,10 @@
   <h3>Loading...</h3>
 </div>
 
-<script src="${ctx}/javascript/widgets/editor/visual-workspace-editor-state.js"></script>
-<script src="${ctx}/javascript/widgets/editor/visual-workspace-editor-properties.js"></script>
-<script src="${ctx}/javascript/widgets/editor/visual-workspace-editor-actions.js"></script>
+<g:compress>
+  <script src="${ctx}/javascript/widgets/editor/visual-workspace-editor-state.js"></script>
+  <script src="${ctx}/javascript/widgets/editor/visual-workspace-editor-properties.js"></script>
+  <script src="${ctx}/javascript/widgets/editor/visual-workspace-editor-actions.js"></script>
+</g:compress>
+
 <script>setupEditorAppSwitcher();</script>

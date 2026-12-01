@@ -157,7 +157,7 @@ INSERT INTO site_properties (property_order, property_label, property_name, prop
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (93, 'Warning Callout Text Color', 'theme.callout.warning.text.color', '#0a0a0a', 'color');
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (95, 'Alert Callout Background', 'theme.callout.alert.backgroundColor', '#f7e4e1', 'color');
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (96, 'Alert Callout Text Color', 'theme.callout.alert.text.color', '#0a0a0a', 'color');
-INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (97, 'Box Callout Background', 'theme.callout.box.backgroundColor', '#ffffff', 'color');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (97, 'Box Callout Background', 'theme.callout.box.backgroundColor', '#e7e7e7', 'color');
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (97, 'Box Callout Text Color', 'theme.callout.box.text.color', '#0a0a0a', 'color');
 
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (98, 'Pagination Border Color', 'theme.pagination.border.color', '#d1d1d1', 'color');

@@ -110,10 +110,13 @@
   </template>
 </c:forEach>
 
-<script src="${ctx}/javascript/widgets/editor/visual-workspace-editor-state.js"></script>
-<script src="${ctx}/javascript/widgets/editor/visual-workspace-editor-preview.js"></script>
-<script src="${ctx}/javascript/widgets/editor/visual-workspace-editor-properties.js"></script>
-<script src="${ctx}/javascript/widgets/editor/visual-workspace-editor-actions.js"></script>
+<g:compress>
+  <script src="${ctx}/javascript/widgets/editor/visual-workspace-editor-state.js"></script>
+  <script src="${ctx}/javascript/widgets/editor/visual-workspace-editor-preview.js"></script>
+  <script src="${ctx}/javascript/widgets/editor/visual-workspace-editor-properties.js"></script>
+  <script src="${ctx}/javascript/widgets/editor/visual-workspace-editor-actions.js"></script>
+</g:compress>
+
 <script>
   document.getElementById("workspace-editor-theme-upload").addEventListener("change", function() {
     document.getElementById("workspace-editor-theme-upload-form").submit();

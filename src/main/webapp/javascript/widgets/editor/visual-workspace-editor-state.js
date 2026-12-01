@@ -21,6 +21,15 @@
     }));
   }
 
+  function suggestedThemeName(name) {
+    const now = new Date();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    const dateIdentifier = `${now.getFullYear()}-${month}-${day}`;
+    const baseName = name.trim().replace(/\s+\d{4}-\d{2}-\d{2}$/, "");
+    return `${baseName || "Custom Theme"} ${dateIdentifier}`;
+  }
+
   function updateDirtyState() {
     const dirty = isDirty();
     saveButton.disabled = !dirty;
@@ -62,7 +71,7 @@
     });
     const themeNameInput = document.getElementById("workspace-editor-theme-snapshot-name");
     if (themeNameInput) {
-      const themeName = window.prompt("Name this theme:", themeNameInput.value);
+      const themeName = window.prompt("Name this theme:", suggestedThemeName(themeNameInput.value));
       if (themeName === null) {
         event.preventDefault();
         unchangedControls.forEach((control) => {
