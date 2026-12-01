@@ -224,7 +224,7 @@ public class VisualThemePresetCatalog {
         return palette.accentSoft;
       }
       if (name.contains(".box.")) {
-        return palette.accentSoft;
+        return "#eff4f8";
       }
       if (name.contains(".secondary.")) {
         return "#edf1f5";
@@ -287,6 +287,9 @@ public class VisualThemePresetCatalog {
       }
       if (name.contains(".primary.")) {
         return palette.navigationBackground;
+      }
+      if (name.contains(".box.")) {
+        return "#1c2229";
       }
       if (name.contains(".success.")) {
         return "#173d2b";
