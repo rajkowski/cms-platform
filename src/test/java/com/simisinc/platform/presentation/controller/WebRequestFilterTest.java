@@ -68,7 +68,7 @@ class WebRequestFilterTest {
     HttpSession session = mock(HttpSession.class);
     ServletContext servletContext = mock(ServletContext.class);
     when(request.getServletContext()).thenReturn(servletContext);
-    when(servletContext.getContextPath()).thenReturn("");
+    when(request.getContextPath()).thenReturn("");
     when(request.getScheme()).thenReturn("http");
     when(request.getServerName()).thenReturn("localhost");
     when(request.getRemoteAddr()).thenReturn("127.0.0.1");
@@ -128,7 +128,7 @@ class WebRequestFilterTest {
       HttpServletResponse response = mock(HttpServletResponse.class);
       ServletContext servletContext = mock(ServletContext.class);
       when(request.getServletContext()).thenReturn(servletContext);
-      when(servletContext.getContextPath()).thenReturn("");
+      when(request.getContextPath()).thenReturn("");
       when(request.getScheme()).thenReturn("http");
       when(request.getServerName()).thenReturn("localhost");
       when(request.getRemoteAddr()).thenReturn("127.0.0.1");
