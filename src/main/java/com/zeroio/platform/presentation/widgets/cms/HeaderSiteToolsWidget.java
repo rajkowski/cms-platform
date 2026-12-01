@@ -19,6 +19,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.apache.commons.lang3.StringUtils;
+
+import com.simisinc.platform.application.admin.LoadSitePropertyCommand;
 import com.simisinc.platform.domain.model.User;
 import com.simisinc.platform.presentation.controller.WidgetContext;
 
@@ -55,7 +58,11 @@ public class HeaderSiteToolsWidget extends HeaderActionsMenuWidget {
 
   @Override
   protected void prepareRequest(WidgetContext context, User user, List<Map<String, Object>> sections) {
-    context.getRequest().setAttribute("headerSiteToolsTitle", context.getPreferences().getOrDefault("title", "Site Tools"));
+    String title = context.getPreferences().get("title");
+    if (StringUtils.isBlank(title)) {
+      title = LoadSitePropertyCommand.loadByName("site.name");
+    }
+    context.getRequest().setAttribute("headerSiteToolsTitle", title);
     context.getRequest().setAttribute("headerSiteToolsId", context.getUniqueId() + "-site-tools");
     context.getRequest().setAttribute("headerSiteToolsSections", sections);
   }

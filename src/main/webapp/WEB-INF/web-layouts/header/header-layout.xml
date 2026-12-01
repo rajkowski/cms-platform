@@ -44,7 +44,7 @@
         </widget>
         <widget name="cartMenu"></widget>
         <widget name="headerControl" role="users"><type>workspaces</type></widget>
-        <widget name="headerSiteTools" title="Site Tools">
+        <widget name="headerSiteTools">
           <links>
             <link action="pageInfo" section="page" sectionLabel="Page Tools" name="Page Info" icon="fa-info-circle" />
             <link action="pageAnalytics" section="page" sectionLabel="Page Tools" name="Page Analytics" icon="fa-chart-area" />
