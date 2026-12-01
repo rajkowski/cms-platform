@@ -89,7 +89,7 @@
     <div class="user-menu" data-header-workspaces>
       <button type="button" class="header-btn workspace-switcher" data-header-control="workspaces" title="Switch workspace. Current: <c:out value='${headerControlCurrentWorkspaceName}'/>" aria-label="Switch workspace. Current: <c:out value='${headerControlCurrentWorkspaceName}'/>" aria-haspopup="true" aria-expanded="false">
         <i class="<c:out value='${headerControlIcon}'/>" aria-hidden="true"></i>
-        <span class="btn-text workspace-name"><c:out value="${headerControlCurrentWorkspaceName}" /></span>
+        <span class="btn-text workspace-name"><c:out value="${headerControlLabel}" /></span>
         <i class="${font:fas()} fa-chevron-down header-menu-chevron" aria-hidden="true"></i>
       </button>
       <div class="user-menu-dropdown header-menu-dropdown workspace-menu-dropdown">
