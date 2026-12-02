@@ -168,6 +168,115 @@ describe('Visual page editor selection controls', () => {
     expect(css).not.toContain('will-change: transform, top, left, width, height');
   });
 
+  test('resizes a wrapped column without changing its neighbor', () => {
+    document.body.innerHTML = `
+      <div class="canvas-row" data-row-id="row-1">
+        <div class="grid-x">
+          <div class="canvas-column small-12" data-column-id="col-1">
+            <div class="column-resize-handle right"></div>
+          </div>
+          <div class="canvas-column small-9" data-column-id="col-2"></div>
+        </div>
+      </div>
+    `;
+
+    const first = {
+      id: 'col-1',
+      cssClass: 'small-12 cell'
+    };
+    const second = {
+      id: 'col-2',
+      cssClass: 'small-9 cell'
+    };
+    const row = { id: 'row-1', columns: [first, second] };
+    const editor = {
+      getLayoutManager: () => ({
+        getRow: () => row,
+        updateRow: jest.fn()
+      }),
+      getViewportManager: () => ({
+        getCurrentViewport: () => 'small',
+        getColumnSize: column => parseInt(column.cssClass.match(/small-(\d+)/)[1], 10)
+      }),
+      saveToHistory: jest.fn()
+    };
+    const controller = new CanvasController(editor);
+    controller.renderRow = jest.fn();
+
+    const grid = document.querySelector('.grid-x');
+    Object.defineProperty(grid, 'offsetWidth', { configurable: true, value: 1200 });
+    const firstElement = document.querySelector('[data-column-id="col-1"]');
+    const secondElement = document.querySelector('[data-column-id="col-2"]');
+    firstElement.getBoundingClientRect = jest.fn(() => ({ top: 0 }));
+    secondElement.getBoundingClientRect = jest.fn(() => ({ top: 80 }));
+
+    const handle = firstElement.querySelector('.column-resize-handle');
+    controller.setupColumnResize(handle, 'row-1', 'col-1', 'right');
+    handle.dispatchEvent(new MouseEvent('mousedown', { clientX: 1000, bubbles: true }));
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 800, bubbles: true }));
+
+    expect(first.cssClass).toContain('small-11');
+    expect(second.cssClass).toBe('small-9 cell');
+    expect(secondElement.className).not.toContain('small-11');
+
+    document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+  });
+
+  test('allows a column to reach 12 while its neighbor wraps', () => {
+    document.body.innerHTML = `
+      <div class="canvas-row" data-row-id="row-1">
+        <div class="grid-x">
+          <div class="canvas-column small-11" data-column-id="col-1">
+            <div class="column-resize-handle right"></div>
+          </div>
+          <div class="canvas-column small-1" data-column-id="col-2"></div>
+        </div>
+      </div>
+    `;
+
+    const first = {
+      id: 'col-1',
+      cssClass: 'small-11 cell'
+    };
+    const second = {
+      id: 'col-2',
+      cssClass: 'small-1 cell'
+    };
+    const row = { id: 'row-1', columns: [first, second] };
+    const editor = {
+      getLayoutManager: () => ({
+        getRow: () => row,
+        updateRow: jest.fn()
+      }),
+      getViewportManager: () => ({
+        getCurrentViewport: () => 'small',
+        getColumnSize: column => parseInt(column.cssClass.match(/small-(\d+)/)[1], 10)
+      }),
+      saveToHistory: jest.fn()
+    };
+    const controller = new CanvasController(editor);
+    controller.renderRow = jest.fn();
+
+    const grid = document.querySelector('.grid-x');
+    Object.defineProperty(grid, 'offsetWidth', { configurable: true, value: 1200 });
+    const firstElement = document.querySelector('[data-column-id="col-1"]');
+    const secondElement = document.querySelector('[data-column-id="col-2"]');
+    firstElement.getBoundingClientRect = jest.fn(() => ({ top: 0 }));
+    secondElement.getBoundingClientRect = jest.fn(() => ({ top: 0 }));
+
+    const handle = firstElement.querySelector('.column-resize-handle');
+    controller.setupColumnResize(handle, 'row-1', 'col-1', 'right');
+    handle.dispatchEvent(new MouseEvent('mousedown', { clientX: 1000, bubbles: true }));
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 1200, bubbles: true }));
+
+    expect(first.cssClass).toContain('small-12');
+    expect(second.cssClass).toContain('small-1');
+    expect(firstElement.className).toContain('small-12');
+    expect(secondElement.className).toContain('small-1');
+
+    document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+  });
+
   test('opening column properties does not rewrite presentation classes', () => {
     document.body.innerHTML = `
       <div id="properties-content"></div>
