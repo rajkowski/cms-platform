@@ -105,6 +105,10 @@ public class WebContainerCommand implements Serializable {
       sharedWidgetValueMap = (HashMap) controllerSession.getWidgetData(REQUEST_SHARED_VALUE_MAP);
     }
 
+    // Check if we are in preview mode
+    boolean isPreviewMode = "true".equals(pageRequest.getAttribute(RequestConstants.IS_PREVIEW_MODE));
+    LOG.debug("Is preview mode: " + isPreviewMode);
+
     // Each row/column/widget has a unique count on the page, whether displayed or not
     int widgetCount = 0;
 
@@ -193,6 +197,7 @@ public class WebContainerCommand implements Serializable {
 
           // Allow the widget to use the properties
           pageRequest.setAttribute("themePropertyMap", themePropertyMap);
+          pageRequest.setAttribute(RequestConstants.IS_PREVIEW_MODE, isPreviewMode ? "true" : "false");
 
           // Get a copy of the preferences and translate any variables
           Map<String, String> preferences = new HashMap<>();
