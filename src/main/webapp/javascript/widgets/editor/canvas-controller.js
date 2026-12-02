@@ -352,6 +352,7 @@ class CanvasController {
     let startX = 0;
     let startColSize = 0;
     let startAdjSize = 0;
+    let originalAdjSize = 0;
     let adjacentColumn = null;
     let lastUpdateX = 0; // Track last update position
     let rowElement = null;
@@ -496,6 +497,7 @@ class CanvasController {
 
       startColSize = this.parseColumnSize(column.cssClass);
       startAdjSize = adjacentColumn ? this.parseColumnSize(adjacentColumn.cssClass) : 0;
+      originalAdjSize = startAdjSize;
       resizeIndependently = !adjacentColumn;
 
       if (adjacentColumn) {
@@ -607,6 +609,11 @@ class CanvasController {
       // A one-unit column can wrap while the resized column grows to 12.
       newColSize = Math.max(1, Math.min(12, newColSize));
       newAdjSize = Math.max(1, Math.min(12, newAdjSize));
+
+      if (newColSize + newAdjSize > 12) {
+        newAdjSize = originalAdjSize;
+        resizeIndependently = true;
+      }
       
       // Only update if sizes actually changed
       if (newColSize !== startColSize || newAdjSize !== startAdjSize) {
@@ -659,6 +666,7 @@ class CanvasController {
         
         adjacentColumn = null;
         resizeIndependently = false;
+        originalAdjSize = 0;
         rowElement = null;
         gridContainer = null;
         

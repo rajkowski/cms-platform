@@ -222,25 +222,25 @@ describe('Visual page editor selection controls', () => {
     document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
   });
 
-  test('allows a column to reach 12 while its neighbor wraps', () => {
+  test('restores the neighbor size when a column reaches 12 and wraps it', () => {
     document.body.innerHTML = `
       <div class="canvas-row" data-row-id="row-1">
         <div class="grid-x">
-          <div class="canvas-column small-11" data-column-id="col-1">
+          <div class="canvas-column small-10" data-column-id="col-1">
             <div class="column-resize-handle right"></div>
           </div>
-          <div class="canvas-column small-1" data-column-id="col-2"></div>
+          <div class="canvas-column small-2" data-column-id="col-2"></div>
         </div>
       </div>
     `;
 
     const first = {
       id: 'col-1',
-      cssClass: 'small-11 cell'
+      cssClass: 'small-10 cell'
     };
     const second = {
       id: 'col-2',
-      cssClass: 'small-1 cell'
+      cssClass: 'small-2 cell'
     };
     const row = { id: 'row-1', columns: [first, second] };
     const editor = {
@@ -268,11 +268,12 @@ describe('Visual page editor selection controls', () => {
     controller.setupColumnResize(handle, 'row-1', 'col-1', 'right');
     handle.dispatchEvent(new MouseEvent('mousedown', { clientX: 1000, bubbles: true }));
     document.dispatchEvent(new MouseEvent('mousemove', { clientX: 1200, bubbles: true }));
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 1400, bubbles: true }));
 
     expect(first.cssClass).toContain('small-12');
-    expect(second.cssClass).toContain('small-1');
+    expect(second.cssClass).toContain('small-2');
     expect(firstElement.className).toContain('small-12');
-    expect(secondElement.className).toContain('small-1');
+    expect(secondElement.className).toContain('small-2');
 
     document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
   });
