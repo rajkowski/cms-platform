@@ -6,6 +6,7 @@
       <column class="small-12 medium-4 cell">
         <widget name="logo">
           <maxHeight>48px</maxHeight>
+          <maxWidth>200px</maxWidth>
           <showIcon>false</showIcon>
         </widget>
       </column>
