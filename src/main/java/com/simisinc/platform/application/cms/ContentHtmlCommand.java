@@ -30,6 +30,7 @@ import org.apache.commons.logging.LogFactory;
 import com.simisinc.platform.domain.model.cms.Blog;
 import com.simisinc.platform.domain.model.cms.BlogPost;
 import com.simisinc.platform.domain.model.cms.Content;
+import com.simisinc.platform.presentation.controller.RequestConstants;
 import com.simisinc.platform.presentation.controller.WidgetContext;
 import com.simisinc.platform.presentation.widgets.cms.BlogPostWidget;
 import com.zeroio.platform.application.cms.DiagramHtmlCommand;
@@ -47,6 +48,11 @@ public class ContentHtmlCommand {
   static String HTML_JSP = "/cms/content-html.jsp";
 
   private static final String UNIQUE_ID_TOKEN = "${uniqueId:";
+
+  public static boolean canEditContent(WidgetContext context) {
+    return !"true".equals(context.getRequest().getAttribute(RequestConstants.IS_PREVIEW_MODE))
+        && (context.hasRole("admin") || context.hasRole("content-manager"));
+  }
 
   public static String getHtmlFromPreferences(WidgetContext context) {
 
@@ -91,7 +97,7 @@ public class ContentHtmlCommand {
     html = ContentValuesCommand.replaceDynamicValues(html);
 
     // Display a button for admins to add content
-    boolean hasEditorPermission = (context.hasRole("admin") || context.hasRole("content-manager"));
+    boolean hasEditorPermission = canEditContent(context);
     if (uniqueId != null && html == null) {
       if (hasEditorPermission) {
         html = "<a class=\"button tiny radius primary\" href=\"" + context.getContextPath()
@@ -142,7 +148,8 @@ public class ContentHtmlCommand {
       return null;
     }
 
-    boolean hasEditorPermission = (context.hasRole("admin") || context.hasRole("content-manager"));
+    boolean hasContentManagerRole = context.hasRole("admin") || context.hasRole("content-manager");
+    boolean hasEditorPermission = canEditContent(context);
     AtomicBoolean hasDraftContent = new AtomicBoolean(false);
 
     Function<String, String> resolver = embeddedUniqueId -> {
@@ -151,7 +158,7 @@ public class ContentHtmlCommand {
       if (content != null) {
         embeddedHtml = content.getContent();
         // Look for draft content
-        if (hasEditorPermission && content.getDraftContent() != null) {
+        if (hasContentManagerRole && content.getDraftContent() != null) {
           embeddedHtml = content.getDraftContent();
           hasDraftContent.set(true);
         }

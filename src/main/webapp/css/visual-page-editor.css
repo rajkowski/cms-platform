@@ -477,12 +477,12 @@
 
 .widget-controls {
   position: absolute;
-  top: 10px;
+  top: 2px;
   right: 5px;
   display: none;
 }
 
-.canvas-widget:hover .widget-controls {
+.canvas-widget.selected > .widget-controls {
   display: block;
 }
 
@@ -541,7 +541,7 @@
   right: -3px;
 }
 
-.column-resize-handle:hover,
+.canvas-column.selected .column-resize-handle:hover,
 .column-resize-handle.resizing {
   background: var(--editor-selected-border);
   width: 6px;
@@ -552,8 +552,8 @@
   opacity: 0.8;
 }
 
-/* Show resize handles on column hover */
-.canvas-column:hover .column-resize-handle {
+/* Show resize handles only for the selected column. */
+.canvas-column.selected > .column-content > .column-resize-handle {
   background: rgba(74, 158, 255, 0.3);
 }
 
@@ -564,7 +564,7 @@
   display: none;
 }
 
-.canvas-row:hover .row-controls {
+.canvas-row.selected > .row-controls {
   display: block;
   z-index: 1;
 }
@@ -576,7 +576,7 @@
   display: none;
 }
 
-.canvas-column:hover .column-controls {
+.canvas-column.selected > .column-controls {
   display: block;
   z-index: 1;
 }

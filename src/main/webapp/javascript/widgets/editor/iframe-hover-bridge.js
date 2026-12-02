@@ -20,6 +20,7 @@
     lastDetectionTime: 0,
     boundMouseMove: null,
     boundMouseLeave: null,
+    boundClick: null,
     eventCount: 0,
 
     init() {
@@ -32,14 +33,19 @@
       if (!this.boundMouseLeave) {
         this.boundMouseLeave = this.onMouseLeave.bind(this);
       }
+      if (!this.boundClick) {
+        this.boundClick = this.onClick.bind(this);
+      }
       
       // Remove any existing listeners before adding new ones
       document.removeEventListener('mousemove', this.boundMouseMove);
       document.removeEventListener('mouseleave', this.boundMouseLeave);
+      document.removeEventListener('click', this.boundClick, true);
       
       // Add listeners
       document.addEventListener('mousemove', this.boundMouseMove);
       document.addEventListener('mouseleave', this.boundMouseLeave);
+      document.addEventListener('click', this.boundClick, true);
       this.isEnabled = true;
       this.eventCount = 0;
       console.debug('IframeHoverBridge: Initialized and listening for mousemove events');
@@ -52,6 +58,9 @@
       }
       if (this.boundMouseLeave) {
         document.removeEventListener('mouseleave', this.boundMouseLeave);
+      }
+      if (this.boundClick) {
+        document.removeEventListener('click', this.boundClick, true);
       }
       this.isEnabled = false;
       this.lastElement = null;
@@ -186,6 +195,57 @@
         this.lastElement = null;
         window.parent.postMessage({ type: 'previewHover:elementLost' }, '*');
       }
+    },
+
+    onClick(event) {
+      if (!this.isEnabled || !event.target || !event.target.closest) {
+        return;
+      }
+
+      let element = event.target.closest('[data-widget]');
+      let type = 'widget';
+      let id = element && element.getAttribute('data-widget');
+
+      if (!element) {
+        element = event.target.closest('[data-col-id]');
+        type = 'column';
+        id = element && element.getAttribute('data-col-id');
+      }
+
+      if (!element) {
+        element = event.target.closest('[data-row-id]');
+        type = 'row';
+        id = element && element.getAttribute('data-row-id');
+      }
+
+      if (!element || !id) {
+        return;
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
+
+      const row = element.closest('[data-row-id]');
+      const column = element.closest('[data-col-id]');
+      const rowId = row ? row.getAttribute('data-row-id') : null;
+      const columnId = column ? column.getAttribute('data-col-id') : null;
+      const rect = element.getBoundingClientRect();
+
+      window.parent.postMessage({
+        type: 'previewHover:elementSelected',
+        data: {
+          type,
+          id,
+          rowId,
+          columnId,
+          boundingBox: {
+            top: rect.top,
+            left: rect.left,
+            width: rect.width,
+            height: rect.height
+          }
+        }
+      }, '*');
     }
   };
 

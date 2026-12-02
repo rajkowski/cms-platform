@@ -34,6 +34,7 @@ import com.simisinc.platform.WidgetBase;
 import com.simisinc.platform.application.cms.ContentValuesCommand;
 import com.simisinc.platform.application.cms.LoadContentCommand;
 import com.simisinc.platform.domain.model.cms.Content;
+import com.simisinc.platform.presentation.controller.RequestConstants;
 
 /**
  * @author matt rajkowski
@@ -103,6 +104,34 @@ class ContentWidgetTest extends WidgetBase {
     String contentHtml = (String) pageRequest.getAttribute("contentHtml");
     Assertions.assertTrue(contentHtml.contains("Hello"));
     Assertions.assertTrue(contentHtml.contains("This is additional content"));
+  }
+
+  @Test
+  void executeInPreviewDoesNotAddContentEditorLinks() {
+    setRoles(widgetContext, ADMIN);
+    pageRequest.setAttribute(RequestConstants.IS_PREVIEW_MODE, "true");
+    preferences.put("uniqueId", "hello-content");
+
+    Content content = new Content();
+    content.setUniqueId("hello-content");
+    content.setContent("<p>Hello</p>${uniqueId:missing-content}");
+
+    try (MockedStatic<LoadContentCommand> staticLoadContentCommand = mockStatic(LoadContentCommand.class)) {
+      staticLoadContentCommand.when(() -> LoadContentCommand.loadContentByUniqueId(eq("hello-content")))
+          .thenReturn(content);
+      try (MockedStatic<ContentValuesCommand> staticContentValuesCommand = mockStatic(ContentValuesCommand.class)) {
+        staticContentValuesCommand.when(() -> ContentValuesCommand.replaceDynamicValues(anyString())).then(returnsFirstArg());
+        ContentWidget contentWidget = new ContentWidget();
+        widgetContext = contentWidget.execute(widgetContext);
+      }
+    }
+
+    Assertions.assertNotNull(widgetContext);
+    Assertions.assertNull(pageRequest.getAttribute("showEditor"));
+    String contentHtml = (String) pageRequest.getAttribute("contentHtml");
+    Assertions.assertNotNull(contentHtml);
+    Assertions.assertFalse(contentHtml.contains("fa-edit"));
+    Assertions.assertFalse(contentHtml.contains("content-editor"));
   }
 
   @Test

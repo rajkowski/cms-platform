@@ -1,0 +1,363 @@
+/**
+ * Copyright 2026 Matt Rajkowski (https://github.com/rajkowski)
+ * Licensed under the Apache License, Version 2.0
+ */
+
+const { readFileSync } = require('fs');
+const { join } = require('path');
+
+const editorRoot = join(__dirname, '../../main/webapp');
+const canvasSource = readFileSync(join(editorRoot, 'javascript/widgets/editor/canvas-controller.js'), 'utf8');
+const CanvasController = new Function(`${canvasSource}\nreturn CanvasController;`)();
+const hoverOverlaySource = readFileSync(join(editorRoot, 'javascript/widgets/editor/hover-overlay.js'), 'utf8');
+const HoverOverlay = new Function(`${hoverOverlaySource}\nreturn HoverOverlay;`)();
+const previewHoverManagerSource = readFileSync(join(editorRoot, 'javascript/widgets/editor/preview-hover-manager.js'), 'utf8');
+const propertiesPanelSource = readFileSync(join(editorRoot, 'javascript/widgets/editor/properties-panel.js'), 'utf8');
+const PropertiesPanel = new Function(`${propertiesPanelSource}\nreturn PropertiesPanel;`)();
+const iframeBridgeSource = readFileSync(join(editorRoot, 'javascript/widgets/editor/iframe-hover-bridge.js'), 'utf8');
+
+describe('Visual page editor selection controls', () => {
+  beforeEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  test('shows canvas controls for selected elements rather than hovered parents', () => {
+    const css = readFileSync(join(editorRoot, 'css/visual-page-editor.css'), 'utf8');
+
+    expect(css).toContain('.canvas-widget.selected > .widget-controls');
+    expect(css).toContain('.canvas-column.selected > .column-controls');
+    expect(css).toContain('.canvas-row.selected > .row-controls');
+    expect(css).not.toContain('.canvas-widget:hover .widget-controls');
+    expect(css).not.toContain('.canvas-column:hover .column-controls');
+    expect(css).not.toContain('.canvas-row:hover .row-controls');
+  });
+
+  test('moves selection from widget to column to section', () => {
+    document.body.innerHTML = `
+      <div id="editor-canvas">
+        <div class="canvas-row" data-row-id="row-1">
+          <div class="canvas-column" data-column-id="col-1-1">
+            <div class="canvas-widget" data-widget-id="widget-1-1-1"></div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const propertiesPanel = { show: jest.fn() };
+    const controller = new CanvasController({
+      getPropertiesPanel: () => propertiesPanel
+    });
+    controller.canvas = document.getElementById('editor-canvas');
+
+    const widgetControls = controller.createWidgetControls('row-1', 'col-1-1', 'widget-1-1-1');
+    widgetControls.querySelector('[title="Select Column"]').click();
+    expect(controller.selectedContext).toEqual({
+      type: 'column',
+      rowId: 'row-1',
+      columnId: 'col-1-1'
+    });
+
+    const columnControls = controller.createColumnControls(
+      'row-1',
+      'col-1-1',
+      controller.canvas.querySelector('[data-column-id="col-1-1"]')
+    );
+    columnControls.querySelector('[title="Select Section"]').click();
+    expect(controller.selectedContext).toEqual({
+      type: 'row',
+      rowId: 'row-1'
+    });
+  });
+
+  test('renders selected preview controls without a hover outline', () => {
+    const overlay = new HoverOverlay();
+    overlay.renderActionButtonFromBox(
+      { top: 100, left: 100, width: 300, height: 200 },
+      'widget',
+      null
+    );
+    overlay.renderParentActionButtonFromBox(
+      { top: 100, left: 100, width: 300, height: 200 },
+      'widget',
+      null
+    );
+
+    expect(document.querySelector('.preview-hover-button--widget')).not.toBeNull();
+    expect(document.querySelector('.preview-hover-parent-button')).not.toBeNull();
+    expect(document.querySelector('.preview-hover-parent-button').title).toBe('Select column');
+  });
+
+  test('maps iframe-local selection coordinates into the parent viewport', () => {
+    const iframe = document.createElement('iframe');
+    document.body.appendChild(iframe);
+    Object.defineProperty(iframe, 'clientWidth', { configurable: true, value: 400 });
+    Object.defineProperty(iframe, 'clientHeight', { configurable: true, value: 300 });
+    iframe.getBoundingClientRect = jest.fn(() => ({
+      top: 80,
+      left: 120,
+      right: 520,
+      bottom: 380,
+      width: 400,
+      height: 300
+    }));
+    Object.defineProperty(iframe.contentWindow, 'innerWidth', { configurable: true, value: 400 });
+    Object.defineProperty(iframe.contentWindow, 'innerHeight', { configurable: true, value: 300 });
+
+    const overlay = new HoverOverlay();
+    overlay.showLockedOutlineFromBox(
+      { top: 30, left: 40, width: 100, height: 60 },
+      'widget',
+      iframe
+    );
+
+    const outline = document.getElementById('preview-hover-outline-locked');
+    expect(outline.style.position).toBe('fixed');
+    expect(outline.style.top).toBe('110px');
+    expect(outline.style.left).toBe('160px');
+    expect(outline.style.width).toBe('100px');
+    expect(outline.style.height).toBe('60px');
+  });
+
+  test('redraws locked selection on iframe scroll at the next animation frame', () => {
+    const elementDetector = class {
+      attachMouseListeners() {}
+      detachMouseListeners() {}
+    };
+    const overlay = class {
+      hideOutline() {}
+      removeActionButton() {}
+      hideLockedOutline() {}
+    };
+    const propertyBridge = class {};
+    const PreviewHoverManager = new Function(
+      'ElementDetector',
+      'HoverOverlay',
+      'PropertyEditorBridge',
+      `${previewHoverManagerSource}\nreturn PreviewHoverManager;`
+    )(elementDetector, overlay, propertyBridge);
+    const iframe = document.createElement('iframe');
+    document.body.appendChild(iframe);
+    const manager = new PreviewHoverManager(iframe, {});
+    manager.isEnabled = true;
+    manager.lockedElement = { type: 'widget', id: 'widget-1' };
+    manager._redrawLockedOutline = jest.fn();
+    const frameCallbacks = [];
+    const originalRequestAnimationFrame = window.requestAnimationFrame;
+    window.requestAnimationFrame = jest.fn(callback => {
+      frameCallbacks.push(callback);
+      return frameCallbacks.length;
+    });
+
+    manager._startSelectionTracking();
+    frameCallbacks.shift()();
+    expect(manager._redrawLockedOutline).toHaveBeenCalledTimes(1);
+
+    iframe.contentWindow.dispatchEvent(new Event('scroll'));
+    expect(frameCallbacks).toHaveLength(1);
+    frameCallbacks.shift()();
+    expect(manager._redrawLockedOutline).toHaveBeenCalledTimes(2);
+
+    manager._stopSelectionTracking();
+    window.requestAnimationFrame = originalRequestAnimationFrame;
+  });
+
+  test('keeps selection positioning free of positional transitions', () => {
+    const css = readFileSync(join(editorRoot, 'css/platform/preview-hover.css'), 'utf8');
+
+    expect(css).not.toContain('transition: all 0.25s');
+    expect(css).not.toContain('will-change: transform, top, left, width, height');
+  });
+
+  test('resizes a wrapped column without changing its neighbor', () => {
+    document.body.innerHTML = `
+      <div class="canvas-row" data-row-id="row-1">
+        <div class="grid-x">
+          <div class="canvas-column small-12" data-column-id="col-1">
+            <div class="column-resize-handle right"></div>
+          </div>
+          <div class="canvas-column small-9" data-column-id="col-2"></div>
+        </div>
+      </div>
+    `;
+
+    const first = {
+      id: 'col-1',
+      cssClass: 'small-12 cell'
+    };
+    const second = {
+      id: 'col-2',
+      cssClass: 'small-9 cell'
+    };
+    const row = { id: 'row-1', columns: [first, second] };
+    const editor = {
+      getLayoutManager: () => ({
+        getRow: () => row,
+        updateRow: jest.fn()
+      }),
+      getViewportManager: () => ({
+        getCurrentViewport: () => 'small',
+        getColumnSize: column => parseInt(column.cssClass.match(/small-(\d+)/)[1], 10)
+      }),
+      saveToHistory: jest.fn()
+    };
+    const controller = new CanvasController(editor);
+    controller.renderRow = jest.fn();
+
+    const grid = document.querySelector('.grid-x');
+    Object.defineProperty(grid, 'offsetWidth', { configurable: true, value: 1200 });
+    const firstElement = document.querySelector('[data-column-id="col-1"]');
+    const secondElement = document.querySelector('[data-column-id="col-2"]');
+    firstElement.getBoundingClientRect = jest.fn(() => ({ top: 0 }));
+    secondElement.getBoundingClientRect = jest.fn(() => ({ top: 80 }));
+
+    const handle = firstElement.querySelector('.column-resize-handle');
+    controller.setupColumnResize(handle, 'row-1', 'col-1', 'right');
+    handle.dispatchEvent(new MouseEvent('mousedown', { clientX: 1000, bubbles: true }));
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 800, bubbles: true }));
+
+    expect(first.cssClass).toContain('small-11');
+    expect(second.cssClass).toBe('small-9 cell');
+    expect(secondElement.className).not.toContain('small-11');
+
+    document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+  });
+
+  test('restores the neighbor size when a column reaches 12 and wraps it', () => {
+    document.body.innerHTML = `
+      <div class="canvas-row" data-row-id="row-1">
+        <div class="grid-x">
+          <div class="canvas-column small-10" data-column-id="col-1">
+            <div class="column-resize-handle right"></div>
+          </div>
+          <div class="canvas-column small-2" data-column-id="col-2"></div>
+        </div>
+      </div>
+    `;
+
+    const first = {
+      id: 'col-1',
+      cssClass: 'small-10 cell'
+    };
+    const second = {
+      id: 'col-2',
+      cssClass: 'small-2 cell'
+    };
+    const row = { id: 'row-1', columns: [first, second] };
+    const editor = {
+      getLayoutManager: () => ({
+        getRow: () => row,
+        updateRow: jest.fn()
+      }),
+      getViewportManager: () => ({
+        getCurrentViewport: () => 'small',
+        getColumnSize: column => parseInt(column.cssClass.match(/small-(\d+)/)[1], 10)
+      }),
+      saveToHistory: jest.fn()
+    };
+    const controller = new CanvasController(editor);
+    controller.renderRow = jest.fn();
+
+    const grid = document.querySelector('.grid-x');
+    Object.defineProperty(grid, 'offsetWidth', { configurable: true, value: 1200 });
+    const firstElement = document.querySelector('[data-column-id="col-1"]');
+    const secondElement = document.querySelector('[data-column-id="col-2"]');
+    firstElement.getBoundingClientRect = jest.fn(() => ({ top: 0 }));
+    secondElement.getBoundingClientRect = jest.fn(() => ({ top: 0 }));
+
+    const handle = firstElement.querySelector('.column-resize-handle');
+    controller.setupColumnResize(handle, 'row-1', 'col-1', 'right');
+    handle.dispatchEvent(new MouseEvent('mousedown', { clientX: 1000, bubbles: true }));
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 1200, bubbles: true }));
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 1400, bubbles: true }));
+
+    expect(first.cssClass).toContain('small-12');
+    expect(second.cssClass).toContain('small-2');
+    expect(firstElement.className).toContain('small-12');
+    expect(secondElement.className).toContain('small-2');
+
+    document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+  });
+
+  test('opening column properties does not rewrite presentation classes', () => {
+    document.body.innerHTML = `
+      <div id="properties-content"></div>
+      <div data-row-id="row-1">
+        <div data-column-id="col-1"></div>
+      </div>
+    `;
+    const column = {
+      id: 'col-1',
+      cssClass: 'small-12 medium-9 cell align-center text-center inline-card'
+    };
+    const row = {
+      id: 'row-1',
+      cssClass: 'align-center text-center',
+      columns: [column]
+    };
+    const updateColumnClass = jest.fn();
+    const editor = {
+      getLayoutManager: () => ({
+        getRow: () => row,
+        updateColumnClass
+      }),
+      getCanvasController: () => ({
+        renderRow: jest.fn()
+      }),
+      saveToHistory: jest.fn()
+    };
+    const panel = new PropertiesPanel(editor);
+    panel.content = document.getElementById('properties-content');
+    const canvasColumn = document.querySelector('[data-column-id="col-1"]');
+    canvasColumn.scrollIntoView = jest.fn();
+
+    panel.showColumnProperties('row-1', 'col-1');
+
+    expect(updateColumnClass).not.toHaveBeenCalled();
+    expect(editor.saveToHistory).not.toHaveBeenCalled();
+    expect(column.cssClass).toBe('small-12 medium-9 cell align-center text-center inline-card');
+    expect(row.cssClass).toBe('align-center text-center');
+    expect(document.getElementById('column-css-custom').value)
+      .toBe('cell text-center inline-card');
+  });
+
+  test('selects the clicked preview element without following its content action', () => {
+    const listeners = {};
+    const parent = { postMessage: jest.fn() };
+    const bridgeWindow = {
+      self: {},
+      top: {},
+      parent,
+      addEventListener: (type, listener) => {
+        listeners[type] = listener;
+      }
+    };
+
+    new Function('window', 'document', iframeBridgeSource)(bridgeWindow, document);
+    listeners.message({ data: { type: 'previewHover:enable' } });
+
+    document.body.innerHTML = `
+      <section data-row-id="row-1">
+        <div data-col-id="col-1-1">
+          <div data-widget="widget-1-1-1">
+            <a id="widget-link" href="#navigated">Open</a>
+          </div>
+        </div>
+      </section>
+    `;
+
+    const clickEvent = new MouseEvent('click', { bubbles: true, cancelable: true });
+    const dispatched = document.getElementById('widget-link').dispatchEvent(clickEvent);
+    expect(dispatched).toBe(false);
+    expect(parent.postMessage).toHaveBeenCalledWith({
+      type: 'previewHover:elementSelected',
+      data: expect.objectContaining({
+        type: 'widget',
+        id: 'widget-1-1-1',
+        rowId: 'row-1',
+        columnId: 'col-1-1'
+      })
+    }, '*');
+
+    listeners.message({ data: { type: 'previewHover:disable' } });
+  });
+});

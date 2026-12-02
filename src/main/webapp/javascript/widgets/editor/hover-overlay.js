@@ -21,6 +21,7 @@ class HoverOverlay {
     this.lockedOutlinePosition = null;
     
     this.actionButtonElement = null;
+    this.parentActionButtonElement = null;
     this.isOutlineVisible = false;
     this.isButtonVisible = false;
     this.errorCount = 0;
@@ -54,9 +55,11 @@ class HoverOverlay {
     // Event callbacks (set by PreviewHoverManager)
     this.onActionButtonClick = null;
     this.onActionButtonLeave = null;
+    this.onParentActionButtonClick = null;
 
     // Bind event handlers
     this._onButtonClick = this._onButtonClick.bind(this);
+    this._onParentButtonClick = this._onParentButtonClick.bind(this);
     this._onScrollOrResize = this._onScrollOrResize.bind(this);
     this._onMutation = this._onMutation.bind(this);
 
@@ -379,15 +382,6 @@ class HoverOverlay {
     }
 
     try {
-      // Calculate offset if iframe is provided
-      let offsetTop = 0;
-      let offsetLeft = 0;
-      if (iframeElement && iframeElement.getBoundingClientRect) {
-        const rect = iframeElement.getBoundingClientRect();
-        offsetTop = rect.top;
-        offsetLeft = rect.left;
-      }
-
       // Ensure only one outline exists
       this._ensureSingleOutline();
 
@@ -400,12 +394,7 @@ class HoverOverlay {
         }
       }
 
-      // Position outline using bounding box
-      this.outlineElement.style.position = 'fixed';
-      this.outlineElement.style.top = (boundingBox.top + offsetTop) + 'px';
-      this.outlineElement.style.left = (boundingBox.left + offsetLeft) + 'px';
-      this.outlineElement.style.width = boundingBox.width + 'px';
-      this.outlineElement.style.height = boundingBox.height + 'px';
+      this._positionFixedOutline(this.outlineElement, boundingBox, iframeElement);
 
       // Apply type-specific styling
       this.applyOutlineStyle(this.outlineElement, type);
@@ -440,8 +429,8 @@ class HoverOverlay {
    */
   renderActionButtonFromBox(boundingBox, type, iframeElement) {
     // Render buttons for all types to avoid relying on outline click areas
-    if (!boundingBox || !this.outlineElement) {
-      console.debug('HoverOverlay: Missing bounding box or outline for button');
+    if (!boundingBox) {
+      console.debug('HoverOverlay: Missing bounding box for button');
       return;
     }
 
@@ -451,14 +440,7 @@ class HoverOverlay {
     }
 
     try {
-      // Calculate offset if iframe is provided
-      let offsetTop = 0;
-      let offsetLeft = 0;
-      if (iframeElement && iframeElement.getBoundingClientRect) {
-        const rect = iframeElement.getBoundingClientRect();
-        offsetTop = rect.top;
-        offsetLeft = rect.left;
-      }
+      const viewportBox = this._toViewportBox(boundingBox, iframeElement);
 
       // Remove existing button
       this.removeActionButton();
@@ -472,13 +454,17 @@ class HoverOverlay {
 
       // Calculate button position (top-right of bounding box)
       const buttonSize = 36; // Match updated button size
-      const offset = 6; // Match updated offset
-      const buttonTop = boundingBox.top + offsetTop - offset - (buttonSize / 2);
-      const buttonLeft = boundingBox.left + offsetLeft + boundingBox.width - (buttonSize / 2) - offset;
+      const buttonPosition = this._calculateFixedButtonPosition(
+        viewportBox,
+        iframeElement,
+        buttonSize,
+        0
+      );
 
       this.actionButtonElement.style.position = 'fixed';
-      this.actionButtonElement.style.top = buttonTop + 'px';
-      this.actionButtonElement.style.left = buttonLeft + 'px';
+      this.actionButtonElement.style.top = buttonPosition.top + 'px';
+      this.actionButtonElement.style.left = buttonPosition.left + 'px';
+      this.actionButtonElement.style.display = buttonPosition.visible ? '' : 'none';
 
       // Add to DOM
       const parentBody = this.doc && this.doc.body ? this.doc.body : null;
@@ -502,6 +488,10 @@ class HoverOverlay {
    */
   setActionButtonClickCallback(callback) {
     this.onActionButtonClick = callback;
+  }
+
+  setParentActionButtonClickCallback(callback) {
+    this.onParentActionButtonClick = callback;
   }
 
   /**
@@ -662,6 +652,48 @@ class HoverOverlay {
       }
     }
     this.isButtonVisible = false;
+    this.removeParentActionButton();
+  }
+
+  renderParentActionButtonFromBox(boundingBox, type, iframeElement) {
+    if (type === 'row' || !boundingBox) {
+      this.removeParentActionButton();
+      return;
+    }
+
+    const viewportBox = this._toViewportBox(boundingBox, iframeElement);
+
+    this.removeParentActionButton();
+    this.parentActionButtonElement = document.createElement('button');
+    const parentCssType = type === 'widget' ? 'column' : 'row';
+    this.parentActionButtonElement.className = `preview-hover-button preview-hover-parent-button preview-hover-button--${parentCssType}`;
+    this.parentActionButtonElement.type = 'button';
+    const parentType = type === 'widget' ? 'column' : 'section';
+    this.parentActionButtonElement.setAttribute('aria-label', `Select ${parentType}`);
+    this.parentActionButtonElement.title = `Select ${parentType}`;
+    this.parentActionButtonElement.innerHTML = '<i class="fas fa-arrow-up" aria-hidden="true"></i>';
+    this.parentActionButtonElement.addEventListener('click', this._onParentButtonClick);
+
+    const buttonSize = 36;
+    const buttonPosition = this._calculateFixedButtonPosition(
+      viewportBox,
+      iframeElement,
+      buttonSize,
+      buttonSize + 6
+    );
+    this.parentActionButtonElement.style.position = 'fixed';
+    this.parentActionButtonElement.style.top = buttonPosition.top + 'px';
+    this.parentActionButtonElement.style.left = buttonPosition.left + 'px';
+    this.parentActionButtonElement.style.display = buttonPosition.visible ? '' : 'none';
+    const parentBody = this.doc && this.doc.body ? this.doc.body : null;
+    this._insertElementIntoDOM(this.parentActionButtonElement, parentBody);
+  }
+
+  removeParentActionButton() {
+    if (this.parentActionButtonElement && this.parentActionButtonElement.parentNode) {
+      this.parentActionButtonElement.remove();
+    }
+    this.parentActionButtonElement = null;
   }
 
   /**
@@ -770,6 +802,105 @@ class HoverOverlay {
       this._handleError('Error in calculateButtonPosition', error);
       return null;
     }
+  }
+
+  /**
+   * Convert iframe-local coordinates to parent-viewport coordinates.
+   * @private
+   */
+  _toViewportBox(boundingBox, iframeElement) {
+    const box = {
+      top: boundingBox.top,
+      left: boundingBox.left,
+      width: boundingBox.width,
+      height: boundingBox.height
+    };
+
+    if (!iframeElement || typeof iframeElement.getBoundingClientRect !== 'function') {
+      return box;
+    }
+
+    const iframeRect = iframeElement.getBoundingClientRect();
+    const iframeWin = iframeElement.contentWindow;
+    const contentWidth = iframeElement.clientWidth || iframeRect.width;
+    const contentHeight = iframeElement.clientHeight || iframeRect.height;
+    const innerWidth = iframeWin && iframeWin.innerWidth ? iframeWin.innerWidth : contentWidth;
+    const innerHeight = iframeWin && iframeWin.innerHeight ? iframeWin.innerHeight : contentHeight;
+    const scaleX = innerWidth ? contentWidth / innerWidth : 1;
+    const scaleY = innerHeight ? contentHeight / innerHeight : 1;
+    const borderLeft = iframeElement.clientLeft || 0;
+    const borderTop = iframeElement.clientTop || 0;
+
+    return {
+      top: iframeRect.top + borderTop + box.top * scaleY,
+      left: iframeRect.left + borderLeft + box.left * scaleX,
+      width: box.width * scaleX,
+      height: box.height * scaleY
+    };
+  }
+
+  /**
+   * Keep selection controls anchored to, and visible within, the preview viewport.
+   * @private
+   */
+  _calculateFixedButtonPosition(viewportBox, iframeElement, buttonSize, additionalLeftOffset) {
+    const viewportWidth = (this.win && this.win.innerWidth) || Number.MAX_SAFE_INTEGER;
+    const viewportHeight = (this.win && this.win.innerHeight) || Number.MAX_SAFE_INTEGER;
+    const iframeRect = iframeElement && typeof iframeElement.getBoundingClientRect === 'function'
+      ? iframeElement.getBoundingClientRect()
+      : { top: 0, left: 0, right: viewportWidth, bottom: viewportHeight };
+    const visibleTop = Math.max(0, iframeRect.top);
+    const visibleLeft = Math.max(0, iframeRect.left);
+    const visibleRight = Math.min(viewportWidth, iframeRect.right);
+    const visibleBottom = Math.min(viewportHeight, iframeRect.bottom);
+    const visible = viewportBox.left + viewportBox.width >= visibleLeft &&
+      viewportBox.left <= visibleRight &&
+      viewportBox.top + viewportBox.height >= visibleTop &&
+      viewportBox.top <= visibleBottom;
+    const offset = 6;
+
+    return {
+      top: Math.max(visibleTop, Math.min(
+        viewportBox.top - offset - (buttonSize / 2),
+        visibleBottom - buttonSize
+      )),
+      left: Math.max(visibleLeft, Math.min(
+        viewportBox.left + viewportBox.width - (buttonSize / 2) - offset - additionalLeftOffset,
+        visibleRight - buttonSize
+      )),
+      visible
+    };
+  }
+
+  /**
+   * Position and clip a fixed outline to the visible iframe viewport.
+   * @private
+   */
+  _positionFixedOutline(outline, boundingBox, iframeElement) {
+    const position = this._toViewportBox(boundingBox, iframeElement);
+    outline.style.position = 'fixed';
+    outline.style.top = position.top + 'px';
+    outline.style.left = position.left + 'px';
+    outline.style.width = position.width + 'px';
+    outline.style.height = position.height + 'px';
+
+    const viewportWidth = (this.win && this.win.innerWidth) || Number.MAX_SAFE_INTEGER;
+    const viewportHeight = (this.win && this.win.innerHeight) || Number.MAX_SAFE_INTEGER;
+    const iframeRect = iframeElement && typeof iframeElement.getBoundingClientRect === 'function'
+      ? iframeElement.getBoundingClientRect()
+      : { top: 0, left: 0, right: viewportWidth, bottom: viewportHeight };
+    const clipLeft = Math.max(0, Math.max(iframeRect.left, 0) - position.left);
+    const clipTop = Math.max(0, Math.max(iframeRect.top, 0) - position.top);
+    const clipRight = Math.max(0, position.left + position.width - Math.min(iframeRect.right, viewportWidth));
+    const clipBottom = Math.max(0, position.top + position.height - Math.min(iframeRect.bottom, viewportHeight));
+    const isVisible = position.left + position.width > Math.max(iframeRect.left, 0) &&
+      position.left < Math.min(iframeRect.right, viewportWidth) &&
+      position.top + position.height > Math.max(iframeRect.top, 0) &&
+      position.top < Math.min(iframeRect.bottom, viewportHeight);
+
+    outline.style.display = isVisible ? '' : 'none';
+    outline.style.clipPath = `inset(${clipTop}px ${clipRight}px ${clipBottom}px ${clipLeft}px)`;
+    return position;
   }
 
   /**
@@ -925,6 +1056,13 @@ class HoverOverlay {
   _onButtonClick(event) {
     if (this.onActionButtonClick) {
       this.onActionButtonClick(event);
+    }
+  }
+
+  _onParentButtonClick(event) {
+    event.stopPropagation();
+    if (this.onParentActionButtonClick) {
+      this.onParentActionButtonClick(event);
     }
   }
 
@@ -1115,10 +1253,6 @@ class HoverOverlay {
     }
 
     try {
-      // Note: boundingBox is expected to already have iframe offset calculated when called from _redrawLockedOutline
-      // The bounding box from _redrawLockedOutline already includes the offset,
-      // so we should not add it again.
-      
       // Store locked element metadata
       this.lockedElement = null;
       this.lockedElementType = type;
@@ -1137,12 +1271,9 @@ class HoverOverlay {
         this.doc.body.appendChild(this.lockedOutlineElement);
       }
 
-      // Update position (fixed, since this is rendered outside the iframe)
-      this.lockedOutlineElement.style.position = 'fixed';
-      this.lockedOutlineElement.style.top = this.lockedOutlinePosition.top + 'px';
-      this.lockedOutlineElement.style.left = this.lockedOutlinePosition.left + 'px';
-      this.lockedOutlineElement.style.width = this.lockedOutlinePosition.width + 'px';
-      this.lockedOutlineElement.style.height = this.lockedOutlinePosition.height + 'px';
+      // Bounding boxes received here are iframe-local. Convert them on every
+      // redraw so scrolling and viewport transitions cannot leave stale offsets.
+      this._positionFixedOutline(this.lockedOutlineElement, this.lockedOutlinePosition, iframeElement);
       this.lockedOutlineElement.className = `preview-hover-outline preview-hover-outline--${type} preview-hover-outline--locked`;
 
       console.debug('HoverOverlay: Locked outline shown from bounding box for', type, this.lockedOutlinePosition);

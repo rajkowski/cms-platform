@@ -260,6 +260,17 @@ class CanvasController {
     const controls = document.createElement('div');
     controls.className = 'column-controls';
     controls.style.cssText = 'position:absolute;top:3px;right:5px;z-index:1;';
+
+    const selectRowBtn = document.createElement('button');
+    selectRowBtn.className = 'control-btn';
+    selectRowBtn.innerHTML = '<i class="fa fa-arrow-up"></i>';
+    selectRowBtn.title = 'Select Section';
+    selectRowBtn.setAttribute('aria-label', 'Select section');
+    selectRowBtn.onclick = (e) => {
+      e.stopPropagation();
+      const rowElement = this.canvas.querySelector(`[data-row-id="${rowId}"]`);
+      this.selectElement(rowElement, { type: 'row', rowId });
+    };
     
     // Add Column button (before this one)
     const addBeforeBtn = document.createElement('button');
@@ -322,6 +333,7 @@ class CanvasController {
       this.deleteColumn(rowId, columnId);
     };
     
+    controls.appendChild(selectRowBtn);
     controls.appendChild(moveLeftBtn);
     controls.appendChild(moveRightBtn);
     controls.appendChild(addBeforeBtn);
@@ -340,12 +352,14 @@ class CanvasController {
     let startX = 0;
     let startColSize = 0;
     let startAdjSize = 0;
+    let originalAdjSize = 0;
     let adjacentColumn = null;
     let lastUpdateX = 0; // Track last update position
     let rowElement = null;
     let gridContainer = null;
     let columnIndex = -1;
     let totalColumns = 0;
+    let resizeIndependently = false;
     
     handle.addEventListener('mousedown', (e) => {
       e.stopPropagation();
@@ -480,30 +494,21 @@ class CanvasController {
         isResizing = false;
         return;
       }
-      
-      // Get current grid sizes for the current viewport
-      const parseSize = (cssClass) => {
-        const currentViewport = this.editor.getViewportManager().getCurrentViewport();
-        const classes = cssClass.split(' ');
-        const viewportClass = classes.find(c => c.startsWith(currentViewport + '-'));
-        
-        if (viewportClass) {
-          const match = viewportClass.match(/(\w+)-(\d+)/);
-          return match ? parseInt(match[2], 10) : 12;
+
+      startColSize = this.parseColumnSize(column.cssClass);
+      startAdjSize = adjacentColumn ? this.parseColumnSize(adjacentColumn.cssClass) : 0;
+      originalAdjSize = startAdjSize;
+      resizeIndependently = !adjacentColumn;
+
+      if (adjacentColumn) {
+        const columnElement = gridContainer.querySelector(`[data-column-id="${column.id}"]`);
+        const adjacentElement = gridContainer.querySelector(`[data-column-id="${adjacentColumn.id}"]`);
+        if (columnElement && adjacentElement) {
+          const columnRect = columnElement.getBoundingClientRect();
+          const adjacentRect = adjacentElement.getBoundingClientRect();
+          resizeIndependently = Math.abs(columnRect.top - adjacentRect.top) > 1;
         }
-        
-        // Fallback to small if current viewport not found
-        const smallClass = classes.find(c => c.startsWith('small-'));
-        if (smallClass) {
-          const match = smallClass.match(/small-(\d+)/);
-          return match ? parseInt(match[1], 10) : 12;
-        }
-        
-        return 12;
-      };
-      
-      startColSize = parseSize(column.cssClass);
-      startAdjSize = adjacentColumn ? parseSize(adjacentColumn.cssClass) : 0;
+      }
       
       console.log('Resize initialized', { 
         startColSize, 
@@ -518,6 +523,9 @@ class CanvasController {
       handle.classList.add('resizing');
       document.body.style.cursor = 'col-resize';
       document.body.style.userSelect = 'none';
+      document.addEventListener('mousemove', mousemoveHandler);
+      document.addEventListener('mouseup', mouseupHandler);
+      document.addEventListener('keydown', escapeHandler);
     });
     
     const mousemoveHandler = (e) => {
@@ -527,11 +535,6 @@ class CanvasController {
       const row = this.editor.getLayoutManager().getRow(rowId);
       if (!row) {
         console.error('Row not found during resize');
-        return;
-      }
-      
-      // Special case: last column resize without adjacent column
-      if (!adjacentColumn && !(side === 'right' && columnIndex === row.columns.length - 1)) {
         return;
       }
       
@@ -568,40 +571,22 @@ class CanvasController {
         return;
       }
       
-      // Handle special case: last column resize (no adjacent column)
-      if (!adjacentColumn && side === 'right' && columnIndex === row.columns.length - 1) {
-        // Right handle on last column - allow minimizing to make room for new column
-        let newColSize = startColSize + gridUnitsChange;
-        
-        // Calculate current total used by all columns
-        let currentTotal = 0;
-        for (const col of row.columns) {
-          const colSize = this.parseColumnSize(col.cssClass);
-          currentTotal += colSize;
-        }
-        
-        // Ensure the new size doesn't make total exceed 12 or go below 1
-        const otherColumnsTotal = currentTotal - startColSize;
-        const maxAllowedSize = 12 - otherColumnsTotal;
-        newColSize = Math.max(1, Math.min(maxAllowedSize, newColSize));
-        
-        // Only update if size actually changed
+      // Wrapped columns are on separate visual rows, so resizing one must not
+      // redistribute width from a column that is no longer beside it.
+      if (resizeIndependently || !adjacentColumn) {
+        const sizeChange = side === 'right' ? gridUnitsChange : -gridUnitsChange;
+        const newColSize = Math.max(1, Math.min(12, startColSize + sizeChange));
+
         if (newColSize !== startColSize) {
-          console.log('Updating last column size', { 
+          console.log('Updating independent column size', {
             side,
-            pixelDiff, 
-            gridUnitsChange, 
+            pixelDiff,
+            gridUnitsChange,
             startColSize,
-            newColSize,
-            currentTotal,
-            otherColumnsTotal,
-            maxAllowedSize
+            newColSize
           });
-          
-          // Update just this column
+
           this.updateSingleColumnSize(rowId, columnId, newColSize);
-          
-          // Update start size and last update position for next iteration
           startColSize = newColSize;
           lastUpdateX = e.clientX;
         }
@@ -621,20 +606,13 @@ class CanvasController {
         newAdjSize = startAdjSize + gridUnitsChange;
       }
       
-      // Ensure minimum size of 1 and maximum of 11 (leave at least 1 for adjacent)
-      newColSize = Math.max(1, Math.min(11, newColSize));
-      newAdjSize = Math.max(1, Math.min(11, newAdjSize));
-      
-      // Ensure total equals 12 (Foundation grid total)
-      const total = newColSize + newAdjSize;
-      if (total !== 12) {
-        // Adjust the adjacent column to maintain total of 12
-        newAdjSize = 12 - newColSize;
-        // Ensure adjacent doesn't go below 1
-        if (newAdjSize < 1) {
-          newAdjSize = 1;
-          newColSize = 11;
-        }
+      // A one-unit column can wrap while the resized column grows to 12.
+      newColSize = Math.max(1, Math.min(12, newColSize));
+      newAdjSize = Math.max(1, Math.min(12, newAdjSize));
+
+      if (newColSize + newAdjSize > 12) {
+        newAdjSize = originalAdjSize;
+        resizeIndependently = true;
       }
       
       // Only update if sizes actually changed
@@ -652,6 +630,14 @@ class CanvasController {
         
         // Update the column classes immediately for visual feedback
         this.updateColumnSizes(rowId, columnId, adjacentColumn.id, newColSize, newAdjSize);
+
+        const columnElement = gridContainer.querySelector(`[data-column-id="${columnId}"]`);
+        const adjacentElement = gridContainer.querySelector(`[data-column-id="${adjacentColumn.id}"]`);
+        if (columnElement && adjacentElement) {
+          const columnRect = columnElement.getBoundingClientRect();
+          const adjacentRect = adjacentElement.getBoundingClientRect();
+          resizeIndependently = Math.abs(columnRect.top - adjacentRect.top) > 1;
+        }
         
         // Update start sizes and last update position for next iteration
         startColSize = newColSize;
@@ -659,8 +645,6 @@ class CanvasController {
         lastUpdateX = e.clientX; // Update the reference point
       }
     };
-    
-    document.addEventListener('mousemove', mousemoveHandler);
     
     const mouseupHandler = () => {
       if (isResizing) {
@@ -678,8 +662,11 @@ class CanvasController {
         // Remove event handlers
         document.removeEventListener('mousemove', mousemoveHandler);
         document.removeEventListener('mouseup', mouseupHandler);
+        document.removeEventListener('keydown', escapeHandler);
         
         adjacentColumn = null;
+        resizeIndependently = false;
+        originalAdjSize = 0;
         rowElement = null;
         gridContainer = null;
         
@@ -692,18 +679,13 @@ class CanvasController {
       }
     };
     
-    document.addEventListener('mouseup', mouseupHandler);
-    
     // Also add escape key handler to cancel resize
     const escapeHandler = (e) => {
       if (e.key === 'Escape' && isResizing) {
         console.log('Resize cancelled by escape key');
         mouseupHandler(); // Use the same cleanup
-        document.removeEventListener('keydown', escapeHandler);
       }
     };
-    
-    document.addEventListener('keydown', escapeHandler);
   }
   
   /**
@@ -811,23 +793,7 @@ class CanvasController {
    * Parse column size from CSS class for current viewport
    */
   parseColumnSize(cssClass) {
-    const currentViewport = this.editor.getViewportManager().getCurrentViewport();
-    const classes = cssClass.split(' ');
-    const viewportClass = classes.find(c => c.startsWith(currentViewport + '-'));
-    
-    if (viewportClass) {
-      const match = viewportClass.match(/(\w+)-(\d+)/);
-      return match ? parseInt(match[2], 10) : 12;
-    }
-    
-    // Fallback to small if current viewport not found
-    const smallClass = classes.find(c => c.startsWith('small-'));
-    if (smallClass) {
-      const match = smallClass.match(/small-(\d+)/);
-      return match ? parseInt(match[1], 10) : 12;
-    }
-    
-    return 12;
+    return this.editor.getViewportManager().getColumnSize({ cssClass });
   }
 
   /**
@@ -1262,6 +1228,17 @@ class CanvasController {
   createWidgetControls(rowId, columnId, widgetId) {
     const controls = document.createElement('div');
     controls.className = 'widget-controls';
+
+    const selectColumnBtn = document.createElement('button');
+    selectColumnBtn.className = 'control-btn';
+    selectColumnBtn.innerHTML = '<i class="fa fa-arrow-up"></i>';
+    selectColumnBtn.title = 'Select Column';
+    selectColumnBtn.setAttribute('aria-label', 'Select column');
+    selectColumnBtn.onclick = (e) => {
+      e.stopPropagation();
+      const columnElement = this.canvas.querySelector(`[data-column-id="${columnId}"]`);
+      this.selectElement(columnElement, { type: 'column', rowId, columnId });
+    };
     
     // Edit button
     const editBtn = document.createElement('button');
@@ -1285,6 +1262,7 @@ class CanvasController {
       this.deleteWidget(rowId, columnId, widgetId);
     };
     
+    controls.appendChild(selectColumnBtn);
     controls.appendChild(editBtn);
     controls.appendChild(deleteBtn);
     
@@ -1371,6 +1349,14 @@ class CanvasController {
    */
   getSelectedElement() {
     return this.selectedElement;
+  }
+
+  clearSelection() {
+    if (this.selectedElement) {
+      this.selectedElement.classList.remove('selected');
+    }
+    this.selectedElement = null;
+    this.selectedContext = null;
   }
   
   /**
