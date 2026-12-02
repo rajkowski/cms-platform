@@ -37,7 +37,7 @@
   .card${widgetContext.uniqueId} { border: none; }
 </style>
 <div class="platform-content-container">
-  <c:if test="${showEditor eq 'true' && !empty uniqueId}">
+  <c:if test="${isPreviewMode ne 'true' && showEditor eq 'true' && !empty uniqueId}">
     <div class="platform-content-editor">
       <c:if test="${isDraft eq 'true'}">
         <a class="hollow button small warning" href="${widgetContext.uri}?action=publish&widget=${widgetContext.uniqueId}&token=${userSession.formToken}" onclick="return confirm('Publish this content?');">DRAFT</a>

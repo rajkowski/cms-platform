@@ -21,6 +21,7 @@ import static com.simisinc.platform.presentation.controller.RequestConstants.CON
 import static com.simisinc.platform.presentation.controller.RequestConstants.FOOTER_RENDER_INFO;
 import static com.simisinc.platform.presentation.controller.RequestConstants.FOOTER_STICKY_LINKS;
 import static com.simisinc.platform.presentation.controller.RequestConstants.HEADER_RENDER_INFO;
+import static com.simisinc.platform.presentation.controller.RequestConstants.IS_PREVIEW_MODE;
 import static com.simisinc.platform.presentation.controller.RequestConstants.LOG_USER;
 import static com.simisinc.platform.presentation.controller.RequestConstants.MASTER_MENU_TAB_LIST;
 import static com.simisinc.platform.presentation.controller.RequestConstants.MASTER_WEB_PAGE;
@@ -229,6 +230,7 @@ public class PageServlet extends HttpServlet {
         previewPageRequest.isSecure(),
         previewPageRequest.getRemoteAddr());
     pageRequest.setParameterMap(request.getParameterMap());
+    pageRequest.setAttribute(IS_PREVIEW_MODE, "true");
 
     LOG.debug("Processing preview request for: " + pageRequest.getPagePath());
 
@@ -277,12 +279,6 @@ public class PageServlet extends HttpServlet {
         return;
       }
 
-      // Set up request attributes for the JSP
-      request.setAttribute(CONTEXT_PATH, pageRequest.getContextPath());
-      request.setAttribute(PAGE_RENDER_INFO, pageRenderInfo);
-      request.setAttribute("sitePropertyMap", sitePropertyMap);
-      request.setAttribute("isPreviewMode", "true");
-
       // Determine if there is a global custom stylesheet
       Stylesheet globalStylesheet = LoadStylesheetCommand.loadStylesheetByWebPageId(-1L);
       if (globalStylesheet != null) {
@@ -307,7 +303,11 @@ public class PageServlet extends HttpServlet {
         }
       }
 
-      // Set attributes for the layout JSP
+      // Set up request attributes for the JSP
+      request.setAttribute(CONTEXT_PATH, pageRequest.getContextPath());
+      request.setAttribute(PAGE_RENDER_INFO, pageRenderInfo);
+      request.setAttribute(IS_PREVIEW_MODE, "true");
+      request.setAttribute("sitePropertyMap", sitePropertyMap);
       request.setAttribute(RequestConstants.WEB_PACKAGE_LIST, webPackageList);
 
       // For embedded mobile and API content

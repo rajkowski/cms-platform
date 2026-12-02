@@ -1,4 +1,5 @@
 /*
+ * Copyright 2026 Matt Rajkowski (https://github.com/rajkowski)
  * Copyright 2022 SimIS Inc. (https://www.simiscms.com)
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -16,15 +17,17 @@
 
 package com.simisinc.platform.presentation.widgets.cms;
 
+import java.util.ArrayList;
+import java.util.Map;
+
+import org.apache.commons.lang3.StringUtils;
+
+import com.simisinc.platform.application.cms.ContentHtmlCommand;
 import com.simisinc.platform.application.cms.LoadContentCommand;
 import com.simisinc.platform.domain.model.cms.Content;
 import com.simisinc.platform.domain.model.cms.ContentTab;
 import com.simisinc.platform.presentation.controller.WidgetContext;
 import com.simisinc.platform.presentation.widgets.GenericWidget;
-import org.apache.commons.lang3.StringUtils;
-
-import java.util.ArrayList;
-import java.util.Map;
 
 /**
  * Displays horizontal tabs and contains embedded content in each tab
@@ -69,8 +72,10 @@ public class ContentTabsWidget extends GenericWidget {
       }
 
       if (StringUtils.isBlank(html)) {
-        if (context.hasRole("admin") || context.hasRole("content-manager")) {
-          html = "<a class=\"button tiny radius primary\" href=\"" + context.getContextPath() + "/content-editor?uniqueId=" + contentTab.getContentUniqueId() + "&returnPage=" + context.getUri() + "\"><i class=\"fa fa-edit\"></i> Add Content Here</a>";
+        if (ContentHtmlCommand.canEditContent(context)) {
+          html = "<a class=\"button tiny radius primary\" href=\"" + context.getContextPath() + "/content-editor?uniqueId="
+              + contentTab.getContentUniqueId() + "&returnPage=" + context.getUri()
+              + "\"><i class=\"fa fa-edit\"></i> Add Content Here</a>";
         }
       }
 
@@ -84,7 +89,7 @@ public class ContentTabsWidget extends GenericWidget {
       return null;
     }
 
-    if (context.hasRole("admin") || context.hasRole("content-manager")) {
+    if (ContentHtmlCommand.canEditContent(context)) {
       context.getRequest().setAttribute("showEditor", "true");
       context.getRequest().setAttribute("returnPage", context.getRequest().getRequestURI());
     }

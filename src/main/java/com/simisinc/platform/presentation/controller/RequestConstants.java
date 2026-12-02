@@ -41,6 +41,7 @@ public class RequestConstants {
 
   public static final String CONTEXT_PATH = "ctx";
   public static final String WEB_PAGE_PATH = "pagePath";
+  public static final String IS_PREVIEW_MODE = "isPreviewMode";
 
   public static final String HEADER_RENDER_INFO = "headerRenderInfo";
   public static final String FOOTER_RENDER_INFO = "footerRenderInfo";
