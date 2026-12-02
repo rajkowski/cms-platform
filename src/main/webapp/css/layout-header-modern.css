@@ -221,7 +221,8 @@
 }
 
 .modern-header .header-logo img {
-  height: 40px;
+  max-height: 40px;
+  max-width: 200px;
   margin-right: 0.75rem;
 }
 
