@@ -296,9 +296,6 @@ class PropertiesPanel {
     // Parse current CSS classes
     const cssClasses = (column.cssClass || '').split(' ').filter(c => c.trim());
     
-    // Helper to get class
-    const getClassValue = (prefix) => cssClasses.find(c => c.startsWith(prefix)) || '';
-    
     // Size options (small, medium, large)
     const sizeOptions = [
       '', 'small-12', 'small-11', 'small-10', 'small-9', 'small-8', 'small-7', 'small-6', 
@@ -371,14 +368,17 @@ class PropertiesPanel {
     ];
     
     // Get current values
-    const smallClass = getClassValue('small-') || '';
-    const mediumClass = getClassValue('medium-');
-    const largeClass = getClassValue('large-');
-    const paddingTopClass = getClassValue('padding-top-');
-    const paddingBottomClass = getClassValue('padding-bottom-');
-    const calloutClass = getClassValue('callout');
-    const alignmentClass = getClassValue('align-');
-    const textClass = getClassValue('text-');
+    const findSupportedClass = (options) => cssClasses.find(cssClass =>
+      options.some(option => option === cssClass || (option.value && option.value === cssClass))
+    ) || '';
+    const smallClass = findSupportedClass(sizeOptions);
+    const mediumClass = findSupportedClass(mediumOptions);
+    const largeClass = findSupportedClass(largeOptions);
+    const paddingTopClass = findSupportedClass(paddingOptions);
+    const paddingBottomClass = findSupportedClass(paddingBottomOptions);
+    const calloutClass = findSupportedClass(calloutOptions.map(option => option.value));
+    const alignmentClass = findSupportedClass(alignmentOptions);
+    const textClass = findSupportedClass(textOptions);
     
     // Calculate unhandled classes to add to custom CSS
     const handledClasses = [smallClass, mediumClass, largeClass, paddingTopClass, paddingBottomClass, calloutClass, alignmentClass, textClass].filter(c => c);
@@ -501,7 +501,7 @@ class PropertiesPanel {
     
     // Set up event listener for live preview
     const self = this;
-    const updatePreview = () => {
+    const updatePreview = (applyChanges = true) => {
       const small = document.getElementById('column-size-small')?.value || '';
       const medium = document.getElementById('column-size-medium')?.value || '';
       const large = document.getElementById('column-size-large')?.value || '';
@@ -519,7 +519,7 @@ class PropertiesPanel {
       }
       
       // Save to data model
-      if (self.editor && self.editor.getLayoutManager) {
+      if (applyChanges && self.editor && self.editor.getLayoutManager) {
         self.editor.getLayoutManager().updateColumnClass(rowId, columnId, classes.join(' '));
         const row = self.editor.getLayoutManager().getRow(rowId);
         if (row && self.editor.getCanvasController) {
@@ -552,8 +552,9 @@ class PropertiesPanel {
       }
     });
     
-    // Initial preview update to show current state
-    updatePreview();
+    // Opening properties must not rewrite the model or history.
+    updatePreview(false);
+    self.skipPreviewRefresh = false;
     
     // Add hr checkbox listener
     const hrCheckbox = document.getElementById('column-hr');

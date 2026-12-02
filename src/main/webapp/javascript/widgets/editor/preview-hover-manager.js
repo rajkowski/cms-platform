@@ -65,6 +65,11 @@ class PreviewHoverManager {
     };
     
     this.isEnabled = false;
+    this._selectionSyncFrame = null;
+    this._selectionTrackingWindow = null;
+    this._selectionTrackingDocument = null;
+    this._selectionResizeObserver = null;
+    this._selectionMutationObserver = null;
     
     // Page change listener state
     this._pageChangeListenerActive = false;
@@ -80,6 +85,7 @@ class PreviewHoverManager {
     this._onElementLost = this._onElementLost.bind(this);
     this._onActionButtonClick = this._onActionButtonClick.bind(this);
     this._onActionButtonLeave = this._onActionButtonLeave.bind(this);
+    this._scheduleSelectionSync = this._scheduleSelectionSync.bind(this);
     
     // Set up component callbacks
     this._setupComponentCallbacks();
@@ -97,6 +103,10 @@ class PreviewHoverManager {
     }
     
     window.addEventListener('message', (event) => {
+      if (event.source && event.source !== this.previewContainer.contentWindow) {
+        return;
+      }
+
       if (!event.data || !event.data.type) {
         return;
       }
@@ -212,6 +222,7 @@ class PreviewHoverManager {
       // Update state
       this.isEnabled = true;
       this.hoverState.isActive = true;
+      this._startSelectionTracking();
       
       console.log('PreviewHoverManager enabled');
     } catch (error) {
@@ -242,6 +253,7 @@ class PreviewHoverManager {
       // Clean up any visible hover elements
       this.hoverOverlay.hideOutline();
       this.hoverOverlay.removeActionButton();
+      this._stopSelectionTracking();
       
       // Remove page change listener when disabling
       this._removePageChangeListener();
@@ -298,6 +310,8 @@ class PreviewHoverManager {
         this.previewContainer = iframeEl;
       }
     }
+
+    this._stopSelectionTracking();
     
     // Refresh PropertyEditorBridge iframe document reference
     if (this.propertyEditorBridge) {
@@ -307,6 +321,10 @@ class PreviewHoverManager {
     // Reset error count to allow fresh attempts after page reload
     if (this.propertyEditorBridge) {
       this.propertyEditorBridge.resetErrorCount();
+    }
+
+    if (this.isEnabled) {
+      this._startSelectionTracking();
     }
   }
   
@@ -460,6 +478,117 @@ class PreviewHoverManager {
     this._pageChangeListenerActive = false;
     console.log('PreviewHoverManager: Page change and event listeners removed');
   }
+
+  /**
+   * Track scroll and layout changes so locked preview controls remain attached
+   * to the selected iframe element between interactions.
+   * @private
+   */
+  _startSelectionTracking() {
+    if (!this.isIframeContainer || !this.previewContainer ||
+        !this.lockedElement || !this.lockedElement.type) {
+      return;
+    }
+
+    const iframeWindow = this.previewContainer.contentWindow;
+    const iframeDocument = this.previewContainer.contentDocument ||
+      (iframeWindow && iframeWindow.document);
+    if (!iframeWindow || !iframeDocument) {
+      return;
+    }
+
+    if (this._selectionTrackingWindow === iframeWindow &&
+        this._selectionTrackingDocument === iframeDocument) {
+      return;
+    }
+
+    this._stopSelectionTracking();
+    this._selectionTrackingWindow = iframeWindow;
+    this._selectionTrackingDocument = iframeDocument;
+
+    iframeWindow.addEventListener('scroll', this._scheduleSelectionSync, {
+      capture: true,
+      passive: true
+    });
+    if (window && window !== iframeWindow) {
+      window.addEventListener('scroll', this._scheduleSelectionSync, {
+        capture: true,
+        passive: true
+      });
+    }
+
+    const ResizeObserverConstructor = (window && window.ResizeObserver) ||
+      (iframeWindow && iframeWindow.ResizeObserver);
+    if (ResizeObserverConstructor) {
+      this._selectionResizeObserver = new ResizeObserverConstructor(this._scheduleSelectionSync);
+      this._selectionResizeObserver.observe(this.previewContainer);
+      if (iframeDocument.body) {
+        this._selectionResizeObserver.observe(iframeDocument.body);
+      }
+    }
+
+    const MutationObserverConstructor = (iframeWindow && iframeWindow.MutationObserver) ||
+      (window && window.MutationObserver);
+    if (MutationObserverConstructor && iframeDocument.body) {
+      this._selectionMutationObserver = new MutationObserverConstructor(this._scheduleSelectionSync);
+      this._selectionMutationObserver.observe(iframeDocument.body, {
+        attributes: true,
+        childList: true,
+        subtree: true
+      });
+    }
+
+    this._scheduleSelectionSync();
+  }
+
+  /**
+   * Stop observers and listeners for the previous iframe document.
+   * @private
+   */
+  _stopSelectionTracking() {
+    if (this._selectionSyncFrame !== null) {
+      const cancelFrame = (window && window.cancelAnimationFrame) || clearTimeout;
+      cancelFrame.call(window, this._selectionSyncFrame);
+      this._selectionSyncFrame = null;
+    }
+
+    if (this._selectionTrackingWindow) {
+      this._selectionTrackingWindow.removeEventListener('scroll', this._scheduleSelectionSync, true);
+    }
+    if (window) {
+      window.removeEventListener('scroll', this._scheduleSelectionSync, true);
+    }
+
+    if (this._selectionResizeObserver) {
+      this._selectionResizeObserver.disconnect();
+      this._selectionResizeObserver = null;
+    }
+    if (this._selectionMutationObserver) {
+      this._selectionMutationObserver.disconnect();
+      this._selectionMutationObserver = null;
+    }
+
+    this._selectionTrackingWindow = null;
+    this._selectionTrackingDocument = null;
+  }
+
+  /**
+   * Coalesce selection redraws to the next paint.
+   * @private
+   */
+  _scheduleSelectionSync() {
+    if (!this.isEnabled || !this.lockedElement || !this.lockedElement.type ||
+        this._selectionSyncFrame !== null) {
+      return;
+    }
+
+    const requestFrame = (window && window.requestAnimationFrame) ||
+      ((callback) => setTimeout(callback, 0));
+    this._selectionSyncFrame = requestFrame.call(window, () => {
+      this._selectionSyncFrame = null;
+      this._redrawLockedOutline();
+    });
+  }
   
   /**
    * Get current hover state (for debugging/testing)
@@ -493,20 +622,12 @@ class PreviewHoverManager {
     if (!rect) {
       return;
     }
-      let top = rect.top;
-      let left = rect.left;
-      if (this.isIframeContainer && this.previewContainer && this.previewContainer.getBoundingClientRect) {
-        const iframeRect = this.previewContainer.getBoundingClientRect();
-        top += iframeRect.top;
-        left += iframeRect.left;
-      }
-
-      const boundingBox = {
-        top,
-        left,
-        width: rect.width,
-        height: rect.height
-      };
+    const boundingBox = {
+      top: rect.top,
+      left: rect.left,
+      width: rect.width,
+      height: rect.height
+    };
 
     // Clear previous locked selection and hover outline
     this.hoverOverlay.hideLockedOutline();
@@ -535,9 +656,10 @@ class PreviewHoverManager {
 
     // Show the locked outline and controls for the selected hierarchy level.
     this.hoverOverlay.showLockedOutlineFromBox(boundingBox, type, this.isIframeContainer ? this.previewContainer : null);
-    this._renderLockedControls(boundingBox, type, false);
+    this._renderLockedControls(boundingBox, type, this.isIframeContainer);
     this.hoverState.isOutlineVisible = false;
     this.hoverState.isButtonVisible = true;
+    this._startSelectionTracking();
   }
 
   /**
@@ -545,7 +667,7 @@ class PreviewHoverManager {
    */
   clearSelection() {
     this.hoverOverlay.hideOutline();
-    this.hoverOverlay.removeActionButton();
+    this.clearLockedSelection();
     this._resetCurrentElement();
   }
 
@@ -754,6 +876,7 @@ class PreviewHoverManager {
             this.lockedElement.type,
             this.isIframeContainer
           );
+          this._startSelectionTracking();
           this._redrawLockedOutline();
 
           // After opening properties panel, recalculate locked outline position after layout settles
@@ -868,6 +991,7 @@ class PreviewHoverManager {
       id: null,
       boundingBox: null
     };
+    this._stopSelectionTracking();
   }
 
   /**
@@ -909,28 +1033,24 @@ class PreviewHoverManager {
         if (updatedInfo && updatedInfo.element) {
           const rect = updatedInfo.element.getBoundingClientRect();
           if (rect && rect.width > 0 && rect.height > 0) {
-            // Calculate iframe offset
-            let offsetTop = 0;
-            let offsetLeft = 0;
-            if (this.previewContainer && this.previewContainer.getBoundingClientRect) {
-              const iframeRect = this.previewContainer.getBoundingClientRect();
-              offsetTop = iframeRect.top;
-              offsetLeft = iframeRect.left;
-            }
-
-            // Update bounding box with current position and offset
+            // Keep iframe boxes in iframe-local coordinates. HoverOverlay applies
+            // the current iframe position and scale at render time.
             this.lockedElement.boundingBox = {
-              top: rect.top + offsetTop,
-              left: rect.left + offsetLeft,
+              top: rect.top,
+              left: rect.left,
               width: rect.width,
               height: rect.height
             };
             console.debug('PreviewHoverManager: Updated locked element bounding box from iframe:', this.lockedElement.boundingBox);
             this.hoverOverlay.showLockedOutlineFromBox(this.lockedElement.boundingBox, this.lockedElement.type, this.previewContainer);
-            this._renderLockedControls(this.lockedElement.boundingBox, this.lockedElement.type, false);
+            this._renderLockedControls(this.lockedElement.boundingBox, this.lockedElement.type, true);
             return;
           }
         }
+
+        this.hoverOverlay.hideLockedOutline();
+        this.hoverOverlay.removeActionButton();
+        return;
       }
 
       // For non-iframe mode: requery element from regular DOM
@@ -953,7 +1073,7 @@ class PreviewHoverManager {
               height: rect.height
             };
             console.debug('PreviewHoverManager: Updated locked element bounding box from DOM:', this.lockedElement.boundingBox);
-            this.hoverOverlay.showOutlineFromBox(this.lockedElement.boundingBox, this.lockedElement.type, null);
+            this.hoverOverlay.showLockedOutlineFromBox(this.lockedElement.boundingBox, this.lockedElement.type, null);
             this._renderLockedControls(this.lockedElement.boundingBox, this.lockedElement.type, false);
             return;
           }
@@ -980,8 +1100,16 @@ class PreviewHoverManager {
       // Fall back to bounding box if element lookup failed
       if (this.lockedElement.boundingBox && this.lockedElement.type) {
         console.debug('PreviewHoverManager: Using stored bounding box (element not found for requery)');
-        this.hoverOverlay.showLockedOutlineFromBox(this.lockedElement.boundingBox, this.lockedElement.type, this.previewContainer);
-        this._renderLockedControls(this.lockedElement.boundingBox, this.lockedElement.type, false);
+        this.hoverOverlay.showLockedOutlineFromBox(
+          this.lockedElement.boundingBox,
+          this.lockedElement.type,
+          this.isIframeContainer ? this.previewContainer : null
+        );
+        this._renderLockedControls(
+          this.lockedElement.boundingBox,
+          this.lockedElement.type,
+          this.isIframeContainer
+        );
         return;
       }
 

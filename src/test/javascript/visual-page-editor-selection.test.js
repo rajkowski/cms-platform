@@ -11,6 +11,9 @@ const canvasSource = readFileSync(join(editorRoot, 'javascript/widgets/editor/ca
 const CanvasController = new Function(`${canvasSource}\nreturn CanvasController;`)();
 const hoverOverlaySource = readFileSync(join(editorRoot, 'javascript/widgets/editor/hover-overlay.js'), 'utf8');
 const HoverOverlay = new Function(`${hoverOverlaySource}\nreturn HoverOverlay;`)();
+const previewHoverManagerSource = readFileSync(join(editorRoot, 'javascript/widgets/editor/preview-hover-manager.js'), 'utf8');
+const propertiesPanelSource = readFileSync(join(editorRoot, 'javascript/widgets/editor/properties-panel.js'), 'utf8');
+const PropertiesPanel = new Function(`${propertiesPanelSource}\nreturn PropertiesPanel;`)();
 const iframeBridgeSource = readFileSync(join(editorRoot, 'javascript/widgets/editor/iframe-hover-bridge.js'), 'utf8');
 
 describe('Visual page editor selection controls', () => {
@@ -82,6 +85,129 @@ describe('Visual page editor selection controls', () => {
     expect(document.querySelector('.preview-hover-button--widget')).not.toBeNull();
     expect(document.querySelector('.preview-hover-parent-button')).not.toBeNull();
     expect(document.querySelector('.preview-hover-parent-button').title).toBe('Select column');
+  });
+
+  test('maps iframe-local selection coordinates into the parent viewport', () => {
+    const iframe = document.createElement('iframe');
+    document.body.appendChild(iframe);
+    Object.defineProperty(iframe, 'clientWidth', { configurable: true, value: 400 });
+    Object.defineProperty(iframe, 'clientHeight', { configurable: true, value: 300 });
+    iframe.getBoundingClientRect = jest.fn(() => ({
+      top: 80,
+      left: 120,
+      right: 520,
+      bottom: 380,
+      width: 400,
+      height: 300
+    }));
+    Object.defineProperty(iframe.contentWindow, 'innerWidth', { configurable: true, value: 400 });
+    Object.defineProperty(iframe.contentWindow, 'innerHeight', { configurable: true, value: 300 });
+
+    const overlay = new HoverOverlay();
+    overlay.showLockedOutlineFromBox(
+      { top: 30, left: 40, width: 100, height: 60 },
+      'widget',
+      iframe
+    );
+
+    const outline = document.getElementById('preview-hover-outline-locked');
+    expect(outline.style.position).toBe('fixed');
+    expect(outline.style.top).toBe('110px');
+    expect(outline.style.left).toBe('160px');
+    expect(outline.style.width).toBe('100px');
+    expect(outline.style.height).toBe('60px');
+  });
+
+  test('redraws locked selection on iframe scroll at the next animation frame', () => {
+    const elementDetector = class {
+      attachMouseListeners() {}
+      detachMouseListeners() {}
+    };
+    const overlay = class {
+      hideOutline() {}
+      removeActionButton() {}
+      hideLockedOutline() {}
+    };
+    const propertyBridge = class {};
+    const PreviewHoverManager = new Function(
+      'ElementDetector',
+      'HoverOverlay',
+      'PropertyEditorBridge',
+      `${previewHoverManagerSource}\nreturn PreviewHoverManager;`
+    )(elementDetector, overlay, propertyBridge);
+    const iframe = document.createElement('iframe');
+    document.body.appendChild(iframe);
+    const manager = new PreviewHoverManager(iframe, {});
+    manager.isEnabled = true;
+    manager.lockedElement = { type: 'widget', id: 'widget-1' };
+    manager._redrawLockedOutline = jest.fn();
+    const frameCallbacks = [];
+    const originalRequestAnimationFrame = window.requestAnimationFrame;
+    window.requestAnimationFrame = jest.fn(callback => {
+      frameCallbacks.push(callback);
+      return frameCallbacks.length;
+    });
+
+    manager._startSelectionTracking();
+    frameCallbacks.shift()();
+    expect(manager._redrawLockedOutline).toHaveBeenCalledTimes(1);
+
+    iframe.contentWindow.dispatchEvent(new Event('scroll'));
+    expect(frameCallbacks).toHaveLength(1);
+    frameCallbacks.shift()();
+    expect(manager._redrawLockedOutline).toHaveBeenCalledTimes(2);
+
+    manager._stopSelectionTracking();
+    window.requestAnimationFrame = originalRequestAnimationFrame;
+  });
+
+  test('keeps selection positioning free of positional transitions', () => {
+    const css = readFileSync(join(editorRoot, 'css/platform/preview-hover.css'), 'utf8');
+
+    expect(css).not.toContain('transition: all 0.25s');
+    expect(css).not.toContain('will-change: transform, top, left, width, height');
+  });
+
+  test('opening column properties does not rewrite presentation classes', () => {
+    document.body.innerHTML = `
+      <div id="properties-content"></div>
+      <div data-row-id="row-1">
+        <div data-column-id="col-1"></div>
+      </div>
+    `;
+    const column = {
+      id: 'col-1',
+      cssClass: 'small-12 medium-9 cell align-center text-center inline-card'
+    };
+    const row = {
+      id: 'row-1',
+      cssClass: 'align-center text-center',
+      columns: [column]
+    };
+    const updateColumnClass = jest.fn();
+    const editor = {
+      getLayoutManager: () => ({
+        getRow: () => row,
+        updateColumnClass
+      }),
+      getCanvasController: () => ({
+        renderRow: jest.fn()
+      }),
+      saveToHistory: jest.fn()
+    };
+    const panel = new PropertiesPanel(editor);
+    panel.content = document.getElementById('properties-content');
+    const canvasColumn = document.querySelector('[data-column-id="col-1"]');
+    canvasColumn.scrollIntoView = jest.fn();
+
+    panel.showColumnProperties('row-1', 'col-1');
+
+    expect(updateColumnClass).not.toHaveBeenCalled();
+    expect(editor.saveToHistory).not.toHaveBeenCalled();
+    expect(column.cssClass).toBe('small-12 medium-9 cell align-center text-center inline-card');
+    expect(row.cssClass).toBe('align-center text-center');
+    expect(document.getElementById('column-css-custom').value)
+      .toBe('cell text-center inline-card');
   });
 
   test('selects the clicked preview element without following its content action', () => {
