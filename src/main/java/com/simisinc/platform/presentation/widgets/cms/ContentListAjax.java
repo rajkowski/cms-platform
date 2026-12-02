@@ -44,7 +44,7 @@ public class ContentListAjax extends GenericJsonService {
   public JsonServiceContext get(JsonServiceContext context) {
 
     // Check permissions
-    if (!Permission.check("cms.content.list-legacy", context.getUserSession())) {
+    if (!Permission.check("cms.content.list", context.getUserSession())) {
       LOG.debug("No permission to: " + ContentListAjax.class.getSimpleName());
       return context.writeError("Permission Denied");
     }
