@@ -24,6 +24,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
+import com.simisinc.platform.application.cms.ContentHtmlCommand;
 import com.simisinc.platform.application.cms.LoadTableOfContentsCommand;
 import com.simisinc.platform.domain.model.cms.TableOfContents;
 import com.simisinc.platform.domain.model.cms.TableOfContentsLink;
@@ -70,7 +71,8 @@ public class TableOfContentsWidget extends GenericWidget {
 
     // Check for a uniqueId
     String uniqueId = context.getPreferences().get("uniqueId");
-    if (context.hasRole("admin") || context.hasRole("content-manager")) {
+
+    if (ContentHtmlCommand.canEditContent(context)) {
       LOG.debug("Has content manager access!");
       context.getRequest().setAttribute("uniqueId", uniqueId);
       context.getRequest().setAttribute("showEditor", "true");

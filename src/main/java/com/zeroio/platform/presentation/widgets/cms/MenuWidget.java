@@ -31,6 +31,7 @@ import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
 import com.simisinc.platform.application.admin.LoadSitePropertyCommand;
+import com.simisinc.platform.application.cms.ContentHtmlCommand;
 import com.simisinc.platform.application.cms.FontCommand;
 import com.simisinc.platform.application.cms.LoadTableOfContentsCommand;
 import com.simisinc.platform.domain.model.cms.TableOfContents;
@@ -84,7 +85,7 @@ public class MenuWidget extends GenericWidget {
         }
       }
       // Configure the content editor
-      if (context.hasRole("admin") || context.hasRole("content-manager")) {
+      if (ContentHtmlCommand.canEditContent(context)) {
         LOG.debug("Has content manager access!");
         context.getRequest().setAttribute("uniqueId", tableOfContentsUniqueId);
         context.getRequest().setAttribute("showEditor", "true");

@@ -22,6 +22,7 @@ import java.util.List;
 
 import org.apache.commons.lang3.StringUtils;
 
+import com.simisinc.platform.application.cms.ContentHtmlCommand;
 import com.simisinc.platform.application.cms.FontCommand;
 import com.simisinc.platform.application.cms.LoadContentCommand;
 import com.simisinc.platform.application.ecommerce.CartCommand;
@@ -198,7 +199,7 @@ public class CartWidget extends GenericWidget {
           html = content.getContent();
         }
         if (StringUtils.isBlank(html)) {
-          if (context.hasRole("admin") || context.hasRole("content-manager")) {
+          if (ContentHtmlCommand.canEditContent(context)) {
             html = "<a class=\"button tiny radius primary\" href=\"" + context.getContextPath() + "/content-editor?uniqueId="
                 + contentUniqueId + "&returnPage=" + context.getUri() + "\"><i class=\"" + FontCommand.fas()
                 + " fa-edit\"></i> Add Content Here</a>";

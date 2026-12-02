@@ -49,6 +49,11 @@ public class ContentHtmlCommand {
 
   private static final String UNIQUE_ID_TOKEN = "${uniqueId:";
 
+  /**
+   * Determines if the current user has permission to edit content based on their role and preview mode.
+   * @param context the widget context containing the request and user information
+   * @return true if the user can edit content, false otherwise
+   */
   public static boolean canEditContent(WidgetContext context) {
     return !"true".equals(context.getRequest().getAttribute(RequestConstants.IS_PREVIEW_MODE))
         && (context.hasRole("admin") || context.hasRole("content-manager"));
