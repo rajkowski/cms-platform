@@ -1085,9 +1085,10 @@
         if (e.target === editorCanvas) {
           // Clear the properties panel (unselect everything)
           if (window.pageEditor && window.pageEditor.getPropertiesPanel()) {
-            document.querySelectorAll('.canvas-widget.selected').forEach(el => {
-              el.classList.remove('selected');
-            });
+            const canvasController = window.pageEditor.getCanvasController();
+            if (canvasController && typeof canvasController.clearSelection === 'function') {
+              canvasController.clearSelection();
+            }
             window.pageEditor.getPropertiesPanel().clear();
             // Dispatch event for PreviewHoverManager to clear preview lock
             document.dispatchEvent(new CustomEvent('propertiesPanelCleared'));

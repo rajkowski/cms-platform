@@ -21,6 +21,7 @@ class HoverOverlay {
     this.lockedOutlinePosition = null;
     
     this.actionButtonElement = null;
+    this.parentActionButtonElement = null;
     this.isOutlineVisible = false;
     this.isButtonVisible = false;
     this.errorCount = 0;
@@ -54,9 +55,11 @@ class HoverOverlay {
     // Event callbacks (set by PreviewHoverManager)
     this.onActionButtonClick = null;
     this.onActionButtonLeave = null;
+    this.onParentActionButtonClick = null;
 
     // Bind event handlers
     this._onButtonClick = this._onButtonClick.bind(this);
+    this._onParentButtonClick = this._onParentButtonClick.bind(this);
     this._onScrollOrResize = this._onScrollOrResize.bind(this);
     this._onMutation = this._onMutation.bind(this);
 
@@ -440,8 +443,8 @@ class HoverOverlay {
    */
   renderActionButtonFromBox(boundingBox, type, iframeElement) {
     // Render buttons for all types to avoid relying on outline click areas
-    if (!boundingBox || !this.outlineElement) {
-      console.debug('HoverOverlay: Missing bounding box or outline for button');
+    if (!boundingBox) {
+      console.debug('HoverOverlay: Missing bounding box for button');
       return;
     }
 
@@ -502,6 +505,10 @@ class HoverOverlay {
    */
   setActionButtonClickCallback(callback) {
     this.onActionButtonClick = callback;
+  }
+
+  setParentActionButtonClickCallback(callback) {
+    this.onParentActionButtonClick = callback;
   }
 
   /**
@@ -662,6 +669,48 @@ class HoverOverlay {
       }
     }
     this.isButtonVisible = false;
+    this.removeParentActionButton();
+  }
+
+  renderParentActionButtonFromBox(boundingBox, type, iframeElement) {
+    if (type === 'row' || !boundingBox) {
+      this.removeParentActionButton();
+      return;
+    }
+
+    let offsetTop = 0;
+    let offsetLeft = 0;
+    if (iframeElement && iframeElement.getBoundingClientRect) {
+      const rect = iframeElement.getBoundingClientRect();
+      offsetTop = rect.top;
+      offsetLeft = rect.left;
+    }
+
+    this.removeParentActionButton();
+    this.parentActionButtonElement = document.createElement('button');
+    const parentCssType = type === 'widget' ? 'column' : 'row';
+    this.parentActionButtonElement.className = `preview-hover-button preview-hover-parent-button preview-hover-button--${parentCssType}`;
+    this.parentActionButtonElement.type = 'button';
+    const parentType = type === 'widget' ? 'column' : 'section';
+    this.parentActionButtonElement.setAttribute('aria-label', `Select ${parentType}`);
+    this.parentActionButtonElement.title = `Select ${parentType}`;
+    this.parentActionButtonElement.innerHTML = '<i class="fas fa-arrow-up" aria-hidden="true"></i>';
+    this.parentActionButtonElement.addEventListener('click', this._onParentButtonClick);
+
+    const buttonSize = 36;
+    const offset = 6;
+    this.parentActionButtonElement.style.position = 'fixed';
+    this.parentActionButtonElement.style.top = (boundingBox.top + offsetTop - offset - (buttonSize / 2)) + 'px';
+    this.parentActionButtonElement.style.left = (boundingBox.left + offsetLeft + boundingBox.width - (buttonSize * 1.5) - (offset * 2)) + 'px';
+    const parentBody = this.doc && this.doc.body ? this.doc.body : null;
+    this._insertElementIntoDOM(this.parentActionButtonElement, parentBody);
+  }
+
+  removeParentActionButton() {
+    if (this.parentActionButtonElement && this.parentActionButtonElement.parentNode) {
+      this.parentActionButtonElement.remove();
+    }
+    this.parentActionButtonElement = null;
   }
 
   /**
@@ -925,6 +974,13 @@ class HoverOverlay {
   _onButtonClick(event) {
     if (this.onActionButtonClick) {
       this.onActionButtonClick(event);
+    }
+  }
+
+  _onParentButtonClick(event) {
+    event.stopPropagation();
+    if (this.onParentActionButtonClick) {
+      this.onParentActionButtonClick(event);
     }
   }
 

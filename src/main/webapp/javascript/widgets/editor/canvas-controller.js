@@ -260,6 +260,17 @@ class CanvasController {
     const controls = document.createElement('div');
     controls.className = 'column-controls';
     controls.style.cssText = 'position:absolute;top:3px;right:5px;z-index:1;';
+
+    const selectRowBtn = document.createElement('button');
+    selectRowBtn.className = 'control-btn';
+    selectRowBtn.innerHTML = '<i class="fa fa-arrow-up"></i>';
+    selectRowBtn.title = 'Select Section';
+    selectRowBtn.setAttribute('aria-label', 'Select section');
+    selectRowBtn.onclick = (e) => {
+      e.stopPropagation();
+      const rowElement = this.canvas.querySelector(`[data-row-id="${rowId}"]`);
+      this.selectElement(rowElement, { type: 'row', rowId });
+    };
     
     // Add Column button (before this one)
     const addBeforeBtn = document.createElement('button');
@@ -322,6 +333,7 @@ class CanvasController {
       this.deleteColumn(rowId, columnId);
     };
     
+    controls.appendChild(selectRowBtn);
     controls.appendChild(moveLeftBtn);
     controls.appendChild(moveRightBtn);
     controls.appendChild(addBeforeBtn);
@@ -1262,6 +1274,17 @@ class CanvasController {
   createWidgetControls(rowId, columnId, widgetId) {
     const controls = document.createElement('div');
     controls.className = 'widget-controls';
+
+    const selectColumnBtn = document.createElement('button');
+    selectColumnBtn.className = 'control-btn';
+    selectColumnBtn.innerHTML = '<i class="fa fa-arrow-up"></i>';
+    selectColumnBtn.title = 'Select Column';
+    selectColumnBtn.setAttribute('aria-label', 'Select column');
+    selectColumnBtn.onclick = (e) => {
+      e.stopPropagation();
+      const columnElement = this.canvas.querySelector(`[data-column-id="${columnId}"]`);
+      this.selectElement(columnElement, { type: 'column', rowId, columnId });
+    };
     
     // Edit button
     const editBtn = document.createElement('button');
@@ -1285,6 +1308,7 @@ class CanvasController {
       this.deleteWidget(rowId, columnId, widgetId);
     };
     
+    controls.appendChild(selectColumnBtn);
     controls.appendChild(editBtn);
     controls.appendChild(deleteBtn);
     
@@ -1371,6 +1395,14 @@ class CanvasController {
    */
   getSelectedElement() {
     return this.selectedElement;
+  }
+
+  clearSelection() {
+    if (this.selectedElement) {
+      this.selectedElement.classList.remove('selected');
+    }
+    this.selectedElement = null;
+    this.selectedContext = null;
   }
   
   /**
