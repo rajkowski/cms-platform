@@ -835,6 +835,10 @@ a.cart-item {
 
 .workspace-menu-dropdown {
   min-width: 260px;
+  max-height: min(78vh, calc(100vh - 120px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .user-menu.open .user-menu-dropdown {
