@@ -56,7 +56,7 @@ public class SecretCryptoCommand {
   private static final String ENV_KEY = "CMS_SECRET_KEY";
   private static final String PROP_KEY = "cms.secret.key";
   private static final int KEY_BYTES = 32; // AES-256
-  private static final int IV_BYTES = 12;  // GCM standard nonce length
+  private static final int IV_BYTES = 12; // GCM standard nonce length
   private static final int GCM_TAG_BITS = 128;
   private static final SecureRandom RANDOM = new SecureRandom();
 
