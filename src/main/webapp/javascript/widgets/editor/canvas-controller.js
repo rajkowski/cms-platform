@@ -139,6 +139,7 @@ class CanvasController {
     }
     
     rowElement.appendChild(gridContainer);
+    this.renderLastRowAddButton();
     
     // Make row clickable for selection
     rowElement.addEventListener('click', (e) => {
@@ -146,6 +147,34 @@ class CanvasController {
         this.selectElement(rowElement, { type: 'row', rowId });
       }
     });
+  }
+
+  /**
+   * Keep an add-row shortcut directly below the last row.
+   */
+  renderLastRowAddButton() {
+    this.canvas.querySelectorAll('.canvas-add-row-button').forEach(button => button.remove());
+
+    const structure = this.editor.getLayoutManager().getStructure();
+    const rows = structure && structure.rows ? structure.rows : [];
+    const lastRow = rows[rows.length - 1];
+    const lastRowElement = lastRow ? this.canvas.querySelector(`[data-row-id="${lastRow.id}"]`) : null;
+    if (!lastRowElement) {
+      return;
+    }
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'canvas-add-row-button';
+    button.dataset.addRowAfter = lastRow.id;
+    button.innerHTML = '<i class="fa fa-plus" aria-hidden="true"></i>';
+    button.title = 'Add another row';
+    button.setAttribute('aria-label', 'Add another row');
+    button.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.editor.addRow();
+    });
+    lastRowElement.insertAdjacentElement('afterend', button);
   }
   
   /**
@@ -1392,6 +1421,11 @@ class CanvasController {
       } else {
         console.log('Row element not found in DOM');
       }
+      const addRowButton = this.canvas.querySelector(`[data-add-row-after="${rowId}"]`);
+      if (addRowButton) {
+        addRowButton.remove();
+      }
+      this.renderLastRowAddButton();
       
       // Clear selection
       this.selectedElement = null;

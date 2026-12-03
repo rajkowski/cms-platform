@@ -19,6 +19,8 @@ class ViewportManager {
     // DOM elements
     this.canvas = null;
     this.viewportButtons = {};
+    this.previewFitToWidth = true;
+    this.previewFitButton = null;
   }
 
   /**
@@ -27,8 +29,45 @@ class ViewportManager {
   init() {
     this.canvas = document.getElementById('editor-canvas');
     this.createViewportControls();
+    this.setupPreviewFitControl();
     this.applyViewportStyles();
     console.log('Viewport Manager initialized');
+  }
+
+  /**
+   * Set up the preview size toggle in the editor title bar.
+   */
+  setupPreviewFitControl() {
+    this.previewFitButton = document.getElementById('toggle-preview-fit');
+    if (!this.previewFitButton) {
+      return;
+    }
+
+    this.previewFitButton.addEventListener('click', () => {
+      this.previewFitToWidth = !this.previewFitToWidth;
+      this.applyPreviewViewportStyles();
+      this.updatePreviewFitControl();
+
+      if (window.previewHoverManager && typeof window.previewHoverManager.redrawLockedOutline === 'function') {
+        setTimeout(() => window.previewHoverManager.redrawLockedOutline(), 350);
+      }
+    });
+    this.updatePreviewFitControl();
+  }
+
+  /**
+   * Reflect whether the preview is fitted to its available width.
+   */
+  updatePreviewFitControl() {
+    if (!this.previewFitButton) {
+      return;
+    }
+
+    const title = this.previewFitToWidth ? 'Return Preview to Actual Size' : 'Fit Preview to Width';
+    this.previewFitButton.setAttribute('aria-pressed', String(this.previewFitToWidth));
+    this.previewFitButton.setAttribute('aria-label', title);
+    this.previewFitButton.title = title;
+    this.previewFitButton.innerHTML = `<i class="fas ${this.previewFitToWidth ? 'fa-compress' : 'fa-expand'}" aria-hidden="true"></i>`;
   }
 
   /**
@@ -164,6 +203,15 @@ class ViewportManager {
     
     // Add current viewport class to preview
     previewContainer.classList.add(`viewport-${this.currentViewport}`);
+    previewContainer.classList.toggle('fit-to-width', this.previewFitToWidth);
+
+    if (this.previewFitToWidth) {
+      previewContainer.style.maxWidth = 'none';
+      previewIframe.style.width = '100%';
+      previewIframe.style.maxWidth = 'none';
+      console.log('Applied fit-to-width preview styles');
+      return;
+    }
     
     // Apply same max-width constraints to preview
     if (this.currentViewport === 'small') {

@@ -91,6 +91,9 @@
     </div>
 
     <div class="titlebar-right">
+      <button type="button" id="toggle-preview-fit" class="titlebar-btn panel-toggle-btn" title="Fit Preview to Width" aria-label="Fit Preview to Width" aria-pressed="false">
+        <i class="fas fa-expand" aria-hidden="true"></i>
+      </button>
       <button type="button" id="toggle-left-panel" class="titlebar-btn panel-toggle-btn" title="Hide Left Panel" aria-label="Hide Left Panel" aria-controls="widget-palette" aria-pressed="true">
         <svg class="panel-toggle-icon" viewBox="0 0 24 24" aria-hidden="true">
           <rect x="2.5" y="3.5" width="19" height="17" rx="2"></rect>
@@ -245,6 +248,14 @@
     <!-- Preview Container -->
     <div id="preview-container">
       <div id="preview-error" style="display: none;"></div>
+      <div id="preview-empty-state" hidden>
+        <i class="${font:far()} fa-wand-magic-sparkles fa-2x" aria-hidden="true"></i>
+        <h5>This Page Is Ready for Improvements</h5>
+        <p>There is no page content to preview yet. Switch to the Layout editor to add rows and widgets.</p>
+        <button type="button" id="open-layout-editor-btn" class="button tiny primary radius">
+          <i class="${font:far()} fa-table-columns" aria-hidden="true"></i> Open Layout Editor
+        </button>
+      </div>
       <div style="height: 100%; width: 100%;<c:if test="${!empty themePropertyMap['theme.body.backgroundColor']}">background-color:<c:out value="${themePropertyMap['theme.body.backgroundColor']}" /></c:if>">
         <iframe id="preview-iframe" title="Page preview" style="<c:if test="${!empty themePropertyMap['theme.body.backgroundColor']}">background-color:<c:out value="${themePropertyMap['theme.body.backgroundColor']}" /></c:if>"></iframe>
       </div>
@@ -496,6 +507,9 @@
     const previewIframe = document.getElementById('preview-iframe');
     const previewLoading = document.getElementById('preview-loading');
     const previewError = document.getElementById('preview-error');
+    const previewEmptyState = document.getElementById('preview-empty-state');
+    const openLayoutEditorButton = document.getElementById('open-layout-editor-btn');
+    const previewFitToggle = document.getElementById('toggle-preview-fit');
 
     // Guard: cleanup any lingering Dragula artifacts that may affect scrolling
     function cleanupDragulaArtifacts() {
@@ -527,6 +541,26 @@
       return previewState !== 'layout';
     }
 
+    function previewHasContent() {
+      const structure = window.pageEditor && window.pageEditor.getLayoutManager
+        ? window.pageEditor.getLayoutManager().getStructure()
+        : null;
+      return Boolean(structure && structure.rows && structure.rows.some(row =>
+        row.columns && row.columns.some(column => column.widgets && column.widgets.length > 0)
+      ));
+    }
+
+    function updatePreviewEmptyState() {
+      const isEmpty = !previewHasContent();
+      if (previewContainer) {
+        previewContainer.classList.toggle('preview-is-empty', isEmpty);
+      }
+      if (previewEmptyState) {
+        previewEmptyState.hidden = !isEmpty;
+      }
+      return isEmpty;
+    }
+
     function applyPreviewState(state, { refresh = false } = {}) {
       previewState = state;
 
@@ -547,6 +581,10 @@
         previewWrapper.setAttribute('data-mode', state);
       }
 
+      if (previewFitToggle) {
+        previewFitToggle.disabled = !isPreviewEnabled();
+      }
+
       if (editorContainer) {
         editorContainer.classList.remove('preview-only', 'preview-layout', 'layout-only');
         if (state === 'preview') {
@@ -559,6 +597,7 @@
       }
 
       if (isPreviewEnabled()) {
+        updatePreviewEmptyState();
         previewContainer.classList.add('active');
         previewIframe.classList.add('active');
         if (window.previewHoverManager && typeof window.previewHoverManager.handlePreviewModeChange === 'function') {
@@ -639,6 +678,14 @@
       if (!isPreviewEnabled()) {
         return;
       }
+      if (updatePreviewEmptyState()) {
+        if (window.pageEditor) {
+          window.pageEditor.hideLoadingIndicator();
+        }
+        previewError.style.display = 'none';
+        return;
+      }
+      previewError.style.display = 'none';
       let scrollX = 0;
       let scrollY = 0;
       try {
@@ -651,8 +698,6 @@
         console.debug('Could not capture preview scroll position:', e);
       }
       previewIframe.style.display = 'none';
-      previewError.style.display = 'none';
-      
       // Show loading indicator in toolbar
       if (window.pageEditor) {
         window.pageEditor.showLoadingIndicator('Loading preview...');
@@ -909,6 +954,12 @@
           const nextState = button.dataset.previewState || 'preview';
           applyPreviewState(nextState, { refresh: nextState !== 'layout' });
         });
+      });
+    }
+
+    if (openLayoutEditorButton) {
+      openLayoutEditorButton.addEventListener('click', function() {
+        applyPreviewState('layout');
       });
     }
 
