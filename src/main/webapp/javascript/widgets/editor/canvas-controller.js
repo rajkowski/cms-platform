@@ -21,6 +21,11 @@ class CanvasController {
     this.canvas = document.getElementById('editor-canvas');
     this.addViewportIndicator();
     this.setupViewportChangeListener();
+    this.canvas.addEventListener('click', (event) => {
+      if (!event.target.closest('.control-menu')) {
+        this.canvas.querySelectorAll('.control-menu[open]').forEach(menu => menu.removeAttribute('open'));
+      }
+    });
     console.log('Canvas Controller initialized');
   }
 
@@ -182,13 +187,20 @@ class CanvasController {
    */
   createRowControls(rowId) {
     const controls = document.createElement('div');
-    controls.className = 'row-controls';
+    controls.className = 'element-controls row-controls';
+    controls.setAttribute('aria-label', 'Section controls');
+
+    const context = document.createElement('span');
+    context.className = 'control-context';
+    context.innerHTML = '<i class="fa fa-layer-group" aria-hidden="true"></i><span>Section</span>';
 
     // Settings button
     const settingsBtn = document.createElement('button');
-    settingsBtn.className = 'control-btn';
-    settingsBtn.innerHTML = '<i class="fa fa-cog"></i>';
+    settingsBtn.type = 'button';
+    settingsBtn.className = 'control-btn has-label';
+    settingsBtn.innerHTML = '<i class="fa fa-sliders" aria-hidden="true"></i><span>Settings</span>';
     settingsBtn.title = 'Row Settings';
+    settingsBtn.setAttribute('aria-label', 'Open section settings');
     settingsBtn.onclick = (e) => {
       e.stopPropagation();
       this.showRowSettings(rowId);
@@ -196,15 +208,18 @@ class CanvasController {
 
     // Delete button
     const deleteBtn = document.createElement('button');
+    deleteBtn.type = 'button';
     deleteBtn.className = 'control-btn danger';
-    deleteBtn.innerHTML = '<i class="fa fa-trash"></i>';
+    deleteBtn.innerHTML = '<i class="fa fa-trash" aria-hidden="true"></i>';
     deleteBtn.title = 'Delete Row';
+    deleteBtn.setAttribute('aria-label', 'Delete section');
     deleteBtn.onclick = (e) => {
       console.log('Row delete button clicked');
       e.stopPropagation();
       this.deleteRow(rowId);
     };
 
+    controls.appendChild(context);
     controls.appendChild(settingsBtn);
     controls.appendChild(deleteBtn);
 
@@ -266,9 +281,18 @@ class CanvasController {
         contentWrapper.appendChild(widgetElement);
       }
     } else {
-      emptyMsg = document.createElement('div');
-      emptyMsg.style.cssText = 'text-align:center;color:var(--editor-text-muted);padding:20px;';
-      emptyMsg.textContent = 'Drop widget here';
+      emptyMsg = document.createElement('button');
+      emptyMsg.type = 'button';
+      emptyMsg.className = 'empty-column-widget-button';
+      emptyMsg.innerHTML = `
+        <span class="empty-column-icon"><i class="fa fa-plus" aria-hidden="true"></i></span>
+        <span><strong>Add a widget</strong><small>Drop a widget here or choose from the library</small></span>
+      `;
+      emptyMsg.setAttribute('aria-label', 'Choose a widget for this column');
+      emptyMsg.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.showWidgetChooser(rowId, column.id, emptyMsg);
+      });
       contentWrapper.appendChild(emptyMsg);
     }
     
@@ -287,65 +311,72 @@ class CanvasController {
    */
   createColumnControls(rowId, columnId, columnElement) {
     const controls = document.createElement('div');
-    controls.className = 'column-controls';
-    controls.style.cssText = 'position:absolute;top:3px;right:5px;z-index:1;';
+    controls.className = 'element-controls column-controls';
+    controls.setAttribute('aria-label', 'Column controls');
+
+    const context = document.createElement('span');
+    context.className = 'control-context';
+    context.innerHTML = '<i class="fa fa-table-columns" aria-hidden="true"></i><span>Column</span>';
 
     const selectRowBtn = document.createElement('button');
-    selectRowBtn.className = 'control-btn';
-    selectRowBtn.innerHTML = '<i class="fa fa-arrow-up"></i>';
+    selectRowBtn.type = 'button';
+    selectRowBtn.className = 'control-btn has-label';
+    selectRowBtn.innerHTML = '<i class="fa fa-layer-group" aria-hidden="true"></i><span>Section</span>';
     selectRowBtn.title = 'Select Section';
-    selectRowBtn.setAttribute('aria-label', 'Select section');
+    selectRowBtn.setAttribute('aria-label', 'Select parent section');
     selectRowBtn.onclick = (e) => {
       e.stopPropagation();
       const rowElement = this.canvas.querySelector(`[data-row-id="${rowId}"]`);
       this.selectElement(rowElement, { type: 'row', rowId });
     };
-    
-    // Add Column button (before this one)
-    const addBeforeBtn = document.createElement('button');
-    addBeforeBtn.className = 'control-btn';
-    addBeforeBtn.innerHTML = '<i class="fa fa-plus"></i>';
-    addBeforeBtn.title = 'Add Column Before';
-    addBeforeBtn.onclick = (e) => {
-      e.stopPropagation();
+
+    const addMenu = document.createElement('details');
+    addMenu.className = 'control-menu';
+    const addSummary = document.createElement('summary');
+    addSummary.className = 'control-btn has-label';
+    addSummary.innerHTML = '<i class="fa fa-plus" aria-hidden="true"></i><span>Add</span><i class="fa fa-caret-down control-caret" aria-hidden="true"></i>';
+    addSummary.title = 'Add a column';
+    addSummary.addEventListener('click', (e) => e.stopPropagation());
+    const addOptions = document.createElement('div');
+    addOptions.className = 'control-menu-popover';
+    addOptions.setAttribute('role', 'menu');
+
+    const addBeforeBtn = this.createControlMenuItem('fa-arrow-left', 'Column before', () => {
       this.addColumnBefore(rowId, columnId);
-    };
-    
-    // Add Column button (after this one)
-    const addAfterBtn = document.createElement('button');
-    addAfterBtn.className = 'control-btn';
-    addAfterBtn.innerHTML = '<i class="fa fa-plus"></i>';
-    addAfterBtn.title = 'Add Column After';
-    addAfterBtn.onclick = (e) => {
-      e.stopPropagation();
+    });
+    const addAfterBtn = this.createControlMenuItem('fa-arrow-right', 'Column after', () => {
       this.addColumnAfter(rowId, columnId);
-    };
-    
-    // Move Column Left
-    const moveLeftBtn = document.createElement('button');
-    moveLeftBtn.className = 'control-btn';
-    moveLeftBtn.innerHTML = '<i class="fa fa-arrow-left"></i>';
-    moveLeftBtn.title = 'Move Column Left';
-    moveLeftBtn.onclick = (e) => {
-      e.stopPropagation();
+    });
+    addOptions.append(addBeforeBtn, addAfterBtn);
+    addMenu.append(addSummary, addOptions);
+
+    const moveMenu = document.createElement('details');
+    moveMenu.className = 'control-menu';
+    const moveSummary = document.createElement('summary');
+    moveSummary.className = 'control-btn has-label';
+    moveSummary.innerHTML = '<i class="fa fa-arrows-left-right" aria-hidden="true"></i><span>Move</span><i class="fa fa-caret-down control-caret" aria-hidden="true"></i>';
+    moveSummary.title = 'Move column';
+    moveSummary.addEventListener('click', (e) => e.stopPropagation());
+    const moveOptions = document.createElement('div');
+    moveOptions.className = 'control-menu-popover';
+    moveOptions.setAttribute('role', 'menu');
+
+    const moveLeftBtn = this.createControlMenuItem('fa-arrow-left', 'Move left', () => {
       this.moveColumnLeft(rowId, columnId);
-    };
-    
-    // Move Column Right
-    const moveRightBtn = document.createElement('button');
-    moveRightBtn.className = 'control-btn';
-    moveRightBtn.innerHTML = '<i class="fa fa-arrow-right"></i>';
-    moveRightBtn.title = 'Move Column Right';
-    moveRightBtn.onclick = (e) => {
-      e.stopPropagation();
+    });
+    const moveRightBtn = this.createControlMenuItem('fa-arrow-right', 'Move right', () => {
       this.moveColumnRight(rowId, columnId);
-    };
+    });
+    moveOptions.append(moveLeftBtn, moveRightBtn);
+    moveMenu.append(moveSummary, moveOptions);
 
     // Settings button
     const settingsBtn = document.createElement('button');
-    settingsBtn.className = 'control-btn';
-    settingsBtn.innerHTML = '<i class="fa fa-cog"></i>';
+    settingsBtn.type = 'button';
+    settingsBtn.className = 'control-btn has-label';
+    settingsBtn.innerHTML = '<i class="fa fa-sliders" aria-hidden="true"></i><span>Settings</span>';
     settingsBtn.title = 'Column Settings';
+    settingsBtn.setAttribute('aria-label', 'Open column settings');
     settingsBtn.onclick = (e) => {
       e.stopPropagation();
       this.selectElement(columnElement, { type: 'column', rowId, columnId: columnId });
@@ -353,24 +384,195 @@ class CanvasController {
     
     // Delete Column button
     const deleteBtn = document.createElement('button');
+    deleteBtn.type = 'button';
     deleteBtn.className = 'control-btn danger';
-    deleteBtn.innerHTML = '<i class="fa fa-trash"></i>';
+    deleteBtn.innerHTML = '<i class="fa fa-trash" aria-hidden="true"></i>';
     deleteBtn.title = 'Delete Column';
+    deleteBtn.setAttribute('aria-label', 'Delete column');
     deleteBtn.onclick = (e) => {
       console.log('Column delete button clicked');
       e.stopPropagation();
       this.deleteColumn(rowId, columnId);
     };
-    
+
+    controls.appendChild(context);
     controls.appendChild(selectRowBtn);
-    controls.appendChild(moveLeftBtn);
-    controls.appendChild(moveRightBtn);
-    controls.appendChild(addBeforeBtn);
-    controls.appendChild(addAfterBtn);
+    controls.appendChild(moveMenu);
+    controls.appendChild(addMenu);
     controls.appendChild(settingsBtn);
     controls.appendChild(deleteBtn);
     
     return controls;
+  }
+
+  createControlMenuItem(icon, label, action) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'control-menu-item';
+    button.setAttribute('role', 'menuitem');
+    button.innerHTML = `<i class="fa ${icon}" aria-hidden="true"></i><span>${label}</span>`;
+    button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      button.closest('details')?.removeAttribute('open');
+      action();
+    });
+    return button;
+  }
+
+  /**
+   * Open the same widget library used by the palette for a specific column.
+   */
+  showWidgetChooser(rowId, columnId, trigger) {
+    document.getElementById('widget-chooser-overlay')?.remove();
+
+    const overlay = document.createElement('div');
+    overlay.id = 'widget-chooser-overlay';
+    overlay.className = 'widget-chooser-overlay';
+
+    const dialog = document.createElement('section');
+    dialog.className = 'widget-chooser-dialog';
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-labelledby', 'widget-chooser-title');
+
+    const header = document.createElement('header');
+    header.className = 'widget-chooser-header';
+    header.innerHTML = `
+      <div class="widget-chooser-heading">
+        <span class="widget-chooser-heading-icon"><i class="fa fa-puzzle-piece" aria-hidden="true"></i></span>
+        <div><h3 id="widget-chooser-title">Add a widget</h3><p>Choose a component to place in this column.</p></div>
+      </div>
+      <button type="button" class="widget-chooser-close" aria-label="Close widget library"><i class="fa fa-times" aria-hidden="true"></i></button>
+    `;
+
+    const search = document.createElement('div');
+    search.className = 'widget-chooser-search';
+    search.innerHTML = '<i class="fa fa-search" aria-hidden="true"></i>';
+    const searchInput = document.createElement('input');
+    searchInput.type = 'search';
+    searchInput.placeholder = 'Search widgets...';
+    searchInput.setAttribute('aria-label', 'Search widgets');
+    search.appendChild(searchInput);
+
+    const library = document.createElement('div');
+    library.className = 'widget-chooser-library';
+    for (const category of this.editor.widgetRegistry.getCategories()) {
+      const categorySection = document.createElement('section');
+      categorySection.className = 'widget-chooser-category';
+      const title = document.createElement('h4');
+      title.textContent = category;
+      const grid = document.createElement('div');
+      grid.className = 'widget-chooser-grid';
+
+      this.editor.widgetRegistry.widgets.forEach((definition, widgetType) => {
+        if (definition.category !== category) {
+          return;
+        }
+        const choice = document.createElement('button');
+        choice.type = 'button';
+        choice.className = 'widget-chooser-item';
+        choice.dataset.searchText = `${definition.name} ${definition.description || ''}`.toLowerCase();
+
+        const icon = document.createElement('span');
+        icon.className = 'widget-chooser-item-icon';
+        icon.innerHTML = `<i class="fa ${definition.icon || 'fa-puzzle-piece'}" aria-hidden="true"></i>`;
+        const copy = document.createElement('span');
+        copy.className = 'widget-chooser-item-copy';
+        const name = document.createElement('strong');
+        name.textContent = definition.name;
+        const description = document.createElement('small');
+        description.textContent = definition.description || 'Add this widget';
+        copy.append(name, description);
+        const arrow = document.createElement('i');
+        arrow.className = 'fa fa-arrow-right widget-chooser-item-arrow';
+        arrow.setAttribute('aria-hidden', 'true');
+        choice.append(icon, copy, arrow);
+        choice.addEventListener('click', () => this.addWidgetFromChooser(rowId, columnId, widgetType, closeChooser));
+        grid.appendChild(choice);
+      });
+
+      categorySection.append(title, grid);
+      library.appendChild(categorySection);
+    }
+
+    const emptySearch = document.createElement('div');
+    emptySearch.className = 'widget-chooser-empty';
+    emptySearch.hidden = true;
+    emptySearch.innerHTML = '<i class="fa fa-search" aria-hidden="true"></i><strong>No widgets found</strong><span>Try a different search term.</span>';
+
+    dialog.append(header, search, library, emptySearch);
+    overlay.appendChild(dialog);
+    document.body.appendChild(overlay);
+    document.body.classList.add('widget-chooser-open');
+
+    const closeChooser = () => {
+      document.removeEventListener('keydown', handleKeydown);
+      overlay.remove();
+      document.body.classList.remove('widget-chooser-open');
+      if (trigger?.isConnected) {
+        trigger.focus();
+      }
+    };
+
+    const handleKeydown = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeChooser();
+        return;
+      }
+      if (event.key !== 'Tab') {
+        return;
+      }
+      const focusable = Array.from(dialog.querySelectorAll('button:not([disabled]), input:not([disabled])')).filter(element => element.offsetParent !== null);
+      if (focusable.length === 0) {
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    header.querySelector('.widget-chooser-close').addEventListener('click', closeChooser);
+    overlay.addEventListener('click', (event) => {
+      if (event.target === overlay) {
+        closeChooser();
+      }
+    });
+    searchInput.addEventListener('input', () => {
+      const term = searchInput.value.trim().toLowerCase();
+      let visibleCount = 0;
+      library.querySelectorAll('.widget-chooser-item').forEach(item => {
+        const visible = !term || item.dataset.searchText.includes(term);
+        item.hidden = !visible;
+        if (visible) {
+          visibleCount++;
+        }
+      });
+      library.querySelectorAll('.widget-chooser-category').forEach(section => {
+        section.hidden = !Array.from(section.querySelectorAll('.widget-chooser-item')).some(item => !item.hidden);
+      });
+      emptySearch.hidden = visibleCount > 0;
+      library.hidden = visibleCount === 0;
+    });
+    document.addEventListener('keydown', handleKeydown);
+    setTimeout(() => searchInput.focus(), 0);
+  }
+
+  addWidgetFromChooser(rowId, columnId, widgetType, closeChooser) {
+    const widgetId = this.editor.getLayoutManager().addWidget(rowId, columnId, widgetType);
+    closeChooser();
+    this.renderLayout(this.editor.getLayoutManager().getStructure());
+    const widgetElement = this.canvas.querySelector(`[data-widget-id="${widgetId}"]`);
+    if (widgetElement) {
+      this.selectElement(widgetElement, { type: 'widget', rowId, columnId, widgetId });
+    }
+    this.editor.saveToHistory();
   }
   
   /**
@@ -1256,13 +1458,19 @@ class CanvasController {
    */
   createWidgetControls(rowId, columnId, widgetId) {
     const controls = document.createElement('div');
-    controls.className = 'widget-controls';
+    controls.className = 'element-controls widget-controls';
+    controls.setAttribute('aria-label', 'Widget controls');
+
+    const context = document.createElement('span');
+    context.className = 'control-context';
+    context.innerHTML = '<i class="fa fa-puzzle-piece" aria-hidden="true"></i><span>Widget</span>';
 
     const selectColumnBtn = document.createElement('button');
-    selectColumnBtn.className = 'control-btn';
-    selectColumnBtn.innerHTML = '<i class="fa fa-arrow-up"></i>';
+    selectColumnBtn.type = 'button';
+    selectColumnBtn.className = 'control-btn has-label';
+    selectColumnBtn.innerHTML = '<i class="fa fa-table-columns" aria-hidden="true"></i><span>Column</span>';
     selectColumnBtn.title = 'Select Column';
-    selectColumnBtn.setAttribute('aria-label', 'Select column');
+    selectColumnBtn.setAttribute('aria-label', 'Select parent column');
     selectColumnBtn.onclick = (e) => {
       e.stopPropagation();
       const columnElement = this.canvas.querySelector(`[data-column-id="${columnId}"]`);
@@ -1271,9 +1479,11 @@ class CanvasController {
     
     // Edit button
     const editBtn = document.createElement('button');
-    editBtn.className = 'control-btn';
-    editBtn.innerHTML = '<i class="fa fa-edit"></i>';
+    editBtn.type = 'button';
+    editBtn.className = 'control-btn has-label';
+    editBtn.innerHTML = '<i class="fa fa-pen" aria-hidden="true"></i><span>Edit</span>';
     editBtn.title = 'Edit Widget';
+    editBtn.setAttribute('aria-label', 'Edit widget');
     editBtn.onclick = (e) => {
       e.stopPropagation();
       const element = document.querySelector(`[data-widget-id="${widgetId}"]`);
@@ -1282,15 +1492,18 @@ class CanvasController {
     
     // Delete button
     const deleteBtn = document.createElement('button');
+    deleteBtn.type = 'button';
     deleteBtn.className = 'control-btn danger';
-    deleteBtn.innerHTML = '<i class="fa fa-trash"></i>';
+    deleteBtn.innerHTML = '<i class="fa fa-trash" aria-hidden="true"></i>';
     deleteBtn.title = 'Delete Widget';
+    deleteBtn.setAttribute('aria-label', 'Delete widget');
     deleteBtn.onclick = (e) => {
       console.log('Widget delete button clicked');
       e.stopPropagation();
       this.deleteWidget(rowId, columnId, widgetId);
     };
-    
+
+    controls.appendChild(context);
     controls.appendChild(selectColumnBtn);
     controls.appendChild(editBtn);
     controls.appendChild(deleteBtn);
