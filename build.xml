@@ -539,10 +539,25 @@
     </exec>
   </target>
 
-  <target name="snyk">
-    <exec executable="snyk">
-      <arg value="test" />
-    </exec>
+  <target name="secret-crypto" depends="compile"
+    description="Encrypt or decrypt a value using CMS_SECRET_KEY (-Doperation=encrypt|decrypt -Dvalue=...)">
+    <fail unless="operation">Set operation with -Doperation=encrypt or -Doperation=decrypt</fail>
+    <fail unless="value">Set the value with -Dvalue=...</fail>
+    <condition property="secret.crypto.operation.valid">
+      <or>
+        <equals arg1="${operation}" arg2="encrypt" />
+        <equals arg1="${operation}" arg2="decrypt" />
+      </or>
+    </condition>
+    <fail unless="secret.crypto.operation.valid">Invalid operation '${operation}'; expected 'encrypt' or 'decrypt'</fail>
+    <java classname="com.simisinc.platform.application.SecretCryptoCommand" fork="true" failonerror="true">
+      <classpath>
+        <pathelement location="${build.dir}" />
+        <path refid="web.classpath" />
+      </classpath>
+      <arg value="${operation}" />
+      <arg value="${value}" />
+    </java>
   </target>
 
 </project>

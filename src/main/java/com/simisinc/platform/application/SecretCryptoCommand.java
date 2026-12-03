@@ -22,6 +22,7 @@ import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.Locale;
 import java.util.function.Supplier;
 
 import javax.crypto.Cipher;
@@ -81,6 +82,13 @@ public class SecretCryptoCommand {
     if (StringUtils.isBlank(raw)) {
       return null;
     }
+    return key(raw);
+  }
+
+  private static SecretKeySpec key(String raw) {
+    if (StringUtils.isBlank(raw)) {
+      return null;
+    }
     try {
       byte[] bytes = Base64.getDecoder().decode(raw.trim());
       if (bytes.length != KEY_BYTES) {
@@ -118,12 +126,26 @@ public class SecretCryptoCommand {
    * @throws IllegalStateException when a non-blank secret is supplied but no key is configured
    */
   public static String encrypt(String plaintext) {
+    return encrypt(plaintext, key());
+  }
+
+  /**
+   * Encrypts a secret with an explicitly supplied base64-encoded 256-bit key.
+   *
+   * @param plaintext the secret to protect
+   * @param configuredKey a base64-encoded 256-bit key, such as the value of {@code CMS_SECRET_KEY}
+   * @return an {@code enc:}-prefixed ciphertext, or the input unchanged when blank / already encrypted
+   */
+  public static String encrypt(String plaintext, String configuredKey) {
+    return encrypt(plaintext, key(configuredKey));
+  }
+
+  private static String encrypt(String plaintext, SecretKeySpec k) {
     // Idempotent: a blank value or one that is already encrypted is returned unchanged, so re-encrypting
     // a stored secret cannot double-wrap it
     if (StringUtils.isBlank(plaintext) || isEncrypted(plaintext)) {
       return plaintext;
     }
-    SecretKeySpec k = key();
     if (k == null) {
       // Fail closed (#16): never store a recoverable secret in plaintext. A deployment that stores secrets
       // (TOTP seeds, integration/payment credentials) must configure CMS_SECRET_KEY; one that never uses those
@@ -158,10 +180,24 @@ public class SecretCryptoCommand {
    * @return the plaintext secret, the input unchanged if it was legacy plaintext, or null on failure
    */
   public static String decrypt(String stored) {
+    return decrypt(stored, key());
+  }
+
+  /**
+   * Decrypts a stored secret with an explicitly supplied base64-encoded 256-bit key.
+   *
+   * @param stored the stored encrypted value
+   * @param configuredKey a base64-encoded 256-bit key, such as the value of {@code CMS_SECRET_KEY}
+   * @return the plaintext secret, the input unchanged if it was legacy plaintext, or null on failure
+   */
+  public static String decrypt(String stored, String configuredKey) {
+    return decrypt(stored, key(configuredKey));
+  }
+
+  private static String decrypt(String stored, SecretKeySpec k) {
     if (StringUtils.isBlank(stored) || !stored.startsWith(PREFIX)) {
       return stored;
     }
-    SecretKeySpec k = key();
     if (k == null) {
       LOG.error("An encrypted secret was found but " + ENV_KEY + " is not configured; cannot decrypt");
       return null;
@@ -177,5 +213,40 @@ public class SecretCryptoCommand {
       LOG.error("Secret decryption failed (wrong key or corrupt value)", e);
       return null;
     }
+  }
+
+  /**
+   * Encrypts or decrypts a value from the command line. The key can be supplied as the third argument; otherwise
+   * {@code CMS_SECRET_KEY} or the {@code cms.secret.key} system property is used.
+   *
+   * <pre>
+   * java com.simisinc.platform.application.SecretCryptoCommand encrypt "secret" "$CMS_SECRET_KEY"
+   * java com.simisinc.platform.application.SecretCryptoCommand decrypt "enc:..." "$CMS_SECRET_KEY"
+   * </pre>
+   *
+   * @param args operation, value, and optionally a base64-encoded 256-bit key
+   */
+  @SuppressWarnings("java:S106")
+  public static void main(String[] args) {
+    if (args == null || (args.length != 2 && args.length != 3)) {
+      throw new IllegalArgumentException("Usage: SecretCryptoCommand <encrypt|decrypt> <value> [CMS_SECRET_KEY]");
+    }
+
+    String operation = args[0].toLowerCase(Locale.ROOT);
+    String result;
+    switch (operation) {
+      case "encrypt":
+        result = args.length == 3 ? encrypt(args[1], args[2]) : encrypt(args[1]);
+        break;
+      case "decrypt":
+        result = args.length == 3 ? decrypt(args[1], args[2]) : decrypt(args[1]);
+        if (result == null) {
+          throw new IllegalStateException("Unable to decrypt value with the configured " + ENV_KEY);
+        }
+        break;
+      default:
+        throw new IllegalArgumentException("Unknown operation '" + args[0] + "'. Expected 'encrypt' or 'decrypt'.");
+    }
+    System.out.println(result);
   }
 }
