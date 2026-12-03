@@ -1602,6 +1602,15 @@ input[type="range"].property-input:focus::-moz-range-thumb {
   overflow-x: hidden;
 }
 
+#preview-container.fit-to-width .preview-iframe-host {
+  position: relative;
+  overflow: hidden;
+}
+
+#preview-container.fit-to-width #preview-iframe {
+  transition: none;
+}
+
 #visual-page-editor-container.preview-only #preview-container.fit-to-width {
   padding: 20px;
 }

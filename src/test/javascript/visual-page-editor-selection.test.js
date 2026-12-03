@@ -9,6 +9,8 @@ const { join } = require('path');
 const editorRoot = join(__dirname, '../../main/webapp');
 const canvasSource = readFileSync(join(editorRoot, 'javascript/widgets/editor/canvas-controller.js'), 'utf8');
 const CanvasController = new Function(`${canvasSource}\nreturn CanvasController;`)();
+const viewportManagerSource = readFileSync(join(editorRoot, 'javascript/widgets/editor/viewport-manager.js'), 'utf8');
+const ViewportManager = new Function(`${viewportManagerSource}\nreturn ViewportManager;`)();
 const hoverOverlaySource = readFileSync(join(editorRoot, 'javascript/widgets/editor/hover-overlay.js'), 'utf8');
 const HoverOverlay = new Function(`${hoverOverlaySource}\nreturn HoverOverlay;`)();
 const previewHoverManagerSource = readFileSync(join(editorRoot, 'javascript/widgets/editor/preview-hover-manager.js'), 'utf8');
@@ -116,6 +118,102 @@ describe('Visual page editor selection controls', () => {
     expect(outline.style.left).toBe('160px');
     expect(outline.style.width).toBe('100px');
     expect(outline.style.height).toBe('60px');
+  });
+
+  test('maps selection controls through iframe zoom', () => {
+    const iframe = document.createElement('iframe');
+    document.body.appendChild(iframe);
+    Object.defineProperty(iframe, 'clientWidth', { configurable: true, value: 600 });
+    Object.defineProperty(iframe, 'clientHeight', { configurable: true, value: 800 });
+    iframe.getBoundingClientRect = jest.fn(() => ({
+      top: 80,
+      left: 120,
+      right: 420,
+      bottom: 480,
+      width: 300,
+      height: 400
+    }));
+    Object.defineProperty(iframe.contentWindow, 'innerWidth', { configurable: true, value: 600 });
+    Object.defineProperty(iframe.contentWindow, 'innerHeight', { configurable: true, value: 800 });
+
+    const overlay = new HoverOverlay();
+    overlay.showLockedOutlineFromBox(
+      { top: 60, left: 80, width: 200, height: 120 },
+      'widget',
+      iframe
+    );
+
+    const outline = document.getElementById('preview-hover-outline-locked');
+    expect(outline.style.top).toBe('110px');
+    expect(outline.style.left).toBe('160px');
+    expect(outline.style.width).toBe('100px');
+    expect(outline.style.height).toBe('60px');
+  });
+
+  test('zooms a fit preview when the selected viewport is wider than the visible area', () => {
+    document.body.innerHTML = `
+      <div id="preview-container">
+        <div class="preview-iframe-host">
+          <iframe id="preview-iframe"></iframe>
+        </div>
+      </div>
+    `;
+    const previewContainer = document.getElementById('preview-container');
+    const host = previewContainer.querySelector('.preview-iframe-host');
+    const iframe = document.getElementById('preview-iframe');
+    Object.defineProperty(previewContainer, 'clientWidth', { configurable: true, value: 400 });
+    Object.defineProperty(previewContainer, 'clientHeight', { configurable: true, value: 600 });
+    Object.defineProperty(host, 'clientWidth', { configurable: true, value: 400 });
+    Object.defineProperty(host, 'clientHeight', { configurable: true, value: 600 });
+    Object.defineProperty(iframe, 'clientWidth', { configurable: true, value: 600 });
+
+    const frameCallbacks = [];
+    const originalRequestAnimationFrame = window.requestAnimationFrame;
+    window.requestAnimationFrame = jest.fn(callback => {
+      frameCallbacks.push(callback);
+      return frameCallbacks.length;
+    });
+    const manager = new ViewportManager({});
+    manager.currentViewport = 'small';
+    manager.applyPreviewViewportStyles();
+
+    expect(iframe.style.width).toBe('600px');
+    expect(iframe.style.maxWidth).toBe('600px');
+    expect(iframe.style.transform).toBe('scale(0.6666666666666666)');
+    expect(iframe.style.height).toBe('900px');
+    expect(previewContainer.classList.contains('fit-to-width')).toBe(true);
+
+    window.requestAnimationFrame = originalRequestAnimationFrame;
+  });
+
+  test('keeps fitted viewports at or below their maximum size', () => {
+    document.body.innerHTML = `
+      <div id="preview-container">
+        <div class="preview-iframe-host">
+          <iframe id="preview-iframe"></iframe>
+        </div>
+      </div>
+    `;
+    const previewContainer = document.getElementById('preview-container');
+    const host = previewContainer.querySelector('.preview-iframe-host');
+    const iframe = document.getElementById('preview-iframe');
+    Object.defineProperty(previewContainer, 'clientWidth', { configurable: true, value: 1200 });
+    Object.defineProperty(previewContainer, 'clientHeight', { configurable: true, value: 600 });
+    Object.defineProperty(host, 'clientWidth', { configurable: true, value: 1200 });
+    Object.defineProperty(host, 'clientHeight', { configurable: true, value: 600 });
+    Object.defineProperty(iframe, 'clientWidth', { configurable: true, value: 752 });
+    const originalRequestAnimationFrame = window.requestAnimationFrame;
+    window.requestAnimationFrame = jest.fn(() => 1);
+
+    const manager = new ViewportManager({});
+    manager.currentViewport = 'medium';
+    manager.applyPreviewViewportStyles();
+
+    expect(iframe.style.width).toBe('47em');
+    expect(iframe.style.transform).toBe('scale(1)');
+    expect(iframe.style.left).toBe('224px');
+
+    window.requestAnimationFrame = originalRequestAnimationFrame;
   });
 
   test('redraws locked selection on iframe scroll at the next animation frame', () => {

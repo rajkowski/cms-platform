@@ -822,14 +822,14 @@ class HoverOverlay {
 
     const iframeRect = iframeElement.getBoundingClientRect();
     const iframeWin = iframeElement.contentWindow;
-    const contentWidth = iframeElement.clientWidth || iframeRect.width;
-    const contentHeight = iframeElement.clientHeight || iframeRect.height;
+    const contentWidth = iframeRect.width || iframeElement.clientWidth;
+    const contentHeight = iframeRect.height || iframeElement.clientHeight;
     const innerWidth = iframeWin && iframeWin.innerWidth ? iframeWin.innerWidth : contentWidth;
     const innerHeight = iframeWin && iframeWin.innerHeight ? iframeWin.innerHeight : contentHeight;
     const scaleX = innerWidth ? contentWidth / innerWidth : 1;
     const scaleY = innerHeight ? contentHeight / innerHeight : 1;
-    const borderLeft = iframeElement.clientLeft || 0;
-    const borderTop = iframeElement.clientTop || 0;
+    const borderLeft = (iframeElement.clientLeft || 0) * scaleX;
+    const borderTop = (iframeElement.clientTop || 0) * scaleY;
 
     return {
       top: iframeRect.top + borderTop + box.top * scaleY,

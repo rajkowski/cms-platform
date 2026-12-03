@@ -12,8 +12,8 @@ class ViewportManager {
     this.currentViewport = 'medium'; // Default to medium viewport
     this.viewports = {
       small: { name: 'Small', icon: 'fa-mobile-alt', maxWidth: '600px' },
-      medium: { name: 'Medium', icon: 'fa-tablet-alt', maxWidth: '100%' },
-      large: { name: 'Large', icon: 'fa-desktop', maxWidth: '100%' }
+      medium: { name: 'Medium', icon: 'fa-tablet-alt', maxWidth: '47em' },
+      large: { name: 'Large', icon: 'fa-desktop', maxWidth: '67em' }
     };
     
     // DOM elements
@@ -21,6 +21,9 @@ class ViewportManager {
     this.viewportButtons = {};
     this.previewFitToWidth = true;
     this.previewFitButton = null;
+    this.previewResizeObserver = null;
+    this.previewResizeFrame = null;
+    this.previewOverlayRedrawFrame = null;
   }
 
   /**
@@ -30,6 +33,7 @@ class ViewportManager {
     this.canvas = document.getElementById('editor-canvas');
     this.createViewportControls();
     this.setupPreviewFitControl();
+    this.setupPreviewResizeHandling();
     this.applyViewportStyles();
     console.log('Viewport Manager initialized');
   }
@@ -68,6 +72,33 @@ class ViewportManager {
     this.previewFitButton.setAttribute('aria-label', title);
     this.previewFitButton.title = title;
     this.previewFitButton.innerHTML = `<i class="fas ${this.previewFitToWidth ? 'fa-compress' : 'fa-expand'}" aria-hidden="true"></i>`;
+  }
+
+  /**
+   * Refit the preview when its available area changes.
+   */
+  setupPreviewResizeHandling() {
+    const previewContainer = document.getElementById('preview-container');
+    if (!previewContainer) {
+      return;
+    }
+
+    const scheduleFit = () => {
+      if (this.previewResizeFrame) {
+        cancelAnimationFrame(this.previewResizeFrame);
+      }
+      this.previewResizeFrame = requestAnimationFrame(() => {
+        this.previewResizeFrame = null;
+        this.applyPreviewViewportStyles();
+      });
+    };
+
+    if (typeof ResizeObserver !== 'undefined') {
+      this.previewResizeObserver = new ResizeObserver(scheduleFit);
+      this.previewResizeObserver.observe(previewContainer);
+    } else {
+      window.addEventListener('resize', scheduleFit);
+    }
   }
 
   /**
@@ -163,8 +194,6 @@ class ViewportManager {
   applyViewportStyles() {
     if (!this.canvas) return;
 
-    const viewport = this.viewports[this.currentViewport];
-    
     // Remove existing viewport classes
     this.canvas.classList.remove('viewport-small', 'viewport-medium', 'viewport-large');
     
@@ -172,16 +201,8 @@ class ViewportManager {
     this.canvas.classList.add(`viewport-${this.currentViewport}`);
     
     // Apply max-width constraint to simulate viewport
-    if (this.currentViewport === 'small') {
-      this.canvas.style.maxWidth = '600px';
-      this.canvas.style.margin = '0 auto';
-    } else if (this.currentViewport === 'medium') {
-      this.canvas.style.maxWidth = '47em';
-      this.canvas.style.margin = '0 auto';
-    } else {
-      this.canvas.style.maxWidth = '67em';
-      this.canvas.style.margin = '0 auto';
-    }
+    this.canvas.style.maxWidth = this.viewports[this.currentViewport].maxWidth;
+    this.canvas.style.margin = '0 auto';
 
     // Also apply viewport styles to preview container and iframe
     this.applyPreviewViewportStyles();
@@ -206,32 +227,80 @@ class ViewportManager {
     previewContainer.classList.toggle('fit-to-width', this.previewFitToWidth);
 
     if (this.previewFitToWidth) {
+      const viewport = this.viewports[this.currentViewport];
+      const iframeHost = previewIframe.parentElement;
+
       previewContainer.style.maxWidth = 'none';
-      previewIframe.style.width = '100%';
-      previewIframe.style.maxWidth = 'none';
-      console.log('Applied fit-to-width preview styles');
+      previewContainer.style.margin = '20px auto';
+      previewIframe.style.position = 'absolute';
+      previewIframe.style.top = '0';
+      previewIframe.style.left = '0';
+      previewIframe.style.width = viewport.maxWidth;
+      previewIframe.style.maxWidth = viewport.maxWidth;
+      previewIframe.style.transformOrigin = 'top left';
+
+      const availableWidth = iframeHost ? iframeHost.clientWidth : previewContainer.clientWidth;
+      const availableHeight = iframeHost ? iframeHost.clientHeight : previewContainer.clientHeight;
+      const viewportWidth = previewIframe.clientWidth;
+      const scale = viewportWidth > 0 && availableWidth > 0
+        ? Math.min(1, availableWidth / viewportWidth)
+        : 1;
+
+      previewIframe.style.height = availableHeight > 0
+        ? `${availableHeight / scale}px`
+        : '100%';
+      previewIframe.style.left = `${Math.max(0, (availableWidth - (viewportWidth * scale)) / 2)}px`;
+      previewIframe.style.transform = `scale(${scale})`;
+      previewIframe.dataset.previewScale = String(scale);
+      this.schedulePreviewOverlayRedraw();
+      console.log(`Applied fit-to-width preview styles for ${this.currentViewport} at ${scale.toFixed(3)} scale`);
       return;
     }
-    
+
+    previewIframe.style.position = '';
+    previewIframe.style.top = '';
+    previewIframe.style.left = '';
+    previewIframe.style.height = '';
+    previewIframe.style.transformOrigin = '';
+    previewIframe.style.transform = '';
+    delete previewIframe.dataset.previewScale;
+
     // Apply same max-width constraints to preview
     if (this.currentViewport === 'small') {
-      previewContainer.style.maxWidth = '600px';
+      previewContainer.style.maxWidth = this.viewports.small.maxWidth;
       previewContainer.style.margin = '0 auto';
       previewIframe.style.width = '100%';
-      previewIframe.style.maxWidth = '600px';
+      previewIframe.style.maxWidth = this.viewports.small.maxWidth;
     } else if (this.currentViewport === 'medium') {
-      previewContainer.style.maxWidth = '47em';
+      previewContainer.style.maxWidth = this.viewports.medium.maxWidth;
       previewContainer.style.margin = '0 auto';
       previewIframe.style.width = '44em';
-      previewIframe.style.maxWidth = '59em';
+      previewIframe.style.maxWidth = this.viewports.medium.maxWidth;
     } else {
-      previewContainer.style.maxWidth = '67em';
+      previewContainer.style.maxWidth = this.viewports.large.maxWidth;
       previewContainer.style.margin = '0 auto';
       previewIframe.style.width = '64em';
-      previewIframe.style.maxWidth = '';
+      previewIframe.style.maxWidth = this.viewports.large.maxWidth;
     }
 
+    this.schedulePreviewOverlayRedraw();
     console.log(`Applied preview viewport styles for ${this.currentViewport}`);
+  }
+
+  /**
+   * Keep preview selection overlays aligned after iframe sizing or scaling.
+   */
+  schedulePreviewOverlayRedraw() {
+    if (this.previewOverlayRedrawFrame) {
+      cancelAnimationFrame(this.previewOverlayRedrawFrame);
+    }
+
+    this.previewOverlayRedrawFrame = requestAnimationFrame(() => {
+      this.previewOverlayRedrawFrame = null;
+      if (window.previewHoverManager && typeof window.previewHoverManager.redrawLockedOutline === 'function') {
+        window.previewHoverManager.redrawLockedOutline();
+      }
+    });
   }
 
   /**
