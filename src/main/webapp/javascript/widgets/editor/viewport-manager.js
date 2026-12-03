@@ -134,6 +134,7 @@ class ViewportManager {
         button.className = `button tiny no-gap viewport-btn ${viewportKey === this.currentViewport ? 'active' : 'secondary'}`;
       }
       button.setAttribute('data-viewport', viewportKey);
+      button.setAttribute('aria-pressed', String(viewportKey === this.currentViewport));
       button.innerHTML = `<i class="fas ${viewport.icon}"></i> ${viewport.name}`;
       button.title = `Switch to ${viewport.name} viewport`;
       
@@ -166,9 +167,11 @@ class ViewportManager {
       if (key === viewportKey) {
         button.classList.remove('secondary');
         button.classList.add('active');
+        button.setAttribute('aria-pressed', 'true');
       } else {
         button.classList.remove('active');
         button.classList.add('secondary');
+        button.setAttribute('aria-pressed', 'false');
       }
     });
 

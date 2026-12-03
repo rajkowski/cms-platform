@@ -57,22 +57,32 @@
 
     <!-- Left Section -->
     <div class="toolbar-section left">
-      <button id="add-page-btn" class="button tiny success no-gap radius"><i class="${font:far()} fa-file-circle-plus"></i> Add a Page</button>
-      <button id="add-row-btn" class="button tiny primary no-gap radius"><i class="${font:far()} fa-plus"></i> Add Row</button>
-      <button id="undo-btn" class="button tiny secondary no-gap radius" disabled><i class="${font:far()} fa-undo"></i> Undo</button>
-      <button id="redo-btn" class="button tiny secondary no-gap radius" disabled><i class="${font:far()} fa-redo"></i> Redo</button>
+      <button id="add-page-btn" class="button tiny secondary no-gap toolbar-action" title="Add a page">
+        <i class="${font:far()} fa-file-circle-plus" aria-hidden="true"></i><span>Add Page</span>
+      </button>
+      <button id="add-row-btn" class="button tiny primary no-gap toolbar-action" title="Add a row">
+        <i class="${font:far()} fa-plus" aria-hidden="true"></i><span>Add Row</span>
+      </button>
     </div>
 
     <!-- Center Section -->
     <div class="toolbar-section center">
-      <div id="preview-state-group" class="button-group">
-        <button type="button" class="button tiny secondary no-gap left" data-preview-state="preview" title="Preview" aria-label="Preview">
+      <div class="toolbar-history button-group" role="group" aria-label="Edit history">
+        <button id="undo-btn" type="button" class="button tiny secondary no-gap left toolbar-icon-action" title="Undo" aria-label="Undo" disabled>
+          <i class="${font:far()} fa-undo" aria-hidden="true"></i><span>Undo</span>
+        </button>
+        <button id="redo-btn" type="button" class="button tiny secondary no-gap right toolbar-icon-action" title="Redo" aria-label="Redo" disabled>
+          <i class="${font:far()} fa-redo" aria-hidden="true"></i><span>Redo</span>
+        </button>
+      </div>
+      <div id="preview-state-group" class="button-group" role="group" aria-label="Editor view">
+        <button type="button" class="button tiny secondary no-gap left" data-preview-state="preview" title="Preview page" aria-label="Preview page" aria-pressed="true">
           <i class="${font:far()} fa-eye"></i>
         </button>
-        <button type="button" class="button tiny secondary no-gap" data-preview-state="layout" title="Layout" aria-label="Layout">
+        <button type="button" class="button tiny secondary no-gap" data-preview-state="layout" title="Edit layout" aria-label="Edit layout" aria-pressed="false">
           <i class="${font:far()} fa-table-columns"></i>
         </button>
-        <button type="button" class="button tiny secondary no-gap right" data-preview-state="preview-layout" title="Preview + Layout" aria-label="Preview + Layout">
+        <button type="button" class="button tiny secondary no-gap right" data-preview-state="preview-layout" title="Split preview and layout" aria-label="Split preview and layout" aria-pressed="false">
           <i class="${font:far()} fa-eye"></i>
           <i class="${font:far()} fa-table-columns"></i>
         </button>
@@ -80,7 +90,7 @@
     </div>
 
     <div class="toolbar-section next">
-      <button id="save-btn" class="button tiny no-gap radius"><i class="${font:far()} fa-save"></i> Publish</button>
+      <button id="save-btn" class="button tiny success no-gap toolbar-publish"><i class="${font:far()} fa-check" aria-hidden="true"></i> Publish</button>
     </div>
 
     <!-- Right Section -->

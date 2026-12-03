@@ -9,15 +9,17 @@
 
 /* Base hover outline styles */
 .preview-hover-outline {
+  --preview-outline-color: #0d6efd;
+  --preview-outline-rgb: 13, 110, 253;
   position: fixed;
   pointer-events: none; /* Allow clicks to pass through to underlying elements */
-  border: 2px solid #007bff;
-  background: transparent;
+  border: 2px solid var(--preview-outline-color);
+  background: rgba(var(--preview-outline-rgb), 0.035);
   z-index: 5;
   box-sizing: border-box;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
-  border-radius: 4px;
-  box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.2), inset 0 0 0 1px rgba(0, 123, 255, 0.15);
+  transition: box-shadow 0.15s ease, opacity 0.15s ease;
+  border-radius: 6px;
+  box-shadow: 0 0 0 3px rgba(var(--preview-outline-rgb), 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.3);
   will-change: transform;
   -webkit-user-select: none;
   -moz-user-select: none;
@@ -25,102 +27,58 @@
   user-select: none;
 }
 
-/* Widget outline - solid border with bright glow (non-clickable) */
+/* Preview outlines use the same selection language as the layout editor. */
 /* Widgets have low z-index so they appear behind panels but visible on preview */
 .preview-hover-outline--widget {
-  border-color: #0d5de8; /* Darker, richer blue */
-  border-style: solid;
-  border-width: 2px;
-  box-shadow: 0 0 0 2px rgba(13, 93, 232, 0.3), 
-              inset 0 0 0 1px rgba(13, 93, 232, 0.15), 
-              0 0 12px rgba(13, 93, 232, 0.25);
+  --preview-outline-color: #0d6efd;
+  --preview-outline-rgb: 13, 110, 253;
   z-index: 5;
 }
 
-/* Column outline - dashed border with green glow (clickable) */
+/* Columns retain a slightly finer radius so nested selections remain legible. */
 /* Columns have low z-index so they appear behind panels but visible on preview */
 .preview-hover-outline--column {
-  border-color: #198754; /* Darker green */
-  border-style: dashed;
-  border-width: 2px;
-  box-shadow: 0 0 0 2px rgba(25, 135, 84, 0.25), 
-              inset 0 0 0 1px rgba(25, 135, 84, 0.1), 
-              0 0 12px rgba(25, 135, 84, 0.2);
+  border-radius: 5px;
   pointer-events: none; /* Prevent scroll blocking; use action button for clicks */
   z-index: 5;
 }
 
-.preview-hover-outline--column:hover {
-  background: rgba(25, 135, 84, 0.05);
-  box-shadow: 0 0 0 2px rgba(25, 135, 84, 0.35), 
-              inset 0 0 0 1px rgba(25, 135, 84, 0.15), 
-              0 0 16px rgba(25, 135, 84, 0.3);
-}
-
-/* Row outline - dotted border with amber glow (clickable) */
+/* Rows use the same treatment without competing with nested widget outlines. */
 /* Rows have low z-index so they appear behind panels but visible on preview */
 .preview-hover-outline--row {
-  border-color: #ffa500; /* Vibrant orange */
-  border-style: dotted;
-  border-width: 2px;
-  box-shadow: 0 0 0 2px rgba(255, 165, 0, 0.25), 
-              inset 0 0 0 1px rgba(255, 165, 0, 0.1), 
-              0 0 12px rgba(255, 165, 0, 0.2);
+  border-radius: 7px;
   pointer-events: none; /* Prevent scroll blocking; use action button for clicks */
-  /* Make row outlines semi-transparent to allow nested elements to be seen */
-  opacity: 0.7;
   z-index: 5;
-}
-
-.preview-hover-outline--row:hover {
-  background: rgba(255, 165, 0, 0.05);
-  box-shadow: 0 0 0 2px rgba(255, 165, 0, 0.35), 
-              inset 0 0 0 1px rgba(255, 165, 0, 0.15), 
-              0 0 16px rgba(255, 165, 0, 0.3);
-  opacity: 0.8;
 }
 
 /* Locked outline - selected element with more prominent styling */
 .preview-hover-outline--locked {
-  border-width: 3px;
-  box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.4), inset 0 0 0 2px rgba(0, 123, 255, 0.2) !important;
-}
-
-.preview-hover-outline--widget.preview-hover-outline--locked {
-  border-color: #0052cc;
-  box-shadow: 0 0 0 3px rgba(13, 93, 232, 0.5), inset 0 0 0 2px rgba(13, 93, 232, 0.25) !important;
-}
-
-.preview-hover-outline--column.preview-hover-outline--locked {
-  border-color: #135a2f;
-  box-shadow: 0 0 0 3px rgba(25, 135, 84, 0.4), inset 0 0 0 2px rgba(25, 135, 84, 0.15) !important;
-}
-
-.preview-hover-outline--row.preview-hover-outline--locked {
-  border-color: #cc7700;
-  box-shadow: 0 0 0 3px rgba(255, 165, 0, 0.4), inset 0 0 0 2px rgba(255, 165, 0, 0.15) !important;
+  background: rgba(var(--preview-outline-rgb), 0.06);
+  box-shadow: 0 0 0 3px rgba(var(--preview-outline-rgb), 0.28), 0 4px 14px rgba(var(--preview-outline-rgb), 0.12);
 }
 
 /* Action button base styles */
 .preview-hover-button {
+  box-sizing: border-box;
   position: fixed;
   pointer-events: auto; /* Enable button clicks */
   z-index: 5;
   cursor: pointer;
-  background: #0d5de8;
-  border: 2px solid #ffffff;
-  border-radius: 50%;
-  width: 36px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  border-radius: 9px;
+  width: auto;
   height: 36px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
+  gap: 7px;
+  padding: 0 11px;
+  color: #334155;
   font-size: 14px;
   line-height: 1;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 0 0 2px rgba(13, 93, 232, 0.3);
-  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
-              box-shadow 0.2s ease;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18), 0 1px 3px rgba(15, 23, 42, 0.08);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
   outline: none;
   will-change: transform, box-shadow;
   -webkit-user-select: none;
@@ -131,51 +89,44 @@
 
 /* Type-specific button colors */
 .preview-hover-button--widget {
-  background: #0d5de8;
-  box-shadow: 0 3px 8px rgba(13, 93, 232, 0.2), 0 0 0 2px rgba(13, 93, 232, 0.3);
+  border-color: rgba(13, 110, 253, 0.3);
 }
 
 /* Column and row buttons are hidden - click the outline instead */
 /* Show buttons for columns and rows to enable editing without intercepting scroll */
 .preview-hover-button--column {
-  background: #198754;
-  box-shadow: 0 3px 8px rgba(25, 135, 84, 0.2), 0 0 0 2px rgba(25, 135, 84, 0.3);
+  border-color: rgba(13, 110, 253, 0.3);
 }
 
 .preview-hover-button--row {
-  background: #ffa500;
-  box-shadow: 0 3px 8px rgba(255, 165, 0, 0.2), 0 0 0 2px rgba(255, 165, 0, 0.3);
+  border-color: rgba(13, 110, 253, 0.3);
 }
 
 /* Add subtle hit area around button to prevent flickering */
 .preview-hover-button::before {
   content: '';
   position: absolute;
-  top: -6px;
-  left: -6px;
-  right: -6px;
-  bottom: -6px;
+  inset: -4px;
   pointer-events: auto;
   z-index: -1;
-  border-radius: 50%;
+  border-radius: 11px;
 }
 
 /* Button hover state - larger, darker, more prominent */
 .preview-hover-button:hover {
-  transform: scale(1.15);
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.25), 0 0 0 3px rgba(255, 255, 255, 0.5);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.24), 0 1px 3px rgba(15, 23, 42, 0.1);
 }
 
 .preview-hover-button--widget:hover {
-  background: #094bb5;
-  box-shadow: 0 6px 12px rgba(13, 93, 232, 0.3), 0 0 0 3px rgba(13, 93, 232, 0.2);
+  background: #f7faff;
 }
 
 /* Column and row button hover states removed - buttons are hidden */
 
 /* Button focus state for accessibility */
 .preview-hover-button:focus {
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 0 0 3px rgba(13, 93, 232, 0.35);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18), 0 0 0 3px rgba(13, 93, 232, 0.2);
   outline: 2px solid rgba(13, 93, 232, 0.5);
   outline-offset: 2px;
 }
@@ -188,9 +139,45 @@
 /* Icon styles within button */
 .preview-hover-button i,
 .preview-hover-button span {
-  font-size: 16px;
+  font-size: 12px;
   line-height: 1;
   pointer-events: none;
+}
+
+.preview-hover-context,
+.preview-hover-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.preview-hover-context {
+  padding-right: 8px;
+  border-right: 1px solid #e2e8f0;
+  color: #64748b;
+  font-size: 10px !important;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.preview-hover-context i {
+  color: #0d6efd;
+}
+
+.preview-hover-action {
+  color: #0f172a;
+}
+
+.preview-hover-parent-button {
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 700;
+}
+
+.preview-hover-parent-button i {
+  color: inherit;
 }
 
 /* High contrast mode support */
@@ -200,21 +187,16 @@
     box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.3);
   }
   
-  .preview-hover-outline--widget {
-    border-color: #0000ff;
-  }
-  
-  .preview-hover-outline--column {
-    border-color: #008000;
-  }
-  
+  .preview-hover-outline--widget,
+  .preview-hover-outline--column,
   .preview-hover-outline--row {
-    border-color: #ff8c00;
+    --preview-outline-color: #0000ff;
+    --preview-outline-rgb: 0, 0, 255;
   }
   
   .preview-hover-button {
     border-width: 3px;
-    width: 40px;
+    width: auto;
     height: 40px;
     box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3), 0 0 0 3px rgba(255, 255, 255, 0.5);
   }
@@ -252,14 +234,17 @@
 /* Mobile/touch device optimizations */
 @media (max-width: 768px) {
   .preview-hover-button {
-    width: 44px;
+    width: auto;
     height: 44px;
     font-size: 16px;
   }
   
-  .preview-hover-button i,
-  .preview-hover-button span {
-    font-size: 18px;
+  .preview-hover-context {
+    display: none;
+  }
+
+  .preview-hover-button--labeled {
+    width: 74px !important;
   }
   
   .preview-hover-outline {
@@ -301,49 +286,59 @@
 /* Dark mode support */
 @media (prefers-color-scheme: dark) {
   .preview-hover-outline--widget {
-    border-color: #66b3ff;
-    box-shadow: 0 0 0 2px rgba(102, 179, 255, 0.3), 
-                inset 0 0 0 1px rgba(102, 179, 255, 0.15), 
-                0 0 12px rgba(102, 179, 255, 0.25);
+    --preview-outline-color: #66b3ff;
+    --preview-outline-rgb: 102, 179, 255;
   }
   
   .preview-hover-outline--column {
-    border-color: #66d966;
-    box-shadow: 0 0 0 2px rgba(102, 217, 102, 0.25), 
-                inset 0 0 0 1px rgba(102, 217, 102, 0.1), 
-                0 0 12px rgba(102, 217, 102, 0.2);
+    --preview-outline-color: #66b3ff;
+    --preview-outline-rgb: 102, 179, 255;
   }
   
   .preview-hover-outline--row {
-    border-color: #ffd966;
-    box-shadow: 0 0 0 2px rgba(255, 217, 102, 0.25), 
-                inset 0 0 0 1px rgba(255, 217, 102, 0.1), 
-                0 0 12px rgba(255, 217, 102, 0.2);
+    --preview-outline-color: #66b3ff;
+    --preview-outline-rgb: 102, 179, 255;
   }
   
   .preview-hover-button {
-    background: #0d5de8;
+    background: #1e293b;
     border-color: #333333;
+    color: #e2e8f0;
     box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3), 0 0 0 2px rgba(13, 93, 232, 0.4);
   }
   
   .preview-hover-button--widget {
-    box-shadow: 0 3px 8px rgba(13, 93, 232, 0.3), 0 0 0 2px rgba(13, 93, 232, 0.4);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
   }
   
   .preview-hover-button--column {
-    box-shadow: 0 3px 8px rgba(25, 135, 84, 0.3), 0 0 0 2px rgba(25, 135, 84, 0.4);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
   }
   
   .preview-hover-button--row {
-    box-shadow: 0 3px 8px rgba(255, 165, 0, 0.3), 0 0 0 2px rgba(255, 165, 0, 0.4);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
   }
   
   .preview-hover-button:hover {
+    background: #334155;
     box-shadow: 0 6px 12px rgba(0, 0, 0, 0.35), 0 0 0 3px rgba(102, 179, 255, 0.3);
   }
   
   .preview-hover-button:focus {
     box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3), 0 0 0 3px rgba(13, 93, 232, 0.45);
+  }
+
+  .preview-hover-context {
+    border-color: #475569;
+    color: #cbd5e1;
+  }
+
+  .preview-hover-action {
+    color: #f8fafc;
+  }
+
+  .preview-hover-parent-button {
+    color: #e2e8f0;
+    background: #273449;
   }
 }

@@ -453,11 +453,11 @@ class HoverOverlay {
       }
 
       // Calculate button position (top-right of bounding box)
-      const buttonSize = 36; // Match updated button size
+      const buttonWidth = this._getActionButtonWidth(type);
       const buttonPosition = this._calculateFixedButtonPosition(
         viewportBox,
         iframeElement,
-        buttonSize,
+        buttonWidth,
         0
       );
 
@@ -671,15 +671,17 @@ class HoverOverlay {
     const parentType = type === 'widget' ? 'column' : 'section';
     this.parentActionButtonElement.setAttribute('aria-label', `Select ${parentType}`);
     this.parentActionButtonElement.title = `Select ${parentType}`;
-    this.parentActionButtonElement.innerHTML = '<i class="fas fa-arrow-up" aria-hidden="true"></i>';
+    this.parentActionButtonElement.innerHTML = `<i class="fas fa-arrow-up" aria-hidden="true"></i><span>${parentType === 'column' ? 'Column' : 'Section'}</span>`;
     this.parentActionButtonElement.addEventListener('click', this._onParentButtonClick);
 
-    const buttonSize = 36;
+    const buttonWidth = 84;
+    this.parentActionButtonElement.style.width = buttonWidth + 'px';
+    const actionButtonWidth = this._getActionButtonWidth(type);
     const buttonPosition = this._calculateFixedButtonPosition(
       viewportBox,
       iframeElement,
-      buttonSize,
-      buttonSize + 6
+      buttonWidth,
+      actionButtonWidth + 6
     );
     this.parentActionButtonElement.style.position = 'fixed';
     this.parentActionButtonElement.style.top = buttonPosition.top + 'px';
@@ -762,7 +764,8 @@ class HoverOverlay {
 
     try {
       // Use larger button size and better offset for improved visibility
-      const buttonSize = 36; // Increased button size (was 32px)
+      const buttonSize = 36;
+      const buttonWidth = this._getActionButtonWidth(type);
       const offsetFromEdge = 6; // Offset from outline edge
 
       // Get viewport dimensions
@@ -776,13 +779,13 @@ class HoverOverlay {
       // Default position: top-right corner with smart fallback
       let position = {
         top: Math.max(0, outlinePosition.top - offsetFromEdge - (buttonSize / 2)),
-        left: Math.max(0, outlinePosition.left + outlinePosition.width - (buttonSize / 2) - offsetFromEdge),
+        left: Math.max(0, outlinePosition.left + outlinePosition.width - buttonWidth - offsetFromEdge),
         placement: 'top-right'
       };
 
       // If button would go off the right edge and there's space on left, move it
-      if (position.left + buttonSize > viewportWidth && spaceLeft > buttonSize + 10) {
-        position.left = outlinePosition.left - buttonSize + (buttonSize / 2) + offsetFromEdge;
+      if (position.left + buttonWidth > viewportWidth && spaceLeft > buttonWidth + 10) {
+        position.left = outlinePosition.left + offsetFromEdge;
         position.placement = 'top-left';
       }
 
@@ -794,7 +797,7 @@ class HoverOverlay {
 
       // Clamp to viewport bounds as last resort
       position.top = Math.max(0, Math.min(position.top, viewportHeight - buttonSize));
-      position.left = Math.max(0, Math.min(position.left, viewportWidth - buttonSize));
+      position.left = Math.max(0, Math.min(position.left, viewportWidth - buttonWidth));
 
       return position;
     } catch (error) {
@@ -843,7 +846,8 @@ class HoverOverlay {
    * Keep selection controls anchored to, and visible within, the preview viewport.
    * @private
    */
-  _calculateFixedButtonPosition(viewportBox, iframeElement, buttonSize, additionalLeftOffset) {
+  _calculateFixedButtonPosition(viewportBox, iframeElement, buttonWidth, additionalLeftOffset) {
+    const buttonHeight = 36;
     const viewportWidth = (this.win && this.win.innerWidth) || Number.MAX_SAFE_INTEGER;
     const viewportHeight = (this.win && this.win.innerHeight) || Number.MAX_SAFE_INTEGER;
     const iframeRect = iframeElement && typeof iframeElement.getBoundingClientRect === 'function'
@@ -861,15 +865,19 @@ class HoverOverlay {
 
     return {
       top: Math.max(visibleTop, Math.min(
-        viewportBox.top - offset - (buttonSize / 2),
-        visibleBottom - buttonSize
+        viewportBox.top - offset - (buttonHeight / 2),
+        visibleBottom - buttonHeight
       )),
       left: Math.max(visibleLeft, Math.min(
-        viewportBox.left + viewportBox.width - (buttonSize / 2) - offset - additionalLeftOffset,
-        visibleRight - buttonSize
+        viewportBox.left + viewportBox.width - buttonWidth - offset - additionalLeftOffset,
+        visibleRight - buttonWidth
       )),
       visible
     };
+  }
+
+  _getActionButtonWidth(type) {
+    return type === 'row' ? 140 : type === 'column' ? 148 : 138;
   }
 
   /**
@@ -976,23 +984,24 @@ class HoverOverlay {
    */
   _createActionButtonElement(type = 'widget') {
     const button = document.createElement('button');
-    button.className = 'preview-hover-button';
+    button.className = 'preview-hover-button preview-hover-button--labeled';
 
     // Add type-specific styling class
     button.classList.add(`preview-hover-button--${type}`);
 
     button.type = 'button';
+    button.style.width = this._getActionButtonWidth(type) + 'px';
     button.setAttribute('aria-label', `Edit ${type} properties`);
     button.title = `Edit ${type} properties`;
 
     // Store element type for later reference
     button.dataset.elementType = type;
 
-    // Add cog icon (using Font Awesome or similar)
-    const icon = document.createElement('i');
-    icon.className = 'fas fa-cog';
-    icon.setAttribute('aria-hidden', 'true');
-    button.appendChild(icon);
+    const typeLabel = type === 'row' ? 'Section' : type.charAt(0).toUpperCase() + type.slice(1);
+    button.innerHTML = `
+      <span class="preview-hover-context"><i class="fas fa-${type === 'row' ? 'layer-group' : type === 'column' ? 'table-columns' : 'puzzle-piece'}" aria-hidden="true"></i>${typeLabel}</span>
+      <span class="preview-hover-action"><i class="fas fa-sliders" aria-hidden="true"></i>Edit</span>
+    `;
 
     // Attach click handler
     button.addEventListener('click', this._onButtonClick);
