@@ -91,6 +91,20 @@
     </div>
 
     <div class="titlebar-right">
+      <button type="button" id="toggle-left-panel" class="titlebar-btn panel-toggle-btn" title="Hide Left Panel" aria-label="Hide Left Panel" aria-controls="widget-palette" aria-pressed="true">
+        <svg class="panel-toggle-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2.5" y="3.5" width="19" height="17" rx="2"></rect>
+          <path d="M8.5 4v16"></path>
+          <path class="panel-toggle-fill" d="M3.5 4.5h4v15h-4z"></path>
+        </svg>
+      </button>
+      <button type="button" id="toggle-right-panel" class="titlebar-btn panel-toggle-btn" title="Hide Right Panel" aria-label="Hide Right Panel" aria-controls="properties-panel" aria-pressed="true">
+        <svg class="panel-toggle-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2.5" y="3.5" width="19" height="17" rx="2"></rect>
+          <path d="M15.5 4v16"></path>
+          <path class="panel-toggle-fill" d="M16.5 4.5h4v15h-4z"></path>
+        </svg>
+      </button>
       <a href="#" id="dark-mode-toggle-menu" class="titlebar-btn apps-btn" title="Toggle Dark Mode">
         <i class="${font:far()} fa-moon"></i>
       </a>
@@ -1307,6 +1321,39 @@
     // Recalculate on window resize
     window.addEventListener('resize', calculateContainerHeight);
     
+    // Panel Visibility Toggles
+    const panelVisibilityToggles = [
+      {
+        button: document.getElementById('toggle-left-panel'),
+        hiddenClass: 'left-panel-hidden',
+        storageKey: 'editor-left-panel-hidden',
+        panelName: 'Left Panel'
+      },
+      {
+        button: document.getElementById('toggle-right-panel'),
+        hiddenClass: 'right-panel-hidden',
+        storageKey: 'editor-right-panel-hidden',
+        panelName: 'Right Panel'
+      }
+    ];
+    const editorContainerElement = document.getElementById('visual-page-editor-container');
+
+    function updatePanelToggle(toggle, isHidden) {
+      editorContainerElement.classList.toggle(toggle.hiddenClass, isHidden);
+      toggle.button.setAttribute('aria-pressed', String(!isHidden));
+      toggle.button.setAttribute('aria-label', (isHidden ? 'Show ' : 'Hide ') + toggle.panelName);
+      toggle.button.setAttribute('title', (isHidden ? 'Show ' : 'Hide ') + toggle.panelName);
+    }
+
+    panelVisibilityToggles.forEach(function(toggle) {
+      updatePanelToggle(toggle, localStorage.getItem(toggle.storageKey) === 'true');
+      toggle.button.addEventListener('click', function() {
+        const isHidden = !editorContainerElement.classList.contains(toggle.hiddenClass);
+        updatePanelToggle(toggle, isHidden);
+        localStorage.setItem(toggle.storageKey, String(isHidden));
+      });
+    });
+
     // Dark Mode Toggle
     const darkModeToggleMenu = document.getElementById('dark-mode-toggle-menu');
     const editorWrapper = document.getElementById('visual-page-editor-wrapper');
