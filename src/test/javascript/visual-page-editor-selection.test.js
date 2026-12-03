@@ -320,6 +320,38 @@ describe('Visual page editor selection controls', () => {
       .toBe('cell text-center inline-card');
   });
 
+  test('opening row properties does not rewrite the layout or history', () => {
+    document.body.innerHTML = `
+      <div id="properties-content"></div>
+      <div data-row-id="row-1"></div>
+    `;
+    const row = {
+      id: 'row-1',
+      cssClass: 'margin-top-20 margin-bottom-10 align-center',
+      columns: []
+    };
+    const updateRowClass = jest.fn();
+    const editor = {
+      getLayoutManager: () => ({
+        getRow: () => row,
+        updateRowClass
+      }),
+      getCanvasController: () => ({
+        renderRow: jest.fn()
+      }),
+      saveToHistory: jest.fn()
+    };
+    const panel = new PropertiesPanel(editor);
+    panel.content = document.getElementById('properties-content');
+
+    panel.showRowProperties('row-1');
+
+    expect(updateRowClass).not.toHaveBeenCalled();
+    expect(editor.saveToHistory).not.toHaveBeenCalled();
+    expect(row.cssClass).toBe('margin-top-20 margin-bottom-10 align-center');
+    expect(document.getElementById('row-css-class').value).toBe('align-center');
+  });
+
   test('selects the clicked preview element without following its content action', () => {
     const listeners = {};
     const parent = { postMessage: jest.fn() };

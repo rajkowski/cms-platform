@@ -234,7 +234,7 @@
 
 #editor-canvas {
   flex: 1;
-  background: var(--editor-bg);
+  background: var(--editor-canvas-bg);
   overflow-y: auto;
   padding: 20px;
   position: relative;
@@ -1507,7 +1507,7 @@ input[type="range"].property-input:focus::-moz-range-thumb {
 #preview-container {
   display: flex;
   flex: 1;
-  background: var(--editor-bg);
+  background: var(--editor-canvas-bg);
   overflow-y: auto;
   padding: 20px;
   position: relative;

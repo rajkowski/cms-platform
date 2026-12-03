@@ -181,7 +181,7 @@ class PropertiesPanel {
       return '';
     };
     
-    const updatePreview = () => {
+    const updatePreview = (applyChanges = true) => {
       // Get slider indices and convert to actual values
       const topIndex = parseInt(marginTopSelect?.value || 0);
       const bottomIndex = parseInt(marginBottomSelect?.value || 0);
@@ -205,9 +205,9 @@ class PropertiesPanel {
       if (topValueDisplay) topValueDisplay.textContent = marginTopVal === -1 ? 'default' : marginTopVal + 'px';
       if (bottomValueDisplay) bottomValueDisplay.textContent = marginBottomVal === -1 ? 'default' : marginBottomVal + 'px';
       
-      // Save immediately to the data model
+      // Save immediately to the data model only after a property is edited.
       const finalClass = finalClasses || '';
-      if (this.editor && this.editor.getLayoutManager) {
+      if (applyChanges && this.editor && this.editor.getLayoutManager) {
         this.editor.getLayoutManager().updateRowClass(rowId, finalClass);
         const row = this.editor.getLayoutManager().getRow(rowId);
         if (row && this.editor.getCanvasController) {
@@ -234,8 +234,9 @@ class PropertiesPanel {
     if (marginBottomSelect) marginBottomSelect.addEventListener('input', function() { updatePreview.call(self); });
     if (additionalClassesInput) additionalClassesInput.addEventListener('input', function() { updatePreview.call(self); });
     
-    // Initial preview update to show current state
-    updatePreview();
+    // Opening properties must not rewrite the model or history.
+    updatePreview(false);
+    self.skipPreviewRefresh = false;
     
     // Add hr checkbox listener
     const hrCheckbox = document.getElementById('row-hr');
@@ -2165,8 +2166,9 @@ class PropertiesPanel {
     const rowElement = document.querySelector(`[data-row-id="${rowId}"]`);
     if (rowElement) {
       rowElement.classList.add('selected');
-      // Scroll into view
-      rowElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      if (rowElement.getClientRects().length > 0) {
+        rowElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
     }
   }
   
@@ -2181,8 +2183,9 @@ class PropertiesPanel {
     const columnElement = rowElement ? rowElement.querySelector(`[data-column-id="${columnId}"]`) : null;
     if (columnElement) {
       columnElement.classList.add('selected');
-      // Scroll into view
-      columnElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      if (columnElement.getClientRects().length > 0) {
+        columnElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
     }
   }
   

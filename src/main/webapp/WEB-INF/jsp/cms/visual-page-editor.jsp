@@ -625,6 +625,17 @@
       if (!isPreviewEnabled()) {
         return;
       }
+      let scrollX = 0;
+      let scrollY = 0;
+      try {
+        const iframeWindow = previewIframe.contentWindow;
+        if (iframeWindow) {
+          scrollX = iframeWindow.pageXOffset || 0;
+          scrollY = iframeWindow.pageYOffset || 0;
+        }
+      } catch (e) {
+        console.debug('Could not capture preview scroll position:', e);
+      }
       previewIframe.style.display = 'none';
       previewError.style.display = 'none';
       
@@ -675,6 +686,14 @@
 
         // Apply viewport styles to iframe after content loads
         previewIframe.onload = function() {
+          try {
+            if (previewIframe.contentWindow) {
+              previewIframe.contentWindow.scrollTo(scrollX, scrollY);
+            }
+          } catch (e) {
+            console.debug('Could not restore preview scroll position:', e);
+          }
+
           if (window.pageEditor && window.pageEditor.getViewportManager()) {
             window.pageEditor.getViewportManager().applyPreviewViewportStyles();
           }
