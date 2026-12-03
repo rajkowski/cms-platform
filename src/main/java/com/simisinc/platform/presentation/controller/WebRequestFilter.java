@@ -288,7 +288,7 @@ public class WebRequestFilter implements Filter {
         // Unless the user is visiting a page with guest access that's allowed, require OAuth authentication
         boolean allowsGuestAccess = false;
         if (OAuthConfigurationCommand.allowsPublicAccess()) {
-          if (resource.equals("/")) {
+          if (resource.equals("/") || isPublicAssetGetRequest(httpServletRequest.getMethod(), resource)) {
             allowsGuestAccess = true;
           } else {
             WebPage webPage = LoadWebPageCommand.loadByLink(resource);
@@ -624,6 +624,10 @@ public class WebRequestFilter implements Filter {
         WorkspaceContextManager.clear();
       }
     }
+  }
+
+  private static boolean isPublicAssetGetRequest(String method, String resource) {
+    return ("GET".equalsIgnoreCase(method) || "HEAD".equalsIgnoreCase(method)) && resource.startsWith("/assets/");
   }
 
   private static boolean isStaticResource(String resource) {
