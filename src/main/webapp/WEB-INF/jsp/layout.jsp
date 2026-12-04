@@ -60,3 +60,8 @@
 <c:if test="${(controllerShowMainMenu eq 'true' && !fn:startsWith(pageRenderInfo.name, '/admin') && pageRenderInfo.name ne '/content-editor') || pageRenderInfo.name eq '/admin/theme-properties'}">
   <%@ include file="layout-footer-renderer.jspf" %>
 </c:if>
+<g:compress>
+  <script src="${ctx}/javascript/table-filters.js"></script>
+  <link rel="stylesheet" type="text/css" href="${ctx}/css/platform-content-lightbox.css">
+  <script type="text/javascript" src="${ctx}/javascript/widgets/cms/content-image-lightbox.js"></script>
+</g:compress>
