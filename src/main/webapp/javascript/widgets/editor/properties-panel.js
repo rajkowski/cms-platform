@@ -470,11 +470,11 @@ class PropertiesPanel {
     </section>`;
 
     const modernAlignmentOptions = [
-      { value: '', label: 'Default', shortLabel: 'Default', icon: 'far fa-align-center' },
-      { value: 'align-left', label: 'Left', shortLabel: 'Left', icon: 'far fa-align-left' },
-      { value: 'align-center', label: 'Center', shortLabel: 'Center', icon: 'far fa-align-center' },
-      { value: 'align-right', label: 'Right', shortLabel: 'Right', icon: 'far fa-align-right' },
-      { value: 'align-justify', label: 'Justify', shortLabel: 'Justify', icon: 'far fa-align-justify' }
+      { value: '', label: 'Default', shortLabel: 'Default', icon: 'fas fa-align-center' },
+      { value: 'align-left', label: 'Left', shortLabel: 'Left', icon: 'fas fa-align-left' },
+      { value: 'align-center', label: 'Center', shortLabel: 'Center', icon: 'fas fa-align-center' },
+      { value: 'align-right', label: 'Right', shortLabel: 'Right', icon: 'fas fa-align-right' },
+      { value: 'align-justify', label: 'Justify', shortLabel: 'Justify', icon: 'fas fa-align-justify' }
     ];
     const modernTextOptions = [
       { value: '', label: 'Regular' },
@@ -528,7 +528,7 @@ class PropertiesPanel {
         <label for="column-css-custom">Custom classes</label>
       </div>
       <div class="property-text-control">
-        <i class="far fa-code" aria-hidden="true"></i>
+        <i class="fas fa-code" aria-hidden="true"></i>
         <input type="text" class="property-input" id="column-css-custom" value="${this.escapeHtml(unhandledClasses)}" placeholder="e.g. rounded shadow" autocomplete="off" spellcheck="false" />
       </div>
       <p class="property-help">Separate multiple CSS classes with spaces.</p>
@@ -538,7 +538,7 @@ class PropertiesPanel {
     html += `<div class="property-code-preview">
       <div class="property-code-preview-title">
         <span>Applied classes</span>
-        <i class="far fa-code" aria-hidden="true"></i>
+        <i class="fas fa-code" aria-hidden="true"></i>
       </div>
       <code id="column-css-preview"></code>
     </div>`;
@@ -1759,65 +1759,69 @@ class PropertiesPanel {
       const propName = textarea.id.replace('prop-', '');
       
       // Initialize editor on this textarea
-      hugerte.init({
-        target: textarea,
-        inline: false,
-        menubar: false,
-        branding: false,
-        height: 200,
-        plugins: 'fullscreen link lists code',
-        toolbar: 'fullscreen | blocks | bold italic underline | alignleft aligncenter alignright | bullist numlist hr | link | code',
-        // skin: window.matchMedia("(prefers-color-scheme: dark)").matches
-        //   ? "oxide-dark"
-        //   : "oxide",
-        // content_css: window.matchMedia("(prefers-color-scheme: dark)").matches
-        //   ? "dark"
-        //   : "default",
-        content_style: 'body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif; font-size: 14px; }',
-        setup: function(editor) {
-          editor.on('change', function() {
-            // Update the textarea value
-            editor.save();
-            
-            // Save to widget data
-            const widgetData = self.editor.getLayoutManager().getWidget(rowId, columnId, widgetId);
-            if (widgetData && widgetDef && widgetDef.properties && widgetDef.properties[propName]) {
-              widgetData.properties[propName] = textarea.value;
+      try {
+        const editorPromise = hugerte.init({
+          selector: `#${textarea.id}`,
+          inline: false,
+          menubar: false,
+          branding: false,
+          height: 200,
+          plugins: 'fullscreen link lists code',
+          toolbar: 'fullscreen | blocks | bold italic underline | alignleft aligncenter alignright | bullist numlist hr | link | code',
+          content_style: 'body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif; font-size: 14px; }',
+          setup: function(editor) {
+            editor.on('change', function() {
+              // Update the textarea value
+              editor.save();
               
-              if (self.editor.getCanvasController) {
-                const row = self.editor.getLayoutManager().getRow(rowId);
-                self.editor.getCanvasController().renderRow(rowId, row);
-                
-                // Re-highlight the widget after re-render
-                setTimeout(() => {
-                  const rowElement = document.querySelector(`[data-row-id="${rowId}"]`);
-                  if (rowElement) {
-                    const columnElement = rowElement.querySelector(`[data-column-id="${columnId}"]`);
-                    if (columnElement) {
-                      const widgetElement = columnElement.querySelector(`[data-widget-id="${widgetId}"]`);
-                      if (widgetElement) {
-                        widgetElement.classList.add('selected');
+              // Save to widget data
+              const widgetData = self.editor.getLayoutManager().getWidget(rowId, columnId, widgetId);
+              if (widgetData && widgetDef && widgetDef.properties && widgetDef.properties[propName]) {
+                widgetData.properties[propName] = textarea.value;
+
+                if (self.editor.getCanvasController) {
+                  const row = self.editor.getLayoutManager().getRow(rowId);
+                  self.editor.getCanvasController().renderRow(rowId, row);
+
+                  // Re-highlight the widget after re-render
+                  setTimeout(() => {
+                    const rowElement = document.querySelector(`[data-row-id="${rowId}"]`);
+                    if (rowElement) {
+                      const columnElement = rowElement.querySelector(`[data-column-id="${columnId}"]`);
+                      if (columnElement) {
+                        const widgetElement = columnElement.querySelector(`[data-widget-id="${widgetId}"]`);
+                        if (widgetElement) {
+                          widgetElement.classList.add('selected');
+                        }
                       }
                     }
-                  }
-                }, 0);
+                  }, 0);
+                }
+
+                if (self.editor.saveToHistory) {
+                  self.editor.saveToHistory();
+                }
+
+                // Enhancement: Auto-refresh preview when property is edited and preview is active
+                self.refreshPreviewIfActive();
               }
-              
-              if (self.editor.saveToHistory) {
-                self.editor.saveToHistory();
-              }
-              
-              // Enhancement: Auto-refresh preview when property is edited and preview is active
-              self.refreshPreviewIfActive();
-            }
-          });
-          
-          // Also handle blur event for when user clicks away
-          editor.on('blur', function() {
-            editor.save();
+            });
+
+            // Also handle blur event for when user clicks away
+            editor.on('blur', function() {
+              editor.save();
+            });
+          }
+        });
+
+        if (editorPromise && typeof editorPromise.catch === 'function') {
+          editorPromise.catch(error => {
+            console.error('Failed to initialize HTML editor:', error);
           });
         }
-      });
+      } catch (error) {
+        console.error('Failed to initialize HTML editor:', error);
+      }
     });
   }
 

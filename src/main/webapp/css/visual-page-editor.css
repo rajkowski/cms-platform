@@ -1774,7 +1774,8 @@ input[type="range"].property-input:focus::-moz-range-thumb {
 }
 
 .html-editor-field {
-  display: none; /* Hide the textarea when editor is active */
+  display: block;
+  min-height: 200px;
 }
 
 /* HTML editor styling for dark mode compatibility */
