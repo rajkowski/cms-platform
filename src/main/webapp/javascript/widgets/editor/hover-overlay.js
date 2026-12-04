@@ -1063,12 +1063,15 @@ class HoverOverlay {
    * @param {Event} event - Click event
    */
   _onButtonClick(event) {
+    event.preventDefault();
+    event.stopPropagation();
     if (this.onActionButtonClick) {
       this.onActionButtonClick(event);
     }
   }
 
   _onParentButtonClick(event) {
+    event.preventDefault();
     event.stopPropagation();
     if (this.onParentActionButtonClick) {
       this.onParentActionButtonClick(event);

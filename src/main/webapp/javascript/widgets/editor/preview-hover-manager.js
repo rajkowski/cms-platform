@@ -825,13 +825,20 @@ class PreviewHoverManager {
    * @param {Event} event - Click event
    */
   _onActionButtonClick(event) {
-    if (!this.isEnabled || !this.hoverState.currentElement.type) {
+    const isToolbarClick = !!(event && event.currentTarget &&
+      event.currentTarget.classList &&
+      event.currentTarget.classList.contains('preview-hover-button'));
+    const selectedElement = isToolbarClick && this.lockedElement && this.lockedElement.type
+      ? this.lockedElement
+      : this.hoverState.currentElement;
+
+    if (!this.isEnabled || !selectedElement.type) {
       console.debug('PreviewHoverManager: _onActionButtonClick: not enabled or no element type');
       return;
     }
     
     try {
-      const { type, id, rowId, columnId } = this.hoverState.currentElement;
+      const { type, id, rowId, columnId } = selectedElement;
       
       console.debug('PreviewHoverManager: Action button clicked for element:', { type, id, rowId, columnId });
       
@@ -860,12 +867,12 @@ class PreviewHoverManager {
         console.log(`PreviewHoverManager: Successfully opened ${type} properties for ID:`, id);
         // Lock the selection so it stays visible
         this.lockedElement = {
-          type: this.hoverState.currentElement.type,
-          element: this.hoverState.currentElement.element,
-          id: this.hoverState.currentElement.id,
-          rowId: this.hoverState.currentElement.rowId || null,
-          columnId: this.hoverState.currentElement.columnId || null,
-          boundingBox: this.hoverState.currentElement.boundingBox
+          type: selectedElement.type,
+          element: selectedElement.element,
+          id: selectedElement.id,
+          rowId: selectedElement.rowId || null,
+          columnId: selectedElement.columnId || null,
+          boundingBox: selectedElement.boundingBox
         };
         console.debug('PreviewHoverManager: Locked element:', this.lockedElement.type, this.lockedElement.id);
 
