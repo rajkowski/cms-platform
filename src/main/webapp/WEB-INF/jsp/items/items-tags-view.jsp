@@ -41,18 +41,14 @@
       <c:set var="iconHtml" value="<i class='${iconClass}'></i> " />
     </c:if>
   </c:if>
-  <%-- Determine the link --%>
-  <c:set var="linkStart" value="" />
-  <c:set var="linkEnd" value="" />
-  <c:if test="${showLink eq 'true' && !empty item.url}">
-    <%-- Internal/External --%>
-    <c:set var="isExternal" value="false" />
-    <c:if test="${!empty item.url && (fn:startsWith(item.url, 'http://') || fn:startsWith(item.url, 'https://'))}">
-      <c:set var="isExternal" value="true" />
-    </c:if>
-    <c:set var="linkStart" value="<a href='${item.url}' ${isExternal eq 'true' ? 'target=\"_blank\"' : ''}>"/>
-    <c:set var="linkEnd" value="</a>" />
-  </c:if>
   <%-- Output the tag --%>
-  <span class="button tag">${linkStart}${iconHtml}<c:out value="${item.name}" />${linkEnd}</span>
+  <c:choose>
+    <c:when test="${showLink eq 'true' && !empty item.url}">
+      <c:set var="isExternal" value="${fn:startsWith(item.url, 'http://') || fn:startsWith(item.url, 'https://')}" />
+      <a class="button tag" href="<c:out value="${item.url}" />"<c:if test="${isExternal}"> target="_blank" rel="noopener noreferrer"</c:if>>${iconHtml}<c:out value="${item.name}" /></a>
+    </c:when>
+    <c:otherwise>
+      <span class="button tag">${iconHtml}<c:out value="${item.name}" /></span>
+    </c:otherwise>
+  </c:choose>
 </c:forEach>
