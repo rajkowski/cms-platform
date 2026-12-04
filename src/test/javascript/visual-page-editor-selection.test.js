@@ -511,7 +511,7 @@ describe('Visual page editor selection controls', () => {
     `;
     const column = {
       id: 'col-1',
-      cssClass: 'small-12 padding-top-20 callout box align-right text-bold',
+      cssClass: 'small-12 padding-top-20 callout primary radius align-right text-bold',
       hr: false,
       sticky: false
     };
@@ -536,7 +536,8 @@ describe('Visual page editor selection controls', () => {
 
     expect(document.querySelectorAll('#properties-content .property-range')).toHaveLength(5);
     expect(document.querySelector('[data-property-choice="column-alignment"]')).not.toBeNull();
-    expect(document.getElementById('column-callout').value).toBe('callout box');
+    expect(document.getElementById('column-callout').value).toBe('callout primary');
+    expect(document.getElementById('column-callout-border').value).toBe('radius');
     expect(document.getElementById('column-css-custom').value).toBe('');
 
     const widthSlider = document.getElementById('column-size-small-slider');
@@ -547,7 +548,7 @@ describe('Visual page editor selection controls', () => {
     expect(updateColumnClass).toHaveBeenLastCalledWith(
       'row-1',
       'col-1',
-      'small-4 padding-top-20 callout box align-right text-bold'
+      'small-4 padding-top-20 callout primary radius align-right text-bold'
     );
 
     const leftAlignment = document.querySelector('[data-property-choice="column-alignment"] [data-value="align-left"]');
@@ -555,6 +556,15 @@ describe('Visual page editor selection controls', () => {
 
     expect(leftAlignment.classList.contains('active')).toBe(true);
     expect(document.getElementById('column-alignment').value).toBe('align-left');
+
+    const noBorder = document.querySelector('[data-property-choice="column-callout-border"] [data-value="no-border"]');
+    noBorder.click();
+
+    expect(updateColumnClass).toHaveBeenLastCalledWith(
+      'row-1',
+      'col-1',
+      'small-4 padding-top-20 callout primary no-border align-left text-bold'
+    );
   });
 
   test('opening row properties does not rewrite the layout or history', () => {

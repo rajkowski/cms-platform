@@ -342,13 +342,19 @@ class PropertiesPanel {
     
     const calloutOptions = [
       { value: '', label: 'None' },
-      { value: 'callout', label: 'Callout (default)' },
-      { value: 'callout box', label: 'Callout with box' },
-      { value: 'callout no-box', label: 'Callout no-box' },
-      { value: 'callout no-border', label: 'Callout no-border' },
-      { value: 'callout border-none', label: 'Callout border-none' },
-      { value: 'callout radius', label: 'Callout radius' },
-      { value: 'callout round', label: 'Callout round' }
+      { value: 'callout', label: 'Default' },
+      { value: 'callout box', label: 'Box' },
+      { value: 'callout primary', label: 'Primary' },
+      { value: 'callout secondary', label: 'Secondary' },
+      { value: 'callout success', label: 'Success' },
+      { value: 'callout warning', label: 'Warning' }
+    ];
+
+    const calloutBorderOptions = [
+      { value: '', label: 'Default' },
+      { value: 'no-border', label: 'No border' },
+      { value: 'radius', label: 'Radius' },
+      { value: 'round', label: 'Round' }
     ];
     
     const alignmentOptions = [
@@ -381,11 +387,12 @@ class PropertiesPanel {
       .slice()
       .sort((a, b) => b.value.length - a.value.length)
       .find(option => option.value && option.value.split(' ').every(cssClass => cssClasses.includes(cssClass)))?.value || '';
+    const calloutBorderClass = findSupportedClass(calloutBorderOptions);
     const alignmentClass = findSupportedClass(alignmentOptions);
     const textClass = findSupportedClass(textOptions);
     
     // Calculate unhandled classes to add to custom CSS
-    const handledClasses = [smallClass, mediumClass, largeClass, paddingTopClass, paddingBottomClass, calloutClass, alignmentClass, textClass]
+    const handledClasses = [smallClass, mediumClass, largeClass, paddingTopClass, paddingBottomClass, calloutClass, calloutBorderClass, alignmentClass, textClass]
       .filter(c => c)
       .flatMap(c => c.split(' '));
     const unhandledClasses = cssClasses.filter(c => !handledClasses.includes(c)).join(' ');
@@ -462,12 +469,6 @@ class PropertiesPanel {
       ${renderRangeControl('column-padding-bottom', 'Bottom', paddingBottomOptions, paddingBottomClass, 'None')}
     </section>`;
 
-    const modernCalloutOptions = calloutOptions.map(option => ({
-      ...option,
-      shortLabel: option.value === '' ? 'None' :
-        option.value === 'callout' ? 'Standard' :
-        option.label.replace('Callout ', '').replace(/^with /, '')
-    }));
     const modernAlignmentOptions = [
       { value: '', label: 'Default', shortLabel: 'Default', icon: 'far fa-align-center' },
       { value: 'align-left', label: 'Left', shortLabel: 'Left', icon: 'far fa-align-left' },
@@ -489,7 +490,8 @@ class PropertiesPanel {
       <div class="property-section-title">
         <span>Appearance</span>
       </div>
-      ${renderChoiceControl('column-callout', 'Box style', modernCalloutOptions, calloutClass)}
+      ${renderChoiceControl('column-callout', 'Box style', calloutOptions, calloutClass)}
+      ${renderChoiceControl('column-callout-border', 'Border style', calloutBorderOptions, calloutBorderClass)}
       ${renderChoiceControl('column-alignment', 'Alignment', modernAlignmentOptions, alignmentClass, true)}
       ${renderChoiceControl('column-text', 'Text style', modernTextOptions, textClass)}
     </section>`;
@@ -552,11 +554,12 @@ class PropertiesPanel {
       const paddingTop = document.getElementById('column-padding-top')?.value || '';
       const paddingBottom = document.getElementById('column-padding-bottom')?.value || '';
       const callout = document.getElementById('column-callout')?.value || '';
+      const calloutBorder = document.getElementById('column-callout-border')?.value || '';
       const alignment = document.getElementById('column-alignment')?.value || '';
       const text = document.getElementById('column-text')?.value || '';
       const custom = document.getElementById('column-css-custom')?.value.trim() || '';
       
-      const classes = [small, medium, large, paddingTop, paddingBottom, callout, alignment, text, custom].filter(c => c);
+      const classes = [small, medium, large, paddingTop, paddingBottom, callout, calloutBorder, alignment, text, custom].filter(c => c);
       const preview = document.getElementById('column-css-preview');
       if (preview) {
         preview.textContent = classes.length > 0 ? classes.join(' ') : '(no classes applied)';
@@ -2144,13 +2147,14 @@ class PropertiesPanel {
     const paddingTop = document.getElementById('column-padding-top')?.value || '';
     const paddingBottom = document.getElementById('column-padding-bottom')?.value || '';
     const callout = document.getElementById('column-callout')?.value || '';
+    const calloutBorder = document.getElementById('column-callout-border')?.value || '';
     const alignment = document.getElementById('column-alignment')?.value || '';
     const text = document.getElementById('column-text')?.value || '';
     const custom = document.getElementById('column-css-custom')?.value.trim() || '';
     const hrCheckbox = document.getElementById('column-hr');
     const stickyCheckbox = document.getElementById('column-sticky');
     
-    const classes = [small, medium, large, paddingTop, paddingBottom, callout, alignment, text, custom].filter(c => c);
+    const classes = [small, medium, large, paddingTop, paddingBottom, callout, calloutBorder, alignment, text, custom].filter(c => c);
     const finalCssClass = classes.join(' ');
     
     this.editor.getLayoutManager().updateColumnClass(rowId, columnId, finalCssClass);
