@@ -32,6 +32,59 @@ describe('Visual page editor selection controls', () => {
     expect(css).not.toContain('.canvas-widget:hover .widget-controls');
     expect(css).not.toContain('.canvas-column:hover .column-controls');
     expect(css).not.toContain('.canvas-row:hover .row-controls');
+    expect(css).toContain('#editor-canvas .grid-x.grid-margin-x > .cell');
+  });
+
+  test('keeps selected controls inside the canvas viewport', () => {
+    document.body.innerHTML = `
+      <div id="editor-canvas">
+        <div class="canvas-widget">
+          <div class="element-controls widget-controls"></div>
+        </div>
+      </div>
+    `;
+
+    const canvas = document.getElementById('editor-canvas');
+    const widget = canvas.querySelector('.canvas-widget');
+    const controls = widget.querySelector('.widget-controls');
+    canvas.getBoundingClientRect = jest.fn(() => ({ left: 100, right: 500 }));
+    widget.getBoundingClientRect = jest.fn(() => ({ left: 90, width: 300 }));
+    controls.getBoundingClientRect = jest.fn(() => ({ left: 60, width: 320 }));
+
+    const controller = new CanvasController({});
+    controller.canvas = canvas;
+    controller.selectedElement = widget;
+    controller.positionSelectedControls();
+
+    expect(controls.classList.contains('is-compact')).toBe(true);
+    expect(controls.style.left).toBe('18px');
+    expect(controls.style.right).toBe('auto');
+  });
+
+  test('positions column submenus inside the viewport as overlays', () => {
+    document.body.innerHTML = `
+      <div id="editor-canvas">
+        <details class="control-menu" open>
+          <summary class="control-btn">Add</summary>
+          <div class="control-menu-popover"></div>
+        </details>
+      </div>
+    `;
+
+    const controller = new CanvasController({});
+    controller.canvas = document.getElementById('editor-canvas');
+    const menu = controller.canvas.querySelector('.control-menu');
+    const summary = menu.querySelector('summary');
+    const popover = menu.querySelector('.control-menu-popover');
+    summary.getBoundingClientRect = jest.fn(() => ({ left: 470, top: 280, bottom: 310 }));
+    popover.getBoundingClientRect = jest.fn(() => ({ width: 180, height: 90 }));
+    Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: 640 });
+    Object.defineProperty(document.documentElement, 'clientHeight', { configurable: true, value: 360 });
+
+    controller.positionControlMenu(menu);
+
+    expect(popover.style.left).toBe('452px');
+    expect(popover.style.top).toBe('183px');
   });
 
   test('row margin classes replace the canvas default spacing immediately', () => {

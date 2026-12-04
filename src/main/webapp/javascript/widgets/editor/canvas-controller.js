@@ -21,12 +21,116 @@ class CanvasController {
     this.canvas = document.getElementById('editor-canvas');
     this.addViewportIndicator();
     this.setupViewportChangeListener();
+    this.canvas.addEventListener('scroll', () => this.scheduleControlsPosition(), { passive: true });
+    window.addEventListener('resize', () => this.scheduleControlsPosition());
     this.canvas.addEventListener('click', (event) => {
       if (!event.target.closest('.control-menu')) {
         this.canvas.querySelectorAll('.control-menu[open]').forEach(menu => menu.removeAttribute('open'));
       }
     });
     console.log('Canvas Controller initialized');
+  }
+
+  scheduleControlsPosition() {
+    if (!this.selectedElement) {
+      return;
+    }
+    const scheduleFrame = globalThis.requestAnimationFrame || ((callback) => setTimeout(callback, 0));
+    const cancelFrame = globalThis.cancelAnimationFrame || clearTimeout;
+    if (this.controlsPositionFrame) {
+      cancelFrame(this.controlsPositionFrame);
+    }
+    this.controlsPositionFrame = scheduleFrame(() => {
+      this.controlsPositionFrame = null;
+      this.positionSelectedControls();
+      this.positionOpenControlMenus();
+    });
+  }
+
+  positionOpenControlMenus() {
+    if (!this.canvas) {
+      return;
+    }
+    this.canvas.querySelectorAll('.control-menu[open]').forEach(menu => this.positionControlMenu(menu));
+  }
+
+  positionControlMenu(menu) {
+    const summary = menu.querySelector(':scope > summary');
+    const popover = menu.querySelector(':scope > .control-menu-popover');
+    if (!summary || !popover) {
+      return;
+    }
+
+    popover.style.left = '0';
+    popover.style.right = 'auto';
+    popover.style.top = '0';
+
+    const summaryRect = summary.getBoundingClientRect();
+    const popoverRect = popover.getBoundingClientRect();
+    const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+    const viewportHeight = document.documentElement.clientHeight || window.innerHeight;
+    const gutter = 8;
+    const offset = 7;
+
+    let left = summaryRect.left;
+    left = Math.max(gutter, Math.min(left, viewportWidth - popoverRect.width - gutter));
+
+    let top = summaryRect.bottom + offset;
+    if (top + popoverRect.height > viewportHeight - gutter) {
+      top = Math.max(gutter, summaryRect.top - popoverRect.height - offset);
+    }
+
+    popover.style.left = `${left}px`;
+    popover.style.top = `${top}px`;
+  }
+
+  setupControlMenu(menu) {
+    menu.addEventListener('toggle', () => {
+      if (!menu.open) {
+        return;
+      }
+      this.canvas.querySelectorAll('.control-menu[open]').forEach(openMenu => {
+        if (openMenu !== menu) {
+          openMenu.removeAttribute('open');
+        }
+      });
+      this.positionControlMenu(menu);
+    });
+  }
+
+  positionSelectedControls() {
+    if (!this.canvas || !this.selectedElement) {
+      return;
+    }
+
+    const controls = this.selectedElement.querySelector(':scope > .element-controls');
+    if (!controls) {
+      return;
+    }
+
+    controls.classList.remove('is-compact');
+    controls.style.left = '';
+    controls.style.right = '';
+
+    const canvasRect = this.canvas.getBoundingClientRect();
+    const elementRect = this.selectedElement.getBoundingClientRect();
+    let controlsRect = controls.getBoundingClientRect();
+    const canvasLeft = canvasRect.left + 8;
+    const canvasRight = canvasRect.right - 8;
+
+    if (controlsRect.width > elementRect.width - 20) {
+      controls.classList.add('is-compact');
+      controlsRect = controls.getBoundingClientRect();
+    }
+
+    if (!controlsRect.width || canvasRight <= canvasLeft) {
+      return;
+    }
+
+    const maxLeft = Math.max(canvasLeft, canvasRight - controlsRect.width);
+    const controlsLeft = Math.min(Math.max(controlsRect.left, canvasLeft), maxLeft);
+    controls.style.left = `${controlsLeft - elementRect.left}px`;
+    controls.style.right = 'auto';
   }
 
   /**
@@ -347,6 +451,7 @@ class CanvasController {
     });
     addOptions.append(addBeforeBtn, addAfterBtn);
     addMenu.append(addSummary, addOptions);
+    this.setupControlMenu(addMenu);
 
     const moveMenu = document.createElement('details');
     moveMenu.className = 'control-menu';
@@ -367,6 +472,7 @@ class CanvasController {
     });
     moveOptions.append(moveLeftBtn, moveRightBtn);
     moveMenu.append(moveSummary, moveOptions);
+    this.setupControlMenu(moveMenu);
 
     // Settings button
     const settingsBtn = document.createElement('button');
@@ -1528,6 +1634,7 @@ class CanvasController {
     
     if (element) {
       element.classList.add('selected');
+      this.scheduleControlsPosition();
       
       // Update properties panel with skip flag if provided
       const opts = options || {};
@@ -1573,6 +1680,7 @@ class CanvasController {
 
     this.selectedElement = element;
     element.classList.add('selected');
+    this.scheduleControlsPosition();
 
     if (opts.updateProperties !== false) {
       this.editor.getPropertiesPanel().show(this.selectedContext, true);
@@ -1594,6 +1702,12 @@ class CanvasController {
   clearSelection() {
     if (this.selectedElement) {
       this.selectedElement.classList.remove('selected');
+      const controls = this.selectedElement.querySelector(':scope > .element-controls');
+      if (controls) {
+        controls.classList.remove('is-compact');
+        controls.style.left = '';
+        controls.style.right = '';
+      }
     }
     this.selectedElement = null;
     this.selectedContext = null;
