@@ -1778,6 +1778,10 @@ input[type="range"].property-input:focus::-moz-range-thumb {
   min-height: 200px;
 }
 
+.html-editor-field[data-editor-loading="true"] {
+  opacity: 0;
+}
+
 /* HTML editor styling for dark mode compatibility */
 .tox .tox-toolbar,
 .tox .tox-toolbar__primary,

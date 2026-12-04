@@ -350,6 +350,84 @@ describe('Visual page editor selection controls', () => {
     expect(css).not.toContain('will-change: transform, top, left, width, height');
   });
 
+  test('waits for the properties tab layout before initializing an HTML editor', () => {
+    document.body.innerHTML = `
+      <div id="properties-content">
+        <textarea id="prop-html" class="html-editor-field"><p>Fallback</p></textarea>
+      </div>
+    `;
+    const frameCallbacks = [];
+    const originalRequestAnimationFrame = global.requestAnimationFrame;
+    global.requestAnimationFrame = jest.fn(callback => {
+      frameCallbacks.push(callback);
+      return frameCallbacks.length;
+    });
+    const editorEvents = {};
+    global.hugerte = {
+      init: jest.fn(options => {
+        options.setup({
+          on: jest.fn((eventName, callback) => {
+            editorEvents[eventName] = callback;
+          })
+        });
+        return Promise.resolve([]);
+      })
+    };
+    const panel = new PropertiesPanel({});
+    panel.content = document.getElementById('properties-content');
+    const textarea = document.getElementById('prop-html');
+
+    panel.initHtmlEditors('row-1', 'column-1', 'widget-1', {
+      properties: {
+        html: { type: 'html' }
+      }
+    });
+
+    expect(textarea.dataset.editorLoading).toBe('true');
+    expect(global.hugerte.init).not.toHaveBeenCalled();
+
+    frameCallbacks.shift()();
+    expect(global.hugerte.init).not.toHaveBeenCalled();
+
+    frameCallbacks.shift()();
+    expect(global.hugerte.init).toHaveBeenCalledTimes(1);
+
+    editorEvents.init();
+    expect(textarea.dataset.editorLoading).toBeUndefined();
+
+    delete global.hugerte;
+    global.requestAnimationFrame = originalRequestAnimationFrame;
+  });
+
+  test('removes an HTML editor before replacing widget properties with a section', () => {
+    document.body.innerHTML = `
+      <div id="properties-content">
+        <textarea id="prop-html" class="html-editor-field"></textarea>
+      </div>
+    `;
+    const remove = jest.fn();
+    const originalRequestAnimationFrame = global.requestAnimationFrame;
+    const originalCancelAnimationFrame = global.cancelAnimationFrame;
+    global.hugerte = {
+      get: jest.fn(() => ({ remove }))
+    };
+    global.requestAnimationFrame = jest.fn(() => 1);
+    global.cancelAnimationFrame = jest.fn();
+    const panel = new PropertiesPanel({});
+    panel.content = document.getElementById('properties-content');
+    panel.showRowProperties = jest.fn();
+
+    panel.show({ type: 'row', rowId: 'row-1' });
+
+    expect(global.hugerte.get).toHaveBeenCalledWith('prop-html');
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(panel.showRowProperties).toHaveBeenCalledWith('row-1');
+
+    delete global.hugerte;
+    global.requestAnimationFrame = originalRequestAnimationFrame;
+    global.cancelAnimationFrame = originalCancelAnimationFrame;
+  });
+
   test('resizes a wrapped column without changing its neighbor', () => {
     document.body.innerHTML = `
       <div class="canvas-row" data-row-id="row-1">
