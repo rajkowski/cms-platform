@@ -34,6 +34,37 @@ describe('Visual page editor selection controls', () => {
     expect(css).not.toContain('.canvas-row:hover .row-controls');
   });
 
+  test('row margin classes replace the canvas default spacing immediately', () => {
+    document.body.innerHTML = '<div id="editor-canvas"><div class="canvas-row margin-bottom-100" data-row-id="row-1"></div></div>';
+    const controller = new CanvasController({
+      dragDropManager: {
+        registerDraggable: jest.fn()
+      },
+      getPropertiesPanel: () => null
+    });
+    controller.canvas = document.getElementById('editor-canvas');
+    controller.createRowControls = jest.fn(() => document.createElement('div'));
+    controller.renderLastRowAddButton = jest.fn();
+
+    controller.renderRow('row-1', {
+      id: 'row-1',
+      cssClass: 'margin-bottom-40 callout success radius',
+      columns: []
+    });
+    const rowElement = document.querySelector('[data-row-id="row-1"]');
+    expect(rowElement.className).toBe('canvas-row margin-bottom-40 callout success radius');
+
+    controller.renderRow('row-1', {
+      id: 'row-1',
+      cssClass: '',
+      columns: []
+    });
+    expect(rowElement.className).toBe('canvas-row');
+
+    const css = readFileSync(join(editorRoot, 'css/visual-page-editor.css'), 'utf8');
+    expect(css).toContain('.canvas-row:not([class*="margin-bottom-"])');
+  });
+
   test('moves selection from widget to column to section', () => {
     document.body.innerHTML = `
       <div id="editor-canvas">

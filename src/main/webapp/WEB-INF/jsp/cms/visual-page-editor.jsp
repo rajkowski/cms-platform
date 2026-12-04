@@ -263,7 +263,7 @@
         <h5>This Page Is Ready for Improvements</h5>
         <p>There is no page content to preview yet. Switch to the Layout editor to add rows and widgets.</p>
         <div class="preview-empty-actions">
-          <button type="button" id="open-layout-editor-btn" class="button tiny primary radius">
+          <button type="button" id="open-layout-editor-btn" class="button tiny secondary radius">
             <i class="${font:far()} fa-table-columns" aria-hidden="true"></i> Open Layout Editor
           </button>
           <button type="button" id="open-split-editor-btn" class="button tiny secondary radius">

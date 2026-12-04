@@ -543,12 +543,15 @@
 .canvas-row {
   border: 2px dashed var(--editor-border);
   padding: 25px;
-  margin-bottom: 15px;
   min-height: 80px;
   position: relative;
   cursor: pointer;
   transition: all 0.2s;
   background: var(--editor-bg);
+}
+
+.canvas-row:not([class*="margin-bottom-"]) {
+  margin-bottom: 15px;
 }
 
 .canvas-row:hover {

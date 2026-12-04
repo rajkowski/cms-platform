@@ -120,10 +120,8 @@ class CanvasController {
       rowElement.innerHTML = '';
     }
     
-    // Add row class if specified
-    if (row.cssClass) {
-      rowElement.className = 'canvas-row ' + row.cssClass;
-    }
+    // Replace presentation classes so removing a property is reflected immediately.
+    rowElement.className = 'canvas-row' + (row.cssClass ? ' ' + row.cssClass : '');
     
     // Make the row draggable
     rowElement.draggable = true;
