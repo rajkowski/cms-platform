@@ -64,8 +64,8 @@
   pointer-events: auto; /* Enable button clicks */
   z-index: 5;
   cursor: pointer;
-  background: #ffffff;
-  border: 1px solid rgba(15, 23, 42, 0.16);
+  background: #1e293b;
+  border: 1px solid #334155;
   border-radius: 9px;
   width: auto;
   height: 36px;
@@ -74,10 +74,10 @@
   justify-content: center;
   gap: 7px;
   padding: 0 11px;
-  color: #334155;
+  color: #f8fafc;
   font-size: 14px;
   line-height: 1;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18), 0 1px 3px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.26), 0 1px 3px rgba(15, 23, 42, 0.12);
   transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
   outline: none;
   will-change: transform, box-shadow;
@@ -89,17 +89,17 @@
 
 /* Type-specific button colors */
 .preview-hover-button--widget {
-  border-color: rgba(13, 110, 253, 0.3);
+  border-color: #334155;
 }
 
 /* Column and row buttons are hidden - click the outline instead */
 /* Show buttons for columns and rows to enable editing without intercepting scroll */
 .preview-hover-button--column {
-  border-color: rgba(13, 110, 253, 0.3);
+  border-color: #334155;
 }
 
 .preview-hover-button--row {
-  border-color: rgba(13, 110, 253, 0.3);
+  border-color: #334155;
 }
 
 /* Add subtle hit area around button to prevent flickering */
@@ -119,7 +119,7 @@
 }
 
 .preview-hover-button--widget:hover {
-  background: #f7faff;
+  background: #1e293b;
 }
 
 /* Column and row button hover states removed - buttons are hidden */
@@ -155,29 +155,175 @@
 
 .preview-hover-context {
   padding-right: 8px;
-  border-right: 1px solid #e2e8f0;
-  color: #64748b;
+  border-right: 1px solid #475569;
+  color: #cbd5e1;
   font-size: 10px !important;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .preview-hover-context i {
-  color: #0d6efd;
+  color: #60a5fa;
 }
 
 .preview-hover-action {
-  color: #0f172a;
+  color: #f8fafc;
 }
 
 .preview-hover-parent-button {
-  background: #f8fafc;
-  color: #475569;
+  gap: 0;
+  padding: 0 2px;
+  background: #1e293b;
+  color: #f8fafc;
   font-weight: 700;
 }
 
 .preview-hover-parent-button i {
   color: inherit;
+}
+
+.preview-hover-button--toolbar {
+  gap: 2px;
+  padding: 4px;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+}
+
+.preview-hover-button--toolbar:hover {
+  transform: none;
+}
+
+.preview-toolbar-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 28px;
+  min-height: 28px;
+  margin: 0;
+  padding: 5px 7px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #e2e8f0;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  list-style: none;
+  white-space: nowrap;
+}
+
+.preview-toolbar-button:hover,
+.preview-toolbar-button:focus-visible {
+  background: #334155;
+  color: #ffffff;
+  outline: 0;
+}
+
+.preview-toolbar-danger {
+  color: #f87171;
+}
+
+.preview-toolbar-grip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  min-height: 28px;
+  padding-left: 3px;
+  color: #94a3b8;
+  cursor: grab;
+}
+
+.preview-toolbar-grip:active {
+  cursor: grabbing;
+}
+
+.preview-toolbar-danger:hover,
+.preview-toolbar-danger:focus-visible {
+  background: rgba(248, 113, 113, 0.18);
+  color: #fecaca;
+}
+
+.preview-toolbar-menu {
+  position: relative;
+}
+
+.preview-toolbar-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.preview-toolbar-menu[open] > summary {
+  background: #334155;
+  color: #ffffff;
+}
+
+.preview-toolbar-popover {
+  position: fixed;
+  top: 0;
+  left: 0;
+  display: grid;
+  min-width: 150px;
+  z-index: 2000;
+  padding: 6px;
+  border: 1px solid #334155;
+  border-radius: 9px;
+  background: #1e293b;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.28);
+}
+
+.preview-toolbar-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #f8fafc;
+  cursor: pointer;
+  font-size: 12px;
+  text-align: left;
+}
+
+.preview-toolbar-menu-item i {
+  width: 14px;
+  color: #60a5fa;
+}
+
+.preview-toolbar-menu-item:hover,
+.preview-toolbar-menu-item:focus-visible {
+  background: #334155;
+  outline: 0;
+}
+
+.preview-toolbar-menu-item:disabled,
+.preview-toolbar-menu-item:disabled:hover,
+.preview-toolbar-menu-item:disabled:focus-visible {
+  background: transparent;
+  color: #64748b;
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.preview-toolbar-menu-item:disabled i {
+  color: #64748b;
+}
+
+.preview-toolbar-menu > summary.disabled,
+.preview-toolbar-menu > summary.disabled:hover {
+  background: transparent;
+  color: #64748b;
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.preview-toolbar-caret {
+  font-size: 9px !important;
+  opacity: 0.7;
 }
 
 /* High contrast mode support */
@@ -244,7 +390,13 @@
   }
 
   .preview-hover-button--labeled {
-    width: 74px !important;
+    width: auto !important;
+    max-width: calc(100vw - 16px);
+  }
+
+  .preview-hover-button--toolbar .preview-hover-context,
+  .preview-hover-button--toolbar .preview-toolbar-button > span {
+    display: none;
   }
   
   .preview-hover-outline {
@@ -339,6 +491,6 @@
 
   .preview-hover-parent-button {
     color: #e2e8f0;
-    background: #273449;
+    background: #1e293b;
   }
 }

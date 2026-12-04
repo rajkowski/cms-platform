@@ -12,7 +12,7 @@ class PagesTabManager {
     this.pages = [];
     this.selectedPageId = null;
     this.selectedPageLink = null;
-    this.currentSortBy = 'a-z'; // Default sorting
+    this.currentSortBy = 'modified'; // Default sorting
     this.hierarchyMode = false;
     this.currentParentId = null;
     this.hierarchyStack = []; // Stack for back navigation

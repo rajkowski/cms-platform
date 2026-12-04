@@ -12,6 +12,7 @@ class CanvasController {
     this.canvas = null;
     this.selectedElement = null;
     this.selectedContext = null; // { type, rowId, columnId, widgetId }
+    this.selectionControlsVisible = true;
   }
   
   /**
@@ -292,9 +293,24 @@ class CanvasController {
     controls.className = 'element-controls row-controls';
     controls.setAttribute('aria-label', 'Section controls');
 
+    const actions = document.createElement('div');
+    actions.className = 'element-toolbar-set';
+
     const context = document.createElement('span');
     context.className = 'control-context';
     context.innerHTML = '<i class="fa fa-layer-group" aria-hidden="true"></i><span>Section</span>';
+
+    const rows = this.editor.getLayoutManager().getStructure().rows;
+    const rowIndex = rows.findIndex(row => row.id === rowId);
+    const moveMenu = this.createToolbarMoveMenu('section', [
+      { icon: 'fa-arrow-up', label: 'Move up', disabled: rowIndex <= 0, action: () => this.moveRowUp(rowId) },
+      { icon: 'fa-arrow-down', label: 'Move down', disabled: rowIndex === -1 || rowIndex >= rows.length - 1, action: () => this.moveRowDown(rowId) }
+    ]);
+
+    const addMenu = this.createToolbarAddMenu('section', [
+      { icon: 'fa-arrow-up', label: 'Section before', action: () => this.addRowRelative(rowId, 'before') },
+      { icon: 'fa-arrow-down', label: 'Section after', action: () => this.addRowRelative(rowId, 'after') }
+    ]);
 
     // Settings button
     const settingsBtn = document.createElement('button');
@@ -321,12 +337,14 @@ class CanvasController {
       this.deleteRow(rowId);
     };
 
-    controls.appendChild(context);
-    controls.appendChild(settingsBtn);
-    controls.appendChild(deleteBtn);
+    const grip = this.createToolbarGrip('section');
+    actions.append(context, moveMenu, addMenu, settingsBtn, deleteBtn, grip);
+    controls.appendChild(actions);
 
     return controls;
-  }  /**
+  }
+
+  /**
    * Render a column
    */
   renderColumn(rowId, column) {
@@ -416,6 +434,11 @@ class CanvasController {
     controls.className = 'element-controls column-controls';
     controls.setAttribute('aria-label', 'Column controls');
 
+    const parents = document.createElement('div');
+    parents.className = 'element-toolbar-set element-toolbar-parents';
+    const actions = document.createElement('div');
+    actions.className = 'element-toolbar-set';
+
     const context = document.createElement('span');
     context.className = 'control-context';
     context.innerHTML = '<i class="fa fa-table-columns" aria-hidden="true"></i><span>Column</span>';
@@ -464,15 +487,18 @@ class CanvasController {
     moveOptions.className = 'control-menu-popover';
     moveOptions.setAttribute('role', 'menu');
 
+    const columnIndex = this.editor.getLayoutManager().getRow(rowId)?.columns.findIndex(column => column.id === columnId) ?? -1;
+    const columnCount = this.editor.getLayoutManager().getRow(rowId)?.columns.length ?? 0;
     const moveLeftBtn = this.createControlMenuItem('fa-arrow-left', 'Move left', () => {
       this.moveColumnLeft(rowId, columnId);
-    });
+    }, columnIndex <= 0);
     const moveRightBtn = this.createControlMenuItem('fa-arrow-right', 'Move right', () => {
       this.moveColumnRight(rowId, columnId);
-    });
+    }, columnIndex === -1 || columnIndex >= columnCount - 1);
     moveOptions.append(moveLeftBtn, moveRightBtn);
     moveMenu.append(moveSummary, moveOptions);
     this.setupControlMenu(moveMenu);
+    this.setMoveMenuEnabledState(moveMenu);
 
     // Settings button
     const settingsBtn = document.createElement('button');
@@ -499,24 +525,77 @@ class CanvasController {
       this.deleteColumn(rowId, columnId);
     };
 
-    controls.appendChild(context);
-    controls.appendChild(selectRowBtn);
-    controls.appendChild(moveMenu);
-    controls.appendChild(addMenu);
-    controls.appendChild(settingsBtn);
-    controls.appendChild(deleteBtn);
+    parents.appendChild(selectRowBtn);
+    actions.append(context, moveMenu, addMenu, settingsBtn, deleteBtn);
+    controls.append(parents, actions);
     
     return controls;
   }
 
-  createControlMenuItem(icon, label, action) {
+  createToolbarMoveMenu(subject, options) {
+    const moveMenu = document.createElement('details');
+    moveMenu.className = 'control-menu';
+    const moveSummary = document.createElement('summary');
+    moveSummary.className = 'control-btn has-label';
+    moveSummary.innerHTML = '<i class="fa fa-arrows-up-down" aria-hidden="true"></i><span>Move</span><i class="fa fa-caret-down control-caret" aria-hidden="true"></i>';
+    moveSummary.title = `Move ${subject}`;
+    moveSummary.addEventListener('click', (event) => event.stopPropagation());
+    const moveOptions = document.createElement('div');
+    moveOptions.className = 'control-menu-popover';
+    moveOptions.setAttribute('role', 'menu');
+    options.forEach(option => moveOptions.appendChild(this.createControlMenuItem(option.icon, option.label, option.action, option.disabled)));
+    moveMenu.append(moveSummary, moveOptions);
+    this.setupControlMenu(moveMenu);
+    this.setMoveMenuEnabledState(moveMenu);
+    return moveMenu;
+  }
+
+  setMoveMenuEnabledState(moveMenu) {
+    const enabled = Array.from(moveMenu.querySelectorAll('.control-menu-item')).some(button => !button.disabled);
+    const summary = moveMenu.querySelector(':scope > summary');
+    summary.setAttribute('aria-disabled', String(!enabled));
+    summary.classList.toggle('disabled', !enabled);
+  }
+
+  createToolbarAddMenu(subject, options) {
+    const addMenu = document.createElement('details');
+    addMenu.className = 'control-menu';
+    const addSummary = document.createElement('summary');
+    addSummary.className = 'control-btn has-label';
+    addSummary.innerHTML = '<i class="fa fa-plus" aria-hidden="true"></i><span>Add</span><i class="fa fa-caret-down control-caret" aria-hidden="true"></i>';
+    addSummary.title = `Add ${subject}`;
+    addSummary.addEventListener('click', (event) => event.stopPropagation());
+    const addOptions = document.createElement('div');
+    addOptions.className = 'control-menu-popover';
+    addOptions.setAttribute('role', 'menu');
+    options.forEach(option => addOptions.appendChild(this.createControlMenuItem(option.icon, option.label, option.action)));
+    addMenu.append(addSummary, addOptions);
+    this.setupControlMenu(addMenu);
+    return addMenu;
+  }
+
+  createToolbarGrip(subject) {
+    const grip = document.createElement('span');
+    grip.className = 'toolbar-grip';
+    grip.title = `Drag ${subject}`;
+    grip.setAttribute('aria-hidden', 'true');
+    grip.innerHTML = '<i class="fa fa-grip-vertical" aria-hidden="true"></i>';
+    return grip;
+  }
+
+  createControlMenuItem(icon, label, action, disabled = false) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'control-menu-item';
     button.setAttribute('role', 'menuitem');
+    button.disabled = disabled;
+    button.setAttribute('aria-disabled', String(disabled));
     button.innerHTML = `<i class="fa ${icon}" aria-hidden="true"></i><span>${label}</span>`;
     button.addEventListener('click', (event) => {
       event.stopPropagation();
+      if (button.disabled) {
+        return;
+      }
       button.closest('details')?.removeAttribute('open');
       action();
     });
@@ -1236,6 +1315,7 @@ class CanvasController {
     
     // Re-render
     this.renderRow(rowId, row);
+    this.restoreSelection({ updateProperties: false, syncPreview: false });
     this.editor.saveToHistory();
   }
   
@@ -1264,6 +1344,7 @@ class CanvasController {
     
     // Re-render
     this.renderRow(rowId, row);
+    this.restoreSelection({ updateProperties: false, syncPreview: false });
     this.editor.saveToHistory();
   }
   
@@ -1386,6 +1467,7 @@ class CanvasController {
     
     // Re-render
     this.renderRow(rowId, row);
+    this.restoreSelection({ updateProperties: false, syncPreview: false });
     this.editor.saveToHistory();
   }
   
@@ -1404,6 +1486,76 @@ class CanvasController {
     
     // Re-render
     this.renderRow(rowId, row);
+    this.restoreSelection({ updateProperties: false, syncPreview: false });
+    this.editor.saveToHistory();
+  }
+
+  moveRowUp(rowId) {
+    const rows = this.editor.getLayoutManager().getStructure().rows;
+    const index = rows.findIndex(row => row.id === rowId);
+    if (index <= 0) {
+      return;
+    }
+    [rows[index - 1], rows[index]] = [rows[index], rows[index - 1]];
+    this.renderLayout(this.editor.getLayoutManager().getStructure());
+    this.restoreSelection({ updateProperties: false, syncPreview: false });
+    this.editor.saveToHistory();
+  }
+
+  moveRowDown(rowId) {
+    const rows = this.editor.getLayoutManager().getStructure().rows;
+    const index = rows.findIndex(row => row.id === rowId);
+    if (index === -1 || index >= rows.length - 1) {
+      return;
+    }
+    [rows[index], rows[index + 1]] = [rows[index + 1], rows[index]];
+    this.renderLayout(this.editor.getLayoutManager().getStructure());
+    this.restoreSelection({ updateProperties: false, syncPreview: false });
+    this.editor.saveToHistory();
+  }
+
+  async addRowRelative(rowId, position) {
+    const columnLayout = await this.editor.showColumnLayoutPicker();
+    if (!columnLayout) {
+      return;
+    }
+
+    const rows = this.editor.getLayoutManager().getStructure().rows;
+    const currentIndex = rows.findIndex(row => row.id === rowId);
+    const targetRowId = position === 'before'
+      ? rowId
+      : (rows[currentIndex + 1] ? rows[currentIndex + 1].id : null);
+    const newRowId = this.editor.getLayoutManager().addRow(columnLayout, targetRowId);
+    this.renderLayout(this.editor.getLayoutManager().getStructure());
+    const rowElement = this.canvas.querySelector(`[data-row-id="${newRowId}"]`);
+    if (rowElement) {
+      this.selectElement(rowElement, { type: 'row', rowId: newRowId });
+    }
+    this.editor.saveToHistory();
+  }
+
+  moveWidgetUp(rowId, columnId, widgetId) {
+    this.moveWidgetWithinColumn(rowId, columnId, widgetId, -1);
+  }
+
+  moveWidgetDown(rowId, columnId, widgetId) {
+    this.moveWidgetWithinColumn(rowId, columnId, widgetId, 1);
+  }
+
+  moveWidgetWithinColumn(rowId, columnId, widgetId, offset) {
+    const row = this.editor.getLayoutManager().getRow(rowId);
+    const column = row && row.columns.find(item => item.id === columnId);
+    if (!column) {
+      return;
+    }
+    const index = column.widgets.findIndex(widget => widget.id === widgetId);
+    const targetIndex = index + offset;
+    if (index === -1 || targetIndex < 0 || targetIndex >= column.widgets.length) {
+      return;
+    }
+    [column.widgets[index], column.widgets[targetIndex]] = [column.widgets[targetIndex], column.widgets[index]];
+    this.renderRow(rowId, row);
+    this.restoreSelection({ updateProperties: false, syncPreview: false });
     this.editor.saveToHistory();
   }
   
@@ -1494,7 +1646,7 @@ class CanvasController {
     `;
     
     // Add widget controls
-    const controls = this.createWidgetControls(rowId, columnId, widget.id);
+    const controls = this.createWidgetControls(rowId, columnId, widget.id, widgetName, widgetIcon);
     widgetElement.appendChild(controls);
     
     // Make widget clickable for selection
@@ -1560,14 +1712,40 @@ class CanvasController {
   /**
    * Create widget controls
    */
-  createWidgetControls(rowId, columnId, widgetId) {
+  createWidgetControls(rowId, columnId, widgetId, widgetName, widgetIcon) {
     const controls = document.createElement('div');
     controls.className = 'element-controls widget-controls';
     controls.setAttribute('aria-label', 'Widget controls');
 
+    const parents = document.createElement('div');
+    parents.className = 'element-toolbar-set element-toolbar-parents';
+    const actions = document.createElement('div');
+    actions.className = 'element-toolbar-set';
+
+    const widget = this.editor.getLayoutManager().getWidget(rowId, columnId, widgetId);
+    const definition = widget ? this.editor.widgetRegistry.get(widget.type) : null;
+    const displayName = widgetName || (definition && definition.name) || (widget && widget.type) || 'Widget';
+    const displayIcon = widgetIcon || (definition && definition.icon) || 'fa-puzzle-piece';
     const context = document.createElement('span');
     context.className = 'control-context';
-    context.innerHTML = '<i class="fa fa-puzzle-piece" aria-hidden="true"></i><span>Widget</span>';
+    const contextIcon = document.createElement('i');
+    contextIcon.className = `fa ${displayIcon}`;
+    contextIcon.setAttribute('aria-hidden', 'true');
+    const contextLabel = document.createElement('span');
+    contextLabel.textContent = displayName;
+    context.append(contextIcon, contextLabel);
+
+    const selectRowBtn = document.createElement('button');
+    selectRowBtn.type = 'button';
+    selectRowBtn.className = 'control-btn has-label';
+    selectRowBtn.innerHTML = '<i class="fa fa-layer-group" aria-hidden="true"></i><span>Section</span>';
+    selectRowBtn.title = 'Select Section';
+    selectRowBtn.setAttribute('aria-label', 'Select parent section');
+    selectRowBtn.onclick = (event) => {
+      event.stopPropagation();
+      const rowElement = this.canvas.querySelector(`[data-row-id="${rowId}"]`);
+      this.selectElement(rowElement, { type: 'row', rowId });
+    };
 
     const selectColumnBtn = document.createElement('button');
     selectColumnBtn.type = 'button';
@@ -1579,6 +1757,24 @@ class CanvasController {
       e.stopPropagation();
       const columnElement = this.canvas.querySelector(`[data-column-id="${columnId}"]`);
       this.selectElement(columnElement, { type: 'column', rowId, columnId });
+    };
+
+    const widgets = this.editor.getLayoutManager().getRow(rowId)?.columns.find(column => column.id === columnId)?.widgets || [];
+    const widgetIndex = widgets.findIndex(item => item.id === widgetId);
+    const moveMenu = this.createToolbarMoveMenu(displayName, [
+      { icon: 'fa-arrow-up', label: 'Move up', disabled: widgetIndex <= 0, action: () => this.moveWidgetUp(rowId, columnId, widgetId) },
+      { icon: 'fa-arrow-down', label: 'Move down', disabled: widgetIndex === -1 || widgetIndex >= widgets.length - 1, action: () => this.moveWidgetDown(rowId, columnId, widgetId) }
+    ]);
+
+    const addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.className = 'control-btn has-label';
+    addBtn.innerHTML = '<i class="fa fa-plus" aria-hidden="true"></i><span>Add</span>';
+    addBtn.title = `Add widget after ${displayName}`;
+    addBtn.setAttribute('aria-label', 'Add widget');
+    addBtn.onclick = (event) => {
+      event.stopPropagation();
+      this.showWidgetChooser(rowId, columnId, addBtn);
     };
     
     // Edit button
@@ -1607,10 +1803,10 @@ class CanvasController {
       this.deleteWidget(rowId, columnId, widgetId);
     };
 
-    controls.appendChild(context);
-    controls.appendChild(selectColumnBtn);
-    controls.appendChild(editBtn);
-    controls.appendChild(deleteBtn);
+    const grip = this.createToolbarGrip(displayName);
+    parents.append(selectRowBtn, selectColumnBtn);
+    actions.append(context, moveMenu, addBtn, editBtn, deleteBtn, grip);
+    controls.append(parents, actions);
     
     return controls;
   }
@@ -1621,23 +1817,30 @@ class CanvasController {
    * @param {Object} context - Context object with type, rowId, columnId, widgetId
    * @param {Object} options - Options object (optional)
    * @param {boolean} options.skipPreviewRefresh - If true, skip refreshing preview (for preview selections)
+   * @param {boolean} options.showControls - Whether the selected element's toolbar should be visible
    */
   selectElement(element, context, options) {
+    const opts = options || {};
+
     // Remove previous selection
     if (this.selectedElement) {
       this.selectedElement.classList.remove('selected');
+      this.selectedElement.classList.remove('selection-controls-hidden');
     }
     
     // Set new selection
     this.selectedElement = element;
     this.selectedContext = context;
+    this.selectionControlsVisible = opts.showControls !== false;
     
     if (element) {
       element.classList.add('selected');
-      this.scheduleControlsPosition();
+      element.classList.toggle('selection-controls-hidden', !this.selectionControlsVisible);
+      if (this.selectionControlsVisible) {
+        this.scheduleControlsPosition();
+      }
       
       // Update properties panel with skip flag if provided
-      const opts = options || {};
       this.editor.getPropertiesPanel().show(context, opts.skipPreviewRefresh);
 
       if (!opts.skipPreviewRefresh && typeof globalThis !== 'undefined' && globalThis.previewHoverManager &&
@@ -1676,11 +1879,15 @@ class CanvasController {
 
     if (this.selectedElement && this.selectedElement !== element) {
       this.selectedElement.classList.remove('selected');
+      this.selectedElement.classList.remove('selection-controls-hidden');
     }
 
     this.selectedElement = element;
     element.classList.add('selected');
-    this.scheduleControlsPosition();
+    element.classList.toggle('selection-controls-hidden', !this.selectionControlsVisible);
+    if (this.selectionControlsVisible) {
+      this.scheduleControlsPosition();
+    }
 
     if (opts.updateProperties !== false) {
       this.editor.getPropertiesPanel().show(this.selectedContext, true);
@@ -1702,6 +1909,7 @@ class CanvasController {
   clearSelection() {
     if (this.selectedElement) {
       this.selectedElement.classList.remove('selected');
+      this.selectedElement.classList.remove('selection-controls-hidden');
       const controls = this.selectedElement.querySelector(':scope > .element-controls');
       if (controls) {
         controls.classList.remove('is-compact');
@@ -1711,6 +1919,7 @@ class CanvasController {
     }
     this.selectedElement = null;
     this.selectedContext = null;
+    this.selectionControlsVisible = true;
   }
   
   /**

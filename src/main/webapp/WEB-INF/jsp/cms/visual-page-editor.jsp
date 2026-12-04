@@ -229,9 +229,9 @@
           <div style="margin-bottom: 15px; display: flex; gap: 5px; align-items: center;">
             <label style="font-size: 12px; color: var(--editor-text-muted); white-space: nowrap;">Sort by:</label>
             <select id="pages-sort-select" class="property-input" style="flex: 1; padding: 6px; font-size: 13px;">
-              <option value="a-z">A-Z</option>
               <option value="modified">Last Modified</option>
               <option value="hierarchy">Hierarchy</option>
+              <option value="a-z">A-Z</option>
             </select>
           </div>
           <div id="pages-hierarchy-nav" style="display: none; margin-bottom: 10px; padding: 8px; background: var(--editor-hover-bg); border-radius: 4px; font-size: 12px;">

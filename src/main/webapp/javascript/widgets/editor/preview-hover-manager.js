@@ -63,6 +63,7 @@ class PreviewHoverManager {
       id: null,
       boundingBox: null
     };
+    this.lockedControlsVisible = false;
     
     this.isEnabled = false;
     this._selectionSyncFrame = null;
@@ -373,6 +374,7 @@ class PreviewHoverManager {
         id: null,
         boundingBox: null
       };
+      this.lockedControlsVisible = false;
       // Clear any active hover states
       this.hoverOverlay.hideOutline();
       this.hoverOverlay.removeActionButton();
@@ -396,6 +398,7 @@ class PreviewHoverManager {
         id: null,
         boundingBox: null
       };
+      this.lockedControlsVisible = false;
       // Clear any active hover states
       this.hoverOverlay.hideOutline();
       this.hoverOverlay.removeActionButton();
@@ -602,7 +605,7 @@ class PreviewHoverManager {
    * Programmatically highlight an element in the preview based on editor context
    * @param {Object} context - Context object with type, rowId, columnId, widgetId
    */
-  selectElementByContext(context) {
+  selectElementByContext(context, options) {
     if (!context || !context.type) {
       return;
     }
@@ -653,12 +656,13 @@ class PreviewHoverManager {
       columnId: columnId || null,
       boundingBox: boundingBox
     };
+    this.lockedControlsVisible = !!(options && options.showControls);
 
     // Show the locked outline and controls for the selected hierarchy level.
     this.hoverOverlay.showLockedOutlineFromBox(boundingBox, type, this.isIframeContainer ? this.previewContainer : null);
     this._renderLockedControls(boundingBox, type, this.isIframeContainer);
     this.hoverState.isOutlineVisible = false;
-    this.hoverState.isButtonVisible = true;
+    this.hoverState.isButtonVisible = this.lockedControlsVisible;
     this._startSelectionTracking();
   }
 
@@ -689,10 +693,14 @@ class PreviewHoverManager {
 
     if (type === 'widget' && context.widgetId) {
       id = context.widgetId;
-      selector = `[data-widget="${context.widgetId}"]`;
-    } else if (type === 'column' && context.columnId) {
+      selector = context.rowId && context.columnId
+        ? `[data-row-id="${context.rowId}"] [data-col-id="${context.columnId}"] [data-widget="${context.widgetId}"]`
+        : `[data-widget="${context.widgetId}"]`;
+    } else     if (type === 'column' && context.columnId) {
       id = context.columnId;
-      selector = `[data-col-id="${context.columnId}"]`;
+      selector = context.rowId
+        ? `[data-row-id="${context.rowId}"] [data-col-id="${context.columnId}"]`
+        : `[data-col-id="${context.columnId}"]`;
     } else if (type === 'row' && context.rowId) {
       id = context.rowId;
       selector = `[data-row-id="${context.rowId}"]`;
@@ -839,6 +847,14 @@ class PreviewHoverManager {
     
     try {
       const { type, id, rowId, columnId } = selectedElement;
+      const actionTarget = event && event.target && event.target.closest
+        ? event.target.closest('[data-toolbar-action]')
+        : null;
+      const action = actionTarget ? actionTarget.dataset.toolbarAction : 'edit';
+
+      if (action !== 'edit' && this._runToolbarAction(action, selectedElement, actionTarget)) {
+        return;
+      }
       
       console.debug('PreviewHoverManager: Action button clicked for element:', { type, id, rowId, columnId });
       
@@ -874,6 +890,7 @@ class PreviewHoverManager {
           columnId: selectedElement.columnId || null,
           boundingBox: selectedElement.boundingBox
         };
+        this.lockedControlsVisible = true;
         console.debug('PreviewHoverManager: Locked element:', this.lockedElement.type, this.lockedElement.id);
 
           // Hide any existing locked outline to avoid a brief incorrect position
@@ -911,13 +928,19 @@ class PreviewHoverManager {
     this._onElementLost();
   }
 
-  _onParentActionButtonClick() {
+  _onParentActionButtonClick(event) {
     if (!this.lockedElement || !this.lockedElement.type) {
       return;
     }
 
+    const parentType = event && event.currentTarget ? event.currentTarget.dataset.parentType : null;
     let context = null;
-    if (this.lockedElement.type === 'widget' && this.lockedElement.columnId) {
+    if (parentType === 'row' && this.lockedElement.rowId) {
+      context = {
+        type: 'row',
+        rowId: this.lockedElement.rowId
+      };
+    } else if (this.lockedElement.type === 'widget' && this.lockedElement.columnId) {
       context = {
         type: 'column',
         rowId: this.lockedElement.rowId,
@@ -934,26 +957,88 @@ class PreviewHoverManager {
       return;
     }
 
-    const elementInfo = this._getPreviewElementInfo(context);
-    if (!elementInfo || !elementInfo.element) {
+    const editor = typeof window !== 'undefined' ? window.pageEditor : null;
+    const controller = editor && typeof editor.getCanvasController === 'function'
+      ? editor.getCanvasController()
+      : null;
+    if (!controller) {
       return;
     }
 
-    const rect = elementInfo.element.getBoundingClientRect();
-    this.hoverState.currentElement = {
-      type: elementInfo.type,
-      element: null,
-      id: elementInfo.id,
-      rowId: elementInfo.rowId,
-      columnId: elementInfo.columnId,
-      boundingBox: {
-        top: rect.top,
-        left: rect.left,
-        width: rect.width,
-        height: rect.height
-      }
-    };
-    this._onActionButtonClick();
+    const element = context.type === 'row'
+      ? controller.canvas.querySelector(`[data-row-id="${context.rowId}"]`)
+      : controller.canvas.querySelector(`[data-row-id="${context.rowId}"] [data-column-id="${context.columnId}"]`);
+    if (!element) {
+      return;
+    }
+
+    controller.selectElement(element, context, {
+      skipPreviewRefresh: true,
+      showControls: false
+    });
+    this.selectElementByContext(context, { showControls: true });
+  }
+
+  _runToolbarAction(action, selectedElement, actionTarget) {
+    const editor = typeof window !== 'undefined' ? window.pageEditor : null;
+    const controller = editor && typeof editor.getCanvasController === 'function'
+      ? editor.getCanvasController()
+      : null;
+    if (!controller) {
+      return false;
+    }
+
+    const { type, id, rowId, columnId } = selectedElement;
+    switch (action) {
+      case 'move-previous':
+        if (type === 'row') controller.moveRowUp(id);
+        else if (type === 'column') controller.moveColumnLeft(rowId, id);
+        else controller.moveWidgetUp(rowId, columnId, id);
+        return true;
+      case 'move-next':
+        if (type === 'row') controller.moveRowDown(id);
+        else if (type === 'column') controller.moveColumnRight(rowId, id);
+        else controller.moveWidgetDown(rowId, columnId, id);
+        return true;
+      case 'add-before':
+        if (type === 'row') controller.addRowRelative(id, 'before');
+        else if (type === 'column') controller.addColumnBefore(rowId, id);
+        return true;
+      case 'add-after':
+        if (type === 'row') controller.addRowRelative(id, 'after');
+        else if (type === 'column') controller.addColumnAfter(rowId, id);
+        return true;
+      case 'add':
+        if (type === 'widget') {
+          controller.showWidgetChooser(rowId, columnId, actionTarget);
+          return true;
+        }
+        return false;
+      case 'delete':
+        if (type === 'row') controller.deleteRow(id);
+        else if (type === 'column') controller.deleteColumn(rowId, id);
+        else controller.deleteWidget(rowId, columnId, id);
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  _getSelectedElementLabel(type) {
+    if (type !== 'widget') {
+      return null;
+    }
+    const editor = typeof window !== 'undefined' ? window.pageEditor : null;
+    if (!editor || typeof editor.getLayoutManager !== 'function' || !editor.widgetRegistry) {
+      return 'Widget';
+    }
+    const widget = editor.getLayoutManager().getWidget(
+      this.lockedElement.rowId,
+      this.lockedElement.columnId,
+      this.lockedElement.id
+    );
+    const definition = widget && editor.widgetRegistry.get(widget.type);
+    return (definition && definition.name) || (widget && widget.type) || 'Widget';
   }
 
   _renderLockedControls(boundingBox, type, addIframeOffset) {
@@ -961,10 +1046,57 @@ class PreviewHoverManager {
       return;
     }
 
+    if (!this.lockedControlsVisible) {
+      this.hoverOverlay.removeActionButton();
+      this.hoverState.isButtonVisible = false;
+      return;
+    }
+
     const iframe = addIframeOffset ? this.previewContainer : null;
-    this.hoverOverlay.renderActionButtonFromBox(boundingBox, type, iframe);
+    this.hoverOverlay.renderActionButtonFromBox(
+      boundingBox,
+      type,
+      iframe,
+      this._getSelectedElementLabel(type),
+      this._getMoveState(type)
+    );
     this.hoverOverlay.renderParentActionButtonFromBox(boundingBox, type, iframe);
     this.hoverState.isButtonVisible = true;
+  }
+
+  _getMoveState(type) {
+    const editor = typeof window !== 'undefined' ? window.pageEditor : null;
+    if (!editor || typeof editor.getLayoutManager !== 'function') {
+      return { previousDisabled: false, nextDisabled: false };
+    }
+
+    const layoutManager = editor.getLayoutManager();
+    if (type === 'row') {
+      const rows = layoutManager.getStructure().rows;
+      const index = rows.findIndex(row => row.id === this.lockedElement.id);
+      return {
+        previousDisabled: index <= 0,
+        nextDisabled: index === -1 || index >= rows.length - 1
+      };
+    }
+
+    const row = layoutManager.getRow(this.lockedElement.rowId);
+    if (type === 'column') {
+      const columns = row ? row.columns : [];
+      const index = columns.findIndex(column => column.id === this.lockedElement.id);
+      return {
+        previousDisabled: index <= 0,
+        nextDisabled: index === -1 || index >= columns.length - 1
+      };
+    }
+
+    const column = row && row.columns.find(item => item.id === this.lockedElement.columnId);
+    const widgets = column ? column.widgets : [];
+    const index = widgets.findIndex(widget => widget.id === this.lockedElement.id);
+    return {
+      previousDisabled: index <= 0,
+      nextDisabled: index === -1 || index >= widgets.length - 1
+    };
   }
   
   /**
@@ -998,6 +1130,7 @@ class PreviewHoverManager {
       id: null,
       boundingBox: null
     };
+    this.lockedControlsVisible = false;
     this._stopSelectionTracking();
   }
 

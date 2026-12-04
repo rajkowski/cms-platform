@@ -427,7 +427,7 @@ class HoverOverlay {
    * @param {string} type - Element type ('widget', 'column', 'row')
    * @param {HTMLElement} iframeElement - The iframe element (for offset calculation)
    */
-  renderActionButtonFromBox(boundingBox, type, iframeElement) {
+  renderActionButtonFromBox(boundingBox, type, iframeElement, label, moveState) {
     // Render buttons for all types to avoid relying on outline click areas
     if (!boundingBox) {
       console.debug('HoverOverlay: Missing bounding box for button');
@@ -446,25 +446,11 @@ class HoverOverlay {
       this.removeActionButton();
 
       // Create button element
-      this.actionButtonElement = this._createActionButtonElement(type);
+      this.actionButtonElement = this._createActionButtonElement(type, label, moveState);
       if (!this.actionButtonElement) {
         console.error('HoverOverlay: Failed to create action button');
         return;
       }
-
-      // Calculate button position (top-right of bounding box)
-      const buttonWidth = this._getActionButtonWidth(type);
-      const buttonPosition = this._calculateFixedButtonPosition(
-        viewportBox,
-        iframeElement,
-        buttonWidth,
-        0
-      );
-
-      this.actionButtonElement.style.position = 'fixed';
-      this.actionButtonElement.style.top = buttonPosition.top + 'px';
-      this.actionButtonElement.style.left = buttonPosition.left + 'px';
-      this.actionButtonElement.style.display = buttonPosition.visible ? '' : 'none';
 
       // Add to DOM
       const parentBody = this.doc && this.doc.body ? this.doc.body : null;
@@ -473,6 +459,18 @@ class HoverOverlay {
         console.error('HoverOverlay: Failed to insert action button into DOM');
         return;
       }
+
+      const buttonWidth = this.actionButtonElement.offsetWidth || this._getActionButtonWidth(type);
+      const buttonPosition = this._calculateFixedButtonPosition(
+        viewportBox,
+        iframeElement,
+        buttonWidth,
+        0
+      );
+      this.actionButtonElement.style.position = 'fixed';
+      this.actionButtonElement.style.top = buttonPosition.top + 'px';
+      this.actionButtonElement.style.left = buttonPosition.left + 'px';
+      this.actionButtonElement.style.display = buttonPosition.visible ? '' : 'none';
 
       this.isButtonVisible = true;
       console.debug('HoverOverlay: Action button rendered from bounding box');
@@ -664,19 +662,30 @@ class HoverOverlay {
     const viewportBox = this._toViewportBox(boundingBox, iframeElement);
 
     this.removeParentActionButton();
-    this.parentActionButtonElement = document.createElement('button');
+    this.parentActionButtonElement = document.createElement('div');
     const parentCssType = type === 'widget' ? 'column' : 'row';
     this.parentActionButtonElement.className = `preview-hover-button preview-hover-parent-button preview-hover-button--${parentCssType}`;
-    this.parentActionButtonElement.type = 'button';
-    const parentType = type === 'widget' ? 'column' : 'section';
-    this.parentActionButtonElement.setAttribute('aria-label', `Select ${parentType}`);
-    this.parentActionButtonElement.title = `Select ${parentType}`;
-    this.parentActionButtonElement.innerHTML = `<i class="fas fa-arrow-up" aria-hidden="true"></i><span>${parentType === 'column' ? 'Column' : 'Section'}</span>`;
-    this.parentActionButtonElement.addEventListener('click', this._onParentButtonClick);
 
-    const buttonWidth = 84;
-    this.parentActionButtonElement.style.width = buttonWidth + 'px';
-    const actionButtonWidth = this._getActionButtonWidth(type);
+    const parents = type === 'widget' ? ['row', 'column'] : ['row'];
+    parents.forEach(parentType => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'preview-toolbar-button';
+      button.dataset.parentType = parentType;
+      const label = parentType === 'row' ? 'Section' : 'Column';
+      button.setAttribute('aria-label', `Select ${label}`);
+      button.title = `Select ${label}`;
+      button.innerHTML = `<i class="fas fa-${parentType === 'row' ? 'layer-group' : 'table-columns'}" aria-hidden="true"></i><span>${label}</span>`;
+      button.addEventListener('click', this._onParentButtonClick);
+      this.parentActionButtonElement.appendChild(button);
+    });
+
+    const parentBody = this.doc && this.doc.body ? this.doc.body : null;
+    this._insertElementIntoDOM(this.parentActionButtonElement, parentBody);
+    const buttonWidth = this.parentActionButtonElement.offsetWidth;
+    const actionButtonWidth = this.actionButtonElement
+      ? this.actionButtonElement.offsetWidth
+      : this._getActionButtonWidth(type);
     const buttonPosition = this._calculateFixedButtonPosition(
       viewportBox,
       iframeElement,
@@ -687,8 +696,6 @@ class HoverOverlay {
     this.parentActionButtonElement.style.top = buttonPosition.top + 'px';
     this.parentActionButtonElement.style.left = buttonPosition.left + 'px';
     this.parentActionButtonElement.style.display = buttonPosition.visible ? '' : 'none';
-    const parentBody = this.doc && this.doc.body ? this.doc.body : null;
-    this._insertElementIntoDOM(this.parentActionButtonElement, parentBody);
   }
 
   removeParentActionButton() {
@@ -877,7 +884,7 @@ class HoverOverlay {
   }
 
   _getActionButtonWidth(type) {
-    return type === 'row' ? 140 : type === 'column' ? 148 : 138;
+    return type === 'row' ? 266 : type === 'column' ? 306 : 328;
   }
 
   /**
@@ -982,28 +989,89 @@ class HoverOverlay {
    * @param {string} type - Element type ('widget', 'column', 'row') for styling
    * @returns {Element} Button element
    */
-  _createActionButtonElement(type = 'widget') {
-    const button = document.createElement('button');
-    button.className = 'preview-hover-button preview-hover-button--labeled';
+  _createActionButtonElement(type = 'widget', label = null, moveState = null) {
+    const button = document.createElement('div');
+    button.className = 'preview-hover-button preview-hover-button--toolbar preview-hover-button--labeled';
 
     // Add type-specific styling class
     button.classList.add(`preview-hover-button--${type}`);
 
-    button.type = 'button';
-    button.style.width = this._getActionButtonWidth(type) + 'px';
-    button.setAttribute('aria-label', `Edit ${type} properties`);
-    button.title = `Edit ${type} properties`;
+    button.setAttribute('aria-label', `${type === 'row' ? 'Section' : type} toolbar`);
 
     // Store element type for later reference
     button.dataset.elementType = type;
 
-    const typeLabel = type === 'row' ? 'Section' : type.charAt(0).toUpperCase() + type.slice(1);
-    button.innerHTML = `
-      <span class="preview-hover-context"><i class="fas fa-${type === 'row' ? 'layer-group' : type === 'column' ? 'table-columns' : 'puzzle-piece'}" aria-hidden="true"></i>${typeLabel}</span>
-      <span class="preview-hover-action"><i class="fas fa-sliders" aria-hidden="true"></i>Edit</span>
-    `;
+    const typeLabel = label || (type === 'row' ? 'Section' : type.charAt(0).toUpperCase() + type.slice(1));
+    const context = document.createElement('span');
+    context.className = 'preview-hover-context';
+    const contextIcon = document.createElement('i');
+    contextIcon.className = `fas fa-${type === 'row' ? 'layer-group' : type === 'column' ? 'table-columns' : 'puzzle-piece'}`;
+    contextIcon.setAttribute('aria-hidden', 'true');
+    const contextLabel = document.createElement('span');
+    contextLabel.textContent = typeLabel;
+    context.append(contextIcon, contextLabel);
+    button.appendChild(context);
 
-    // Attach click handler
+    const move = document.createElement('details');
+    move.className = 'preview-toolbar-menu';
+    move.innerHTML = `
+      <summary class="preview-toolbar-button"><i class="fas fa-arrows-up-down" aria-hidden="true"></i><span>Move</span><i class="fas fa-caret-down preview-toolbar-caret" aria-hidden="true"></i></summary>
+      <div class="preview-toolbar-popover" role="menu">
+        <button type="button" class="preview-toolbar-menu-item" data-toolbar-action="move-previous" role="menuitem" ${moveState && moveState.previousDisabled ? 'disabled aria-disabled="true"' : ''}><i class="fas fa-arrow-${type === 'column' ? 'left' : 'up'}" aria-hidden="true"></i><span>Move ${type === 'column' ? 'left' : 'up'}</span></button>
+        <button type="button" class="preview-toolbar-menu-item" data-toolbar-action="move-next" role="menuitem" ${moveState && moveState.nextDisabled ? 'disabled aria-disabled="true"' : ''}><i class="fas fa-arrow-${type === 'column' ? 'right' : 'down'}" aria-hidden="true"></i><span>Move ${type === 'column' ? 'right' : 'down'}</span></button>
+      </div>
+    `;
+    move.querySelector('summary').title = `Move ${typeLabel}`;
+    this._setupPreviewControlMenu(move);
+    button.appendChild(move);
+
+    const add = document.createElement(type === 'widget' ? 'button' : 'details');
+    if (type === 'widget') {
+      add.type = 'button';
+      add.className = 'preview-toolbar-button';
+      add.dataset.toolbarAction = 'add';
+      add.title = `Add widget after ${typeLabel}`;
+      add.innerHTML = '<i class="fas fa-plus" aria-hidden="true"></i><span>Add</span>';
+    } else {
+      add.className = 'preview-toolbar-menu';
+      add.innerHTML = `
+        <summary class="preview-toolbar-button"><i class="fas fa-plus" aria-hidden="true"></i><span>Add</span><i class="fas fa-caret-down preview-toolbar-caret" aria-hidden="true"></i></summary>
+        <div class="preview-toolbar-popover" role="menu">
+          <button type="button" class="preview-toolbar-menu-item" data-toolbar-action="add-before" role="menuitem"><i class="fas fa-arrow-${type === 'column' ? 'left' : 'up'}" aria-hidden="true"></i><span>${type === 'row' ? 'Section' : 'Column'} before</span></button>
+          <button type="button" class="preview-toolbar-menu-item" data-toolbar-action="add-after" role="menuitem"><i class="fas fa-arrow-${type === 'column' ? 'right' : 'down'}" aria-hidden="true"></i><span>${type === 'row' ? 'Section' : 'Column'} after</span></button>
+        </div>
+      `;
+      add.querySelector('summary').title = `Add ${type === 'row' ? 'section' : 'column'}`;
+      this._setupPreviewControlMenu(add);
+    }
+    button.appendChild(add);
+
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'preview-toolbar-button';
+    edit.dataset.toolbarAction = 'edit';
+    edit.title = `Edit ${typeLabel}`;
+    edit.innerHTML = '<i class="fas fa-sliders" aria-hidden="true"></i><span>Edit</span>';
+    button.appendChild(edit);
+
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'preview-toolbar-button preview-toolbar-danger';
+    remove.dataset.toolbarAction = 'delete';
+    remove.title = `Delete ${typeLabel}`;
+    remove.setAttribute('aria-label', `Delete ${typeLabel}`);
+    remove.innerHTML = '<i class="fas fa-trash" aria-hidden="true"></i>';
+    button.appendChild(remove);
+
+    if (type === 'row' || type === 'widget') {
+      const grip = document.createElement('span');
+      grip.className = 'preview-toolbar-grip';
+      grip.title = `Drag ${typeLabel}`;
+      grip.setAttribute('aria-hidden', 'true');
+      grip.innerHTML = '<i class="fas fa-grip-vertical" aria-hidden="true"></i>';
+      button.appendChild(grip);
+    }
+
     button.addEventListener('click', this._onButtonClick);
 
     // Add hover handlers to prevent flickering
@@ -1029,6 +1097,46 @@ class HoverOverlay {
     });
 
     return button;
+  }
+
+  _setupPreviewControlMenu(menu) {
+    const summary = menu.querySelector(':scope > summary');
+    const popover = menu.querySelector(':scope > .preview-toolbar-popover');
+    const hasEnabledItem = Array.from(menu.querySelectorAll('.preview-toolbar-menu-item')).some(item => !item.disabled);
+    summary.classList.toggle('disabled', !hasEnabledItem);
+    summary.setAttribute('aria-disabled', String(!hasEnabledItem));
+    summary.addEventListener('click', event => {
+      event.stopPropagation();
+      if (!hasEnabledItem) {
+        event.preventDefault();
+      }
+    });
+    menu.addEventListener('toggle', () => {
+      if (!menu.open) {
+        return;
+      }
+      this.doc.querySelectorAll('.preview-toolbar-menu[open]').forEach(openMenu => {
+        if (openMenu !== menu) {
+          openMenu.removeAttribute('open');
+        }
+      });
+      popover.style.left = '0';
+      popover.style.right = 'auto';
+      popover.style.top = '0';
+      const summaryRect = summary.getBoundingClientRect();
+      const popoverRect = popover.getBoundingClientRect();
+      const viewportWidth = this.win.innerWidth;
+      const viewportHeight = this.win.innerHeight;
+      const gutter = 8;
+      const offset = 7;
+      let left = Math.max(gutter, Math.min(summaryRect.left, viewportWidth - popoverRect.width - gutter));
+      let top = summaryRect.bottom + offset;
+      if (top + popoverRect.height > viewportHeight - gutter) {
+        top = Math.max(gutter, summaryRect.top - popoverRect.height - offset);
+      }
+      popover.style.left = `${left}px`;
+      popover.style.top = `${top}px`;
+    });
   }
 
   /**

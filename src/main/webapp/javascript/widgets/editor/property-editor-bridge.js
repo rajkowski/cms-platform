@@ -168,7 +168,10 @@ class PropertyEditorBridge {
       
       console.debug('PropertyEditorBridge: Calling canvasController.selectElement with context:', context);
       // Pass skipPreviewRefresh=true to prevent auto-refresh when selecting from preview
-      canvasController.selectElement(widgetElement, context, { skipPreviewRefresh: true });
+      canvasController.selectElement(widgetElement, context, {
+        skipPreviewRefresh: true,
+        showControls: false
+      });
       console.debug('PropertyEditorBridge: Widget selected in canvas:', canvasWidgetId, 'from preview ID:', widgetId);
       return true;
       
@@ -223,7 +226,9 @@ class PropertyEditorBridge {
       
       // Find the column element in the main canvas
       // Main canvas uses data-column-id attribute
-      const columnElement = document.querySelector(`[data-column-id="${canvasColumnId}"]`);
+      const columnElement = canvasRowId
+        ? document.querySelector(`[data-row-id="${canvasRowId}"] [data-column-id="${canvasColumnId}"]`)
+        : document.querySelector(`[data-column-id="${canvasColumnId}"]`);
       if (!columnElement) {
         console.error('PropertyEditorBridge: Column element not found in main canvas:', canvasColumnId, 'from preview ID:', columnId);
         this._handleError('Column not found in main canvas', new Error(`Column ${canvasColumnId} not found`));
@@ -255,7 +260,10 @@ class PropertyEditorBridge {
         columnId: canvasColumnId
       };
       
-      canvasController.selectElement(columnElement, context, { skipPreviewRefresh: true });
+      canvasController.selectElement(columnElement, context, {
+        skipPreviewRefresh: true,
+        showControls: false
+      });
       console.debug('PropertyEditorBridge: Column selected in canvas:', canvasColumnId, 'from preview ID:', columnId);
       return true;
       
@@ -322,7 +330,10 @@ class PropertyEditorBridge {
         rowId: canvasRowId
       };
       
-      canvasController.selectElement(rowElement, context, { skipPreviewRefresh: true });
+      canvasController.selectElement(rowElement, context, {
+        skipPreviewRefresh: true,
+        showControls: false
+      });
       console.debug('PropertyEditorBridge: Row selected in canvas:', canvasRowId, 'from preview ID:', rowId);
       return true;
       

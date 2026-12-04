@@ -770,15 +770,22 @@
 
 .element-controls {
   align-items: center;
-  gap: 2px;
-  padding: 4px;
-  border: 1px solid rgba(15, 23, 42, 0.14);
-  border-radius: 9px;
-  background: var(--editor-bg);
-  color: var(--editor-text);
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16), 0 1px 3px rgba(15, 23, 42, 0.08);
+  gap: 6px;
+  padding: 0;
   z-index: 100;
   white-space: nowrap;
+}
+
+.element-toolbar-set {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid #334155;
+  border-radius: 9px;
+  background: #1e293b;
+  color: #f8fafc;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.24), 0 1px 3px rgba(15, 23, 42, 0.12);
 }
 
 .canvas-row.selected > .row-controls,
@@ -787,13 +794,15 @@
   display: flex;
 }
 
-.column-controls > .control-btn.has-label > span {
+.canvas-row.selected.selection-controls-hidden > .row-controls,
+.canvas-column.selected.selection-controls-hidden > .column-controls,
+.canvas-widget.selected.selection-controls-hidden > .widget-controls {
   display: none;
 }
 
-.element-controls.is-compact > .control-context,
-.element-controls.is-compact > .control-btn.has-label > span,
-.element-controls.is-compact > .control-menu > summary > span {
+.element-controls.is-compact .control-context,
+.element-controls.is-compact .control-btn.has-label > span,
+.element-controls.is-compact .control-menu > summary > span {
   display: none;
 }
 
@@ -803,8 +812,8 @@
   gap: 6px;
   min-height: 26px;
   padding: 0 8px;
-  border-right: 1px solid var(--editor-border);
-  color: var(--editor-text-muted);
+  border-right: 1px solid #475569;
+  color: #cbd5e1;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -812,7 +821,7 @@
 }
 
 .control-context i {
-  color: var(--editor-primary);
+  color: #60a5fa;
 }
 
 .control-btn,
@@ -829,7 +838,7 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--editor-text-muted);
+  color: #e2e8f0;
   cursor: pointer;
   font-size: 12px;
   font-weight: 600;
@@ -851,8 +860,8 @@
 
 .control-btn:hover,
 .control-menu > summary:hover {
-  background: var(--editor-hover-bg);
-  color: var(--editor-primary);
+  background: #334155;
+  color: #ffffff;
 }
 
 .control-caret {
@@ -865,8 +874,8 @@
 }
 
 .control-menu[open] > summary {
-  background: var(--editor-active-bg);
-  color: var(--editor-primary);
+  background: #334155;
+  color: #ffffff;
 }
 
 .control-menu-popover {
@@ -909,6 +918,27 @@
   outline: 0;
 }
 
+.control-menu-item:disabled,
+.control-menu-item:disabled:hover,
+.control-menu-item:disabled:focus-visible {
+  background: transparent;
+  color: #64748b;
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+.control-menu-item:disabled i {
+  color: #64748b;
+}
+
+.control-menu > summary.disabled,
+.control-menu > summary.disabled:hover {
+  background: transparent;
+  color: #64748b;
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 /* Button Group Styles */
 
 .button-group .button {
@@ -928,16 +958,33 @@
 }
 
 .control-btn.danger {
-  color: #dc3545;
+  color: #f87171;
+}
+
+.toolbar-grip,
+.preview-toolbar-grip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  min-height: 28px;
+  padding-left: 3px;
+  color: #94a3b8;
+  cursor: grab;
+}
+
+.toolbar-grip:active,
+.preview-toolbar-grip:active {
+  cursor: grabbing;
 }
 
 .control-btn.danger:hover {
-  background: #fff0f1;
-  color: #b91c2c;
+  background: rgba(248, 113, 113, 0.18);
+  color: #fecaca;
 }
 
 [data-theme="dark"] .element-controls {
-  border-color: rgba(255, 255, 255, 0.12);
+  border-color: transparent;
 }
 
 [data-theme="dark"] .control-btn.danger:hover {

@@ -48,8 +48,8 @@ public class WebPageListAjax extends GenericJsonService {
       return context.writeError("Permission Denied");
     }
 
-    // Get sort parameter (a-z, modified, hierarchy)
-    String sortBy = context.getParameter("sortBy", "a-z");
+    // Get sort parameter (modified, hierarchy, a-z)
+    String sortBy = context.getParameter("sortBy", "modified");
 
     // Retrieve all enabled web pages
     WebPageSpecification specification = new WebPageSpecification();
@@ -58,14 +58,14 @@ public class WebPageListAjax extends GenericJsonService {
     DataConstraints constraints = new DataConstraints();
 
     // Set sorting based on parameter
-    if ("modified".equals(sortBy)) {
-      constraints.setColumnToSortBy("modified", "desc");
+    if ("a-z".equals(sortBy)) {
+      constraints.setColumnToSortBy("page_title", "asc");
     } else if ("hierarchy".equals(sortBy)) {
       // For hierarchy, we'll sort by path from the hierarchy table
       constraints.setColumnToSortBy("link", "asc");
     } else {
-      // Default: A-Z sorting by title
-      constraints.setColumnToSortBy("page_title", "asc");
+      // Default: last modified
+      constraints.setColumnToSortBy("modified", "desc");
     }
 
     List<WebPage> pageList = WebPageRepository.findAll(specification, constraints);
