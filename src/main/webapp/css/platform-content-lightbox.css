@@ -1,0 +1,236 @@
+/*
+ * Copyright 2026 Matt Rajkowski (https://github.com/rajkowski)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+.platform-content img:not(.no-lightbox) {
+  cursor: default;
+}
+
+.platform-content-lightbox-overlay {
+  display: none;
+  position: fixed;
+  z-index: 10000;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.9);
+  text-align: center;
+}
+
+.platform-content-lightbox-overlay.is-open {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.platform-content-lightbox-figure {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 92vw;
+  max-height: 92vh;
+}
+
+.platform-content-lightbox-figure img {
+  max-width: 85vw;
+  max-height: 80vh;
+  display: block;
+  margin: 0 auto;
+  transform-origin: center;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.platform-content-lightbox-figure img.no-transition {
+  transition: none;
+}
+
+.platform-content-lightbox-figure img:not(.no-transition) {
+  transition: transform 0.2s ease-in-out;
+}
+
+.platform-content-lightbox-caption {
+  color: #ffffff;
+  margin-top: 8px;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+
+.platform-content-lightbox-controls {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  z-index: 10001;
+}
+
+.platform-content-lightbox-close,
+.platform-content-lightbox-prev,
+.platform-content-lightbox-next {
+  position: fixed;
+  color: #ffffff;
+  font-size: 36px;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 10001;
+}
+
+.platform-content-lightbox-close {
+  top: 12px;
+  right: 20px;
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  padding: 3px;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+  display: flex;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  font-size: 28px;
+  line-height: 1;
+}
+
+.platform-content-lightbox-close:hover {
+  background: rgba(0, 0, 0, 0.8);
+  border-color: #ffffff;
+}
+
+.platform-content-lightbox-prev,
+.platform-content-lightbox-next {
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 4px;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  transition: all 0.2s ease;
+}
+
+.platform-content-lightbox-prev {
+  top: 50%;
+  left: 10px;
+  transform: translateY(-50%);
+}
+
+.platform-content-lightbox-next {
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+}
+
+.platform-content-lightbox-close:hover,
+.platform-content-lightbox-prev:hover,
+.platform-content-lightbox-next:hover {
+  background: rgba(0, 0, 0, 0.8);
+  border-color: #ffffff;
+}
+
+.platform-content-lightbox-zoom-in,
+.platform-content-lightbox-zoom-out,
+.platform-content-lightbox-zoom-reset {
+  position: relative;
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  color: #ffffff;
+  cursor: pointer;
+  padding: 8px 10px;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+  z-index: 10001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  min-width: 40px;
+  height: 40px;
+}
+
+.platform-content-lightbox-zoom-in svg,
+.platform-content-lightbox-zoom-out svg,
+.platform-content-lightbox-zoom-reset svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+}
+
+.platform-content-lightbox-zoom-in:hover,
+.platform-content-lightbox-zoom-out:hover,
+.platform-content-lightbox-zoom-reset:hover {
+  background: rgba(0, 0, 0, 0.8);
+  border-color: #ffffff;
+}
+
+.platform-content-lightbox-zoom-in:disabled,
+.platform-content-lightbox-zoom-out:disabled,
+.platform-content-lightbox-zoom-reset:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.platform-content-lightbox-zoom-in:disabled:hover,
+.platform-content-lightbox-zoom-out:disabled:hover,
+.platform-content-lightbox-zoom-reset:disabled:hover {
+  background: rgba(0, 0, 0, 0.6);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+/* Tooltip styling for button hover */
+.platform-content-lightbox-zoom-in:hover,
+.platform-content-lightbox-zoom-out:hover,
+.platform-content-lightbox-zoom-reset:hover {
+  position: relative;
+}
+
+.platform-content-lightbox-zoom-in:hover::after,
+.platform-content-lightbox-zoom-out:hover::after,
+.platform-content-lightbox-zoom-reset:hover::after {
+  content: attr(title);
+  position: absolute;
+  bottom: 50px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.9);
+  color: #ffffff;
+  padding: 6px 10px;
+  border-radius: 3px;
+  font-size: 12px;
+  white-space: nowrap;
+  text-transform: none;
+  z-index: 10002;
+  pointer-events: none;
+}
+
+.platform-content-lightbox-zoom-in:hover::before,
+.platform-content-lightbox-zoom-out:hover::before,
+.platform-content-lightbox-zoom-reset:hover::before {
+  content: '';
+  position: absolute;
+  bottom: 46px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 4px solid rgba(0, 0, 0, 0.9);
+  z-index: 10002;
+  pointer-events: none;
+}
