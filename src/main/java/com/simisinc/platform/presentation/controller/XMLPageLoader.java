@@ -1,4 +1,5 @@
 /*
+ * Copyright 2026 Matt Rajkowski (https://github.com/rajkowski)
  * Copyright 2022 SimIS Inc. (https://www.simiscms.com)
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -26,6 +27,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilder;
@@ -69,6 +71,10 @@ public class XMLPageLoader implements Serializable {
 
   public boolean containsKey(String name) {
     return pages.containsKey(name);
+  }
+
+  public Set<String> getPageNames() {
+    return Set.copyOf(pages.keySet());
   }
 
   public void remove(String name) {
