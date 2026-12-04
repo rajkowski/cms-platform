@@ -263,7 +263,7 @@ class PageEditor {
       <div class="empty-canvas" style="cursor: pointer;">
         <i class="fas fa-plus-circle fa-3x margin-bottom-10"></i>
         <h5>Start Building "${this.escapeHtml(title)}"</h5>
-        <p>Click "Add Row" to begin or drag widgets from the palette</p>
+        <p>Click to begin or drag widgets from the palette</p>
       </div>
     `;
     

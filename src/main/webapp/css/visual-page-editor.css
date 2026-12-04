@@ -730,14 +730,14 @@
 
 .row-controls {
   position: absolute;
-  top: -14px;
+  top: 6px;
   right: 10px;
   display: none;
 }
 
 .canvas-row.selected > .row-controls {
   display: block;
-  z-index: 1;
+  z-index: 10;
 }
 
 .column-controls {
@@ -2160,6 +2160,10 @@ input[type="range"].property-input:focus::-moz-range-thumb {
 
 #visual-page-editor-container.preview-only #preview-container.fit-to-width {
   padding: 20px;
+}
+
+#visual-page-editor-container.preview-layout #preview-container {
+  padding-left: 20px;
 }
 
 #preview-container.preview-is-empty #preview-iframe {
