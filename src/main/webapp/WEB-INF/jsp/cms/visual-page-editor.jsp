@@ -61,7 +61,7 @@
         <i class="${font:far()} fa-file-circle-plus" aria-hidden="true"></i><span>Add Page</span>
       </button>
       <button id="add-row-btn" class="button tiny primary no-gap toolbar-action" title="Add a row">
-        <i class="${font:far()} fa-plus" aria-hidden="true"></i><span>Add Row</span>
+        <i class="${font:far()} fa-plus" aria-hidden="true"></i><span>Row</span>
       </button>
     </div>
 
@@ -262,9 +262,15 @@
         <i class="${font:far()} fa-wand-magic-sparkles fa-2x" aria-hidden="true"></i>
         <h5>This Page Is Ready for Improvements</h5>
         <p>There is no page content to preview yet. Switch to the Layout editor to add rows and widgets.</p>
-        <button type="button" id="open-layout-editor-btn" class="button tiny primary radius">
-          <i class="${font:far()} fa-table-columns" aria-hidden="true"></i> Open Layout Editor
-        </button>
+        <div class="preview-empty-actions">
+          <button type="button" id="open-layout-editor-btn" class="button tiny primary radius">
+            <i class="${font:far()} fa-table-columns" aria-hidden="true"></i> Open Layout Editor
+          </button>
+          <button type="button" id="open-split-editor-btn" class="button tiny secondary radius">
+            <i class="${font:far()} fa-eye" aria-hidden="true"></i>
+            <i class="${font:far()} fa-table-columns" aria-hidden="true"></i> Open Preview and Layout
+          </button>
+        </div>
       </div>
       <div class="preview-iframe-host" style="height: 100%; width: 100%;<c:if test="${!empty themePropertyMap['theme.body.backgroundColor']}">background-color:<c:out value="${themePropertyMap['theme.body.backgroundColor']}" /></c:if>">
         <iframe id="preview-iframe" title="Page preview" style="<c:if test="${!empty themePropertyMap['theme.body.backgroundColor']}">background-color:<c:out value="${themePropertyMap['theme.body.backgroundColor']}" /></c:if>"></iframe>
@@ -519,6 +525,7 @@
     const previewError = document.getElementById('preview-error');
     const previewEmptyState = document.getElementById('preview-empty-state');
     const openLayoutEditorButton = document.getElementById('open-layout-editor-btn');
+    const openSplitEditorButton = document.getElementById('open-split-editor-btn');
     const previewFitToggle = document.getElementById('toggle-preview-fit');
 
     // Guard: cleanup any lingering Dragula artifacts that may affect scrolling
@@ -970,6 +977,12 @@
     if (openLayoutEditorButton) {
       openLayoutEditorButton.addEventListener('click', function() {
         applyPreviewState('layout');
+      });
+    }
+
+    if (openSplitEditorButton) {
+      openSplitEditorButton.addEventListener('click', function() {
+        applyPreviewState('preview-layout', { refresh: true });
       });
     }
 

@@ -299,18 +299,18 @@ class PropertiesPanel {
     
     // Size options (small, medium, large)
     const sizeOptions = [
-      '', 'small-12', 'small-11', 'small-10', 'small-9', 'small-8', 'small-7', 'small-6', 
-      'small-5', 'small-4', 'small-3', 'small-2', 'small-1', 'small-auto', 'small-shrink'
+      '', 'small-1', 'small-2', 'small-3', 'small-4', 'small-5', 'small-6',
+      'small-7', 'small-8', 'small-9', 'small-10', 'small-11', 'small-12', 'small-auto', 'small-shrink'
     ];
     
     const mediumOptions = [
-      '', 'medium-12', 'medium-11', 'medium-10', 'medium-9', 'medium-8', 'medium-7', 
-      'medium-6', 'medium-5', 'medium-4', 'medium-3', 'medium-2', 'medium-1', 'medium-auto', 'medium-shrink'
+      '', 'medium-1', 'medium-2', 'medium-3', 'medium-4', 'medium-5', 'medium-6',
+      'medium-7', 'medium-8', 'medium-9', 'medium-10', 'medium-11', 'medium-12', 'medium-auto', 'medium-shrink'
     ];
     
     const largeOptions = [
-      '', 'large-12', 'large-11', 'large-10', 'large-9', 'large-8', 'large-7',
-      'large-6', 'large-5', 'large-4', 'large-3', 'large-2', 'large-1', 'large-auto', 'large-shrink'
+      '', 'large-1', 'large-2', 'large-3', 'large-4', 'large-5', 'large-6',
+      'large-7', 'large-8', 'large-9', 'large-10', 'large-11', 'large-12', 'large-auto', 'large-shrink'
     ];
     
     const paddingOptions = [
@@ -377,125 +377,168 @@ class PropertiesPanel {
     const largeClass = findSupportedClass(largeOptions);
     const paddingTopClass = findSupportedClass(paddingOptions);
     const paddingBottomClass = findSupportedClass(paddingBottomOptions);
-    const calloutClass = findSupportedClass(calloutOptions.map(option => option.value));
+    const calloutClass = calloutOptions
+      .slice()
+      .sort((a, b) => b.value.length - a.value.length)
+      .find(option => option.value && option.value.split(' ').every(cssClass => cssClasses.includes(cssClass)))?.value || '';
     const alignmentClass = findSupportedClass(alignmentOptions);
     const textClass = findSupportedClass(textOptions);
     
     // Calculate unhandled classes to add to custom CSS
-    const handledClasses = [smallClass, mediumClass, largeClass, paddingTopClass, paddingBottomClass, calloutClass, alignmentClass, textClass].filter(c => c);
+    const handledClasses = [smallClass, mediumClass, largeClass, paddingTopClass, paddingBottomClass, calloutClass, alignmentClass, textClass]
+      .filter(c => c)
+      .flatMap(c => c.split(' '));
     const unhandledClasses = cssClasses.filter(c => !handledClasses.includes(c)).join(' ');
-    
-    let html = `<h6>Column Properties</h6>`;
-    
+
+    const getSizeLabel = (size, fallback) => {
+      if (!size) return fallback;
+      if (size.endsWith('-auto')) return 'Auto';
+      if (size.endsWith('-shrink')) return 'Content';
+      const columns = size.split('-').pop();
+      return `${columns} / 12`;
+    };
+
+    const renderRangeControl = (id, label, options, currentValue, defaultLabel) => {
+      const values = options.map(option => typeof option === 'string' ? option : option.value);
+      const labels = options.map(option => {
+        if (typeof option === 'string') return getSizeLabel(option, defaultLabel);
+        return option.label;
+      });
+      const currentIndex = Math.max(0, values.indexOf(currentValue));
+      const dataValues = JSON.stringify(values).replace(/'/g, '&#39;');
+      const dataLabels = JSON.stringify(labels).replace(/'/g, '&#39;');
+      return `<div class="property-group property-range-group">
+        <div class="property-control-header">
+          <label class="property-label" id="${id}-label" for="${id}-slider">${label}</label>
+          <output class="property-value-badge" id="${id}-output" for="${id}-slider">${labels[currentIndex]}</output>
+        </div>
+        <input type="range" class="property-range" id="${id}-slider" min="0" max="${values.length - 1}" step="1" value="${currentIndex}" data-target="${id}" data-values='${dataValues}' data-labels='${dataLabels}' aria-labelledby="${id}-label" />
+        <input type="hidden" id="${id}" value="${this.escapeHtml(currentValue)}" />
+      </div>`;
+    };
+
+    const renderChoiceControl = (id, label, options, currentValue, compact = false) => {
+      const buttons = options.map(option => {
+        const selected = option.value === currentValue;
+        const icon = option.icon ? `<i class="${option.icon}" aria-hidden="true"></i>` : '';
+        return `<button type="button" class="property-choice-button${selected ? ' active' : ''}" data-value="${this.escapeHtml(option.value)}" role="radio" aria-checked="${selected}" tabindex="${selected ? '0' : '-1'}">
+          ${icon}<span>${option.shortLabel || option.label}</span>
+        </button>`;
+      }).join('');
+      return `<div class="property-group">
+        <div class="property-label" id="${id}-label">${label}</div>
+        <div class="property-choice-group${compact ? ' property-choice-group-compact' : ''}" role="radiogroup" aria-labelledby="${id}-label" data-property-choice="${id}">
+          ${buttons}
+        </div>
+        <input type="hidden" id="${id}" value="${this.escapeHtml(currentValue)}" />
+      </div>`;
+    };
+
+    let html = `<div class="properties-heading">
+      <div>
+        <h6>Column Properties</h6>
+        <p>Adjust layout and appearance for this column.</p>
+      </div>
+    </div>`;
+
     // Size section
-    html += `<div style="border-bottom:1px solid var(--editor-border);padding-bottom:10px;margin-bottom:10px;">
-      <div style="font-weight:bold;font-size:13px;margin-bottom:8px;">Responsive Sizes</div>
-      
-      <div class="property-group">
-        <div class="property-label">Small (Phone)</div>
-        <select class="property-input" id="column-size-small">`;
-    for (const size of sizeOptions) {
-      const selected = smallClass === size ? 'selected' : '';
-      const label = size || '(none)';
-      html += `<option value="${size}" ${selected}>${label}</option>`;
-    }
-    html += `</select></div>
-      
-      <div class="property-group">
-        <div class="property-label">Medium (Tablet)</div>
-        <select class="property-input" id="column-size-medium">`;
-    for (const size of mediumOptions) {
-      const selected = mediumClass === size ? 'selected' : '';
-      html += `<option value="${size}" ${selected}>${size || '(same as small)'}</option>`;
-    }
-    html += `</select></div>
-      
-      <div class="property-group">
-        <div class="property-label">Large (Desktop)</div>
-        <select class="property-input" id="column-size-large">`;
-    for (const size of largeOptions) {
-      const selected = largeClass === size ? 'selected' : '';
-      html += `<option value="${size}" ${selected}>${size || '(same as medium)'}</option>`;
-    }
-    html += `</select></div>
-    </div>`;
-    
+    html += `<section class="property-section">
+      <div class="property-section-title">
+        <span>Responsive width</span>
+        <span class="property-section-hint">12-column grid</span>
+      </div>
+      ${renderRangeControl('column-size-small', 'Phone', sizeOptions, smallClass, 'Inherit')}
+      ${renderRangeControl('column-size-medium', 'Tablet', mediumOptions, mediumClass, 'Same as phone')}
+      ${renderRangeControl('column-size-large', 'Desktop', largeOptions, largeClass, 'Same as tablet')}
+    </section>`;
+
     // Spacing section
-    html += `<div style="border-bottom:1px solid var(--editor-border);padding-bottom:10px;margin-bottom:10px;">
-      <div style="font-weight:bold;font-size:13px;margin-bottom:8px;">Spacing (Padding)</div>
-      
-      <div class="property-group">
-        <div class="property-label">Top Padding</div>
-        <select class="property-input" id="column-padding-top">`;
-    for (const option of paddingOptions) {
-      const selected = paddingTopClass === option.value ? 'selected' : '';
-      html += `<option value="${option.value}" ${selected}>${option.label}</option>`;
-    }
-    html += `</select></div>
-      
-      <div class="property-group">
-        <div class="property-label">Bottom Padding</div>
-        <select class="property-input" id="column-padding-bottom">`;
-    for (const option of paddingBottomOptions) {
-      const selected = paddingBottomClass === option.value ? 'selected' : '';
-      html += `<option value="${option.value}" ${selected}>${option.label}</option>`;
-    }
-    html += `</select></div>
-    </div>`;
-    
-    // Callout/Box section
-    html += `<div style="border-bottom:1px solid var(--editor-border);padding-bottom:10px;margin-bottom:10px;">
-      <div class="property-group">
-        <div class="property-label">Box Style</div>
-        <select class="property-input" id="column-callout">`;
-    for (const option of calloutOptions) {
-      // Default to 'none' if no callout class exists
-      const selected = (calloutClass === option.value || (!calloutClass && option.value === '')) ? 'selected' : '';
-      html += `<option value="${option.value}" ${selected}>${option.label}</option>`;
-    }
-    html += `</select></div>
-    </div>`;
-    
-    // Alignment section
-    html += `<div style="border-bottom:1px solid var(--editor-border);padding-bottom:10px;margin-bottom:10px;">
-      <div class="property-group">
-        <div class="property-label">Alignment</div>
-        <select class="property-input" id="column-alignment">`;
-    for (const option of alignmentOptions) {
-      const selected = alignmentClass === option.value ? 'selected' : '';
-      html += `<option value="${option.value}" ${selected}>${option.label}</option>`;
-    }
-    html += `</select></div>
-    </div>`;
-    
-    // Text section
-    html += `<div style="border-bottom:1px solid var(--editor-border);padding-bottom:10px;margin-bottom:10px;">
-      <div class="property-group">
-        <div class="property-label">Text Style</div>
-        <select class="property-input" id="column-text">`;
-    for (const option of textOptions) {
-      const selected = textClass === option.value ? 'selected' : '';
-      html += `<option value="${option.value}" ${selected}>${option.label}</option>`;
-    }
-    html += `</select></div>
-    </div>`;
-    
-    // Custom CSS
-    html += `<div class="property-group">
-      <label style="margin-bottom:10px;"><input type="checkbox" id="column-hr" ${column.hr ? 'checked' : ''} /> Horizontal Line</label>
-      <label style="margin-bottom:10px;"><input type="checkbox" id="column-sticky" ${column.sticky ? 'checked' : ''} /> Sticky</label>
-    </div>`;
-    
-    html += `<div class="property-group">
-      <div class="property-label">Additional CSS Classes</div>
-      <input type="text" class="property-input" id="column-css-custom" value="${this.escapeHtml(unhandledClasses)}" placeholder="Custom classes" />
-      <div style="font-size:12px;color:var(--editor-text-muted);margin-top:5px;">Any additional custom classes (space-separated)</div>
-    </div>`;
+    html += `<section class="property-section">
+      <div class="property-section-title">
+        <span>Spacing</span>
+        <span class="property-section-hint">Padding</span>
+      </div>
+      ${renderRangeControl('column-padding-top', 'Top', paddingOptions, paddingTopClass, 'None')}
+      ${renderRangeControl('column-padding-bottom', 'Bottom', paddingBottomOptions, paddingBottomClass, 'None')}
+    </section>`;
+
+    const modernCalloutOptions = calloutOptions.map(option => ({
+      ...option,
+      shortLabel: option.value === '' ? 'None' :
+        option.value === 'callout' ? 'Standard' :
+        option.label.replace('Callout ', '').replace(/^with /, '')
+    }));
+    const modernAlignmentOptions = [
+      { value: '', label: 'Default', shortLabel: 'Default', icon: 'far fa-align-center' },
+      { value: 'align-left', label: 'Left', shortLabel: 'Left', icon: 'far fa-align-left' },
+      { value: 'align-center', label: 'Center', shortLabel: 'Center', icon: 'far fa-align-center' },
+      { value: 'align-right', label: 'Right', shortLabel: 'Right', icon: 'far fa-align-right' },
+      { value: 'align-justify', label: 'Justify', shortLabel: 'Justify', icon: 'far fa-align-justify' }
+    ];
+    const modernTextOptions = [
+      { value: '', label: 'Regular' },
+      { value: 'text-bold', label: 'Bold', icon: 'fas fa-bold' },
+      { value: 'text-underline', label: 'Underline', icon: 'fas fa-underline' },
+      { value: 'text-strike', label: 'Strike', icon: 'fas fa-strikethrough' },
+      { value: 'text-no-wrap', label: 'No wrap' },
+      { value: 'text-middle', label: 'Middle' }
+    ];
+
+    // Appearance section
+    html += `<section class="property-section">
+      <div class="property-section-title">
+        <span>Appearance</span>
+      </div>
+      ${renderChoiceControl('column-callout', 'Box style', modernCalloutOptions, calloutClass)}
+      ${renderChoiceControl('column-alignment', 'Alignment', modernAlignmentOptions, alignmentClass, true)}
+      ${renderChoiceControl('column-text', 'Text style', modernTextOptions, textClass)}
+    </section>`;
+
+    // Switches
+    html += `<section class="property-section">
+      <div class="property-section-title">
+        <span>Behavior</span>
+      </div>
+      <label class="property-switch-row" for="column-hr">
+        <span>
+          <strong>Horizontal line</strong>
+          <small>Add a divider after this column.</small>
+        </span>
+        <span class="property-switch">
+          <input type="checkbox" id="column-hr" ${column.hr ? 'checked' : ''} />
+          <span class="property-switch-track" aria-hidden="true"></span>
+        </span>
+      </label>
+      <label class="property-switch-row" for="column-sticky">
+        <span>
+          <strong>Sticky</strong>
+          <small>Keep this column visible while scrolling.</small>
+        </span>
+        <span class="property-switch">
+          <input type="checkbox" id="column-sticky" ${column.sticky ? 'checked' : ''} />
+          <span class="property-switch-track" aria-hidden="true"></span>
+        </span>
+      </label>
+    </section>`;
+
+    html += `<section class="property-section property-section-custom">
+      <div class="property-section-title">
+        <label for="column-css-custom">Custom classes</label>
+      </div>
+      <div class="property-text-control">
+        <i class="far fa-code" aria-hidden="true"></i>
+        <input type="text" class="property-input" id="column-css-custom" value="${this.escapeHtml(unhandledClasses)}" placeholder="e.g. rounded shadow" autocomplete="off" spellcheck="false" />
+      </div>
+      <p class="property-help">Separate multiple CSS classes with spaces.</p>
+    </section>`;
     
     // CSS preview
-    html += `<div class="property-group" style="background:var(--editor-panel-bg);padding:10px;border-radius:4px;margin:10px 0;border:1px solid var(--editor-border);">
-      <div style="font-weight:bold;font-size:12px;margin-bottom:5px;">Applied Classes</div>
-      <div id="column-css-preview" style="font-family:monospace;font-size:11px;word-break:break-all;max-height:100px;overflow-y:auto;"></div>
+    html += `<div class="property-code-preview">
+      <div class="property-code-preview-title">
+        <span>Applied classes</span>
+        <i class="far fa-code" aria-hidden="true"></i>
+      </div>
+      <code id="column-css-preview"></code>
     </div>`;
     
     this.content.innerHTML = html;
@@ -545,12 +588,51 @@ class PropertiesPanel {
       }
     };
     
-    ['column-size-small', 'column-size-medium', 'column-size-large', 'column-padding-top', 'column-padding-bottom', 'column-callout', 'column-alignment', 'column-text', 'column-css-custom'].forEach(id => {
+    ['column-css-custom'].forEach(id => {
       const el = document.getElementById(id);
       if (el) {
         el.addEventListener('change', function() { updatePreview(); });
         el.addEventListener('input', function() { updatePreview(); });
       }
+    });
+
+    this.content.querySelectorAll('.property-range[data-target]').forEach(control => {
+      control.addEventListener('input', function() {
+        const values = JSON.parse(this.getAttribute('data-values') || '[]');
+        const labels = JSON.parse(this.getAttribute('data-labels') || '[]');
+        const index = Number.parseInt(this.value, 10);
+        const target = document.getElementById(this.getAttribute('data-target'));
+        const output = document.getElementById(`${this.getAttribute('data-target')}-output`);
+        if (target) target.value = values[index] || '';
+        if (output) output.textContent = labels[index] || '';
+        updatePreview();
+      });
+    });
+
+    this.content.querySelectorAll('[data-property-choice]').forEach(group => {
+      group.querySelectorAll('[data-value]').forEach(button => {
+        const selectChoice = function() {
+          const target = document.getElementById(group.getAttribute('data-property-choice'));
+          if (target) target.value = this.getAttribute('data-value') || '';
+          group.querySelectorAll('[data-value]').forEach(choice => {
+            const selected = choice === this;
+            choice.classList.toggle('active', selected);
+            choice.setAttribute('aria-checked', String(selected));
+            choice.tabIndex = selected ? 0 : -1;
+          });
+          updatePreview();
+        };
+        button.addEventListener('click', selectChoice);
+        button.addEventListener('keydown', function(event) {
+          if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+          event.preventDefault();
+          const buttons = Array.from(group.querySelectorAll('[data-value]'));
+          const direction = ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : -1;
+          const next = buttons[(buttons.indexOf(this) + direction + buttons.length) % buttons.length];
+          next.focus();
+          selectChoice.call(next);
+        });
+      });
     });
     
     // Opening properties must not rewrite the model or history.
@@ -997,7 +1079,7 @@ class PropertiesPanel {
                   <th style="padding: 10px; text-align: center; width: 30px; color: var(--editor-text); font-weight: bold;" title="Drag to reorder"><i class="fa fa-bars"></i></th>
                   <th style="padding: 10px; text-align: center; width: 40px; color: var(--editor-text); font-weight: bold;">№</th>
     `;
-    
+
     // Add column headers for each attribute
     for (const [attrName, attrDef] of Object.entries(attributes)) {
       const columnLabel = attrDef.label || attrName;

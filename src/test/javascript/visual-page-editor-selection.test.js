@@ -418,6 +418,61 @@ describe('Visual page editor selection controls', () => {
       .toBe('cell text-center inline-card');
   });
 
+  test('column property controls update the layout model', () => {
+    document.body.innerHTML = `
+      <div id="properties-content"></div>
+      <div data-row-id="row-1">
+        <div data-column-id="col-1"></div>
+      </div>
+    `;
+    const column = {
+      id: 'col-1',
+      cssClass: 'small-12 padding-top-20 callout box align-right text-bold',
+      hr: false,
+      sticky: false
+    };
+    const row = { id: 'row-1', columns: [column] };
+    const updateColumnClass = jest.fn();
+    const editor = {
+      getLayoutManager: () => ({
+        getRow: () => row,
+        updateColumnClass
+      }),
+      getCanvasController: () => ({
+        renderRow: jest.fn()
+      }),
+      saveToHistory: jest.fn(),
+      updateSaveIndicator: jest.fn()
+    };
+    const panel = new PropertiesPanel(editor);
+    panel.content = document.getElementById('properties-content');
+    document.querySelector('[data-column-id="col-1"]').scrollIntoView = jest.fn();
+
+    panel.showColumnProperties('row-1', 'col-1');
+
+    expect(document.querySelectorAll('#properties-content .property-range')).toHaveLength(5);
+    expect(document.querySelector('[data-property-choice="column-alignment"]')).not.toBeNull();
+    expect(document.getElementById('column-callout').value).toBe('callout box');
+    expect(document.getElementById('column-css-custom').value).toBe('');
+
+    const widthSlider = document.getElementById('column-size-small-slider');
+    widthSlider.value = '4';
+    widthSlider.dispatchEvent(new Event('input', { bubbles: true }));
+
+    expect(document.getElementById('column-size-small').value).toBe('small-4');
+    expect(updateColumnClass).toHaveBeenLastCalledWith(
+      'row-1',
+      'col-1',
+      'small-4 padding-top-20 callout box align-right text-bold'
+    );
+
+    const leftAlignment = document.querySelector('[data-property-choice="column-alignment"] [data-value="align-left"]');
+    leftAlignment.click();
+
+    expect(leftAlignment.classList.contains('active')).toBe(true);
+    expect(document.getElementById('column-alignment').value).toBe('align-left');
+  });
+
   test('opening row properties does not rewrite the layout or history', () => {
     document.body.innerHTML = `
       <div id="properties-content"></div>
