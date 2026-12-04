@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 Matt Rajkowski (https://www.github.com/rajkowski)
+ * Copyright 2026 Matt Rajkowski (https://github.com/rajkowski)
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,18 +18,31 @@
     return String(value || '').trim().toLowerCase();
   }
 
-  function collectColumnValues(table, columnIndex) {
+  function isHeaderRow(row) {
+    if (!row) {
+      return false;
+    }
+
+    const cells = Array.from(row.cells);
+    if (cells.length === 0) {
+      return false;
+    }
+
+    return cells.every((cell) => cell.tagName === 'TH') ||
+      cells.every((cell) => cell.querySelector('strong, b'));
+  }
+
+  function collectColumnValues(table, columnIndex, headerRow) {
     const values = [];
     const rows = table.querySelectorAll('tbody > tr');
 
     rows.forEach((row) => {
-      const cell = row.cells[columnIndex];
-      if (!cell) {
+      if (row === headerRow || isHeaderRow(row)) {
         return;
       }
 
-      // skip the first row
-      if (row.rowIndex === 0) {
+      const cell = row.cells[columnIndex];
+      if (!cell) {
         return;
       }
 
@@ -43,9 +56,9 @@
   }
 
   function getHeaderCells(table) {
-    const theadCells = table.querySelectorAll('thead > tr > th');
-    if (theadCells.length > 0) {
-      return Array.from(theadCells);
+    const theadRow = table.querySelector('thead > tr');
+    if (theadRow) {
+      return Array.from(theadRow.cells);
     }
 
     const firstRow = table.querySelector('tbody > tr');
@@ -53,12 +66,7 @@
       return [];
     }
 
-    const firstRowHeaderCells = Array.from(firstRow.querySelectorAll(':scope > th'));
-    if (firstRowHeaderCells.length > 0) {
-      return firstRowHeaderCells;
-    }
-
-    return [];
+    return Array.from(firstRow.cells);
   }
 
   function shouldAttachToTable(table) {
@@ -67,7 +75,7 @@
     }
 
     const bodyRows = table.querySelectorAll('tbody > tr');
-    if (bodyRows.length < 6) {
+    if (bodyRows.length < 5) {
       return false;
     }
 
@@ -84,10 +92,11 @@
     }
 
     const headerCells = getHeaderCells(table);
+    const headerRow = headerCells.length > 0 ? headerCells[0].parentElement : null;
     const controls = [];
 
     headerCells.forEach((headerCell, index) => {
-      const values = collectColumnValues(table, index);
+      const values = collectColumnValues(table, index, headerRow);
       const normalizedValues = values.map((value) => value.normalized);
       const uniqueValues = Array.from(new Set(normalizedValues));
 
@@ -131,7 +140,16 @@
       defaultOption.textContent = `All ${headerTitle}`;
       select.appendChild(defaultOption);
 
-      uniqueValues.sort().forEach((value) => {
+      const allValuesNumeric = uniqueValues.every((value) => Number.isFinite(Number(value)));
+      uniqueValues.sort((a, b) => {
+        if (allValuesNumeric) {
+          const numericDifference = Number(a) - Number(b);
+          if (numericDifference !== 0) {
+            return numericDifference;
+          }
+        }
+        return a < b ? -1 : a > b ? 1 : 0;
+      }).forEach((value) => {
         const matchingItem = values.find((item) => item.normalized === value);
         const option = document.createElement('option');
         option.value = matchingItem ? matchingItem.raw : value;
@@ -143,7 +161,7 @@
       dropdown.appendChild(select);
       headerCell.appendChild(dropdown);
 
-      const control = { headerCell, select, dropdown };
+      const control = { headerCell, select, dropdown, headerRow };
       controls.push(control);
     });
 
@@ -197,6 +215,7 @@
     const rows = table.querySelectorAll('tbody > tr');
     const head = table.querySelector('thead');
     const headerRows = table.querySelectorAll('thead > tr');
+    const headerRow = controls.length > 0 ? controls[0].headerRow : null;
 
     if (head) {
       head.style.display = '';
@@ -207,8 +226,7 @@
     });
 
     rows.forEach((row) => {
-      // Do not hide rows that contain a 'th'
-      if (row.querySelector('th')) {
+      if (row === headerRow || isHeaderRow(row)) {
         return;
       }
 
