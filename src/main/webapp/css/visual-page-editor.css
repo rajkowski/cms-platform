@@ -2533,10 +2533,14 @@ input[type="range"].property-input:focus::-moz-range-thumb {
 }
 
 #visual-page-editor-container.preview-only #preview-container.fit-to-width {
-  padding: 20px;
+  padding: 0 20px;
 }
 
 #visual-page-editor-container.preview-layout #preview-container {
+  padding-left: 0;
+}
+
+#visual-page-editor-container.preview-layout.left-panel-hidden #preview-container {
   padding-left: 20px;
 }
 
