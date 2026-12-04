@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 Matt Rajkowski
+ * Copyright 2026 Matt Rajkowski (https://github.com/rajkowski)
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -64,7 +64,19 @@ public class ContentSaveDraftJsonService extends GenericJsonService {
       // Get parameters
       long contentId = context.getParameterAsLong("contentId", -1);
       String uniqueId = context.getParameter("uniqueId");
+      boolean removeDraft = "true".equals(context.getParameter("removeDraft"));
       String contentHtml = StringUtils.defaultString(context.getParameter("content"));
+
+      Content contentBean = loadContentByIdOrUniqueId(contentId, uniqueId);
+      if (removeDraft) {
+        if (contentBean == null) {
+          return context.writeError("Content not found");
+        }
+        ContentRepository.removeDraft(contentBean);
+        return context.writeOk("{\"id\":" + contentBean.getId() +
+            ",\"unique_id\":\"" + JsonCommand.toJson(contentBean.getUniqueId()) +
+            "\",\"has_draft\":false}", null);
+      }
 
       if (StringUtils.isBlank(contentHtml)) {
         contentHtml = "<p></p>";
@@ -74,7 +86,6 @@ public class ContentSaveDraftJsonService extends GenericJsonService {
       contentHtml = HtmlEditorCommand.updateContentFromEditor(contentHtml);
 
       // Create or load content bean
-      Content contentBean = loadContentByIdOrUniqueId(contentId, uniqueId);
       if (contentBean == null) {
         if (StringUtils.isBlank(uniqueId)) {
           return context.writeError("Content uniqueId is required");

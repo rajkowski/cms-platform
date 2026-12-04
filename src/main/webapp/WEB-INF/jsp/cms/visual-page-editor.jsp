@@ -473,6 +473,7 @@
   <script src="${ctx}/javascript/widgets/editor/layout-manager.js"></script>
   <script src="${ctx}/javascript/widgets/editor/canvas-controller.js"></script>
   <script src="${ctx}/javascript/widgets/editor/properties-panel.js"></script>
+  <script src="${ctx}/javascript/widgets/editor/inline-preview-content-editor.js"></script>
   <script src="${ctx}/javascript/widgets/editor/pages-tab-manager.js"></script>
   <script src="${ctx}/javascript/widgets/editor/right-panel-tabs.js"></script>
   <script src="${ctx}/javascript/widgets/editor/info-tab-manager.js"></script>

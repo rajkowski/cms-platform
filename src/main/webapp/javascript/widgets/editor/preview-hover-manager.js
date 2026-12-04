@@ -1019,6 +1019,26 @@ class PreviewHoverManager {
         else if (type === 'column') controller.deleteColumn(rowId, id);
         else controller.deleteWidget(rowId, columnId, id);
         return true;
+      case 'edit-content': {
+        const widget = editor.getLayoutManager().getWidget(rowId, columnId, id);
+        const uniqueId = widget && widget.properties
+          ? widget.properties.uniqueId || widget.properties.contentUniqueId
+          : null;
+        if (!uniqueId || !window.inlinePreviewContentEditor) {
+          editor.showSaveToast('This widget has no editable content', 'error');
+          return true;
+        }
+        this.clearSelection();
+        window.inlinePreviewContentEditor.open({
+          uniqueId,
+          widgetId: id,
+          fallbackHtml: widget.properties.html || ''
+        }).catch(error => {
+          console.error('Failed to open inline content editor:', error);
+          editor.showSaveToast(error.message, 'error');
+        });
+        return true;
+      }
       default:
         return false;
     }
@@ -1058,7 +1078,8 @@ class PreviewHoverManager {
       type,
       iframe,
       this._getSelectedElementLabel(type),
-      this._getMoveState(type)
+      this._getMoveState(type),
+      this._canEditWidgetContent(type)
     );
     this.hoverOverlay.renderParentActionButtonFromBox(boundingBox, type, iframe);
     this.hoverState.isButtonVisible = true;
@@ -1097,6 +1118,23 @@ class PreviewHoverManager {
       previousDisabled: index <= 0,
       nextDisabled: index === -1 || index >= widgets.length - 1
     };
+  }
+
+  _canEditWidgetContent(type) {
+    if (type !== 'widget') {
+      return false;
+    }
+    const editor = typeof window !== 'undefined' ? window.pageEditor : null;
+    if (!editor || typeof editor.getLayoutManager !== 'function') {
+      return false;
+    }
+    const widget = editor.getLayoutManager().getWidget(
+      this.lockedElement.rowId,
+      this.lockedElement.columnId,
+      this.lockedElement.id
+    );
+    return !!(widget && widget.properties &&
+      (widget.properties.uniqueId || widget.properties.contentUniqueId));
   }
   
   /**

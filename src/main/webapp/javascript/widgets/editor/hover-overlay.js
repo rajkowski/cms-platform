@@ -427,7 +427,7 @@ class HoverOverlay {
    * @param {string} type - Element type ('widget', 'column', 'row')
    * @param {HTMLElement} iframeElement - The iframe element (for offset calculation)
    */
-  renderActionButtonFromBox(boundingBox, type, iframeElement, label, moveState) {
+  renderActionButtonFromBox(boundingBox, type, iframeElement, label, moveState, canEditContent = false) {
     // Render buttons for all types to avoid relying on outline click areas
     if (!boundingBox) {
       console.debug('HoverOverlay: Missing bounding box for button');
@@ -446,7 +446,7 @@ class HoverOverlay {
       this.removeActionButton();
 
       // Create button element
-      this.actionButtonElement = this._createActionButtonElement(type, label, moveState);
+      this.actionButtonElement = this._createActionButtonElement(type, label, moveState, canEditContent);
       if (!this.actionButtonElement) {
         console.error('HoverOverlay: Failed to create action button');
         return;
@@ -989,7 +989,7 @@ class HoverOverlay {
    * @param {string} type - Element type ('widget', 'column', 'row') for styling
    * @returns {Element} Button element
    */
-  _createActionButtonElement(type = 'widget', label = null, moveState = null) {
+  _createActionButtonElement(type = 'widget', label = null, moveState = null, canEditContent = false) {
     const button = document.createElement('div');
     button.className = 'preview-hover-button preview-hover-button--toolbar preview-hover-button--labeled';
 
@@ -1045,6 +1045,17 @@ class HoverOverlay {
       this._setupPreviewControlMenu(add);
     }
     button.appendChild(add);
+
+    if (type === 'widget' && canEditContent) {
+      const editContent = document.createElement('button');
+      editContent.type = 'button';
+      editContent.className = 'preview-toolbar-button';
+      editContent.dataset.toolbarAction = 'edit-content';
+      editContent.title = 'Edit content';
+      editContent.setAttribute('aria-label', 'Edit content');
+      editContent.innerHTML = '<i class="fas fa-pen-to-square" aria-hidden="true"></i><span>Content</span>';
+      button.appendChild(editContent);
+    }
 
     const edit = document.createElement('button');
     edit.type = 'button';

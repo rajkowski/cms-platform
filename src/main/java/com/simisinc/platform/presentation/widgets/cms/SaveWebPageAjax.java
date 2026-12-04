@@ -21,6 +21,7 @@ import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apache.commons.text.WordUtils;
 
+import com.simisinc.platform.application.cms.PublishPageContentDraftsCommand;
 import com.simisinc.platform.application.cms.SaveWebPageCommand;
 import com.simisinc.platform.application.cms.WebPageJsonToXMLCommand;
 import com.simisinc.platform.application.json.JsonCommand;
@@ -83,6 +84,17 @@ public class SaveWebPageAjax extends GenericJsonService {
       return context.writeError("Layout data is required");
     }
 
+    try {
+      if (PublishPageContentDraftsCommand.hasDrafts(designerData) &&
+          !Permission.check("cms.content.publish", context.getUserSession())) {
+        LOG.debug("No permission to publish page content: " + SaveWebPageAjax.class.getSimpleName());
+        return context.writeError("Permission denied to publish content");
+      }
+    } catch (Exception e) {
+      LOG.error("Error inspecting page content drafts: " + e.getMessage(), e);
+      return context.writeError("Error processing page content drafts");
+    }
+
     // Convert the JSON layout data to XML format
     String pageXml;
     try {
@@ -98,11 +110,14 @@ public class SaveWebPageAjax extends GenericJsonService {
       WebPage savedPage = SaveWebPageCommand.saveWebPage(page);
 
       if (savedPage != null) {
+        int publishedContentCount = PublishPageContentDraftsCommand.publishDrafts(
+            designerData, context.getUserId(), savedPage.getLink());
         // Build success response
         StringBuilder sb = new StringBuilder();
         sb.append("{");
         sb.append("\"success\":true,");
         sb.append("\"message\":\"Page saved successfully\",");
+        sb.append("\"publishedContentCount\":").append(publishedContentCount).append(",");
         sb.append("\"id\":").append(savedPage.getId()).append(",");
         sb.append("\"link\":\"").append(JsonCommand.toJson(savedPage.getLink())).append("\"");
         sb.append("}");

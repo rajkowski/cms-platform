@@ -49,7 +49,10 @@ public class PublishContentCommand {
    * @throws DataException if content not found or no draft exists
    */
   public static boolean publishContent(String uniqueId, long userId) throws DataException {
+    return publishContent(uniqueId, userId, null);
+  }
 
+  public static boolean publishContent(String uniqueId, long userId, String referringResourcePath) throws DataException {
     // Validate input
     if (StringUtils.isBlank(uniqueId)) {
       throw new DataException("Content uniqueId is required");
@@ -68,7 +71,7 @@ public class PublishContentCommand {
 
     // Publish using repository's atomic update
     // This atomically moves draft_content to content and clears draft_content
-    boolean published = publishContent(content, userId, null);
+    boolean published = publishContent(content, userId, referringResourcePath);
     if (!published) {
       throw new DataException("Failed to publish content for: " + uniqueId);
     }
@@ -107,7 +110,9 @@ public class PublishContentCommand {
     ContentRepository.publish(content);
 
     // Use the related web page if there is one
-    WebPage webPage = LoadWebPageCommand.loadByLink(referringResourcePath);
+    WebPage webPage = StringUtils.isBlank(referringResourcePath)
+        ? null
+        : LoadWebPageCommand.loadByLink(referringResourcePath);
     if (webPage != null) {
       // Mark the web page as modified
       WebPageRepository.markAsModifiedAndFindable(webPage, userId);

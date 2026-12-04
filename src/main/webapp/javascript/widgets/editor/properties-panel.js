@@ -1930,102 +1930,115 @@ class PropertiesPanel {
     
     htmlFields.forEach(textarea => {
       const propName = textarea.id.replace('prop-', '');
-      textarea.dataset.editorLoading = 'true';
+      const details = textarea.closest('details.fallback-html-property');
 
-      const frameId = requestAnimationFrame(() => {
-        this.pendingHtmlEditorFrames = this.pendingHtmlEditorFrames.filter(id => id !== frameId);
-        if (generation !== this.htmlEditorGeneration || !textarea.isConnected) {
+      const initializeEditor = () => {
+        if (textarea.dataset.editorInitialized === 'true' || textarea.dataset.editorLoading === 'true') {
           return;
         }
-
-        const layoutFrameId = requestAnimationFrame(() => {
-          this.pendingHtmlEditorFrames = this.pendingHtmlEditorFrames.filter(id => id !== layoutFrameId);
+        textarea.dataset.editorLoading = 'true';
+        const frameId = requestAnimationFrame(() => {
+          this.pendingHtmlEditorFrames = this.pendingHtmlEditorFrames.filter(id => id !== frameId);
           if (generation !== this.htmlEditorGeneration || !textarea.isConnected) {
             return;
           }
 
-          try {
-            const editorPromise = hugerte.init({
-            selector: `#${textarea.id}`,
-            inline: false,
-            menubar: false,
-            branding: false,
-            height: 200,
-            plugins: 'fullscreen link lists code',
-            toolbar: 'fullscreen | blocks | bold italic underline | alignleft aligncenter alignright | bullist numlist hr | link | code',
-            content_style: 'body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif; font-size: 14px; }',
-            setup: function(editor) {
-              editor.on('init', function() {
-                delete textarea.dataset.editorLoading;
-              });
-
-              editor.on('change', function() {
-                // Update the textarea value
-                editor.save();
-
-                // Save to widget data
-                const widgetData = self.editor.getLayoutManager().getWidget(rowId, columnId, widgetId);
-                if (widgetData && widgetDef && widgetDef.properties && widgetDef.properties[propName]) {
-                  widgetData.properties[propName] = textarea.value;
-
-                  if (self.editor.getCanvasController) {
-                    const row = self.editor.getLayoutManager().getRow(rowId);
-                    self.editor.getCanvasController().renderRow(rowId, row);
-
-                    // Re-highlight the widget after re-render
-                    setTimeout(() => {
-                      const rowElement = document.querySelector(`[data-row-id="${rowId}"]`);
-                      if (rowElement) {
-                        const columnElement = rowElement.querySelector(`[data-column-id="${columnId}"]`);
-                        if (columnElement) {
-                          const widgetElement = columnElement.querySelector(`[data-widget-id="${widgetId}"]`);
-                          if (widgetElement) {
-                            widgetElement.classList.add('selected');
-                          }
-                        }
-                      }
-                    }, 0);
-                  }
-
-                  if (self.editor.saveToHistory) {
-                    self.editor.saveToHistory();
-                  }
-
-                  // Enhancement: Auto-refresh preview when property is edited and preview is active
-                  self.refreshPreviewIfActive();
-                }
-              });
-
-              // Also handle blur event for when user clicks away
-              editor.on('blur', function() {
-                editor.save();
-              });
+          const layoutFrameId = requestAnimationFrame(() => {
+            this.pendingHtmlEditorFrames = this.pendingHtmlEditorFrames.filter(id => id !== layoutFrameId);
+            if (generation !== this.htmlEditorGeneration || !textarea.isConnected) {
+              return;
             }
-          });
 
-            if (editorPromise && typeof editorPromise.then === 'function') {
-              editorPromise.then(editors => {
-                if (generation !== this.htmlEditorGeneration) {
-                  const initializedEditors = Array.isArray(editors) ? editors : [editors];
-                  initializedEditors.forEach(editor => {
-                    if (editor && typeof editor.remove === 'function') {
-                      editor.remove();
+            try {
+              const editorPromise = hugerte.init({
+                selector: `#${textarea.id}`,
+                inline: false,
+                menubar: false,
+                branding: false,
+                height: 200,
+                plugins: 'fullscreen link lists code',
+                toolbar: 'fullscreen | blocks | bold italic underline | alignleft aligncenter alignright | bullist numlist hr | link | code',
+                content_style: 'body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif; font-size: 14px; }',
+                setup: function(editor) {
+                  editor.on('init', function() {
+                    delete textarea.dataset.editorLoading;
+                    textarea.dataset.editorInitialized = 'true';
+                  });
+
+                  editor.on('change', function() {
+                    editor.save();
+
+                    const widgetData = self.editor.getLayoutManager().getWidget(rowId, columnId, widgetId);
+                    if (widgetData && widgetDef && widgetDef.properties && widgetDef.properties[propName]) {
+                      widgetData.properties[propName] = textarea.value;
+
+                      if (self.editor.getCanvasController) {
+                        const row = self.editor.getLayoutManager().getRow(rowId);
+                        self.editor.getCanvasController().renderRow(rowId, row);
+
+                        setTimeout(() => {
+                          const rowElement = document.querySelector(`[data-row-id="${rowId}"]`);
+                          if (rowElement) {
+                            const columnElement = rowElement.querySelector(`[data-column-id="${columnId}"]`);
+                            if (columnElement) {
+                              const widgetElement = columnElement.querySelector(`[data-widget-id="${widgetId}"]`);
+                              if (widgetElement) {
+                                widgetElement.classList.add('selected');
+                              }
+                            }
+                          }
+                        }, 0);
+                      }
+
+                      if (self.editor.saveToHistory) {
+                        self.editor.saveToHistory();
+                      }
+                      self.refreshPreviewIfActive();
                     }
                   });
+
+                  editor.on('blur', function() {
+                    editor.save();
+                  });
                 }
-              }).catch(error => {
-                delete textarea.dataset.editorLoading;
-                console.error('Failed to initialize HTML editor:', error);
               });
+
+              if (editorPromise && typeof editorPromise.then === 'function') {
+                editorPromise.then(editors => {
+                  if (generation !== this.htmlEditorGeneration) {
+                    const initializedEditors = Array.isArray(editors) ? editors : [editors];
+                    initializedEditors.forEach(editor => {
+                      if (editor && typeof editor.remove === 'function') {
+                        editor.remove();
+                      }
+                    });
+                  }
+                }).catch(error => {
+                  delete textarea.dataset.editorLoading;
+                  console.error('Failed to initialize HTML editor:', error);
+                });
+              }
+            } catch (error) {
+              delete textarea.dataset.editorLoading;
+              console.error('Failed to initialize HTML editor:', error);
             }
-          } catch (error) {
-            delete textarea.dataset.editorLoading;
-            console.error('Failed to initialize HTML editor:', error);
-          }
+          });
+          this.pendingHtmlEditorFrames.push(layoutFrameId);
         });
-        this.pendingHtmlEditorFrames.push(layoutFrameId);
-      });
-      this.pendingHtmlEditorFrames.push(frameId);
+        this.pendingHtmlEditorFrames.push(frameId);
+      };
+
+      if (details && !details.open) {
+        const initializeWhenOpened = () => {
+          if (details.open) {
+            details.removeEventListener('toggle', initializeWhenOpened);
+            initializeEditor();
+          }
+        };
+        details.addEventListener('toggle', initializeWhenOpened);
+        return;
+      }
+      initializeEditor();
     });
   }
 
@@ -2064,9 +2077,10 @@ class PropertiesPanel {
         break;
         
       case 'html':
-        html += `<div class="property-label">${definition.label}${definition.required ? ' *' : ''}</div>`;
+        html += `<details class="fallback-html-property"><summary class="property-label">${definition.label}${definition.required ? ' *' : ''}</summary>`;
         html += `<div id="hugerte-container-${name}" class="hugerte-editor-container"></div>`;
         html += `<textarea class="property-input html-editor-field" id="prop-${name}" rows="5" ${definition.required ? 'required' : ''}>${this.escapeHtml(displayValue)}</textarea>`;
+        html += `</details>`;
         break;
         
       case 'number':
@@ -2585,7 +2599,7 @@ class PropertiesPanel {
           editBtn.addEventListener('click', () => {
             const uniqueId = input.value;
             if (uniqueId) {
-              self.openContentEditor(uniqueId);
+              self.openContentEditor(uniqueId, rowId, columnId, widgetId, widgetDef);
             }
           });
         } else {
@@ -2810,23 +2824,23 @@ class PropertiesPanel {
   /**
    * Open content editor for a uniqueId
    */
-  openContentEditor(uniqueId) {
-    // Get the currently selected web page
-    const webPageLink = window.pageEditor && window.pageEditor.pagesTabManager 
-      ? window.pageEditor.pagesTabManager.getSelectedPageLink() 
-      : '/';
-    
-    // Open content editor in the preview iframe
-    const url = `/content-editor?uniqueId=${encodeURIComponent(uniqueId)}&returnPage=${encodeURIComponent(webPageLink)}`;
-    
-    // Use the global openPageInIframe function if available
-    if (typeof window.openPageInIframe === 'function') {
-      window.openPageInIframe(url, 'Loading content editor...');
-    } else {
-      console.log('window.openPageInIframe function not available, falling back to window.open');
-      // Fallback to opening in new window if function not available
-      window.open(url, '_blank');
+  openContentEditor(uniqueId, rowId, columnId, widgetId, widgetDef) {
+    if (!window.inlinePreviewContentEditor) {
+      console.error('Inline content editor is not available');
+      return;
     }
+    const widgetData = this.editor.getLayoutManager().getWidget(rowId, columnId, widgetId);
+    const fallbackHtml = widgetData && widgetData.properties ? widgetData.properties.html || '' : '';
+    window.inlinePreviewContentEditor.open({
+      uniqueId,
+      widgetId,
+      fallbackHtml
+    }).catch(error => {
+      console.error('Failed to open inline content editor:', error);
+      if (this.editor && typeof this.editor.showSaveToast === 'function') {
+        this.editor.showSaveToast(error.message, 'error');
+      }
+    });
   }
   
   /**

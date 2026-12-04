@@ -1341,6 +1341,25 @@ body.widget-chooser-open {
   color: var(--editor-text);
 }
 
+.fallback-html-property {
+  border: 1px solid var(--editor-border);
+  border-radius: 4px;
+  padding: 0 10px 10px;
+  background: var(--editor-bg);
+}
+
+.fallback-html-property > summary {
+  cursor: pointer;
+  margin: 0 -10px;
+  padding: 10px;
+  list-style-position: inside;
+}
+
+.fallback-html-property[open] > summary {
+  border-bottom: 1px solid var(--editor-border);
+  margin-bottom: 10px;
+}
+
 .property-input {
   width: 100%;
   padding: 8px 8px 0 8px;

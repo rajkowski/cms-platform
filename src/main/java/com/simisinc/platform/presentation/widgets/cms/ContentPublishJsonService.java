@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 Matt Rajkowski
+ * Copyright 2026 Matt Rajkowski (https://github.com/rajkowski)
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -69,7 +69,10 @@ public class ContentPublishJsonService extends GenericJsonService {
 
       // If content is provided, save it first then publish
       // Otherwise, publish existing draft
-      if (StringUtils.isNotBlank(contentHtml)) {
+      if (contentHtml != null) {
+        if (StringUtils.isBlank(contentHtml)) {
+          contentHtml = "<p></p>";
+        }
         // Update content from editor (convert content block spans to text)
         contentHtml = HtmlEditorCommand.updateContentFromEditor(contentHtml);
         // Create or load content bean

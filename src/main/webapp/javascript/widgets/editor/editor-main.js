@@ -943,23 +943,16 @@ class PageEditor {
       const infoDirty = dirtyTabs.includes('info') || this.infoTabManager.hasChanges();
       const cssDirty = dirtyTabs.includes('css') || this.cssTabManager.hasChanges();
       
-      saveResults.layout.needed = layoutDirty;
+      // Publishing always submits the layout so the server can publish draft
+      // content referenced by the current page, even when only its content changed.
+      saveResults.layout.needed = true;
       saveResults.info.needed = infoDirty;
       saveResults.css.needed = cssDirty;
       
       console.log('Save analysis:', { layoutDirty, infoDirty, cssDirty });
       
-      // If nothing needs saving, show message and return
-      if (!layoutDirty && !infoDirty && !cssDirty) {
-        this.hideLoadingIndicator();
-        this.elements.saveBtn.disabled = false;
-        this.elements.saveBtn.innerHTML = originalSaveContent;
-        this.showSaveToast('No changes to save', 'info');
-        return;
-      }
-      
-      // Save layout if dirty (Requirements 6.2)
-      if (layoutDirty) {
+      // Save the layout on every publish so referenced content drafts are included.
+      if (saveResults.layout.needed) {
         try {
           await this.saveLayout();
           saveResults.layout.success = true;

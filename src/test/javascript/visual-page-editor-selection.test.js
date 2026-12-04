@@ -16,6 +16,8 @@ const HoverOverlay = new Function(`${hoverOverlaySource}\nreturn HoverOverlay;`)
 const previewHoverManagerSource = readFileSync(join(editorRoot, 'javascript/widgets/editor/preview-hover-manager.js'), 'utf8');
 const propertiesPanelSource = readFileSync(join(editorRoot, 'javascript/widgets/editor/properties-panel.js'), 'utf8');
 const PropertiesPanel = new Function(`${propertiesPanelSource}\nreturn PropertiesPanel;`)();
+const inlineContentEditorSource = readFileSync(join(editorRoot, 'javascript/widgets/editor/inline-preview-content-editor.js'), 'utf8');
+const InlinePreviewContentEditor = new Function(`${inlineContentEditorSource}\nreturn InlinePreviewContentEditor;`)();
 const iframeBridgeSource = readFileSync(join(editorRoot, 'javascript/widgets/editor/iframe-hover-bridge.js'), 'utf8');
 
 describe('Visual page editor selection controls', () => {
@@ -204,6 +206,22 @@ describe('Visual page editor selection controls', () => {
     expect(document.querySelector('.preview-hover-button--widget')).not.toBeNull();
     expect(document.querySelector('.preview-hover-parent-button')).not.toBeNull();
     expect(document.querySelector('.preview-hover-parent-button').title).toBe('Select column');
+  });
+
+  test('shows an inline content action for content widgets', () => {
+    const overlay = new HoverOverlay();
+    overlay.renderActionButtonFromBox(
+      { top: 100, left: 100, width: 300, height: 200 },
+      'widget',
+      null,
+      'Content',
+      null,
+      true
+    );
+
+    const action = document.querySelector('[data-toolbar-action="edit-content"]');
+    expect(action).not.toBeNull();
+    expect(action.title).toBe('Edit content');
   });
 
   test('maps iframe-local selection coordinates into the parent viewport', () => {
@@ -465,6 +483,204 @@ describe('Visual page editor selection controls', () => {
 
     delete global.hugerte;
     global.requestAnimationFrame = originalRequestAnimationFrame;
+  });
+
+  test('keeps fallback HTML collapsed until it is opened', () => {
+    global.hugerte = {
+      init: jest.fn(() => Promise.resolve([]))
+    };
+    const panel = new PropertiesPanel({});
+    const html = panel.renderPropertyField('html', {
+      type: 'html',
+      label: 'Fallback HTML Content (optional)'
+    }, '<p>Fallback</p>');
+
+    document.body.innerHTML = `<div id="properties-content">${html}</div>`;
+    panel.content = document.getElementById('properties-content');
+    const details = panel.content.querySelector('details');
+    expect(details.open).toBe(false);
+
+    panel.initHtmlEditors('row-1', 'column-1', 'widget-1', {
+      properties: { html: { type: 'html' } }
+    });
+    expect(global.hugerte.init).not.toHaveBeenCalled();
+
+    details.open = true;
+    details.dispatchEvent(new Event('toggle'));
+    expect(panel.pendingHtmlEditorFrames).toHaveLength(1);
+
+    delete global.hugerte;
+  });
+
+  test('opens repository content with HugeRTE inline in the preview widget', async () => {
+    document.body.innerHTML = `
+      <iframe id="preview-iframe"></iframe>
+      <form id="editor-form"><input name="token" value="token-value"></form>
+    `;
+    const iframe = document.getElementById('preview-iframe');
+    const previewDocument = iframe.contentDocument;
+    previewDocument.body.innerHTML = '<div data-widget="widget-1"><p>Published preview</p></div>';
+    const editorEvents = {};
+    const editorBody = document.createElement('div');
+    const editor = {
+      on: jest.fn((name, callback) => {
+        editorEvents[name] = callback;
+      }),
+      focus: jest.fn(),
+      remove: jest.fn(),
+      getContent: jest.fn(() => '<p>Edited</p>'),
+      execCommand: jest.fn(),
+      nodeChanged: jest.fn(),
+      getBody: jest.fn(() => editorBody)
+    };
+    global.hugerte = {
+      init: jest.fn(options => {
+        options.setup(editor);
+        return Promise.resolve([editor]);
+      })
+    };
+    global.fetch = jest.fn().mockResolvedValue({
+      json: jest.fn().mockResolvedValue({
+        status: 'ok',
+        data: { content: '<p>Published</p>', draft_content: '<p>Draft</p>' }
+      })
+    });
+    window.previewHoverManager = {
+      clearSelection: jest.fn(),
+      disable: jest.fn(),
+      enable: jest.fn()
+    };
+    window.refreshPreview = jest.fn();
+
+    const inlineEditor = new InlinePreviewContentEditor();
+    await inlineEditor.open({
+      uniqueId: 'hero-copy',
+      widgetId: 'widget-1',
+      fallbackHtml: '<p>Fallback</p>'
+    });
+
+    expect(global.hugerte.init).toHaveBeenCalledWith(expect.objectContaining({
+      target: previewDocument.querySelector('.cms-inline-content-editor-host'),
+      inline: true,
+      ui_mode: 'split'
+    }));
+    expect(previewDocument.querySelector('.cms-inline-content-editor-host').innerHTML).toBe('<p>Draft</p>');
+    expect(previewDocument.querySelector('[data-action="draft"]')).not.toBeNull();
+    expect(previewDocument.querySelector('[data-action="remove-draft"]')).not.toBeNull();
+    const host = previewDocument.querySelector('.cms-inline-content-editor-host');
+    const controls = previewDocument.querySelector('.cms-inline-content-editor-controls');
+    expect(host.nextElementSibling).toBe(controls);
+    expect(window.previewHoverManager.clearSelection).toHaveBeenCalled();
+    expect(window.previewHoverManager.disable).toHaveBeenCalled();
+
+    const initHandler = editorEvents.init;
+    initHandler();
+    const deleteEvent = new KeyboardEvent('keydown', {
+      key: 'Delete',
+      keyCode: 46,
+      bubbles: true,
+      cancelable: true
+    });
+    editorBody.dispatchEvent(deleteEvent);
+    expect(deleteEvent.defaultPrevented).toBe(false);
+    expect(editor.execCommand).not.toHaveBeenCalled();
+
+    await inlineEditor.save(true);
+    expect(global.fetch).toHaveBeenLastCalledWith('/json/content/save-draft', expect.objectContaining({
+      method: 'POST'
+    }));
+    expect(window.refreshPreview).toHaveBeenCalled();
+    expect(editor.remove).toHaveBeenCalled();
+    expect(previewDocument.querySelector('.cms-inline-content-editor-host')).toBeNull();
+    expect(iframe.src).toBe('');
+
+    delete global.fetch;
+    delete global.hugerte;
+    delete window.refreshPreview;
+    delete window.previewHoverManager;
+  });
+
+  test('offers to discard a stale inline editor before opening another', async () => {
+    const staleSession = {
+      uniqueId: 'old-copy',
+      iframe: null,
+      widget: document.body,
+      hiddenChildren: [],
+      editor: null,
+      host: null,
+      controls: null
+    };
+    const inlineEditor = new InlinePreviewContentEditor();
+    inlineEditor.session = staleSession;
+    window.confirm = jest.fn(() => false);
+
+    const opened = await inlineEditor.open({
+      uniqueId: 'new-copy',
+      widgetId: 'widget-2'
+    });
+
+    expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining('Discard'));
+    expect(opened).toBe(false);
+    expect(inlineEditor.session).toBe(staleSession);
+
+    delete window.confirm;
+  });
+
+  test('removes an existing draft without publishing editor content', async () => {
+    document.body.innerHTML = `
+      <iframe id="preview-iframe"></iframe>
+      <form id="editor-form"><input name="token" value="token-value"></form>
+    `;
+    const iframe = document.getElementById('preview-iframe');
+    iframe.contentDocument.body.innerHTML = '<div data-widget="widget-1"></div>';
+    global.hugerte = {
+      init: jest.fn(options => {
+        const body = document.createElement('div');
+        const editor = {
+          on: jest.fn(),
+          focus: jest.fn(),
+          remove: jest.fn(),
+          getBody: jest.fn(() => body)
+        };
+        options.setup(editor);
+        return Promise.resolve([editor]);
+      })
+    };
+    global.fetch = jest.fn().mockResolvedValueOnce({
+      json: jest.fn().mockResolvedValue({
+        status: 'ok',
+        data: { content: '<p>Published</p>', draft_content: '<p>Draft</p>' }
+      })
+    }).mockResolvedValueOnce({
+      json: jest.fn().mockResolvedValue({
+        status: 'ok',
+        data: { has_draft: false }
+      })
+    });
+    window.previewHoverManager = {
+      clearSelection: jest.fn(),
+      disable: jest.fn()
+    };
+    window.refreshPreview = jest.fn();
+
+    const inlineEditor = new InlinePreviewContentEditor();
+    await inlineEditor.open({
+      uniqueId: 'hero-copy',
+      widgetId: 'widget-1'
+    });
+    await inlineEditor.removeDraft();
+
+    const request = global.fetch.mock.calls[1];
+    expect(request[0]).toBe('/json/content/save-draft');
+    expect(request[1].body.get('uniqueId')).toBe('hero-copy');
+    expect(request[1].body.get('removeDraft')).toBe('true');
+    expect(request[1].body.has('content')).toBe(false);
+    expect(window.refreshPreview).toHaveBeenCalled();
+
+    delete global.fetch;
+    delete global.hugerte;
+    delete window.refreshPreview;
+    delete window.previewHoverManager;
   });
 
   test('removes an HTML editor before replacing widget properties with a section', () => {
