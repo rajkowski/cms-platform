@@ -1046,6 +1046,14 @@ class HoverOverlay {
     }
     button.appendChild(add);
 
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'preview-toolbar-button';
+    edit.dataset.toolbarAction = 'edit';
+    edit.title = `Edit ${typeLabel}`;
+    edit.innerHTML = '<i class="fas fa-sliders" aria-hidden="true"></i><span>Properties</span>';
+    button.appendChild(edit);
+
     if (type === 'widget' && canEditContent) {
       const editContent = document.createElement('button');
       editContent.type = 'button';
@@ -1056,14 +1064,6 @@ class HoverOverlay {
       editContent.innerHTML = '<i class="fas fa-pen-to-square" aria-hidden="true"></i><span>Content</span>';
       button.appendChild(editContent);
     }
-
-    const edit = document.createElement('button');
-    edit.type = 'button';
-    edit.className = 'preview-toolbar-button';
-    edit.dataset.toolbarAction = 'edit';
-    edit.title = `Edit ${typeLabel}`;
-    edit.innerHTML = '<i class="fas fa-sliders" aria-hidden="true"></i><span>Edit</span>';
-    button.appendChild(edit);
 
     const remove = document.createElement('button');
     remove.type = 'button';
