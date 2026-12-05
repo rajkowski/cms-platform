@@ -30,36 +30,64 @@
 <%@include file="../page_messages.jspf" %>
 <web:script package="chartjs" file="chart.umd.js" />
 <style>
+  .progress-card-vertical {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    min-width: 0;
+    width: 100%;
+    text-align: center;
+  }
+  .progress-card-chart-vertical {
+    position: relative;
+    width: min(12rem, 100%);
+    max-width: 100%;
+    aspect-ratio: 1;
+  }
+  .progress-card-chart-vertical canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+  }
   .chart-overlay-text {
-      position: absolute;
-      top: 53%;
-      left: 50%;
-      transform: translate(-50%,-50%);
-      margin:0;
-      padding:0;
-      font-size: 16px;
-      font-weight: bold;
-      text-align: center;
-      display:none;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    margin: 0;
+    padding: 0;
+    font-size: clamp(1rem, 6cqi, 2.75rem);
+    font-weight: bold;
+    line-height: 1;
+    text-align: center;
   }
   .chart-overlay-text.chart-${widgetContext.uniqueId} {
-      color: <c:out value="${textColor}" />;
+    color: <c:out value="${textColor}" />;
   }
   .chart-header-text.chart-${widgetContext.uniqueId} {
-      font-weight: bold;
+    font-size: clamp(1.125rem, 5cqi, 1.5rem);
+    font-weight: bold;
+    line-height: 1.2;
   }
   .chart-subheader-text.chart-${widgetContext.uniqueId} {
-      color: <c:out value="${subheaderColor}" />;
+    color: <c:out value="${subheaderColor}" />;
+  }
+  .progress-card-vertical-content {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
 </style>
-<div class="grid-y align-middle text-middle">
-  <div class="small-4 cell padding-width-30" style="position:relative">
+<div class="progress-card-vertical">
+  <div class="progress-card-chart-vertical">
     <canvas id="myChart-${widgetContext.uniqueId}"></canvas>
     <c:if test="${progressCard.maxValue > 0}">
       <p id="text${widgetContext.uniqueId}" class="chart-overlay-text chart-${widgetContext.uniqueId}">${progressCard.percentComplete}</p>
     </c:if>
   </div>
-  <div class="small-4 cell padding-top-20">
+  <div class="progress-card-vertical-content">
     <c:if test="${!empty progressCard.label}">
       <p class="chart-subheader-text chart-${widgetContext.uniqueId} no-gap"><c:out value="${progressCard.label}" /></p>
     </c:if>
@@ -93,21 +121,8 @@
     data: data${widgetContext.uniqueId},
     options: {
       responsive: true,
+      maintainAspectRatio: false,
       events: []
     }
-  });
-
-  function updateFontSize${widgetContext.uniqueId}() {
-    let value = Math.round($('#text${widgetContext.uniqueId}').closest('.cell').outerWidth()*.16);
-    $("#text${widgetContext.uniqueId}").css({'font-size': value + 'px'});
-  }
-
-  $(document).ready(function() {
-    updateFontSize${widgetContext.uniqueId}();
-    $('#text${widgetContext.uniqueId}').fadeIn(200);
-  });
-
-  $(window).resize(function() {
-    updateFontSize${widgetContext.uniqueId}();
   });
 </script>

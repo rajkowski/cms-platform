@@ -29,50 +29,98 @@
 <%@include file="../page_messages.jspf" %>
 <web:script package="chartjs" file="chart.umd.js" />
 <style>
+  .progress-card-horizontal {
+    container-type: inline-size;
+    min-width: 0;
+    width: 100%;
+  }
+  .progress-card-horizontal-layout {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.75rem, 4cqi, 1.5rem);
+    min-width: 0;
+  }
+  .progress-card-chart {
+    position: relative;
+    flex: 0 0 auto;
+    width: clamp(6.5rem, 30cqi, 12rem);
+    max-width: 100%;
+    aspect-ratio: 1;
+  }
+  .progress-card-chart canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+  }
   .chart-overlay-text {
-      position: absolute;
-      top: 53%;
-      left: 50%;
-      transform: translate(-50%,-50%);
-      margin:0;
-      padding:0;
-      font-size: 16px;
-      font-weight: bold;
-      text-align: center;
-      display:none;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    margin: 0;
+    padding: 0;
+    font-size: clamp(1rem, 6cqi, 2.75rem);
+    font-weight: bold;
+    line-height: 1;
+    text-align: center;
   }
   .chart-overlay-text.chart-${widgetContext.uniqueId} {
-      color: <c:out value="${textColor}" />;
+    color: <c:out value="${textColor}" />;
   }
   .chart-header-text.chart-${widgetContext.uniqueId} {
-      font-weight: bold;
+    font-size: clamp(1.125rem, 5cqi, 1.5rem);
+    font-weight: bold;
+    line-height: 1.2;
   }
   .chart-subheader-text.chart-${widgetContext.uniqueId} {
-      color: <c:out value="${subheaderColor}" />;
+    color: <c:out value="${subheaderColor}" />;
+  }
+  .progress-card-content {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .progress-card-link {
+    flex: 0 0 auto;
+  }
+  @container (max-width: 18rem) {
+    .progress-card-horizontal-layout {
+      flex-direction: column;
+      gap: 0.75rem;
+      text-align: center;
+    }
+    .progress-card-chart {
+      width: min(10rem, 100%);
+    }
+    .progress-card-link {
+      align-self: flex-end;
+    }
   }
 </style>
-<div class="grid-x align-middle text-middle">
-  <div class="small-4 cell" style="position:relative">
-    <canvas id="myChart-${widgetContext.uniqueId}"></canvas>
-    <c:if test="${progressCard.maxValue > 0}">
-      <p id="text${widgetContext.uniqueId}" class="chart-overlay-text chart-${widgetContext.uniqueId}">${progressCard.percentComplete}</p>
-    </c:if>
-  </div>
-  <div class="auto cell padding-left-10">
-    <c:if test="${!empty progressCard.label}">
-      <p class="chart-subheader-text chart-${widgetContext.uniqueId} no-gap"><c:out value="${progressCard.label}" /></p>
-    </c:if>
-    <c:if test="${!empty progressCard.value}">
-      <p class="chart-header-text chart-${widgetContext.uniqueId} no-gap"><c:out value="${progressCard.value}" /></p>
-    </c:if>
-    <p class="chart-subheader-text chart-${widgetContext.uniqueId} no-gap"><c:out value="${progressCard.maxLabel}" /></p>
-    <p class="chart-header-text chart-${widgetContext.uniqueId} no-gap">${progressCard.progress}/${progressCard.maxValue}</p>
-  </div>
-  <c:if test="${!empty progressCard.link}">
-    <div class="small-1 cell">
-      <a href="<c:out value="${progressCard.link}" />"><i class="fa fa-2x fa-chevron-right"></i></a>
+<div class="progress-card-horizontal">
+  <div class="progress-card-horizontal-layout">
+    <div class="progress-card-chart">
+      <canvas id="myChart-${widgetContext.uniqueId}"></canvas>
+      <c:if test="${progressCard.maxValue > 0}">
+        <p id="text${widgetContext.uniqueId}" class="chart-overlay-text chart-${widgetContext.uniqueId}">${progressCard.percentComplete}</p>
+      </c:if>
     </div>
-  </c:if>
+    <div class="progress-card-content">
+      <c:if test="${!empty progressCard.label}">
+        <p class="chart-subheader-text chart-${widgetContext.uniqueId} no-gap"><c:out value="${progressCard.label}" /></p>
+      </c:if>
+      <c:if test="${!empty progressCard.value}">
+        <p class="chart-header-text chart-${widgetContext.uniqueId} no-gap"><c:out value="${progressCard.value}" /></p>
+      </c:if>
+      <p class="chart-subheader-text chart-${widgetContext.uniqueId} no-gap"><c:out value="${progressCard.maxLabel}" /></p>
+      <p class="chart-header-text chart-${widgetContext.uniqueId} no-gap">${progressCard.progress}/${progressCard.maxValue}</p>
+    </div>
+    <c:if test="${!empty progressCard.link}">
+      <div class="progress-card-link">
+        <a href="<c:out value="${progressCard.link}" />"><i class="fa fa-2x fa-chevron-right"></i></a>
+      </div>
+    </c:if>
+  </div>
 </div>
 <script>
   const data${widgetContext.uniqueId} = {
@@ -92,21 +140,8 @@
     data: data${widgetContext.uniqueId},
     options: {
       responsive: true,
+      maintainAspectRatio: false,
       events: []
     }
-  });
-
-  function updateFontSize${widgetContext.uniqueId}() {
-    let value = Math.round($('#text${widgetContext.uniqueId}').closest('.cell').outerWidth()*.16);
-    $("#text${widgetContext.uniqueId}").css({'font-size': value + 'px'});
-  }
-
-  $(document).ready(function() {
-    updateFontSize${widgetContext.uniqueId}();
-    $('#text${widgetContext.uniqueId}').fadeIn(200);
-  });
-
-  $(window).resize(function() {
-    updateFontSize${widgetContext.uniqueId}();
   });
 </script>
