@@ -34,38 +34,70 @@
   }
   </c:if>
   .statistic-card-value {
-      font-size: 40px;
-      font-weight: bold;
-      line-height: 1;
+    font-size: 40px;
+    font-weight: bold;
+    line-height: 1;
+  }
+  .statistic-card-horizontal .statistic-card-value {
+    font-size: clamp(2rem, 12cqi, 2.5rem);
+    overflow-wrap: anywhere;
+  }
+  .statistic-card-horizontal {
+    container-type: inline-size;
+  }
+  .statistic-card-horizontal-layout {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-width: 0;
+  }
+  .statistic-card-horizontal-icon-container {
+    flex: 0 0 5rem;
+    text-align: center;
+  }
+  .statistic-card-horizontal-icon {
+    display: block;
+    font-size: clamp(2.75rem, 20cqi, 4.5rem);
+    line-height: 1;
+  }
+  .statistic-card-horizontal-content {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .statistic-card-horizontal-link {
+    flex: 0 0 auto;
+  }
+  @container (max-width: 15rem) {
+    .statistic-card-horizontal-layout {
+      flex-direction: column;
+      gap: 0.75rem;
+      text-align: center;
+    }
+    .statistic-card-horizontal-icon-container,
+    .statistic-card-horizontal-content {
+      flex-basis: auto;
+      width: 100%;
+    }
+    .statistic-card-horizontal-link {
+      margin-left: auto;
+    }
   }
 </style>
-<div class="grid-x align-middle">
-  <c:if test="${!empty statisticCard.icon}">
-    <div class="small-5 cell">
-      <i id="icon${widgetContext.uniqueId}" class="fa <c:out value="${statisticCard.icon}" /> statistic-card-icon${widgetContext.uniqueId}"></i>
+<div class="statistic-card-horizontal">
+  <div class="statistic-card-horizontal-layout">
+    <c:if test="${!empty statisticCard.icon}">
+      <div class="statistic-card-horizontal-icon-container">
+        <i class="fa <c:out value="${statisticCard.icon}" /> statistic-card-horizontal-icon statistic-card-icon${widgetContext.uniqueId}"></i>
+      </div>
+    </c:if>
+    <div class="statistic-card-horizontal-content">
+      <p class="statistic-card-value no-gap"><fmt:formatNumber value="${statisticCard.value}" /></p>
+      <p class="statistic-card-label no-gap"><c:out value="${statisticCard.label}" /></p>
     </div>
-  </c:if>
-  <div class="auto cell">
-    <p class="statistic-card-value no-gap"><fmt:formatNumber value="${statisticCard.value}" /></p>
-    <p class="statistic-card-label no-gap"><c:out value="${statisticCard.label}" /></p>
+    <c:if test="${!empty statisticCard.link}">
+      <div class="statistic-card-horizontal-link">
+        <a href="<c:out value="${statisticCard.link}" />"><i class="fa fa-2x fa-chevron-right"></i></a>
+      </div>
+    </c:if>
   </div>
-  <c:if test="${!empty statisticCard.link}">
-    <div class="small-1 cell">
-      <a href="<c:out value="${statisticCard.link}" />"><i class="fa fa-2x fa-chevron-right"></i></a>
-    </div>
-  </c:if>
 </div>
-<script>
-  function updateFontSize${widgetContext.uniqueId}() {
-    let value = Math.round($('#icon${widgetContext.uniqueId}').closest('.cell').outerWidth()*.6);
-    $("#icon${widgetContext.uniqueId}").css({'font-size': value + 'px'});
-  }
-
-  $(document).ready(function() {
-    updateFontSize${widgetContext.uniqueId}();
-  });
-
-  $(window).resize(function() {
-    updateFontSize${widgetContext.uniqueId}();
-  });
-</script>
