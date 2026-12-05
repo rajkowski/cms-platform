@@ -87,7 +87,7 @@ class InlinePreviewContentEditor {
         toolbar: 'blocks | bold italic underline | alignleft aligncenter alignright | bullist numlist hr | link | removeformat | undo redo | code',
         plugins: 'advlist autolink lists link code',
         browser_spellcheck: true,
-        ui_mode: 'split',
+        ui_mode: 'combined',
         inline_boundaries: true,
         setup: editor => {
           session.editor = editor;

@@ -203,26 +203,15 @@ class PageEditor {
 
     categories.forEach(category => {
       html += `<div class="widget-palette-category">${category}</div>`;
-      const widgets = this.widgetRegistry.getByCategory(category);
+      const widgets = this.widgetRegistry.getEntriesByCategory(category);
       
-      widgets.forEach(widget => {
-        // Find the widget type (key) for the given widget definition
-        let widgetType = null;
-        for (let [key, value] of this.widgetRegistry.widgets.entries()) {
-          if (value === widget) {
-            widgetType = key;
-            break;
-          }
-        }
-
-        if (widgetType) {
-          html += `
-            <div class="widget-palette-item" draggable="true" data-widget-type="${widgetType}">
-              <i class="fas ${widget.icon || 'fa-puzzle-piece'}"></i> <strong>${widget.name}</strong>
-              <div style="font-size: 11px; color: #6c757d;">${widget.description || ''}</div>
-            </div>
-          `;
-        }
+      widgets.forEach(([widgetType, widget]) => {
+        html += `
+          <div class="widget-palette-item" draggable="true" data-widget-type="${widgetType}">
+            <i class="fas ${widget.icon || 'fa-puzzle-piece'}"></i> <strong>${widget.name}</strong>
+            <div style="font-size: 11px; color: #6c757d;">${widget.description || ''}</div>
+          </div>
+        `;
       });
     });
 
@@ -811,6 +800,10 @@ class PageEditor {
    * Handle keyboard shortcuts
    */
   handleKeyboardShortcuts(e) {
+    if (window.inlinePreviewContentEditor && window.inlinePreviewContentEditor.session) {
+      return;
+    }
+
     // Ctrl/Cmd + Z: Undo
     if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
       e.preventDefault();
@@ -828,16 +821,6 @@ class PageEditor {
     if ((e.ctrlKey || e.metaKey) && e.key === 's') {
       e.preventDefault();
       this.save();
-    }
-    
-    // Delete: Remove selected element
-    if (e.key === 'Delete' || e.key === 'Backspace') {
-      const selected = this.canvasController.getSelectedElement();
-      if (selected && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
-        e.preventDefault();
-        this.canvasController.deleteElement(selected);
-        this.saveToHistory();
-      }
     }
   }
   

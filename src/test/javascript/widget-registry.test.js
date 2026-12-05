@@ -1,0 +1,55 @@
+/**
+ * Copyright 2026 Matt Rajkowski
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+const { readFileSync } = require('fs');
+const { join } = require('path');
+
+const source = readFileSync(join(__dirname, '../../main/webapp/javascript/widgets/editor/widget-registry.js'), 'utf8');
+const WidgetRegistry = new Function(`${source}\nreturn WidgetRegistry;`)();
+
+describe('WidgetRegistry featured widgets', () => {
+  test('places Essential and Useful categories first and preserves their requested order', () => {
+    const registry = new WidgetRegistry();
+
+    expect(registry.getCategories().slice(0, 2)).toEqual(['Essential Widgets', 'Useful Widgets']);
+    expect(registry.getEntriesByCategory('Essential Widgets').map(([type]) => type)).toEqual([
+      'content',
+      'pageBreadcrumb',
+      'pageSummary',
+      'pageChildren',
+      'pageTableOfContents',
+      'pageFiles',
+      'pageLabels'
+    ]);
+    expect(registry.getEntriesByCategory('Useful Widgets').map(([type]) => type)).toEqual([
+      'contentSlider',
+      'tableOfContents',
+      'contentTabs',
+      'statisticCard',
+      'itemsList',
+      'blogPostList',
+      'form',
+      'upcomingCalendarEvents'
+    ]);
+  });
+
+  test('uses the requested display names', () => {
+    const registry = new WidgetRegistry();
+
+    expect(registry.get('tableOfContents').name).toBe('Vertical Menu');
+    expect(registry.get('contentTabs').name).toBe('Horizontal Tabs');
+  });
+});

@@ -647,10 +647,7 @@ class CanvasController {
       const grid = document.createElement('div');
       grid.className = 'widget-chooser-grid';
 
-      this.editor.widgetRegistry.widgets.forEach((definition, widgetType) => {
-        if (definition.category !== category) {
-          return;
-        }
+      this.editor.widgetRegistry.getEntriesByCategory(category).forEach(([widgetType, definition]) => {
         const choice = document.createElement('button');
         choice.type = 'button';
         choice.className = 'widget-chooser-item';

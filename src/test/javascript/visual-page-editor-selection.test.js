@@ -16,6 +16,8 @@ const HoverOverlay = new Function(`${hoverOverlaySource}\nreturn HoverOverlay;`)
 const previewHoverManagerSource = readFileSync(join(editorRoot, 'javascript/widgets/editor/preview-hover-manager.js'), 'utf8');
 const propertiesPanelSource = readFileSync(join(editorRoot, 'javascript/widgets/editor/properties-panel.js'), 'utf8');
 const PropertiesPanel = new Function(`${propertiesPanelSource}\nreturn PropertiesPanel;`)();
+const pageEditorSource = readFileSync(join(editorRoot, 'javascript/widgets/editor/editor-main.js'), 'utf8');
+const PageEditor = new Function(`${pageEditorSource}\nreturn PageEditor;`)();
 const inlineContentEditorSource = readFileSync(join(editorRoot, 'javascript/widgets/editor/inline-preview-content-editor.js'), 'utf8');
 const InlinePreviewContentEditor = new Function(`${inlineContentEditorSource}\nreturn InlinePreviewContentEditor;`)();
 const iframeBridgeSource = readFileSync(join(editorRoot, 'javascript/widgets/editor/iframe-hover-bridge.js'), 'utf8');
@@ -562,7 +564,7 @@ describe('Visual page editor selection controls', () => {
     expect(global.hugerte.init).toHaveBeenCalledWith(expect.objectContaining({
       target: previewDocument.querySelector('.cms-inline-content-editor-host'),
       inline: true,
-      ui_mode: 'split'
+      ui_mode: 'combined'
     }));
     expect(previewDocument.querySelector('.cms-inline-content-editor-host').innerHTML).toBe('<p>Draft</p>');
     expect(previewDocument.querySelector('[data-action="draft"]')).not.toBeNull();
@@ -598,6 +600,31 @@ describe('Visual page editor selection controls', () => {
     delete global.hugerte;
     delete window.refreshPreview;
     delete window.previewHoverManager;
+  });
+
+  test('does not handle page editor shortcuts while inline content is being edited', () => {
+    const deleteElement = jest.fn();
+    const editor = Object.create(PageEditor.prototype);
+    editor.canvasController = {
+      getSelectedElement: jest.fn(() => document.body),
+      deleteElement
+    };
+    editor.saveToHistory = jest.fn();
+    window.inlinePreviewContentEditor = { session: {} };
+    const event = {
+      key: 'Backspace',
+      ctrlKey: false,
+      metaKey: false,
+      shiftKey: false,
+      preventDefault: jest.fn()
+    };
+
+    editor.handleKeyboardShortcuts(event);
+
+    expect(event.preventDefault).not.toHaveBeenCalled();
+    expect(deleteElement).not.toHaveBeenCalled();
+    expect(editor.saveToHistory).not.toHaveBeenCalled();
+    delete window.inlinePreviewContentEditor;
   });
 
   test('offers to discard a stale inline editor before opening another', async () => {

@@ -21,6 +21,28 @@
 class WidgetRegistry {
   constructor() {
     this.widgets = new Map();
+    this.categoryOrder = ['Essential Widgets', 'Useful Widgets'];
+    this.widgetOrder = new Map([
+      ['Essential Widgets', [
+        'content',
+        'pageBreadcrumb',
+        'pageSummary',
+        'pageChildren',
+        'pageTableOfContents',
+        'pageFiles',
+        'pageLabels'
+      ]],
+      ['Useful Widgets', [
+        'contentSlider',
+        'tableOfContents',
+        'contentTabs',
+        'statisticCard',
+        'itemsList',
+        'blogPostList',
+        'form',
+        'upcomingCalendarEvents'
+      ]]
+    ]);
     this.loadWidgetDefinitions();
   }
   
@@ -32,7 +54,7 @@ class WidgetRegistry {
     // Content widgets
     this.register('content', {
       name: 'Content',
-      category: 'Content',
+      category: 'Essential Widgets',
       icon: 'fa-file-lines',
       description: 'Rich text content block',
       properties: {
@@ -63,7 +85,7 @@ class WidgetRegistry {
     
     this.register('contentSlider', {
       name: 'Content Slider/Slideshow',
-      category: 'Content',
+      category: 'Useful Widgets',
       icon: 'fa-images',
       description: 'Image/content slider',
       properties: {
@@ -132,7 +154,7 @@ class WidgetRegistry {
     this.register('pageBreadcrumb', {
       name: 'Page Breadcrumb',
       description: 'Displays breadcrumb navigation for the current page hierarchy.',
-      category: 'Page',
+      category: 'Essential Widgets',
       icon: 'fa-angle-double-right',
       properties: {
         showRootPage: { type: 'checkbox', label: 'Show Root Page', default: false },
@@ -144,7 +166,7 @@ class WidgetRegistry {
     this.register('pageSummary', {
       name: 'Page Summary',
       description: 'Displays a summary of the current page including creation/modification information.',
-      category: 'Page',
+      category: 'Essential Widgets',
       icon: 'fa-list-alt',
       properties: {}
     });
@@ -152,7 +174,7 @@ class WidgetRegistry {
     this.register('pageTableOfContents', {
       name: 'Page Table of Contents',
       description: 'Displays a dynamically generated table of contents from page headings.',
-      category: 'Page',
+      category: 'Essential Widgets',
       icon: 'fa-list',
       properties: {
         title: { type: 'text', label: 'Title', default: 'Table of Contents' },
@@ -167,7 +189,7 @@ class WidgetRegistry {
     this.register('pageChildren', {
       name: 'Page Children',
       description: 'Displays a hierarchical list of child pages.',
-      category: 'Page',
+      category: 'Essential Widgets',
       icon: 'fa-sitemap',
       properties: {
         useRootParent: { type: 'checkbox', label: 'Use Root Parent', default: false },
@@ -181,7 +203,7 @@ class WidgetRegistry {
     this.register('pageFiles', {
       name: 'Page File Attachments',
       description: 'Displays files attached to the current page.',
-      category: 'Page',
+      category: 'Essential Widgets',
       icon: 'fa-paperclip',
       properties: {
         icon: { type: 'icon', label: 'Widget Icon', required: false },
@@ -192,7 +214,7 @@ class WidgetRegistry {
     this.register('pageLabels', {
       name: 'Page Tags/Labels',
       description: 'Displays labels or tags associated with the current page.',
-      category: 'Page',
+      category: 'Essential Widgets',
       icon: 'fa-tag',
       properties: {
         searchLink: { type: 'text', label: 'Search Page Link', default: '/search' }
@@ -201,8 +223,8 @@ class WidgetRegistry {
 
     // Other widgets
     this.register('tableOfContents', {
-      name: 'Page Table of Contents Menu',
-      category: 'Content',
+      name: 'Vertical Menu',
+      category: 'Useful Widgets',
       icon: 'fa-book',
       description: 'A table of contents backed by a database entry',
       properties: {
@@ -212,8 +234,8 @@ class WidgetRegistry {
     });
 
     this.register('contentTabs', {
-      name: 'Content Tabs',
-      category: 'Content',
+      name: 'Horizontal Tabs',
+      category: 'Useful Widgets',
       icon: 'fa-folder-open',
       description: 'Content tab container from XML',
       properties: {
@@ -321,7 +343,7 @@ class WidgetRegistry {
 
     this.register('form', {
       name: 'Form',
-      category: 'Content',
+      category: 'Useful Widgets',
       icon: 'fa-check-square',
       description: 'A form',
       properties: {
@@ -391,7 +413,7 @@ class WidgetRegistry {
     this.register('statisticCard', {
       name: 'Statistic Card',
       description: 'Displays a card with a key statistic and an icon.',
-      category: 'Dashboard',
+      category: 'Useful Widgets',
       icon: 'fa-chart-bar',
       properties: {
         label: {
@@ -449,7 +471,7 @@ class WidgetRegistry {
 
     this.register('blogPostList', {
       name: 'Blog Post List',
-      category: 'Content',
+      category: 'Useful Widgets',
       icon: 'fa-newspaper',
       description: 'A list of blog posts',
       properties: {
@@ -770,7 +792,7 @@ class WidgetRegistry {
 
     this.register('upcomingCalendarEvents', {
       name: 'Upcoming Calendar Events',
-      category: 'Calendar',
+      category: 'Useful Widgets',
       icon: 'fa-calendar-check',
       description: 'A list of upcoming calendar events',
       properties: {
@@ -864,7 +886,7 @@ class WidgetRegistry {
 
     this.register('itemsList', {
       name: 'Items List',
-      category: 'Collections',
+      category: 'Useful Widgets',
       icon: 'fa-list-alt',
       description: 'A list of items',
       properties: {
@@ -1433,7 +1455,25 @@ class WidgetRegistry {
    * Get widgets by category
    */
   getByCategory(category) {
-    return this.getAll().filter(w => w.category === category);
+    return this.getEntriesByCategory(category).map(([, definition]) => definition);
+  }
+
+  /**
+   * Get widget entries by category
+   */
+  getEntriesByCategory(category) {
+    const widgetOrder = this.widgetOrder.get(category);
+    const entries = Array.from(this.widgets.entries()).filter(([, widget]) => widget.category === category);
+    if (!widgetOrder) {
+      return entries;
+    }
+    return entries.sort(([firstType], [secondType]) => {
+      const firstIndex = widgetOrder.indexOf(firstType);
+      const secondIndex = widgetOrder.indexOf(secondType);
+      const firstOrder = firstIndex === -1 ? widgetOrder.length : firstIndex;
+      const secondOrder = secondIndex === -1 ? widgetOrder.length : secondIndex;
+      return firstOrder - secondOrder;
+    });
   }
   
   /**
@@ -1446,6 +1486,19 @@ class WidgetRegistry {
         categories.add(widget.category);
       }
     });
-    return Array.from(categories);
+    return Array.from(categories).sort((first, second) => {
+      const firstIndex = this.categoryOrder.indexOf(first);
+      const secondIndex = this.categoryOrder.indexOf(second);
+      if (firstIndex === -1 && secondIndex === -1) {
+        return 0;
+      }
+      if (firstIndex === -1) {
+        return 1;
+      }
+      if (secondIndex === -1) {
+        return -1;
+      }
+      return firstIndex - secondIndex;
+    });
   }
 }
