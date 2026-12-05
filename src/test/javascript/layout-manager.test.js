@@ -53,3 +53,26 @@ describe('LayoutManager role attributes', () => {
     expect(manager.toXML()).toContain('<page role="A&amp;B">');
   });
 });
+
+describe('LayoutManager generated widget properties', () => {
+  test('gives each content widget a unique repository ID', () => {
+    const widgetRegistry = {
+      get: type => type === 'content' ? {
+        properties: {
+          uniqueId: { type: 'contentUniqueId', default: 'GENERATE' }
+        }
+      } : null
+    };
+    const manager = new LayoutManager(null, widgetRegistry);
+    const rowId = manager.addRow(['small-4', 'small-4', 'small-4']);
+    const row = manager.getRow(rowId);
+
+    const repositoryIds = row.columns.map(column => {
+      const widgetId = manager.addWidget(rowId, column.id, 'content');
+      return manager.getWidget(rowId, column.id, widgetId).properties.uniqueId;
+    });
+
+    expect(new Set(repositoryIds).size).toBe(repositoryIds.length);
+    expect(repositoryIds.every(id => id.startsWith('content-'))).toBe(true);
+  });
+});

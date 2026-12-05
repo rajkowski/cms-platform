@@ -374,7 +374,27 @@ class LayoutManager {
       pad(d.getHours()) +
       pad(d.getMinutes()) +
       pad(d.getSeconds());
-    return prefix + '-' + ts;
+    const baseId = prefix + '-' + ts;
+    const usedIds = new Set();
+
+    this.structure.rows.forEach(row => {
+      row.columns.forEach(column => {
+        column.widgets.forEach(widget => {
+          Object.entries(widget.properties || {}).forEach(([name, value]) => {
+            if ((name === 'uniqueId' || name.endsWith('UniqueId')) && value) {
+              usedIds.add(String(value));
+            }
+          });
+        });
+      });
+    });
+
+    let uniqueId = baseId;
+    let suffix = 2;
+    while (usedIds.has(uniqueId)) {
+      uniqueId = baseId + '-' + suffix++;
+    }
+    return uniqueId;
   }
 
   /**
