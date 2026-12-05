@@ -19,7 +19,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayInputStream;
@@ -27,6 +26,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.Part;
@@ -34,9 +34,7 @@ import javax.servlet.http.Part;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.mockito.MockedStatic;
 
-import com.simisinc.platform.application.filesystem.FileSystemCommand;
 import com.simisinc.platform.rest.controller.ServiceContext;
 import com.simisinc.platform.rest.controller.ServiceResponse;
 
@@ -48,6 +46,7 @@ class RawModelFileServiceTest {
   private ServiceContext context;
   private HttpServletRequest request;
   private Part part;
+  private AtomicInteger configurationLookups;
   private RawModelFileService service;
 
   @BeforeEach
@@ -55,7 +54,11 @@ class RawModelFileServiceTest {
     context = mock(ServiceContext.class);
     request = mock(HttpServletRequest.class);
     part = mock(Part.class);
-    service = new RawModelFileService();
+    configurationLookups = new AtomicInteger();
+    service = new RawModelFileService(folder -> {
+      configurationLookups.incrementAndGet();
+      return modelRoot.resolve(folder).toFile();
+    });
     when(context.hasRole("admin")).thenReturn(true);
     when(context.getParameter("folder")).thenReturn("model1");
     when(context.getRequest()).thenReturn(request);
@@ -109,21 +112,15 @@ class RawModelFileServiceTest {
   @Test
   void rejectsInvalidFolderBeforeReadingConfiguration() {
     when(context.getParameter("folder")).thenReturn("model/other");
-    try (MockedStatic<FileSystemCommand> fileSystem = mockStatic(FileSystemCommand.class)) {
-      ServiceResponse response = service.post(context);
+    ServiceResponse response = service.post(context);
 
-      assertEquals(400, response.getStatus());
-      assertEquals("A valid folder is required using only lowercase letters and numbers",
-          response.getError().get("title"));
-      fileSystem.verifyNoInteractions();
-    }
+    assertEquals(400, response.getStatus());
+    assertEquals("A valid folder is required using only lowercase letters and numbers",
+        response.getError().get("title"));
+    assertEquals(0, configurationLookups.get());
   }
 
   private ServiceResponse post() {
-    try (MockedStatic<FileSystemCommand> fileSystem = mockStatic(FileSystemCommand.class)) {
-      fileSystem.when(() -> FileSystemCommand.getFileServerModelsPath("model1"))
-          .thenReturn(modelRoot.resolve("model1").toFile());
-      return service.post(context);
-    }
+    return service.post(context);
   }
 }

@@ -24,6 +24,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Semaphore;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 import javax.servlet.http.HttpServletRequest;
@@ -51,6 +52,16 @@ public class RawModelFileService extends GenericRestService {
   private static final Pattern FOLDER_PATTERN = Pattern.compile("[a-z0-9]+");
   private static final Set<String> ALLOWED_FILENAMES = Set.of("model.onnx", "tokenizer.json");
   private static final Semaphore REQUEST_LOCK = new Semaphore(1);
+
+  private final Function<String, File> modelFolderResolver;
+
+  public RawModelFileService() {
+    this(FileSystemCommand::getFileServerModelsPath);
+  }
+
+  RawModelFileService(Function<String, File> modelFolderResolver) {
+    this.modelFolderResolver = modelFolderResolver;
+  }
 
   // POST /rawModelFile
   @Override
@@ -84,7 +95,7 @@ public class RawModelFileService extends GenericRestService {
       }
 
       // Get the model folder and resolve the target path for the uploaded file within it
-      File modelFolder = FileSystemCommand.getFileServerModelsPath(folder);
+      File modelFolder = modelFolderResolver.apply(folder);
       Path targetPath = resolveTargetPath(modelFolder, filename);
       if (targetPath == null) {
         return error(400, "The model folder is invalid");
