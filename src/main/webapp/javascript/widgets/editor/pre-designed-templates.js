@@ -50,7 +50,7 @@ window.preDesignedTemplates = {
       cssClass: 'margin-top-40',
       widgets: [{
         type: 'content',
-        properties: { title: 'Built for What Comes Next', html: '<p>We pair strategy, design, and engineering to create solutions that are useful today and adaptable tomorrow.</p>' }
+        properties: { title: 'Built for What Comes Next', uniqueId: '${webPageName}-future', html: '<p>We pair strategy, design, and engineering to create solutions that are useful today and adaptable tomorrow.</p>' }
       }]
     },
     {
@@ -65,7 +65,7 @@ window.preDesignedTemplates = {
     {
       layout: ['small-12'],
       cssClass: 'margin-top-40',
-      widgets: [{ type: 'content', properties: { html: '<blockquote><p>They transformed our business and gave our team the tools to grow.</p><cite>A satisfied customer</cite></blockquote>' } }]
+      widgets: [{ type: 'content', properties: { uniqueId: '${webPageName}-testimonial', html: '<blockquote><p>They transformed our business and gave our team the tools to grow.</p><cite>A satisfied customer</cite></blockquote>' } }]
     },
     {
       layout: ['small-12'],
@@ -75,7 +75,7 @@ window.preDesignedTemplates = {
     {
       layout: ['small-12'],
       cssClass: 'margin-top-40',
-      widgets: [{ type: 'content', properties: { html: '<p class="text-center"><small>&copy; 2026 Modern Solutions</small></p>' } }]
+      widgets: [{ type: 'content', properties: { uniqueId: '${webPageName}-footer', html: '<p class="text-center"><small>&copy; 2026 Modern Solutions</small></p>' } }]
     }
   ],
   "agency": [
@@ -102,14 +102,14 @@ window.preDesignedTemplates = {
       layout: ['small-6', 'small-6'],
       cssClass: 'margin-top-40',
       widgets: [
-        { type: 'content', properties: { title: 'Who We Are', html: '<p>A collaborative team of strategists, designers, and developers focused on meaningful work.</p>' } },
+        { type: 'content', properties: { title: 'Who We Are', uniqueId: '${webPageName}-who-we-are', html: '<p>A collaborative team of strategists, designers, and developers focused on meaningful work.</p>' } },
         { type: 'statisticCard', properties: { label: 'Years of Experience', value: 10, icon: 'award', view: 'vertical' } }
       ]
     },
     {
       layout: ['small-12'],
       cssClass: 'margin-top-40',
-      widgets: [{ type: 'contentCards', properties: { title: 'Our Portfolio', html: '<h3>Brand Identity</h3><p>Distinctive systems designed to grow with your organization.</p><hr><h3>Digital Products</h3><p>Useful experiences across web and mobile.</p>', smallCardCount: 1, mediumCardCount: 2 } }]
+      widgets: [{ type: 'contentCards', properties: { title: 'Our Portfolio', uniqueId: '${webPageName}-portfolio', html: '<h3>Brand Identity</h3><p>Distinctive systems designed to grow with your organization.</p><hr><h3>Digital Products</h3><p>Useful experiences across web and mobile.</p>', smallCardCount: 1, mediumCardCount: 2 } }]
     },
     {
       layout: ['small-4', 'small-4', 'small-4'],
@@ -123,7 +123,7 @@ window.preDesignedTemplates = {
     {
       layout: ['small-12'],
       cssClass: 'margin-top-40',
-      widgets: [{ type: 'content', properties: { title: 'Meet the Team', html: '<p>Good work starts with good people. Our multidisciplinary team works closely with yours from idea to launch.</p>' } }]
+      widgets: [{ type: 'content', properties: { title: 'Meet the Team', uniqueId: '${webPageName}-team', html: '<p>Good work starts with good people. Our multidisciplinary team works closely with yours from idea to launch.</p>' } }]
     },
     {
       layout: ['small-12'],
@@ -155,8 +155,8 @@ window.preDesignedTemplates = {
       layout: ['small-6', 'small-6'],
       cssClass: 'margin-top-40',
       widgets: [
-        { type: 'content', properties: { html: '<h3>Everything in One Place</h3><p>Bring tasks, conversations, and updates together in a clear workspace.</p>' } },
-        { type: 'content', properties: { html: '<h3>Designed for Focus</h3><p>See what matters now without losing track of what comes next.</p>' } }
+        { type: 'content', properties: { uniqueId: '${webPageName}-everything-in-one-place', html: '<h3>Everything in One Place</h3><p>Bring tasks, conversations, and updates together in a clear workspace.</p>' } },
+        { type: 'content', properties: { uniqueId: '${webPageName}-designed-for-focus', html: '<h3>Designed for Focus</h3><p>See what matters now without losing track of what comes next.</p>' } }
       ]
     },
     {
@@ -206,7 +206,7 @@ window.preDesignedTemplates = {
     {
       layout: ['small-12'],
       cssClass: 'margin-top-40',
-      widgets: [{ type: 'content', properties: { title: 'What Clients Say', html: '<blockquote><p>Outstanding support from a team that understands our goals.</p></blockquote>' } }]
+      widgets: [{ type: 'content', properties: { title: 'What Clients Say', uniqueId: '${webPageName}-client-testimonial', html: '<blockquote><p>Outstanding support from a team that understands our goals.</p></blockquote>' } }]
     },
     {
       layout: ['small-12'],
@@ -236,8 +236,8 @@ window.preDesignedTemplates = {
       layout: ['small-6', 'small-6'],
       cssClass: 'margin-top-40',
       widgets: [
-        { type: 'contentAccordion', properties: { title: 'General Questions', html: '<p>&gt; How do I get started?</p><p>Review our services and contact us to plan your first step.</p><hr><p>&gt; Where are you located?</p><p>We work with customers remotely and on site.</p>' } },
-        { type: 'contentAccordion', properties: { title: 'Technical Questions', html: '<p>&gt; Is my information secure?</p><p>We use established controls to protect data and access.</p><hr><p>&gt; Can I integrate my existing tools?</p><p>Most established platforms can be connected through standard integrations.</p>' } }
+        { type: 'contentAccordion', properties: { title: 'General Questions', uniqueId: '${webPageName}-general-questions', html: '<p>&gt; How do I get started?</p><p>Review our services and contact us to plan your first step.</p><hr><p>&gt; Where are you located?</p><p>We work with customers remotely and on site.</p>' } },
+        { type: 'contentAccordion', properties: { title: 'Technical Questions', uniqueId: '${webPageName}-technical-questions', html: '<p>&gt; Is my information secure?</p><p>We use established controls to protect data and access.</p><hr><p>&gt; Can I integrate my existing tools?</p><p>Most established platforms can be connected through standard integrations.</p>' } }
       ]
     },
     {
@@ -305,8 +305,8 @@ window.preDesignedTemplates = {
       layout: ['small-6', 'small-6'],
       cssClass: 'margin-top-40',
       widgets: [
-        { type: 'contentCards', properties: { title: 'Featured Picks', html: '<h3>The Everyday Essential</h3><p>A beautifully practical favorite, now 20% off.</p><p><strong>Save $24 today</strong></p><hr><h3>The Weekend Upgrade</h3><p>Built for comfort, designed to last, and ready for the road.</p><p><strong>Free shipping included</strong></p>', smallCardCount: 1, mediumCardCount: 2 } },
-        { type: 'content', properties: { title: 'Customers Love the Difference', html: '<blockquote><p>The quality caught our attention. The thoughtful details made us come back.</p><cite>Jamie R., verified customer</cite></blockquote><p class="lead">★★★★★ 4.9 out of 5</p>' } }
+        { type: 'contentCards', properties: { title: 'Featured Picks', uniqueId: '${webPageName}-featured-picks', html: '<h3>The Everyday Essential</h3><p>A beautifully practical favorite, now 20% off.</p><p><strong>Save $24 today</strong></p><hr><h3>The Weekend Upgrade</h3><p>Built for comfort, designed to last, and ready for the road.</p><p><strong>Free shipping included</strong></p>', smallCardCount: 1, mediumCardCount: 2 } },
+        { type: 'content', properties: { title: 'Customers Love the Difference', uniqueId: '${webPageName}-customer-reviews', html: '<blockquote><p>The quality caught our attention. The thoughtful details made us come back.</p><cite>Jamie R., verified customer</cite></blockquote><p class="lead">★★★★★ 4.9 out of 5</p>' } }
       ]
     },
     {
@@ -320,7 +320,7 @@ window.preDesignedTemplates = {
       layout: ['small-12 dashboard-banner-heading', 'small-12 medium-4 dashboard-stat', 'small-12 medium-4 dashboard-stat', 'small-12 medium-4 dashboard-stat'],
       cssClass: 'dashboard-banner',
       widgets: [
-        { type: 'content', properties: { html: '<h2>Business Overview</h2><p class="lead">A focused snapshot of revenue, customers, and fulfillment.</p>' } },
+        { type: 'content', properties: { uniqueId: '${webPageName}-banner-title', html: '<h2>Business Overview</h2><p class="lead">A focused snapshot of revenue, customers, and fulfillment.</p>' } },
         { type: 'statisticCard', properties: { label: 'Revenue This Month', value: 48250, icon: 'chart-line', iconColor: '#67e8f9', view: 'vertical' } },
         { type: 'statisticCard', properties: { label: 'Active Customers', value: 1284, icon: 'users', iconColor: '#fde68a', view: 'vertical' } },
         { type: 'statisticCard', properties: { label: 'Orders to Fulfill', value: 37, icon: 'truck-fast', iconColor: '#fda4af', view: 'vertical' } }
@@ -330,14 +330,14 @@ window.preDesignedTemplates = {
       layout: ['small-6', 'small-6'],
       cssClass: 'margin-top-40 dashboard-details',
       widgets: [
-        { type: 'content', properties: { title: 'This Week at a Glance', html: '<div class="callout success"><h3><i class="fa fa-chart-line"></i> Strongest day: Thursday</h3><p>Revenue was 18% above the previous four-week average.</p></div><ul><li><strong>$12,840</strong> completed orders</li><li><strong>$3,260</strong> average daily value</li><li><strong>68%</strong> returning customers</li></ul>' } },
-        { type: 'content', properties: { title: 'Recent Orders', html: '<table><thead><tr><th>Order</th><th>Customer</th><th>Status</th></tr></thead><tbody><tr><td>#1048</td><td>Harper Studio</td><td><span class="label success"><i class="fa fa-check"></i> Ready</span></td></tr><tr><td>#1047</td><td>Morgan &amp; Co.</td><td><span class="label warning"><i class="fa fa-box"></i> Packing</span></td></tr><tr><td>#1046</td><td>Northstar Labs</td><td><span class="label success"><i class="fa fa-check"></i> Ready</span></td></tr></tbody></table>' } }
+        { type: 'content', properties: { title: 'This Week at a Glance', uniqueId: '${webPageName}-week-at-a-glance', html: '<div class="callout success"><h3><i class="fa fa-chart-line"></i> Strongest day: Thursday</h3><p>Revenue was 18% above the previous four-week average.</p></div><ul><li><strong>$12,840</strong> completed orders</li><li><strong>$3,260</strong> average daily value</li><li><strong>68%</strong> returning customers</li></ul>' } },
+        { type: 'content', properties: { title: 'Recent Orders', uniqueId: '${webPageName}-recent-orders', html: '<table><thead><tr><th>Order</th><th>Customer</th><th>Status</th></tr></thead><tbody><tr><td>#1048</td><td>Harper Studio</td><td><span class="label success"><i class="fa fa-check"></i> Ready</span></td></tr><tr><td>#1047</td><td>Morgan &amp; Co.</td><td><span class="label warning"><i class="fa fa-box"></i> Packing</span></td></tr><tr><td>#1046</td><td>Northstar Labs</td><td><span class="label success"><i class="fa fa-check"></i> Ready</span></td></tr></tbody></table>' } }
       ]
     },
     {
       layout: ['small-12'],
       cssClass: 'margin-top-40 dashboard-activity',
-      widgets: [{ type: 'content', properties: { title: 'Latest Activity', html: '<ul class="no-bullet"><li><i class="fa fa-box-open"></i><span><strong>9:42 AM</strong> — Order #1048 marked ready to ship</span></li><li><i class="fa fa-user-plus"></i><span><strong>9:18 AM</strong> — New customer account created</span></li><li><i class="fa fa-bullhorn"></i><span><strong>8:55 AM</strong> — Campaign “Spring Forward” reached 10,000 views</span></li></ul>' } }]
+      widgets: [{ type: 'content', properties: { title: 'Latest Activity', uniqueId: '${webPageName}-latest-activity', html: '<ul class="no-bullet"><li><i class="fa fa-box-open"></i><span><strong>9:42 AM</strong> — Order #1048 marked ready to ship</span></li><li><i class="fa fa-user-plus"></i><span><strong>9:18 AM</strong> — New customer account created</span></li><li><i class="fa fa-bullhorn"></i><span><strong>8:55 AM</strong> — Campaign “Spring Forward” reached 10,000 views</span></li></ul>' } }]
     }
   ],
   "about": [
@@ -362,8 +362,8 @@ window.preDesignedTemplates = {
       layout: ['small-6', 'small-6'],
       cssClass: 'margin-top-40',
       widgets: [
-        { type: 'content', properties: { title: 'Our Story', html: '<p class="lead">We started with one simple belief: useful work creates lasting momentum.</p><p>What began as a small group solving hard problems has grown into a collaborative team serving customers with curiosity, craft, and care.</p>' } },
-        { type: 'content', properties: { title: 'Our Approach', html: '<p class="lead">Listen closely. Make thoughtfully. Improve together.</p><p>We bring the right people into the conversation early, replace assumptions with evidence, and leave every project stronger than we found it.</p>' } }
+        { type: 'content', properties: { title: 'Our Story', uniqueId: '${webPageName}-our-story', html: '<p class="lead">We started with one simple belief: useful work creates lasting momentum.</p><p>What began as a small group solving hard problems has grown into a collaborative team serving customers with curiosity, craft, and care.</p>' } },
+        { type: 'content', properties: { title: 'Our Approach', uniqueId: '${webPageName}-our-approach', html: '<p class="lead">Listen closely. Make thoughtfully. Improve together.</p><p>We bring the right people into the conversation early, replace assumptions with evidence, and leave every project stronger than we found it.</p>' } }
       ]
     },
     {
@@ -411,7 +411,7 @@ window.preDesignedTemplates = {
             ]
           }
         },
-        { type: 'content', properties: { title: 'Other Ways to Reach Us', html: '<p><strong>Email</strong><br><a href="mailto:hello@example.com">hello@example.com</a></p><p><strong>Phone</strong><br>(555) 555-0123</p>' } }
+        { type: 'content', properties: { title: 'Other Ways to Reach Us', uniqueId: '${webPageName}-contact-details', html: '<p><strong>Email</strong><br><a href="mailto:hello@example.com">hello@example.com</a></p><p><strong>Phone</strong><br>(555) 555-0123</p>' } }
       ]
     }
   ],
@@ -436,7 +436,7 @@ window.preDesignedTemplates = {
     {
       layout: ['small-12'],
       cssClass: 'margin-top-40',
-      widgets: [{ type: 'contentCards', properties: { title: 'Featured Projects', html: '<h3>Project One</h3><p>Challenge, approach, and outcome.</p><hr><h3>Project Two</h3><p>Challenge, approach, and outcome.</p><hr><h3>Project Three</h3><p>Challenge, approach, and outcome.</p>', smallCardCount: 1, mediumCardCount: 3 } }]
+      widgets: [{ type: 'contentCards', properties: { title: 'Featured Projects', uniqueId: '${webPageName}-featured-projects', html: '<h3>Project One</h3><p>Challenge, approach, and outcome.</p><hr><h3>Project Two</h3><p>Challenge, approach, and outcome.</p><hr><h3>Project Three</h3><p>Challenge, approach, and outcome.</p>', smallCardCount: 1, mediumCardCount: 3 } }]
     },
     {
       layout: ['small-4', 'small-4', 'small-4'],
@@ -469,14 +469,14 @@ window.preDesignedTemplates = {
     {
       layout: ['small-12'],
       cssClass: 'margin-top-40',
-      widgets: [{ type: 'contentCards', properties: { title: 'Start Here', html: '<h3>How to Build a More Useful Roadmap</h3><p>Five questions that help teams trade busywork for meaningful progress.</p><p><strong>6 minute read</strong></p><hr><h3>The Details That Make a Launch Feel Effortless</h3><p>A practical checklist for communication, quality, and a confident handoff.</p><p><strong>4 minute read</strong></p><hr><h3>Behind the Scenes: Our Spring Project Sprint</h3><p>Meet the people, decisions, and experiments behind our newest release.</p><p><strong>8 minute read</strong></p>', smallCardCount: 1, mediumCardCount: 3 } }]
+      widgets: [{ type: 'contentCards', properties: { title: 'Start Here', uniqueId: '${webPageName}-start-here', html: '<h3>How to Build a More Useful Roadmap</h3><p>Five questions that help teams trade busywork for meaningful progress.</p><p><strong>6 minute read</strong></p><hr><h3>The Details That Make a Launch Feel Effortless</h3><p>A practical checklist for communication, quality, and a confident handoff.</p><p><strong>4 minute read</strong></p><hr><h3>Behind the Scenes: Our Spring Project Sprint</h3><p>Meet the people, decisions, and experiments behind our newest release.</p><p><strong>8 minute read</strong></p>', smallCardCount: 1, mediumCardCount: 3 } }]
     },
     {
       layout: ['small-9', 'small-3'],
       cssClass: 'margin-top-40',
       widgets: [
         { type: 'blogPostList', properties: { title: 'Latest Posts', blogUniqueId: 'main-blog', view: 'cards', limit: 6, showPaging: true } },
-        { type: 'content', properties: { title: 'Explore Topics', html: '<ul><li><a href="/blog?category=news">News</a></li><li><a href="/blog?category=tips">Tips</a></li><li><a href="/blog?category=events">Events</a></li></ul>' } }
+        { type: 'content', properties: { title: 'Explore Topics', uniqueId: '${webPageName}-explore-topics', html: '<ul><li><a href="/blog?category=news">News</a></li><li><a href="/blog?category=tips">Tips</a></li><li><a href="/blog?category=events">Events</a></li></ul>' } }
       ]
     }
   ]

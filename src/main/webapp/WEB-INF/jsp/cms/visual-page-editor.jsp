@@ -1147,14 +1147,7 @@
               row.widgets.forEach((widget, colIdx) => {
                 if (rowObj && rowObj.columns[colIdx]) {
                   const columnId = rowObj.columns[colIdx].id;
-                  const widgetId = layoutManager.addWidget(rowId, columnId, widget.type);
-                  // Set widget properties
-                  const widgetObj = layoutManager.getWidget(rowId, columnId, widgetId);
-                  if (widgetObj && widget.properties) {
-                    Object.keys(widget.properties).forEach(propKey => {
-                      widgetObj.properties[propKey] = widget.properties[propKey];
-                    });
-                  }
+                  layoutManager.addWidget(rowId, columnId, widget.type, null, widget.properties);
                 }
               });
             }

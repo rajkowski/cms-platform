@@ -14,6 +14,9 @@ const { join } = require('path');
 
 const source = readFileSync(join(__dirname, '../../main/webapp/javascript/widgets/editor/layout-manager.js'), 'utf8');
 const LayoutManager = new Function(`${source}\nreturn LayoutManager;`)();
+const templateSource = readFileSync(join(__dirname, '../../main/webapp/javascript/widgets/editor/pre-designed-templates.js'), 'utf8');
+const templateWindow = {};
+new Function('window', templateSource)(templateWindow);
 
 describe('LayoutManager role attributes', () => {
   const createManager = () => new LayoutManager(null, { get: () => ({}) });
@@ -74,5 +77,61 @@ describe('LayoutManager generated widget properties', () => {
 
     expect(new Set(repositoryIds).size).toBe(repositoryIds.length);
     expect(repositoryIds.every(id => id.startsWith('content-'))).toBe(true);
+  });
+
+  test('uses the page name and template label for repository IDs', () => {
+    const widgetRegistry = {
+      get: type => type === 'content' ? {
+        properties: {
+          title: { type: 'text' },
+          uniqueId: { type: 'contentUniqueId', default: 'GENERATE' },
+          html: { type: 'html' }
+        }
+      } : null
+    };
+    const editor = { config: { webPageLink: '/customer-stories' } };
+    const manager = new LayoutManager(editor, widgetRegistry);
+    const rowId = manager.addRow(['small-12']);
+    const columnId = manager.getRow(rowId).columns[0].id;
+    const widgetId = manager.addWidget(rowId, columnId, 'content', null, {
+      title: 'Banner Title',
+      uniqueId: '${webPageName}-banner-title',
+      html: '<h2>Customer stories</h2>'
+    });
+
+    const widget = manager.getWidget(rowId, columnId, widgetId);
+    expect(widget.properties.uniqueId).toMatch(/^customer-stories-banner-title-\d{14}$/);
+    expect(widget.properties.title).toBe('Banner Title');
+    expect(widget.properties.html).toBe('<h2>Customer stories</h2>');
+  });
+
+  test('normalizes nested page links for template repository IDs', () => {
+    const widgetRegistry = {
+      get: () => ({
+        properties: {
+          uniqueId: { type: 'contentUniqueId', default: 'GENERATE' }
+        }
+      })
+    };
+    const editor = { config: { webPageLink: '/Products & Services/New Product/' } };
+    const manager = new LayoutManager(editor, widgetRegistry);
+    const rowId = manager.addRow(['small-12']);
+    const columnId = manager.getRow(rowId).columns[0].id;
+    const widgetId = manager.addWidget(rowId, columnId, 'content', null, {
+      uniqueId: '${webPageName}-overview'
+    });
+
+    const uniqueId = manager.getWidget(rowId, columnId, widgetId).properties.uniqueId;
+    expect(uniqueId).toMatch(/^products-and-services-new-product-overview-\d{14}$/);
+  });
+
+  test('gives every repository-backed template widget a helpful prefix', () => {
+    const repositoryWidgetTypes = new Set(['content', 'contentAccordion', 'contentCards']);
+
+    Object.values(templateWindow.preDesignedTemplates).flat().forEach(row => {
+      row.widgets?.filter(widget => repositoryWidgetTypes.has(widget.type)).forEach(widget => {
+        expect(widget.properties.uniqueId).toMatch(/^\$\{webPageName\}-[a-z0-9]+(?:-[a-z0-9]+)*$/);
+      });
+    });
   });
 });

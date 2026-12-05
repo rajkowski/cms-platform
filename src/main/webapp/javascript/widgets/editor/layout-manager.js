@@ -189,7 +189,7 @@ class LayoutManager {
   /**
    * Add a widget to a column
    */
-  addWidget(rowId, columnId, widgetType, targetWidgetId = null) {
+  addWidget(rowId, columnId, widgetType, targetWidgetId = null, templateProperties = null) {
     const row = this.getRow(rowId);
     if (!row) return null;
 
@@ -198,7 +198,7 @@ class LayoutManager {
 
     const widgetNum = this.nextWidgetId++;
     const widgetId = 'widget-' + widgetNum;
-    const defaultProps = this.getDefaultProperties(widgetType);
+    const defaultProps = this.getDefaultProperties(widgetType, templateProperties);
     const widget = {
       id: widgetId,
       num: widgetNum,
@@ -323,7 +323,7 @@ class LayoutManager {
   /**
    * Get default properties for a widget type
    */
-  getDefaultProperties(widgetType) {
+  getDefaultProperties(widgetType, templateProperties = null) {
     if (!this.widgetRegistry) {
       console.warn('WidgetRegistry not available');
       return {};
@@ -346,7 +346,14 @@ class LayoutManager {
     // Extract defaults from property definitions
     const defaults = {};
     for (const [propName, propDef] of Object.entries(widgetDefinition.properties)) {
-      if (propDef && propDef.hasOwnProperty('default')) {
+      const hasTemplateValue = templateProperties && Object.prototype.hasOwnProperty.call(templateProperties, propName);
+      const templateValue = hasTemplateValue ? templateProperties[propName] : undefined;
+
+      if (propDef?.type === 'contentUniqueId' && typeof templateValue === 'string' && templateValue.includes('${webPageName}')) {
+        defaults[propName] = this.generateUniqueId(this.resolveTemplateUniqueIdPrefix(templateValue));
+      } else if (hasTemplateValue) {
+        defaults[propName] = templateValue;
+      } else if (propDef && propDef.hasOwnProperty('default')) {
         const defaultValue = propDef.default;
 
         // Handle special case for uniqueId generation
@@ -358,8 +365,28 @@ class LayoutManager {
       }
     }
 
+    if (templateProperties) {
+      Object.assign(defaults, Object.fromEntries(
+        Object.entries(templateProperties).filter(([propName]) => !widgetDefinition.properties.hasOwnProperty(propName))
+      ));
+    }
+
     console.log('Extracted defaults:', defaults);
     return defaults;
+  }
+
+  resolveTemplateUniqueIdPrefix(prefix) {
+    const pageLink = this.editor?.config?.webPageLink || '';
+    const pagePath = pageLink.split(/[?#]/, 1)[0].replace(/^\/+|\/+$/g, '') || 'home';
+    const webPageName = pagePath
+      .toLowerCase()
+      .replace(/&/g, 'and')
+      .replace(/[^a-z0-9/ -]+/g, '')
+      .replace(/[ /]+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '');
+
+    return prefix.replace(/\$\{webPageName\}/g, webPageName || 'home').replace(/-+$/g, '');
   }
 
   /**
@@ -374,7 +401,7 @@ class LayoutManager {
       pad(d.getHours()) +
       pad(d.getMinutes()) +
       pad(d.getSeconds());
-    const baseId = prefix + '-' + ts;
+    const baseId = String(prefix).replace(/-+$/g, '') + '-' + ts;
     const usedIds = new Set();
 
     this.structure.rows.forEach(row => {
