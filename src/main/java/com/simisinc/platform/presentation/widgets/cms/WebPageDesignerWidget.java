@@ -19,7 +19,10 @@ package com.simisinc.platform.presentation.widgets.cms;
 
 import java.io.InputStream;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
 
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilder;
@@ -38,6 +41,7 @@ import com.simisinc.platform.application.DataException;
 import com.simisinc.platform.application.cms.MakeContentUniqueIdCommand;
 import com.simisinc.platform.application.cms.SaveWebPageCommand;
 import com.simisinc.platform.application.cms.UrlCommand;
+import com.simisinc.platform.application.cms.WebPageTemplatePreviewCommand;
 import com.simisinc.platform.domain.model.cms.WebPage;
 import com.simisinc.platform.domain.model.cms.WebPageTemplate;
 import com.simisinc.platform.infrastructure.persistence.cms.WebPageRepository;
@@ -59,6 +63,7 @@ public class WebPageDesignerWidget extends GenericWidget {
   protected static Log LOG = LogFactory.getLog(WebPageDesignerWidget.class);
 
   static String TEMPLATES_JSP = "/cms/web-page-templates.jsp";
+  private static final Pattern PRESET_KEY = Pattern.compile("^[a-z0-9-]{1,50}$");
   static String ACE_XML_EDITOR_JSP = "/cms/web-page-xml-editor.jsp";
 
   public WidgetContext execute(WidgetContext context) {
@@ -141,6 +146,18 @@ public class WebPageDesignerWidget extends GenericWidget {
         webPageTemplateList.sort(Comparator.comparing(WebPageTemplate::getTemplateOrder));
         webPageTemplateList.sort(Comparator.comparing(WebPageTemplate::getCategory));
 
+        // Wireframe previews keyed by template, and the visual editor template (for presets)
+        Map<String, String> templatePreviewMap = new HashMap<>();
+        WebPageTemplate visualEditorTemplate = null;
+        for (WebPageTemplate template : webPageTemplateList) {
+          String key = (template.getId() != null && template.getId() > 0 ? "d" + template.getId() : "f" + template.getUniqueId());
+          templatePreviewMap.put(key, WebPageTemplatePreviewCommand.toJson(template.getPageXml()));
+          if (visualEditorTemplate == null && template.getPageXml() != null && template.getPageXml().contains("editor=\"visual-page-editor\"")) {
+            visualEditorTemplate = template;
+          }
+        }
+        context.getRequest().setAttribute("templatePreviewMap", templatePreviewMap);
+        context.getRequest().setAttribute("visualEditorTemplate", visualEditorTemplate);
         context.getRequest().setAttribute("webPageTemplateList", webPageTemplateList);
         context.setJsp(TEMPLATES_JSP);
       }
@@ -251,7 +268,9 @@ public class WebPageDesignerWidget extends GenericWidget {
       // If the visual page editor is specified in the template, no need to save...
       if (webPage.getPageXml().contains("editor=\"visual-page-editor\"")) {
         context.setRequestObject(webPage);
-        context.setRedirect("/admin/visual-page-editor?webPage=" + webPage.getLink());
+        String presetValue = context.getParameter("preset");
+        String presetParam = (presetValue != null && PRESET_KEY.matcher(presetValue).matches()) ? "&preset=" + presetValue : "";
+        context.setRedirect("/admin/visual-page-editor?webPage=" + webPage.getLink() + presetParam);
         return context;
       }
     }

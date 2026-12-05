@@ -1124,13 +1124,7 @@
       closePreDesignedPageModal();
     });
     
-    // Handle template selection
-    document.getElementById('pre-designed-page-list').addEventListener('click', function(e) {
-      // Find the closest anchor tag to handle clicks on child elements
-      const link = e.target.closest('a');
-      if (link) {
-        e.preventDefault();
-        const templateKey = link.getAttribute('data-template');
+    function applyPreDesignedTemplate(templateKey) {
         const template = window.preDesignedTemplates[templateKey];
         if (template && window.pageEditor) {
           const layoutManager = window.pageEditor.getLayoutManager();
@@ -1156,6 +1150,21 @@
           window.pageEditor.getCanvasController().renderLayout(layoutManager.getStructure());
           window.pageEditor.saveToHistory();
         }
+    }
+
+    // A preset chosen in the new page chooser is applied once to an empty page
+    var requestedPreset = new URLSearchParams(window.location.search).get('preset');
+    if (requestedPreset && /^[a-z0-9-]+$/.test(requestedPreset) && !editorConfig.hasExistingLayout && window.preDesignedTemplates && window.preDesignedTemplates[requestedPreset]) {
+      applyPreDesignedTemplate(requestedPreset);
+    }
+
+    // Handle template selection
+    document.getElementById('pre-designed-page-list').addEventListener('click', function(e) {
+      // Find the closest anchor tag to handle clicks on child elements
+      const link = e.target.closest('a');
+      if (link) {
+        e.preventDefault();
+        applyPreDesignedTemplate(link.getAttribute('data-template'));
         closePreDesignedPageModal();
       }
     });
