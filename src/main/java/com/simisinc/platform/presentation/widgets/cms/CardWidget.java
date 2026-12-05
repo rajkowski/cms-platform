@@ -38,6 +38,7 @@ public class CardWidget extends GenericWidget {
     // Preferences
     context.getRequest().setAttribute("classData", context.getPreferences().get("class"));
     context.getRequest().setAttribute("title", context.getPreferences().get("title"));
+    context.getRequest().setAttribute("description", context.getPreferences().get("description"));
 
     String icon = context.getPreferences().getOrDefault("icon", null);
     if (StringUtils.isNotEmpty(icon) && !icon.startsWith("fa-")) {

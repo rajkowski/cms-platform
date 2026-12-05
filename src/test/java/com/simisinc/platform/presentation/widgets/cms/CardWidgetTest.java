@@ -31,6 +31,7 @@ class CardWidgetTest extends WidgetBase {
     addPreferencesFromWidgetXml(widgetContext,
         "<widget name=\"card\">\n" +
             "  <title>This is the title</title>\n" +
+            "  <description>This is the description</description>\n" +
             "  <link>/link</link>\n" +
             "</widget>");
 
@@ -38,6 +39,7 @@ class CardWidgetTest extends WidgetBase {
     widget.execute(widgetContext);
 
     Assertions.assertEquals("This is the title", pageRequest.getAttribute("title"));
+    Assertions.assertEquals("This is the description", pageRequest.getAttribute("description"));
     Assertions.assertEquals("/link", pageRequest.getAttribute("link"));
     Assertions.assertEquals(CardWidget.JSP, widgetContext.getJsp());
   }

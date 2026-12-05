@@ -1,0 +1,9 @@
+<!--/* CMS Platform Template, 2026 */-->
+<section class="platform-hero" th:classappend="${(not #strings.isEmpty(image) ? 'has-background-image ' : '') + alignment}">
+  <img th:if="${not #strings.isEmpty(image)}" class="platform-hero-background" th:src="${image}" alt="" loading="lazy">
+  <div class="platform-hero-content">
+    <h1 th:if="${not #strings.isEmpty(title)}">[[${title}]]</h1>
+    <p th:if="${not #strings.isEmpty(subtitle)}" class="lead">[[${subtitle}]]</p>
+    <a th:if="${not #strings.isEmpty(buttonLink) and not #strings.isEmpty(buttonName)}" class="button primary radius" th:href="${buttonLink}">[[${buttonName}]]</a>
+  </div>
+</section>

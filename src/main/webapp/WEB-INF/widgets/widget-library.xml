@@ -63,6 +63,8 @@
   <widget name="button" class="com.simisinc.platform.presentation.widgets.cms.ButtonWidget" />
   <widget name="menu" class="com.zeroio.platform.presentation.widgets.cms.MenuWidget" />
   <widget name="card" class="com.simisinc.platform.presentation.widgets.cms.CardWidget" />
+  <widget name="hero" class="com.zeroio.platform.presentation.widgets.cms.HeroWidget" />
+  <widget name="image" class="com.zeroio.platform.presentation.widgets.cms.ImageWidget" />
   <widget name="systemMessages" class="com.simisinc.platform.presentation.widgets.cms.SystemMessagesWidget" />
   <widget name="content" class="com.simisinc.platform.presentation.widgets.cms.ContentWidget" />
   <widget name="contentTabs" class="com.simisinc.platform.presentation.widgets.cms.ContentTabsWidget" />

@@ -35,6 +35,8 @@ describe('WidgetRegistry featured widgets', () => {
       'pageLabels'
     ]);
     expect(registry.getEntriesByCategory('Useful Widgets').map(([type]) => type)).toEqual([
+      'image',
+      'hero',
       'contentSlider',
       'tableOfContents',
       'contentTabs',
@@ -51,5 +53,6 @@ describe('WidgetRegistry featured widgets', () => {
 
     expect(registry.get('tableOfContents').name).toBe('Vertical Menu');
     expect(registry.get('contentTabs').name).toBe('Horizontal Tabs');
+    expect(registry.get('image').properties.image.type).toBe('image');
   });
 });

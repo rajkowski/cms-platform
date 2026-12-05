@@ -20,6 +20,7 @@
 <%@ taglib prefix="text" uri="/WEB-INF/tlds/text-functions.tld" %>
 <jsp:useBean id="classData" class="java.lang.String" scope="request"/>
 <jsp:useBean id="title" class="java.lang.String" scope="request"/>
+<jsp:useBean id="description" class="java.lang.String" scope="request"/>
 <jsp:useBean id="icon" class="java.lang.String" scope="request"/>
 <jsp:useBean id="link" class="java.lang.String" scope="request"/>
 <jsp:useBean id="linkTitle" class="java.lang.String" scope="request"/>
@@ -43,6 +44,9 @@
           </c:otherwise>
         </c:choose>
       </p>
+    </c:if>
+    <c:if test="${!empty description}">
+      <p><c:out value="${description}"/></p>
     </c:if>
     <c:if test="${!empty linkTitle}">
       <p class="button round tiny"><c:out value="${linkTitle}"/><c:if test="${!empty linkIcon}"> <i class="fa <c:out value="${linkIcon}"/>"></i></c:if></p>

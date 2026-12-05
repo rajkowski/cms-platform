@@ -261,8 +261,11 @@
       <div id="preview-empty-state" hidden>
         <i class="${font:far()} fa-wand-magic-sparkles fa-2x" aria-hidden="true"></i>
         <h5>This Page Is Ready for Improvements</h5>
-        <p>There is no page content to preview yet. Switch to the Layout editor to add rows and widgets.</p>
+        <p>There is no page content to preview yet. Choose a template or switch to the Layout editor to add rows and widgets.</p>
         <div class="preview-empty-actions">
+          <button type="button" id="open-template-chooser-btn" class="button tiny secondary radius">
+            <i class="${font:far()} fa-magic" aria-hidden="true"></i> Choose a Template
+          </button>
           <button type="button" id="open-layout-editor-btn" class="button tiny secondary radius">
             <i class="${font:far()} fa-table-columns" aria-hidden="true"></i> Open Layout Editor
           </button>
@@ -453,6 +456,10 @@
 <!-- Store existing XML safely for JS -->
 <script id="existing-xml-data" type="text/plain"><c:out value="${webPage.pageXml}" escapeXml="true"/></script>
 
+<div class="reveal large" id="imageBrowserReveal" data-reveal data-animation-in="slide-in-down fast">
+  <h3>Loading...</h3>
+</div>
+
 <!-- Load JavaScript modules -->
 <web:script package="ace" file="ace.js" charset="utf-8" />
 <web:script package="ace" file="mode-css.js" charset="utf-8" />
@@ -492,6 +499,7 @@
     
     const editorConfig = {
       token: '<c:out value="${userSession.formToken}" />',
+      imageUploadUrl: '<c:out value="${ctx}"/>/image-upload?widget=imageUpload1&token=<c:out value="${userSession.formToken}"/>',
       webPageLink: '<c:out value="${webPage.link}" />',
       webPageId: <c:out value="${webPage.id}" default="-1"/>,
       existingXml: document.getElementById('existing-xml-data').textContent
@@ -505,6 +513,24 @@
     };
     
     window.pageEditor = new PageEditor(editorConfig);
+
+    $('#imageBrowserReveal').on('open.zf.reveal', function() {
+      const reveal = $(this);
+      const inputId = reveal.data('input-id');
+      const previewId = reveal.data('preview-id');
+      if (!inputId) {
+        return;
+      }
+      reveal.html('<h3>Loading...</h3>');
+      $.ajax({
+        url: '<c:out value="${ctx}"/>/image-browser?inputId=' + encodeURIComponent(inputId) + '&previewId=' + encodeURIComponent(previewId || '') + '&view=reveal',
+        cache: false,
+        dataType: 'html'
+      }).done(function(content) {
+        reveal.html(content);
+        reveal.trigger('resizeme.zf.trigger');
+      });
+    });
     
     // Initialize PreviewHoverManager for hover functionality in preview mode
     // const previewContainer = document.getElementById('preview-container');
@@ -1073,6 +1099,7 @@
     // Show modal - handle both toolbar button (if exists) and layouts tab button
     const toolbarBtn = document.getElementById('pre-designed-page-btn');
     const layoutsBtn = document.getElementById('pre-designed-page-btn-layouts');
+    const emptyStateBtn = document.getElementById('open-template-chooser-btn');
     
     if (toolbarBtn) {
       toolbarBtn.addEventListener('click', function() {
@@ -1082,6 +1109,12 @@
     
     if (layoutsBtn) {
       layoutsBtn.addEventListener('click', function() {
+        document.getElementById('pre-designed-page-modal').classList.add('active');
+      });
+    }
+
+    if (emptyStateBtn) {
+      emptyStateBtn.addEventListener('click', function() {
         document.getElementById('pre-designed-page-modal').classList.add('active');
       });
     }

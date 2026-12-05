@@ -1,0 +1,8 @@
+<!--/* CMS Platform Template, 2026 */-->
+<figure th:if="${not #strings.isEmpty(image)}" class="platform-image" th:classappend="${classData}">
+  <a th:if="${not #strings.isEmpty(link)}" th:href="${link}">
+    <img th:src="${image}" th:alt="${alt}" loading="lazy">
+  </a>
+  <img th:unless="${not #strings.isEmpty(link)}" th:src="${image}" th:alt="${alt}" loading="lazy">
+  <figcaption th:if="${not #strings.isEmpty(caption)}">[[${caption}]]</figcaption>
+</figure>

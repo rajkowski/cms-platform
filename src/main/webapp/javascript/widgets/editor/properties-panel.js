@@ -1128,6 +1128,103 @@ class PropertiesPanel {
     
     // Initialize icon pickers
     this.initIconPickers(rowId, columnId, widgetId, definition);
+
+    // Initialize image browser and upload controls
+    this.initImageProperties(rowId, columnId, widgetId, definition);
+  }
+
+  /**
+   * Initialize image browsers and uploads for image properties
+   */
+  initImageProperties(rowId, columnId, widgetId, widgetDef) {
+    Object.entries(widgetDef.properties).forEach(([propName, propDef]) => {
+      if (propDef.type !== 'image') {
+        return;
+      }
+
+      const input = document.getElementById(`prop-${propName}`);
+      const browseButton = document.getElementById(`browse-image-${propName}`);
+      const uploadInput = document.getElementById(`upload-image-${propName}`);
+      const preview = document.getElementById(`image-preview-${propName}`);
+      const status = document.getElementById(`image-status-${propName}`);
+      if (!input || !browseButton || !uploadInput) {
+        return;
+      }
+
+      const updatePreview = () => {
+        if (!preview) {
+          return;
+        }
+        preview.src = input.value.trim();
+        preview.style.display = input.value.trim() ? 'block' : 'none';
+      };
+
+      browseButton.addEventListener('click', () => {
+        const reveal = document.getElementById('imageBrowserReveal');
+        if (!reveal || !globalThis.jQuery) {
+          if (status) {
+            status.textContent = 'The image browser is unavailable.';
+          }
+          return;
+        }
+        reveal.dataset.inputId = input.id;
+        reveal.dataset.previewId = preview ? preview.id : '';
+        globalThis.jQuery(reveal).foundation('open');
+      });
+
+      input.addEventListener('input', updatePreview);
+      uploadInput.addEventListener('change', () => {
+        const file = uploadInput.files && uploadInput.files[0];
+        if (!file) {
+          return;
+        }
+        const uploadUrl = this.editor?.config?.imageUploadUrl;
+        if (!uploadUrl) {
+          if (status) {
+            status.textContent = 'Image upload is unavailable.';
+          }
+          return;
+        }
+        if (status) {
+          status.textContent = 'Uploading...';
+        }
+        uploadInput.disabled = true;
+
+        const formData = new FormData();
+        formData.append('file', file);
+        const request = new XMLHttpRequest();
+        request.open('POST', uploadUrl);
+        request.onload = () => {
+          let response;
+          try {
+            response = JSON.parse(request.responseText);
+          } catch (error) {
+            response = null;
+          }
+          uploadInput.disabled = false;
+          uploadInput.value = '';
+          if (request.status < 200 || request.status >= 300 || !response?.location) {
+            if (status) {
+              status.textContent = 'Upload failed. Use a PNG, JPEG, GIF, or WebP image.';
+            }
+            return;
+          }
+          input.value = response.location;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          if (status) {
+            status.textContent = 'Image uploaded';
+          }
+        };
+        request.onerror = () => {
+          uploadInput.disabled = false;
+          uploadInput.value = '';
+          if (status) {
+            status.textContent = 'Upload failed. Please try again.';
+          }
+        };
+        request.send(formData);
+      });
+    });
   }
   
   /**
@@ -2130,6 +2227,18 @@ class PropertiesPanel {
           html += `<div id="icon-preview-${name}" style="font-size: 24px; color: #6f6f6f; min-width: 30px; text-align: center;"></div>`;
         }
         html += `</div>`;
+        break;
+
+      case 'image':
+        html += `<div class="property-label">${definition.label}${definition.required ? ' *' : ''}</div>`;
+        html += `<div style="display:flex;gap:6px;align-items:center;">`;
+        html += `<input type="text" class="property-input" id="prop-${name}" value="${this.escapeHtml(displayValue)}" placeholder="/assets/image.jpg" style="flex:1;" ${definition.required ? 'required' : ''} />`;
+        html += `<button type="button" class="button tiny radius no-gap" id="browse-image-${name}" style="white-space:nowrap;" aria-label="Browse images for ${this.escapeHtml(definition.label)}"><i class="fa fa-images"></i> Browse</button>`;
+        html += `<label class="button tiny radius no-gap" for="upload-image-${name}" style="white-space:nowrap;cursor:pointer;margin:0;"><i class="fa fa-upload"></i> Upload</label>`;
+        html += `<input type="file" id="upload-image-${name}" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none;" />`;
+        html += `</div>`;
+        html += `<div id="image-status-${name}" style="font-size:12px;color:var(--editor-text-muted);margin-top:5px;min-height:1.25em;"></div>`;
+        html += `<img id="image-preview-${name}" src="${this.escapeHtml(displayValue)}" alt="Selected image preview" style="display:${displayValue ? 'block' : 'none'};max-width:100%;max-height:140px;margin-top:8px;border:1px solid var(--editor-border);border-radius:4px;" />`;
         break;
       
       case 'contentUniqueId':

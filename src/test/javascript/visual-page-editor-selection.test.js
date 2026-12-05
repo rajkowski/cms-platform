@@ -1075,6 +1075,73 @@ describe('Visual page editor selection controls', () => {
     expect(widget.cssClass).toBe('callout primary round text-bold text-right custom-widget');
   });
 
+  test('image properties can browse and upload an image', () => {
+    const requests = [];
+    class MockXMLHttpRequest {
+      open(method, url) {
+        this.method = method;
+        this.url = url;
+      }
+
+      send(formData) {
+        this.formData = formData;
+        requests.push(this);
+      }
+    }
+
+    const originalXMLHttpRequest = global.XMLHttpRequest;
+    const originalJQuery = global.jQuery;
+    const foundation = jest.fn();
+    global.XMLHttpRequest = MockXMLHttpRequest;
+    global.jQuery = jest.fn(() => ({ foundation }));
+
+    try {
+      const panel = new PropertiesPanel({
+        config: {
+          imageUploadUrl: '/image-upload?widget=imageUpload1&token=test-token'
+        }
+      });
+      document.body.innerHTML = `
+        <div id="properties-content">
+          ${panel.renderPropertyField('image', { type: 'image', label: 'Image', required: true }, '/old.jpg', 'page')}
+        </div>
+        <div id="imageBrowserReveal"></div>
+      `;
+
+      panel.initImageProperties('row-1', 'col-1', 'widget-1', {
+        properties: {
+          image: { type: 'image' }
+        }
+      });
+
+      document.getElementById('browse-image-image').click();
+      expect(document.getElementById('imageBrowserReveal').dataset.inputId).toBe('prop-image');
+      expect(document.getElementById('imageBrowserReveal').dataset.previewId).toBe('image-preview-image');
+      expect(foundation).toHaveBeenCalledWith('open');
+
+      const uploadInput = document.getElementById('upload-image-image');
+      Object.defineProperty(uploadInput, 'files', {
+        configurable: true,
+        value: [new File(['image'], 'new.jpg', { type: 'image/jpeg' })]
+      });
+      uploadInput.dispatchEvent(new Event('change'));
+
+      expect(requests).toHaveLength(1);
+      expect(requests[0].method).toBe('POST');
+      expect(requests[0].url).toBe('/image-upload?widget=imageUpload1&token=test-token');
+      requests[0].status = 200;
+      requests[0].responseText = '{"location":"/assets/img/new.jpg"}';
+      requests[0].onload();
+
+      expect(document.getElementById('prop-image').value).toBe('/assets/img/new.jpg');
+      expect(document.getElementById('image-preview-image').src).toContain('/assets/img/new.jpg');
+      expect(document.getElementById('image-status-image').textContent).toBe('Image uploaded');
+    } finally {
+      global.XMLHttpRequest = originalXMLHttpRequest;
+      global.jQuery = originalJQuery;
+    }
+  });
+
   test('selects the clicked preview element without following its content action', () => {
     const listeners = {};
     const parent = { postMessage: jest.fn() };

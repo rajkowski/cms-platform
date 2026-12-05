@@ -33,6 +33,8 @@ class WidgetRegistry {
         'pageLabels'
       ]],
       ['Useful Widgets', [
+        'image',
+        'hero',
         'contentSlider',
         'tableOfContents',
         'contentTabs',
@@ -52,6 +54,44 @@ class WidgetRegistry {
   loadWidgetDefinitions() {
 
     // Content widgets
+    this.register('hero', {
+      name: 'Hero',
+      category: 'Useful Widgets',
+      icon: 'fa-image',
+      description: 'Prominent page introduction with an optional image and call to action',
+      properties: {
+        title: { type: 'text', label: 'Title', required: true, default: 'Welcome' },
+        subtitle: { type: 'text', label: 'Subtitle' },
+        image: { type: 'image', label: 'Background Image URL' },
+        buttonName: { type: 'text', label: 'Button Text' },
+        buttonLink: { type: 'text', label: 'Button URL' },
+        alignment: {
+          type: 'select',
+          label: 'Text Alignment',
+          options: [
+            { value: 'left', label: 'Left' },
+            { value: 'center', label: 'Center' },
+            { value: 'right', label: 'Right' }
+          ],
+          default: 'center'
+        }
+      }
+    });
+
+    this.register('image', {
+      name: 'Image',
+      category: 'Useful Widgets',
+      icon: 'fa-image',
+      description: 'Display an image from the image library or upload a new one',
+      properties: {
+        image: { type: 'image', label: 'Image', required: true },
+        alt: { type: 'text', label: 'Alternative Text', required: false },
+        caption: { type: 'textarea', label: 'Caption', required: false },
+        link: { type: 'text', label: 'Link URL', required: false },
+        class: { type: 'text', label: 'CSS Class', required: false }
+      }
+    });
+
     this.register('content', {
       name: 'Content',
       category: 'Essential Widgets',
@@ -111,11 +151,12 @@ class WidgetRegistry {
       description: 'A card with a title, icon, and link',
       properties: {
         title: { type: 'text', label: 'Title', required: false, default: 'Card Title' },
+        description: { type: 'textarea', label: 'Description', required: false },
         icon: { type: 'icon', label: 'Icon', required: false, default: '' },
         linkTitle: { type: 'text', label: 'Link Title', required: false, default: '' },
         link: { type: 'text', label: 'Link', required: false, default: '' },
         linkIcon: { type: 'icon', label: 'Link Icon', required: false },
-        classData: { type: 'text', label: 'CSS Class', required: false }
+        class: { type: 'text', label: 'CSS Class', required: false }
       }
     });
 
@@ -271,7 +312,7 @@ class WidgetRegistry {
       properties: {
         name: { type: 'text', label: 'Button Text', required: true, default: 'Go' },
         link: { type: 'text', label: 'Link URL' },
-        cssClass: { type: 'text', label: 'Button CSS Class' }
+        class: { type: 'text', label: 'Button CSS Class' }
       }
     });
 
