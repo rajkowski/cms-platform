@@ -16,6 +16,8 @@
 
 package com.zeroio.platform.presentation.widgets.cms;
 
+import java.util.regex.Pattern;
+
 import org.apache.commons.lang3.StringUtils;
 
 import com.simisinc.platform.presentation.controller.WidgetContext;
@@ -34,12 +36,16 @@ public class HeroWidget extends GenericWidget {
   static String JSP = "/cms/hero.jsp";
   static String TEMPLATE = "/cms/hero.html";
 
+  private static final Pattern CSS_COLOR_PATTERN = Pattern.compile(
+      "^(?:#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|[a-zA-Z]+|rgba?\\([0-9.,% /]+\\)|hsla?\\([0-9.,% /+-]+\\))$");
+
   public WidgetContext execute(WidgetContext context) {
     context.getRequest().setAttribute("title", context.getPreferences().get("title"));
     context.getRequest().setAttribute("subtitle", context.getPreferences().get("subtitle"));
     context.getRequest().setAttribute("image", makeContextLink(context, context.getPreferences().get("image")));
     context.getRequest().setAttribute("buttonName", context.getPreferences().get("buttonName"));
     context.getRequest().setAttribute("buttonLink", makeContextLink(context, context.getPreferences().get("buttonLink")));
+    context.getRequest().setAttribute("heroStyle", makeHeroStyle(context));
 
     String alignment = context.getPreferences().getOrDefault("alignment", "center");
     if (!"left".equals(alignment) && !"right".equals(alignment)) {
@@ -50,6 +56,63 @@ public class HeroWidget extends GenericWidget {
     context.setJsp(JSP);
     context.setTemplate(TEMPLATE);
     return context;
+  }
+
+  private static String makeHeroStyle(WidgetContext context) {
+    StringBuilder style = new StringBuilder();
+    String backgroundColor = validColor(context.getPreferences().get("backgroundColor"));
+    String gradientStartColor = validColor(context.getPreferences().get("gradientStartColor"));
+    String gradientEndColor = validColor(context.getPreferences().get("gradientEndColor"));
+    String textColor = validColor(context.getPreferences().get("textColor"));
+
+    if (StringUtils.isNotBlank(gradientStartColor) && StringUtils.isNotBlank(gradientEndColor)) {
+      appendStyle(style, "background:linear-gradient(" + validGradientDirection(context.getPreferences().get("gradientDirection"))
+          + "," + gradientStartColor + "," + gradientEndColor + ")");
+    } else if (StringUtils.isNotBlank(backgroundColor)) {
+      appendStyle(style, "background:" + backgroundColor);
+    }
+    if (StringUtils.isNotBlank(textColor)) {
+      appendStyle(style, "color:" + textColor);
+    }
+
+    String overlayOpacity = context.getPreferences().get("overlayOpacity");
+    if (StringUtils.isNotBlank(overlayOpacity)) {
+      try {
+        double parsedOpacity = Double.parseDouble(overlayOpacity.trim());
+        if (Double.isFinite(parsedOpacity)) {
+          double opacity = Math.max(0, Math.min(100, parsedOpacity)) / 100;
+          appendStyle(style, "--platform-hero-overlay-opacity:" + opacity);
+        }
+      } catch (NumberFormatException e) {
+        // Keep the theme's default opacity for invalid user-entered values.
+      }
+    }
+    return style.toString();
+  }
+
+  private static String validColor(String value) {
+    String color = StringUtils.trimToEmpty(value);
+    return CSS_COLOR_PATTERN.matcher(color).matches() ? color : "";
+  }
+
+  private static String validGradientDirection(String value) {
+    String direction = StringUtils.defaultIfBlank(value, "135deg");
+    switch (direction) {
+      case "90deg":
+      case "135deg":
+      case "180deg":
+      case "225deg":
+        return direction;
+      default:
+        return "135deg";
+    }
+  }
+
+  private static void appendStyle(StringBuilder style, String declaration) {
+    if (style.length() > 0) {
+      style.append(';');
+    }
+    style.append(declaration);
   }
 
   private static String makeContextLink(WidgetContext context, String link) {

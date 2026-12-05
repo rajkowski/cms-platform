@@ -1131,7 +1131,7 @@
       if (link) {
         e.preventDefault();
         const templateKey = link.getAttribute('data-template');
-        const template = preDesignedTemplates[templateKey];
+        const template = window.preDesignedTemplates[templateKey];
         if (template && window.pageEditor) {
           const layoutManager = window.pageEditor.getLayoutManager();
           // Remove all existing rows
@@ -1140,12 +1140,16 @@
           template.forEach(row => {
             const rowId = layoutManager.addRow(row.layout);
             const rowObj = layoutManager.getRow(rowId);
+            if (row.cssClass) {
+              layoutManager.updateRowClass(rowId, row.cssClass);
+            }
             if (Array.isArray(row.widgets)) {
               row.widgets.forEach((widget, colIdx) => {
                 if (rowObj && rowObj.columns[colIdx]) {
-                  const widgetId = layoutManager.addWidget(rowId, rowObj.columns[colIdx].id, widget.type);
+                  const columnId = rowObj.columns[colIdx].id;
+                  const widgetId = layoutManager.addWidget(rowId, columnId, widget.type);
                   // Set widget properties
-                  const widgetObj = layoutManager.getWidget(widgetId);
+                  const widgetObj = layoutManager.getWidget(rowId, columnId, widgetId);
                   if (widgetObj && widget.properties) {
                     Object.keys(widget.properties).forEach(propKey => {
                       widgetObj.properties[propKey] = widget.properties[propKey];

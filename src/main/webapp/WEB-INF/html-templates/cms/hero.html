@@ -1,5 +1,5 @@
 <!--/* CMS Platform Template, 2026 */-->
-<section class="platform-hero" th:classappend="${(not #strings.isEmpty(image) ? 'has-background-image ' : '') + alignment}">
+<section class="platform-hero" th:classappend="${(not #strings.isEmpty(image) ? 'has-background-image ' : '') + alignment}" th:style="${heroStyle}">
   <img th:if="${not #strings.isEmpty(image)}" class="platform-hero-background" th:src="${image}" alt="" loading="lazy">
   <div class="platform-hero-content">
     <h1 th:if="${not #strings.isEmpty(title)}">[[${title}]]</h1>
