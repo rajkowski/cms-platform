@@ -585,10 +585,10 @@ table td .input-group {
 
 .dashboard-banner {
   padding: 2rem;
-  color: #fff;
-  background: linear-gradient(135deg, #312e81 0%, #4338ca 45%, #0f766e 100%);
+  color: var(--theme-primary-text-color);
+  background: linear-gradient(135deg, var(--theme-primary-background-color) 0%, color-mix(in srgb, var(--theme-primary-background-color) 70%, var(--theme-success-background-color)) 45%, var(--theme-success-background-color) 100%);
   border-radius: 0.75rem;
-  box-shadow: 0 0.75rem 2rem rgba(15, 23, 42, 0.18);
+  box-shadow: 0 0.75rem 2rem color-mix(in srgb, var(--theme-body-text-color) 18%, transparent);
 }
 .dashboard-banner-heading {
   padding-bottom: 1rem;
@@ -599,24 +599,24 @@ table td .input-group {
 }
 .dashboard-banner-heading .lead {
   margin-bottom: 0;
-  color: rgba(255, 255, 255, 0.85);
+  color: color-mix(in srgb, var(--theme-primary-text-color) 85%, transparent);
 }
 .dashboard-stat {
   padding: 1rem;
   margin-top: 0.75rem;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: color-mix(in srgb, var(--theme-primary-text-color) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--theme-primary-text-color) 18%, transparent);
   border-radius: 0.5rem;
   backdrop-filter: blur(0.5rem);
 }
 .dashboard-stat .statistic-card-value,
 .dashboard-stat .statistic-card-label {
-  color: #fff;
+  color: var(--theme-primary-text-color);
 }
 .dashboard-details > .cell {
   padding: 1.5rem;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--theme-neutral-background-color);
+  border: 1px solid color-mix(in srgb, var(--theme-body-text-color) 15%, transparent);
   border-radius: 0.75rem;
 }
 .dashboard-details h2,
@@ -628,8 +628,8 @@ table td .input-group {
 }
 .dashboard-activity {
   padding: 1.5rem;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--theme-neutral-background-color);
+  border: 1px solid color-mix(in srgb, var(--theme-body-text-color) 15%, transparent);
   border-radius: 0.75rem;
 }
 .dashboard-activity h2 {
@@ -640,14 +640,14 @@ table td .input-group {
   gap: 0.75rem;
   align-items: center;
   padding: 0.75rem 0;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid color-mix(in srgb, var(--theme-body-text-color) 15%, transparent);
 }
 .dashboard-activity li:last-child {
   border-bottom: 0;
 }
 .dashboard-activity li > .fa {
   width: 1.5rem;
-  color: #4338ca;
+  color: var(--theme-primary-background-color);
   text-align: center;
 }
 
