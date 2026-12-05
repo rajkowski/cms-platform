@@ -37,14 +37,22 @@
       font-weight: bold;
       line-height: 1;
   }
+  .statistic-card-vertical {
+    text-align: center;
+  }
+  .statistic-card-vertical-icon {
+    display: block;
+    font-size: 4.5rem;
+    line-height: 1;
+  }
 </style>
-<div class="grid-y align-middle text-middle">
+<div class="grid-y align-middle statistic-card-vertical">
   <c:if test="${!empty statisticCard.icon}">
-    <div class="small-5 cell padding-width-30 text-center">
-      <i id="icon${widgetContext.uniqueId}" class="fa <c:out value="${statisticCard.icon}" /> statistic-card-icon${widgetContext.uniqueId}"></i>
+    <div class="cell padding-width-30">
+      <i class="fa <c:out value="${statisticCard.icon}" /> statistic-card-vertical-icon statistic-card-icon${widgetContext.uniqueId}"></i>
     </div>
   </c:if>
-  <div class="small-4 cell padding-top-20">
+  <div class="cell padding-top-20">
     <p class="statistic-card-value no-gap"><fmt:formatNumber value="${statisticCard.value}" /></p>
     <p class="statistic-card-label no-gap"><c:out value="${statisticCard.label}" /></p>
   </div>
@@ -54,18 +62,3 @@
 <%--    </div>--%>
 <%--  </c:if>--%>
 </div>
-<script>
-  function updateFontSize${widgetContext.uniqueId}() {
-    let value = Math.round($('#icon${widgetContext.uniqueId}').closest('.cell').outerWidth()*.50);
-    $("#icon${widgetContext.uniqueId}").css({'font-size': value + 'px'});
-  }
-
-  $(document).ready(function() {
-    updateFontSize${widgetContext.uniqueId}();
-    <%--$('#icon${widgetContext.uniqueId}').fadeIn(200);--%>
-  });
-
-  $(window).resize(function() {
-    updateFontSize${widgetContext.uniqueId}();
-  });
-</script>
