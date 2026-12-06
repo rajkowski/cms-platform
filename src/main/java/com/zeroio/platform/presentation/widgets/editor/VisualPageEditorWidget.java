@@ -81,6 +81,10 @@ public class VisualPageEditorWidget extends GenericWidget {
       if (webPage == null) {
         webPage = new WebPage();
         webPage.setLink(webPageLinkValue);
+        String title = webPageLinkValue.replace("-", " ");
+        title = StringUtils.substringAfterLast(title, "/");
+        title = WordUtils.capitalizeFully(title, ' ');
+        webPage.setTitle(title);
       }
       context.getRequest().setAttribute("webPage", webPage);
     }
@@ -130,11 +134,12 @@ public class VisualPageEditorWidget extends GenericWidget {
       webPage.setPageXml(pageXml);
       LOG.debug("Converted to XML: " + pageXml);
 
-      // Make a suggested page title
-      String title = webPageLinkValue.replace("-", " ");
-      title = StringUtils.substringAfterLast(title, "/");
-      title = WordUtils.capitalizeFully(title, ' ');
-      webPage.setTitle(title);
+      if (StringUtils.isBlank(webPage.getTitle())) {
+        String title = webPageLinkValue.replace("-", " ");
+        title = StringUtils.substringAfterLast(title, "/");
+        title = WordUtils.capitalizeFully(title, ' ');
+        webPage.setTitle(title);
+      }
 
       // Save the web page
       webPage.setCreatedBy(context.getUserId());

@@ -335,12 +335,12 @@ class LayoutManager {
 
     if (!widgetDefinition) {
       console.warn('No widget definition found for:', widgetType);
-      return {};
+      return templateProperties ? { ...templateProperties } : {};
     }
 
     if (!widgetDefinition.properties) {
       console.warn('Widget definition has no properties for:', widgetType);
-      return {};
+      return templateProperties ? { ...templateProperties } : {};
     }
 
     // Extract defaults from property definitions
@@ -443,8 +443,14 @@ class LayoutManager {
    */
   toXML(forPreview = false) {
     let xml = '<page';
+    if (this.structure.cssClass) {
+      xml += ` class="${this.escapeXml(this.structure.cssClass)}"`;
+    }
     if (this.structure.role?.length || this.structure.rolePresent) {
       xml += ` role="${this.escapeXml(this.structure.role.join(','))}"`;
+    }
+    if (this.structure.editor) {
+      xml += ` editor="${this.escapeXml(this.structure.editor)}"`;
     }
     xml += '>\n';
 
@@ -508,6 +514,9 @@ class LayoutManager {
     const widgetProperties = widgetDefinition ? (widgetDefinition.properties || {}) : {};
 
     let xml = indent + `<widget name="${this.escapeXml(widget.type)}"`;
+    if (widget.elementId) {
+      xml += ` id="${this.escapeXml(widget.elementId)}"`;
+    }
     if (forPreview) {
       xml += ` num="${this.escapeXml(widget.num)}"`;
     }
@@ -584,6 +593,8 @@ class LayoutManager {
     }
     this.structure.role = this.parseRoles(pageElement);
     this.structure.rolePresent = pageElement.hasAttribute('role');
+    this.structure.cssClass = pageElement.getAttribute('class') || '';
+    this.structure.editor = pageElement.getAttribute('editor') || '';
 
     // Parse sections (rows)
     const sections = pageElement.getElementsByTagName('section');
@@ -630,6 +641,7 @@ class LayoutManager {
             id: widgetId,
             num: widgetNum,
             type: widget.getAttribute('name') || '',
+            elementId: widget.getAttribute('id') || '',
             cssClass: widget.getAttribute('class') || '',
             role: this.parseRoles(widget),
             rolePresent: widget.hasAttribute('role'),

@@ -13,6 +13,7 @@ class PageEditor {
   constructor(config) {
     this.config = config;
     this.token = config.token;
+    this.newPageTitle = config.webPageTitle || '';
     this.dragDropManager = new DragDropManager(this);
     this.widgetRegistry = new WidgetRegistry();
     this.layoutManager = new LayoutManager(this, this.widgetRegistry);

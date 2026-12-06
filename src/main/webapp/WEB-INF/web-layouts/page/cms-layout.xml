@@ -12,8 +12,7 @@
           <p>You can edit the page design if you wish to create the page.</p>
           </div>
           <p>
-            <a class="button radius small primary" href="${ctx}/admin/web-page-designer?webPage=${webPage.link}"><i class="fa fa-bars"></i> Choose a Template</a>
-            <a class="button radius small primary" href="${ctx}/admin/visual-page-editor?webPage=${webPage.link}"><i class="fa fa-window-maximize"></i> Design a Webpage</a>
+            <a class="button radius small primary" href="${ctx}/admin/visual-page-editor?webPage=${webPage.link}&mode=preview"><i class="fa fa-window-maximize"></i> Design a Webpage</a>
           </p>
           ]]></html>
         </widget>

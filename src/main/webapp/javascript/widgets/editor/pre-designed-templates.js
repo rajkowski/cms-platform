@@ -2,6 +2,7 @@
 // This file is auto-included by visual-page-editor.jsp
 
 window.preDesignedTemplateLabels = {
+  ...(window.fileBasedTemplateLabels || {}),
   "landing": "Simple Landing Page",
   "modern-long": "Modern Landing Page",
   "app-landing": "App Landing Page",
@@ -13,10 +14,15 @@ window.preDesignedTemplateLabels = {
   "about": "About Us",
   "contact": "Contact Form",
   "faq": "FAQ Page",
-  "blog": "Blog"
+  "blog": "Blog",
+  "team": "Team Directory",
+  "pricing": "Pricing Plans",
+  "event": "Event Landing Page",
+  "resource-library": "Resource Library"
 };
 
 window.preDesignedTemplates = {
+  ...(window.fileBasedTemplates || {}),
   "modern-long": [
     {
       layout: ['small-12'],
@@ -479,5 +485,168 @@ window.preDesignedTemplates = {
         { type: 'content', properties: { title: 'Explore Topics', uniqueId: '${webPageName}-explore-topics', html: '<ul><li><a href="/blog?category=news">News</a></li><li><a href="/blog?category=tips">Tips</a></li><li><a href="/blog?category=events">Events</a></li></ul>' } }
       ]
     }
+  ],
+  "team": [
+    {
+      layout: ['small-12'],
+      widgets: [{
+        type: 'hero',
+        properties: {
+          title: 'Meet the People Behind the Work',
+          subtitle: 'A collaborative team bringing different skills and perspectives to every project.',
+          buttonName: 'Join Our Team',
+          buttonLink: '/careers',
+          alignment: 'center',
+          backgroundColor: '#0f172a',
+          gradientStartColor: '#0f172a',
+          gradientEndColor: '#7c3aed',
+          gradientDirection: '135deg',
+          textColor: '#ffffff',
+          overlayOpacity: 55
+        }
+      }]
+    },
+    {
+      layout: ['small-12'],
+      cssClass: 'margin-top-40 text-center',
+      widgets: [{ type: 'content', properties: { uniqueId: '${webPageName}-team-introduction', html: '<h2>Built on curiosity and care</h2><p class="lead">We work across disciplines, share what we learn, and stay close to the people our work is meant to serve.</p>' } }]
+    },
+    {
+      layout: ['small-4', 'small-4', 'small-4'],
+      cssClass: 'margin-top-40',
+      widgets: [
+        { type: 'card', properties: { title: 'Alex Morgan', description: 'Chief Executive Officer — Strategy, partnerships, and long-term direction.', icon: 'user-tie', class: 'card' } },
+        { type: 'card', properties: { title: 'Sam Rivera', description: 'Design Director — Research, product design, and brand experience.', icon: 'palette', class: 'card' } },
+        { type: 'card', properties: { title: 'Jordan Lee', description: 'Technology Lead — Architecture, engineering, and dependable delivery.', icon: 'code', class: 'card' } }
+      ]
+    },
+    {
+      layout: ['small-12'],
+      cssClass: 'margin-top-40 text-center',
+      widgets: [{ type: 'button', properties: { name: 'See Open Roles', link: '/careers', class: 'primary large' } }]
+    }
+  ],
+  "pricing": [
+    {
+      layout: ['small-12'],
+      widgets: [{
+        type: 'hero',
+        properties: {
+          title: 'Choose the Plan That Fits',
+          subtitle: 'Clear options, useful features, and room to grow as your needs change.',
+          alignment: 'center',
+          backgroundColor: '#172554',
+          gradientStartColor: '#172554',
+          gradientEndColor: '#0891b2',
+          gradientDirection: '135deg',
+          textColor: '#ffffff',
+          overlayOpacity: 55
+        }
+      }]
+    },
+    {
+      layout: ['small-4', 'small-4', 'small-4'],
+      cssClass: 'margin-top-40',
+      widgets: [
+        { type: 'card', properties: { title: 'Starter — $19/month', description: 'The essentials for one project or a small team. Includes 3 users, core tools, and email support.', icon: 'seedling', class: 'card', linkTitle: 'Choose Starter', link: '/contact-us?plan=starter' } },
+        { type: 'card', properties: { title: 'Growth — $49/month', description: 'More capacity and collaboration for growing teams. Includes 15 users, advanced workflows, and priority support.', icon: 'chart-line', class: 'card', linkTitle: 'Choose Growth', link: '/contact-us?plan=growth' } },
+        { type: 'card', properties: { title: 'Scale — Custom', description: 'Flexible services for complex organizations. Includes tailored onboarding, integrations, and dedicated guidance.', icon: 'building', class: 'card', linkTitle: 'Talk to Sales', link: '/contact-us?plan=scale' } }
+      ]
+    },
+    {
+      layout: ['small-12'],
+      cssClass: 'margin-top-40',
+      widgets: [{ type: 'contentAccordion', properties: { title: 'Plan Questions', uniqueId: '${webPageName}-pricing-questions', html: '<p>&gt; Can I change plans later?</p><p>Yes. Move to a different plan as your team and usage change.</p><hr><p>&gt; Is there a setup fee?</p><p>Self-service plans have no setup fee. Tailored onboarding is available for larger teams.</p><hr><p>&gt; How can I cancel?</p><p>Account owners can cancel from settings or contact support for help.</p>' } }]
+    }
+  ],
+  "event": [
+    {
+      layout: ['small-12'],
+      widgets: [{
+        type: 'hero',
+        properties: {
+          title: 'The Forward Together Summit',
+          subtitle: 'A one-day gathering for practical ideas, new connections, and better next steps.',
+          buttonName: 'Reserve Your Seat',
+          buttonLink: '/events/register',
+          alignment: 'center',
+          backgroundColor: '#4c1d95',
+          gradientStartColor: '#4c1d95',
+          gradientEndColor: '#db2777',
+          gradientDirection: '225deg',
+          textColor: '#ffffff',
+          overlayOpacity: 55
+        }
+      }]
+    },
+    {
+      layout: ['small-12 medium-4', 'small-12 medium-4', 'small-12 medium-4'],
+      cssClass: 'margin-top-40',
+      widgets: [
+        { type: 'card', properties: { title: 'October 15', description: 'A full day of ideas, workshops, and new connections.', icon: 'calendar', class: 'card' } },
+        { type: 'card', properties: { title: 'City Hall', description: 'Doors open at 8:00 AM with coffee and a light breakfast.', icon: 'location-dot', class: 'card' } },
+        { type: 'card', properties: { title: '12 Featured Speakers', description: 'Experienced leaders sharing practical lessons and useful perspectives.', icon: 'microphone', class: 'card' } }
+      ]
+    },
+    {
+      layout: ['small-12 medium-7', 'small-12 medium-5'],
+      cssClass: 'margin-top-40',
+      widgets: [
+        { type: 'content', properties: { title: 'What to Expect', uniqueId: '${webPageName}-event-overview', html: '<p class="lead">A focused day of useful sessions and meaningful conversation.</p><ul><li>Keynotes from experienced community leaders</li><li>Interactive workshops and small-group discussions</li><li>Time to meet peers, partners, and new collaborators</li></ul>' } },
+        { type: 'content', properties: { title: 'Plan Your Visit', uniqueId: '${webPageName}-event-details', html: '<p><strong>Doors open:</strong> 8:00 AM<br><strong>Program:</strong> 9:00 AM–4:30 PM<br><strong>Reception:</strong> 4:30–6:00 PM</p><p><a class="button primary radius" href="/events/register">Register now</a></p>' } }
+      ]
+    }
+  ],
+  "resource-library": [
+    {
+      layout: ['small-12'],
+      widgets: [{
+        type: 'hero',
+        properties: {
+          title: 'Resources for Your Next Step',
+          subtitle: 'Guides, templates, and practical tools gathered in one easy place.',
+          alignment: 'center',
+          backgroundColor: '#134e4a',
+          gradientStartColor: '#134e4a',
+          gradientEndColor: '#2563eb',
+          gradientDirection: '90deg',
+          textColor: '#ffffff',
+          overlayOpacity: 55
+        }
+      }]
+    },
+    {
+      layout: ['small-12'],
+      cssClass: 'margin-top-40',
+      widgets: [{ type: 'contentCards', properties: { title: 'Featured Resources', uniqueId: '${webPageName}-featured-resources', html: '<h3>Planning Workbook</h3><p>A guided template for turning an ambitious goal into clear decisions and next actions.</p><hr><h3>Readiness Checklist</h3><p>Review the people, systems, and communication needed before launch.</p><hr><h3>Measurement Guide</h3><p>Choose useful outcomes and establish a practical review cadence.</p>', smallCardCount: 1, mediumCardCount: 3 } }]
+    },
+    {
+      layout: ['small-6', 'small-6'],
+      cssClass: 'margin-top-40',
+      widgets: [
+        { type: 'content', properties: { title: 'Popular Guides', uniqueId: '${webPageName}-popular-guides', html: '<ul><li><a href="/resources/project-planning">Project planning essentials</a></li><li><a href="/resources/accessible-content">Writing accessible content</a></li><li><a href="/resources/launch-checklist">Launch readiness checklist</a></li></ul>' } },
+        { type: 'content', properties: { title: 'Need Something Specific?', uniqueId: '${webPageName}-resource-contact', html: '<p>Tell us what you are working on and we will help you find the most useful resource.</p><p><a class="button primary radius" href="/contact-us">Ask a question</a></p>' } }
+      ]
+    }
   ]
+};
+
+window.preDesignedTemplateMetadata = {
+  ...(window.fileBasedTemplateMetadata || {}),
+  "landing": { category: "marketing" },
+  "modern-long": { category: "marketing" },
+  "app-landing": { category: "marketing" },
+  "sales": { category: "marketing" },
+  "event": { category: "marketing" },
+  "agency": { category: "company" },
+  "services": { category: "company" },
+  "portfolio": { category: "company" },
+  "about": { category: "company" },
+  "team": { category: "company" },
+  "contact": { category: "company" },
+  "pricing": { category: "company" },
+  "dashboard": { category: "account" },
+  "faq": { category: "support" },
+  "blog": { category: "content" },
+  "resource-library": { category: "content" }
 };
