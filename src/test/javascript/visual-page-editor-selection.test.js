@@ -514,7 +514,7 @@ describe('Visual page editor selection controls', () => {
     delete global.hugerte;
   });
 
-  test('opens repository content with HugeRTE inline in the preview widget', async () => {
+  test('opens repository content with a regular HugeRTE editor in the preview widget', async () => {
     document.body.innerHTML = `
       <iframe id="preview-iframe"></iframe>
       <form id="editor-form"><input name="token" value="token-value"></form>
@@ -562,11 +562,11 @@ describe('Visual page editor selection controls', () => {
     });
 
     expect(global.hugerte.init).toHaveBeenCalledWith(expect.objectContaining({
-      target: previewDocument.querySelector('.cms-inline-content-editor-host'),
-      inline: true,
-      ui_mode: 'combined'
+      target: previewDocument.querySelector('.cms-inline-content-editor-target'),
+      inline: false,
+      toolbar_mode: 'wrap'
     }));
-    expect(previewDocument.querySelector('.cms-inline-content-editor-host').innerHTML).toBe('<p>Draft</p>');
+    expect(previewDocument.querySelector('.cms-inline-content-editor-target').value).toBe('<p>Draft</p>');
     expect(previewDocument.querySelector('[data-action="draft"]')).not.toBeNull();
     expect(previewDocument.querySelector('[data-action="remove-draft"]')).not.toBeNull();
     const host = previewDocument.querySelector('.cms-inline-content-editor-host');

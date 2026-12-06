@@ -59,7 +59,10 @@ class InlinePreviewContentEditor {
     const host = iframeDocument.createElement('div');
     host.id = `cms-inline-content-${Date.now()}`;
     host.className = 'cms-inline-content-editor-host';
-    host.innerHTML = content.html;
+    const editorTarget = iframeDocument.createElement('textarea');
+    editorTarget.className = 'cms-inline-content-editor-target';
+    editorTarget.value = content.html;
+    host.appendChild(editorTarget);
     widget.appendChild(host);
     widget.appendChild(controls);
     session.controls = controls;
@@ -80,21 +83,34 @@ class InlinePreviewContentEditor {
 
     try {
       const editors = await hugerte.init({
-        target: host,
-        inline: true,
+        target: editorTarget,
+        inline: false,
         branding: false,
-        menubar: false,
-        toolbar: 'blocks | bold italic underline | alignleft aligncenter alignright | bullist numlist hr | link | removeformat | undo redo | code',
-        plugins: 'advlist autolink lists link code',
-        browser_spellcheck: true,
-        ui_mode: 'combined',
-        inline_boundaries: true,
+        resize: true,
+        height: Math.max(320, Math.min(600, Math.ceil(widget.getBoundingClientRect().height))),
         setup: editor => {
           session.editor = editor;
           editor.on('init', () => {
             editor.focus();
           });
-        }
+        },
+        menubar: false,
+        relative_urls: false,
+        convert_urls: true,
+        convert_unsafe_embeds: true,
+        sandbox_iframes: true,
+        content_css: Array.from(iframeDocument.querySelectorAll('link[rel="stylesheet"]'))
+          .map(link => link.href)
+          .filter(Boolean),
+        content_style: "body.platform-content { overflow: auto !important; }",
+        body_class: 'web-content platform-content',
+        noneditable_class: 'mceNonEditable',
+        browser_spellcheck: true,
+        plugins: 'advlist autolink lists link code',
+        contextmenu_never_use_native: true,
+        toolbar: 'blocks | bold italic underline | alignleft aligncenter alignright | bullist numlist hr | link | removeformat | undo redo | code',
+        toolbar_mode: 'wrap',
+        extended_valid_elements: 'span[*]'
       });
 
       if (!session.editor && editors && editors.length) {
@@ -159,12 +175,13 @@ class InlinePreviewContentEditor {
       .cms-inline-content-editor-controls .button { margin: 0 0 0 6px; }
       .cms-inline-content-editor-status { flex: 1; text-align: right; color: #666; font-size: 12px; }
       .cms-inline-content-editor-host {
-        min-height: 60px;
-        padding: 8px;
+        position: relative;
+        width: 100%;
         outline: 2px solid #1779ba;
         outline-offset: 2px;
         background: #fff;
       }
+      .cms-inline-content-editor-host .tox-tinymce { width: 100% !important; }
     `;
     doc.head.appendChild(style);
     controls._styleElement = style;
