@@ -2086,8 +2086,8 @@ input[type="range"].property-input:focus::-moz-range-thumb {
   top: 0;
   z-index: 1;
   padding: 7px 4px;
-  color: var(--editor-text-muted);
-  background: var(--editor-panel-bg, var(--editor-bg));
+  color: #ffffff;
+  background: #475569;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;

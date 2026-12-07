@@ -25,7 +25,7 @@
 <jsp:useBean id="link" class="java.lang.String" scope="request"/>
 <jsp:useBean id="linkTitle" class="java.lang.String" scope="request"/>
 <jsp:useBean id="linkIcon" class="java.lang.String" scope="request"/>
-<div class="<c:out value="${classData}" />"<c:if test="${!empty link}"> onclick="window.location.href='${ctx}${link}'"</c:if>>
+<div class="card cms-icon-card <c:out value="${classData}" />"<c:if test="${!empty link}"> onclick="window.location.href='${ctx}${link}'"</c:if>>
   <c:if test="${!empty title}">
     <div class="card-divider"><c:out value="${title}" /></div>
   </c:if>

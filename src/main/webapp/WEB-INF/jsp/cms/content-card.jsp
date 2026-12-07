@@ -32,9 +32,8 @@
 <style>
 <c:if test="${!empty cardSize}">
   .card-container${widgetContext.uniqueId} { width: ${cardSize}; }
-.card${widgetContext.uniqueId} img { max-height: 200px; width: auto; }
 </c:if>
-  .card${widgetContext.uniqueId} { border: none; }
+.card${widgetContext.uniqueId} img { max-height: 200px; width: auto; }
 </style>
 <div class="platform-content-container">
   <c:if test="${isPreviewMode ne 'true' && showEditor eq 'true' && !empty uniqueId}">
@@ -50,8 +49,8 @@
       <div class="platform-content">
         <div class="grid-x <c:if test="${gridMargin eq 'true'}">grid-margin-x </c:if>align-center text-center align-stretch small-up-<c:out value="${smallCardCount}" /> medium-up-<c:out value="${mediumCardCount}" /> large-up-<c:out value="${largeCardCount}" />">
           <c:forEach items="${cardList}" var="card">
-            <div class="card-container${widgetContext.uniqueId} cell">
-              <div class="card${widgetContext.uniqueId}<c:if test="${!empty cardClass}"> <c:out value="${cardClass}" /></c:if>">
+            <div class="content-card-container card-container${widgetContext.uniqueId} cell">
+              <div class="content-card-item card${widgetContext.uniqueId}<c:if test="${!empty cardClass}"> <c:out value="${cardClass}" /></c:if>">
                 ${card}
               </div>
             </div>
@@ -63,8 +62,8 @@
       <div class="platform-content">
         <div class="grid-x grid-padding-x align-center text-center align-stretch">
           <c:forEach items="${cardList}" var="card">
-            <div class="card-container${widgetContext.uniqueId} cell">
-              <div class="card${widgetContext.uniqueId}<c:if test="${!empty cardClass}"> <c:out value="${cardClass}" /></c:if>">
+            <div class="content-card-container card-container${widgetContext.uniqueId} cell">
+              <div class="content-card-item card${widgetContext.uniqueId}<c:if test="${!empty cardClass}"> <c:out value="${cardClass}" /></c:if>">
                   ${card}
               </div>
             </div>

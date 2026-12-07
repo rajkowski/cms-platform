@@ -2200,13 +2200,20 @@ class PropertiesPanel {
         html += `<div class="property-label">${definition.label}${definition.required ? ' *' : ''}</div>`;
         html += `<select class="property-input" id="prop-${name}">`;
         if (definition.options) {
+          const hasCurrentOption = definition.options.some(option => {
+            const optionValue = typeof option === 'object' ? option.value : option;
+            return String(displayValue) === String(optionValue);
+          });
+          if (displayValue !== '' && !hasCurrentOption) {
+            html += `<option value="${this.escapeHtml(displayValue)}" selected>Custom: ${this.escapeHtml(displayValue)}</option>`;
+          }
           for (const option of definition.options) {
             // Support both simple array format: ['value1', 'value2']
             // and labeled format: [{value: 'value1', label: 'Display Label 1'}, {value: 'value2', label: 'Display Label 2'}]
             const optionValue = typeof option === 'object' ? option.value : option;
             const optionLabel = typeof option === 'object' ? option.label : option;
-            const selected = displayValue === optionValue ? 'selected' : '';
-            html += `<option value="${optionValue}" ${selected}>${optionLabel}</option>`;
+            const selected = String(displayValue) === String(optionValue) ? 'selected' : '';
+            html += `<option value="${this.escapeHtml(optionValue)}" ${selected}>${this.escapeHtml(optionLabel)}</option>`;
           }
         }
         html += '</select>';

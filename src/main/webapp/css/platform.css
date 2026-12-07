@@ -1610,6 +1610,65 @@ a.read-more {
 
 /* Cards */
 
+.cms-icon-card,
+.content-card-item {
+  height: 100%;
+  min-height: 12rem;
+  transition: box-shadow 150ms ease, transform 150ms ease;
+}
+
+.cms-icon-card .card-section {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.content-card-container {
+  display: flex;
+  padding: 0.5rem;
+}
+
+.content-card-item {
+  width: 100%;
+  padding: 1.5rem;
+  border: 1px solid #e6e6e6;
+  background: var(--theme-surface-background-color);
+  color: var(--theme-surface-text-color);
+}
+
+.content-card-item > :last-child {
+  margin-bottom: 0;
+}
+
+.card.radius {
+  border-radius: 12px;
+}
+
+.card.shadow {
+  border-color: transparent;
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--theme-body-text-color) 18%, transparent);
+}
+
+.card.primary {
+  border-color: var(--theme-primary-background-color);
+}
+
+.card.primary .card-divider {
+  background-color: var(--theme-primary-background-color);
+  color: var(--theme-primary-text-color);
+}
+
+.card.secondary {
+  border-color: var(--theme-secondary-background-color);
+  background-color: var(--theme-secondary-background-color);
+  color: var(--theme-secondary-text-color);
+}
+
+.card.secondary .card-divider {
+  background-color: color-mix(in srgb, var(--theme-secondary-background-color) 75%, var(--theme-body-text-color));
+  color: var(--theme-secondary-text-color);
+}
+
 .admin.card {
   border: 1px solid #d8d8d8;
   background-color: var(--theme-surface-background-color);

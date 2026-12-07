@@ -172,7 +172,19 @@ class WidgetRegistry {
         linkTitle: { type: 'text', label: 'Link Title', required: false, default: '' },
         link: { type: 'text', label: 'Link', required: false, default: '' },
         linkIcon: { type: 'icon', label: 'Link Icon', required: false },
-        class: { type: 'text', label: 'CSS Class', required: false }
+        class: {
+          type: 'select',
+          label: 'Card Style',
+          options: [
+            { value: 'card', label: 'Standard' },
+            { value: 'card radius', label: 'Rounded' },
+            { value: 'card shadow', label: 'Elevated' },
+            { value: 'card radius shadow', label: 'Rounded and Elevated' },
+            { value: 'card primary', label: 'Primary' },
+            { value: 'card secondary', label: 'Secondary' }
+          ],
+          default: 'card'
+        }
       }
     });
 
@@ -203,7 +215,19 @@ class WidgetRegistry {
           label: 'Large Screen Cards',
           description: 'Number of cards per row on large screens'
         },
-        cardClass: { type: 'text', label: 'Card CSS Class', required: false }
+        cardClass: {
+          type: 'select',
+          label: 'Card Style',
+          options: [
+            { value: 'card', label: 'Standard' },
+            { value: 'card radius', label: 'Rounded' },
+            { value: 'card shadow', label: 'Elevated' },
+            { value: 'card radius shadow', label: 'Rounded and Elevated' },
+            { value: 'card primary', label: 'Primary' },
+            { value: 'card secondary', label: 'Secondary' }
+          ],
+          default: 'card'
+        }
       }
     });
 

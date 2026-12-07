@@ -75,7 +75,7 @@ window.fileBasedTemplateMetadata = {
   "legacy-cms-blog-post-article-page": {
     "isForWildcardPage": true,
     "exampleUrl": "/blog/*",
-    "category": "cms",
+    "category": "dynamic",
     "imagePath": "Blog Post Article.png"
   },
   "legacy-cms-blog-posts-cards": {
@@ -176,7 +176,7 @@ window.fileBasedTemplateMetadata = {
   "legacy-e-commerce-shopping-product-page": {
     "isForWildcardPage": true,
     "exampleUrl": "/product/*",
-    "category": "e-commerce",
+    "category": "dynamic",
     "imagePath": "Shopping Catalog.png"
   },
   "legacy-portal-community-landing-page": {
