@@ -15,6 +15,15 @@
  */
 
 .platform-content img:not(.no-lightbox) {
+  cursor: zoom-in;
+}
+
+.platform-content a img {
+  cursor: pointer;
+}
+
+.swiper-slide img,
+.platform-content-editor img {
   cursor: default;
 }
 
