@@ -17,6 +17,10 @@ window.ImageBrowserManager = window.ImageBrowserManager || class ImageBrowserMan
     this.loading = false;
     this.hasMore = true;
     this.lazyLoadObserver = null;
+    this.stockPhotoMode = false;
+    this.stockPhotoQuery = '';
+    this.stockPhotoPage = 1;
+    this.stockPhotoTotalPages = 0;
   }
 
   /**
@@ -37,11 +41,16 @@ window.ImageBrowserManager = window.ImageBrowserManager || class ImageBrowserMan
     const searchInput = document.getElementById('image-search');
     if (searchInput) {
       searchInput.addEventListener('input', this.debounce((e) => {
-        this.searchTerm = e.target.value.trim();
-        this.currentPage = 1;
-        this.images = [];
-        this.hasMore = true;
-        this.loadImages();
+        if (this.stockPhotoMode) {
+          this.stockPhotoQuery = e.target.value.trim();
+          this.searchStockPhotos(1);
+        } else {
+          this.searchTerm = e.target.value.trim();
+          this.currentPage = 1;
+          this.images = [];
+          this.hasMore = true;
+          this.loadImages();
+        }
       }, 300));
     }
 
@@ -50,11 +59,32 @@ window.ImageBrowserManager = window.ImageBrowserManager || class ImageBrowserMan
     if (clearSearchBtn) {
       clearSearchBtn.addEventListener('click', () => {
         document.getElementById('image-search').value = '';
-        this.searchTerm = '';
-        this.currentPage = 1;
-        this.images = [];
-        this.hasMore = true;
-        this.loadImages();
+        if (this.stockPhotoMode) {
+          this.stockPhotoQuery = '';
+          this.showStockPhotoStatus('Enter a search term to browse Unsplash photos.');
+          this.renderStockPhotos([]);
+        } else {
+          this.searchTerm = '';
+          this.currentPage = 1;
+          this.images = [];
+          this.hasMore = true;
+          this.loadImages();
+        }
+      });
+    }
+
+    const stockPhotoButton = document.getElementById('stock-photo-browse-btn');
+    if (stockPhotoButton) {
+      stockPhotoButton.addEventListener('click', () => this.toggleStockPhotoMode());
+    }
+
+    const imageGrid = document.getElementById('image-grid-container');
+    if (imageGrid) {
+      imageGrid.addEventListener('click', (event) => {
+        const importButton = event.target.closest('[data-stock-photo-import]');
+        if (importButton) {
+          this.importStockPhoto(importButton.dataset.stockPhotoImport, importButton);
+        }
       });
     }
   }
@@ -98,6 +128,7 @@ window.ImageBrowserManager = window.ImageBrowserManager || class ImageBrowserMan
    * Load images from the server
    */
   async loadImages(append = false) {
+    if (this.stockPhotoMode) return;
     if (this.loading) return;
 
     this.loading = true;
@@ -155,6 +186,7 @@ window.ImageBrowserManager = window.ImageBrowserManager || class ImageBrowserMan
    * Load more images for lazy loading
    */
   async loadMoreImages() {
+    if (this.stockPhotoMode) return;
     if (!this.hasMore || this.loading) return;
 
     this.currentPage++;
@@ -323,6 +355,189 @@ window.ImageBrowserManager = window.ImageBrowserManager || class ImageBrowserMan
     cell.appendChild(cardSection);
 
     return cell;
+  }
+
+  /**
+   * Switch between the local library and Unsplash.
+   */
+  toggleStockPhotoMode() {
+    this.stockPhotoMode = !this.stockPhotoMode;
+    const searchInput = document.getElementById('image-search');
+    const stockPhotoButton = document.getElementById('stock-photo-browse-btn');
+    if (searchInput) {
+      searchInput.value = this.stockPhotoMode ? this.stockPhotoQuery : this.searchTerm;
+      searchInput.placeholder = this.stockPhotoMode ? 'Search Unsplash photos...' : 'Search images by filename...';
+      searchInput.focus();
+    }
+    if (stockPhotoButton) {
+      stockPhotoButton.textContent = this.stockPhotoMode ? 'Image Library' : 'Unsplash';
+    }
+    if (this.stockPhotoMode) {
+      this.showStockPhotoStatus('Enter a search term to browse Unsplash photos.');
+      this.renderStockPhotos([]);
+    } else {
+      this.currentPage = 1;
+      this.images = [];
+      this.hasMore = true;
+      this.loadImages();
+    }
+  }
+
+  /**
+   * Search Unsplash for photos.
+   */
+  async searchStockPhotos(page = 1) {
+    if (!this.stockPhotoMode || !this.stockPhotoQuery) {
+      return;
+    }
+    this.loading = true;
+    this.showStockPhotoStatus('Searching Unsplash...');
+    this.renderStockPhotos([]);
+    try {
+      const params = new URLSearchParams({
+        query: this.stockPhotoQuery,
+        page: String(page),
+        perPage: '20'
+      });
+      const response = await fetch(`${this.config.apiBaseUrl}/unsplash?${params}`, {
+        method: 'GET',
+        credentials: 'same-origin'
+      });
+      const result = await response.json();
+      if (!response.ok || result.error) {
+        throw new Error(result.error || 'Unsplash search failed');
+      }
+      this.stockPhotoPage = result.page || 1;
+      this.stockPhotoTotalPages = result.totalPages || 0;
+      this.renderStockPhotos(result.photos || []);
+      if (!result.photos || result.photos.length === 0) {
+        this.showStockPhotoStatus('No photos found. Try a different search term.');
+      } else {
+        this.showStockPhotoStatus(
+          `${Number(result.total || result.photos.length).toLocaleString()} photos found. Select Import to add one to the image library.`
+        );
+      }
+    } catch (error) {
+      console.error('Error searching Unsplash:', error);
+      this.showStockPhotoStatus(error.message || 'Unsplash search failed.');
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  /**
+   * Render Unsplash results in the existing browser grid.
+   */
+  renderStockPhotos(photos) {
+    const container = document.getElementById('image-grid-container');
+    if (!container) return;
+    container.innerHTML = '';
+
+    photos.forEach((photo) => {
+      const cell = document.createElement('div');
+      cell.className = 'cell card';
+
+      const browserDiv = document.createElement('div');
+      browserDiv.className = 'image-browser';
+      const image = document.createElement('img');
+      image.src = photo.thumbnailUrl || photo.previewUrl;
+      image.alt = photo.altDescription || photo.description || 'Unsplash photo';
+      image.loading = 'lazy';
+      image.referrerPolicy = 'no-referrer';
+      browserDiv.appendChild(image);
+      cell.appendChild(browserDiv);
+
+      const cardSection = document.createElement('div');
+      cardSection.className = 'card-section';
+      const attribution = document.createElement('div');
+      attribution.className = 'stock-photo-attribution';
+      attribution.append('Photo by ');
+      if (photo.photographerUrl) {
+        const photographerLink = document.createElement('a');
+        photographerLink.href = photo.photographerUrl;
+        photographerLink.target = '_blank';
+        photographerLink.rel = 'noopener noreferrer';
+        photographerLink.textContent = photo.photographer || photo.photographerUsername || 'Unsplash contributor';
+        attribution.appendChild(photographerLink);
+      } else {
+        attribution.append(photo.photographer || 'Unsplash contributor');
+      }
+      attribution.append(' on ');
+      if (photo.photoUrl) {
+        const photoLink = document.createElement('a');
+        photoLink.href = photo.photoUrl;
+        photoLink.target = '_blank';
+        photoLink.rel = 'noopener noreferrer';
+        photoLink.textContent = 'Unsplash';
+        attribution.appendChild(photoLink);
+      } else {
+        attribution.append('Unsplash');
+      }
+      cardSection.appendChild(attribution);
+
+      const importButton = document.createElement('button');
+      importButton.type = 'button';
+      importButton.className = 'stock-photo-import';
+      importButton.dataset.stockPhotoImport = photo.id;
+      importButton.textContent = 'Import';
+      cardSection.appendChild(importButton);
+      cell.appendChild(cardSection);
+      container.appendChild(cell);
+    });
+  }
+
+  /**
+   * Import a selected Unsplash photo and return its library URL.
+   */
+  async importStockPhoto(photoId, button) {
+    const originalText = button ? button.textContent : '';
+    if (button) {
+      button.disabled = true;
+      button.textContent = 'Importing...';
+    }
+    try {
+      const formData = new FormData();
+      formData.append('token', this.config.token);
+      formData.append('photoId', photoId);
+      const response = await fetch(`${this.config.apiBaseUrl}/unsplash`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        body: formData
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success || result.error) {
+        throw new Error(result.error || 'Photo import failed');
+      }
+      if (result.image && result.image.url) {
+        this.selectImage(`${this.config.contextPath}${result.image.url}`);
+      }
+    } catch (error) {
+      console.error('Error importing Unsplash photo:', error);
+      this.showStockPhotoStatus(error.message || 'Photo import failed.');
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = originalText;
+      }
+    }
+  }
+
+  /**
+   * Display status text above Unsplash search results.
+   */
+  showStockPhotoStatus(message) {
+    const grid = document.getElementById('image-grid-container');
+    const count = document.getElementById('image-count');
+    if (count) {
+      count.textContent = message;
+    }
+    if (grid && !grid.children.length) {
+      grid.innerHTML = '';
+      const status = document.createElement('div');
+      status.className = 'stock-photo-status';
+      status.textContent = message;
+      grid.appendChild(status);
+    }
   }
 
   /**

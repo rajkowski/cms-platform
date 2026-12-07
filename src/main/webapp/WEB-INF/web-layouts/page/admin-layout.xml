@@ -413,6 +413,17 @@
     </section>
   </page>
 
+  <page name="/admin/unsplash-properties" role="admin" title="Unsplash Settings">
+    <section>
+      <column class="small-12 large-10 cell">
+        <widget name="sitePropertiesEditor">
+          <title>Unsplash Settings</title>
+          <prefix>unsplash</prefix>
+        </widget>
+      </column>
+    </section>
+  </page>
+
   <page name="/admin/bi-properties" role="admin" title="BI Settings">
     <section>
       <column class="small-12 large-10 cell">

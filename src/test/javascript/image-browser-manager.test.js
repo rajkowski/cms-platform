@@ -18,7 +18,10 @@ const vm = require('node:vm');
 const managerScript = fs.readFileSync(path.resolve(__dirname, '../../main/webapp/javascript/image-browser-manager.js'), 'utf8');
 const browserJsp = fs.readFileSync(path.resolve(__dirname, '../../main/webapp/WEB-INF/jsp/cms/image-browser.jsp'), 'utf8');
 const sitePropertiesJsp = fs.readFileSync(path.resolve(__dirname, '../../main/webapp/WEB-INF/jsp/admin/site-properties-editor.jsp'), 'utf8');
-const initializationScript = browserJsp.match(/\/\/ Initialize the image browser manager([\s\S]*?)<\/script>/)[1].replaceAll('${ctx}', '/cms');
+const initializationScript = browserJsp.match(/\/\/ Initialize the image browser manager([\s\S]*?)<\/script>/)[1]
+  .replaceAll('${ctx}', '/cms')
+  .replace('<c:out value="${userSession.formToken}" />', 'form-token')
+  .replace('<c:out value="${stockPhotoEnabled}" default="false" />', 'false');
 
 let context;
 
@@ -37,6 +40,7 @@ beforeEach(() => {
   const sandbox = {
     document,
     URLSearchParams,
+    FormData,
     console: { log: jest.fn(), error: jest.fn() },
     fetch: jest.fn().mockResolvedValue({
       ok: true,
@@ -156,4 +160,68 @@ test('site properties passes matching input and preview IDs when opening the rev
   expect(url.searchParams.get('previewId')).toBe('imageUrlPreview37');
   expect(sitePropertiesJsp).toContain('id="imageUrl${siteProperty.id}"');
   expect(sitePropertiesJsp).toContain('id="imageUrlPreview${siteProperty.id}"');
+});
+
+test('imports an Unsplash result and returns its library URL', async () => {
+  jest.spyOn(document, 'readyState', 'get').mockReturnValue('complete');
+  document.body.innerHTML = `
+    <input id="image-search">
+    <button id="clear-search-btn">Clear</button>
+    <button id="stock-photo-browse-btn">Unsplash</button>
+    <div id="image-count"></div>
+    <div id="image-grid-container"></div>
+  `;
+  context.mySubmit = jest.fn();
+  context.fetch
+    .mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ images: [], total: 0 })
+    })
+    .mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        photos: [{
+          id: 'photo-1',
+          thumbnailUrl: 'https://images.unsplash.com/photo-1?w=400',
+          photographer: 'Example Photographer',
+          photographerUrl: 'https://unsplash.com/@example',
+          photoUrl: 'https://unsplash.com/photos/photo-1'
+        }],
+        page: 1,
+        total: 1,
+        totalPages: 1
+      })
+    })
+    .mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        success: true,
+        image: { id: 42, url: '/assets/img/example/photo.jpg' }
+      })
+    });
+
+  const manager = new context.ImageBrowserManager({
+    apiBaseUrl: '/cms/json',
+    contextPath: '/cms',
+    token: 'token'
+  });
+  manager.init();
+  await context.ImageBrowserManager.prototype.loadImages.mock.results[0].value;
+
+  document.getElementById('stock-photo-browse-btn').click();
+  manager.stockPhotoQuery = 'mountains';
+  await manager.searchStockPhotos(1);
+  await manager.importStockPhoto(
+    document.querySelector('[data-stock-photo-import]').dataset.stockPhotoImport,
+    document.querySelector('[data-stock-photo-import]')
+  );
+
+  expect(context.fetch.mock.calls[2][0]).toBe('/cms/json/unsplash');
+  expect(context.fetch.mock.calls[2][1].body.get('photoId')).toBe('photo-1');
+  expect(context.mySubmit).toHaveBeenCalledWith('/cms/assets/img/example/photo.jpg');
+});
+
+test('renders the Unsplash browser action only for configured deployments', () => {
+  expect(browserJsp).toContain('<c:if test="${stockPhotoEnabled}">');
+  expect(browserJsp).toContain('id="stock-photo-browse-btn"');
 });

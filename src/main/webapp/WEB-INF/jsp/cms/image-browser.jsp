@@ -270,6 +270,49 @@
     background: #cacaca;
   }
 
+  .browser-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .stock-photo-button {
+    white-space: nowrap;
+    color: #ffffff;
+    background: #43ac6a !important;
+  }
+
+  .stock-photo-button:hover {
+    background: #368a55 !important;
+  }
+
+  .stock-photo-status {
+    margin-bottom: 0.75rem;
+    color: #666666;
+  }
+
+  .stock-photo-attribution {
+    margin-top: 0.35rem;
+    color: #666666;
+    font-size: 0.75rem;
+    line-height: 1.3;
+  }
+
+  .stock-photo-attribution a {
+    color: #1779ba;
+  }
+
+  .stock-photo-import {
+    width: 100%;
+    margin-top: 0.5rem;
+    padding: 0.4rem 0.75rem;
+    border: 0;
+    border-radius: 3px;
+    color: #ffffff;
+    background: #1779ba;
+    cursor: pointer;
+  }
+
   .image-count {
     font-size: 0.875rem;
     color: #999999;
@@ -286,7 +329,12 @@
   <div class="browser-header">
     <div class="search-container">
       <input type="text" id="image-search" placeholder="Search images by filename..." />
-      <button type="button" id="clear-search-btn">Clear</button>
+      <div class="browser-actions">
+        <button type="button" id="clear-search-btn">Clear</button>
+        <c:if test="${stockPhotoEnabled}">
+          <button type="button" id="stock-photo-browse-btn" class="stock-photo-button">Unsplash</button>
+        </c:if>
+      </div>
     </div>
     <div id="image-count" class="image-count">Loading...</div>
   </div>
@@ -328,7 +376,9 @@
     function initializeImageBrowser() {
       const imageBrowserConfig = {
         apiBaseUrl: '${ctx}/json',
-        contextPath: '${ctx}'
+        contextPath: '${ctx}',
+        token: '<c:out value="${userSession.formToken}" />',
+        stockPhotoEnabled: <c:out value="${stockPhotoEnabled}" default="false" />
       };
 
       const imageBrowserManager = new window.ImageBrowserManager(imageBrowserConfig);

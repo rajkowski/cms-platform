@@ -58,7 +58,9 @@
     <div class="toolbar-section left">
       <button id="import-btn" class="button tiny primary no-gap radius" title="Import Image"><i class="${font:far()} fa-upload"></i> Import</button>
       <button id="new-from-clipboard-btn" class="button tiny primary no-gap radius" title="New from Clipboard"><i class="${font:far()} fa-clipboard"></i> From Clipboard</button>
-      <button id="new-from-stock-btn" class="button tiny success no-gap radius" title="New from Stock Photo"><i class="${font:far()} fa-images"></i> Stock Photo...</button>
+      <c:if test="${stockPhotoEnabled}">
+        <button id="new-from-stock-btn" class="button tiny success no-gap radius" title="New from Stock Photo"><i class="${font:far()} fa-images"></i> Stock Photo...</button>
+      </c:if>
     </div>
 
     <!-- Center Section -->
@@ -339,6 +341,31 @@
     <span aria-hidden="true">&times;</span>
   </button>
 </div>
+
+<c:if test="${stockPhotoEnabled}">
+  <div id="stock-photo-modal" class="reveal large" data-reveal>
+    <h3>Search Unsplash</h3>
+    <p>Find a photo, then import it directly into your image library.</p>
+    <form id="stock-photo-search-form" class="stock-photo-search-form">
+      <div class="input-group">
+        <input id="stock-photo-query" class="input-group-field" type="search" placeholder="Search for a photo..." maxlength="200" autocomplete="off" required />
+        <div class="input-group-button">
+          <button id="stock-photo-search-btn" class="button primary" type="submit">
+            <i class="${font:far()} fa-search"></i> Search
+          </button>
+        </div>
+      </div>
+    </form>
+    <div id="stock-photo-status" class="stock-photo-status" aria-live="polite">
+      Enter a search term to browse Unsplash photos.
+    </div>
+    <div id="stock-photo-results" class="stock-photo-results"></div>
+    <div id="stock-photo-pagination" class="stock-photo-pagination"></div>
+    <button class="close-button" data-close aria-label="Close modal" type="button">
+      <span aria-hidden="true">&times;</span>
+    </button>
+  </div>
+</c:if>
 
 <div id="upload-modal" class="reveal" data-reveal>
   <h3>Uploading Images</h3>

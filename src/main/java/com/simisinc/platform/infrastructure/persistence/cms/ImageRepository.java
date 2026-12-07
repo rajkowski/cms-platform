@@ -136,7 +136,10 @@ public class ImageRepository {
         .FIELD("file_length", record.getFileLength())
         .FIELD("file_type", record.getFileType())
         .FIELD("width", record.getWidth())
-        .FIELD("height", record.getHeight());
+        .FIELD("height", record.getHeight())
+        .FIELD("title", StringUtils.trimToNull(record.getTitle()))
+        .FIELD("alt_text", StringUtils.trimToNull(record.getAltText()))
+        .FIELD("description", StringUtils.trimToNull(record.getDescription()));
     record.setId(insert.execute());
     if (record.getId() == -1) {
       LOG.error("An id was not set!");

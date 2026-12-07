@@ -89,6 +89,7 @@
   <service endpoint="/json/imageThumbnail" class="com.simisinc.platform.presentation.widgets.cms.ImageThumbnailAjax" />
   <service endpoint="/json/imageScaleDown" class="com.simisinc.platform.presentation.widgets.cms.ImageScaleDownAjax" />
   <service endpoint="/json/imageUpload" class="com.simisinc.platform.presentation.widgets.cms.ImageUploadAjax" />
+  <service endpoint="/json/unsplash" class="com.zeroio.platform.presentation.widgets.cms.UnsplashAjax" />
   <!-- Document Editor -->
   <service endpoint="/json/documentLibrary" class="com.simisinc.platform.presentation.widgets.cms.DocumentLibraryAjax" />
   <service endpoint="/json/documentSubfolders" class="com.simisinc.platform.presentation.widgets.cms.DocumentSubfoldersAjax" />

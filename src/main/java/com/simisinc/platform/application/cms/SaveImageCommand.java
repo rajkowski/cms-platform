@@ -79,6 +79,9 @@ public class SaveImageCommand {
     image.setFileType(imageBean.getFileType());
     image.setWidth(imageBean.getWidth());
     image.setHeight(imageBean.getHeight());
+    image.setTitle(imageBean.getTitle());
+    image.setAltText(imageBean.getAltText());
+    image.setDescription(imageBean.getDescription());
     image = ImageRepository.save(image);
 
     // Create initial ImageVersion record for new images

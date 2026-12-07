@@ -1,5 +1,5 @@
 /*
- * Copyright 2025 Matt Rajkowski (https://github.com/rajkowski)
+ * Copyright 2025-2026 Matt Rajkowski (https://github.com/rajkowski)
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -23,6 +23,7 @@ import org.apache.commons.logging.LogFactory;
 import com.simisinc.platform.application.cms.UrlCommand;
 import com.simisinc.platform.presentation.controller.WidgetContext;
 import com.simisinc.platform.presentation.widgets.GenericWidget;
+import com.zeroio.platform.application.cms.UnsplashCommand;
 import com.zeroio.platform.infrastructure.permission.Permission;
 
 /**
@@ -51,6 +52,7 @@ public class VisualImageEditorWidget extends GenericWidget {
     // Specify the return page
     String returnPage = UrlCommand.getValidReturnPage(context.getParameter("returnPage"));
     context.getRequest().setAttribute("returnPage", returnPage);
+    context.getRequest().setAttribute("stockPhotoEnabled", UnsplashCommand.isConfigured());
 
     // Optional: Load a specific image if imageId is provided
     String imageIdValue = context.getParameter("imageId");

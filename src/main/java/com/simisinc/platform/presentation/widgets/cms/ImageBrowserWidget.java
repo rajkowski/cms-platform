@@ -1,4 +1,5 @@
 /*
+ * Copyright 2026 Matt Rajkowski (https://github.com/rajkowski)
  * Copyright 2022 SimIS Inc. (https://www.simiscms.com)
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -16,10 +17,12 @@
 
 package com.simisinc.platform.presentation.widgets.cms;
 
-import com.simisinc.platform.presentation.controller.WidgetContext;
-import com.simisinc.platform.presentation.widgets.GenericWidget;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+
+import com.simisinc.platform.presentation.controller.WidgetContext;
+import com.simisinc.platform.presentation.widgets.GenericWidget;
+import com.zeroio.platform.application.cms.UnsplashCommand;
 
 /**
  * Description
@@ -50,6 +53,7 @@ public class ImageBrowserWidget extends GenericWidget {
 
     String inputId = context.getRequest().getParameter("inputId");
     context.getRequest().setAttribute("inputId", inputId);
+    context.getRequest().setAttribute("stockPhotoEnabled", UnsplashCommand.isConfigured());
 
     // Show the editor
     context.setEmbedded(true);

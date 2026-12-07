@@ -16,7 +16,11 @@
 
 package com.simisinc.platform.presentation.widgets.cms;
 
+import static org.mockito.Mockito.mockStatic;
+
 import com.simisinc.platform.WidgetBase;
+import com.zeroio.platform.application.cms.UnsplashCommand;
+
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -34,8 +38,11 @@ class ImageBrowserWidgetTest extends WidgetBase {
     addPreferencesFromWidgetXml(widgetContext, "<widget name=\"imageBrowser\"/>");
 
     // Execute the widget
-    ImageBrowserWidget widget = new ImageBrowserWidget();
-    widget.execute(widgetContext);
+    try (var unsplash = mockStatic(UnsplashCommand.class)) {
+      unsplash.when(UnsplashCommand::isConfigured).thenReturn(false);
+      ImageBrowserWidget widget = new ImageBrowserWidget();
+      widget.execute(widgetContext);
+    }
 
     // Verify embedded mode
     Assertions.assertTrue(widgetContext.isEmbedded());
@@ -53,8 +60,11 @@ class ImageBrowserWidgetTest extends WidgetBase {
     pageRequest.setAttribute("inputId", "testInputId");
 
     // Execute the widget
-    ImageBrowserWidget widget = new ImageBrowserWidget();
-    widget.execute(widgetContext);
+    try (var unsplash = mockStatic(UnsplashCommand.class)) {
+      unsplash.when(UnsplashCommand::isConfigured).thenReturn(false);
+      ImageBrowserWidget widget = new ImageBrowserWidget();
+      widget.execute(widgetContext);
+    }
 
     // Verify inputId is set in request
     Assertions.assertEquals("testInputId", pageRequest.getAttribute("inputId"));
@@ -72,8 +82,11 @@ class ImageBrowserWidgetTest extends WidgetBase {
     pageRequest.setAttribute("view", "reveal");
 
     // Execute the widget
-    ImageBrowserWidget widget = new ImageBrowserWidget();
-    widget.execute(widgetContext);
+    try (var unsplash = mockStatic(UnsplashCommand.class)) {
+      unsplash.when(UnsplashCommand::isConfigured).thenReturn(false);
+      ImageBrowserWidget widget = new ImageBrowserWidget();
+      widget.execute(widgetContext);
+    }
 
     // Verify embedded mode
     Assertions.assertTrue(widgetContext.isEmbedded());
