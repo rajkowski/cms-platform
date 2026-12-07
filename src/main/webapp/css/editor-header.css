@@ -148,7 +148,144 @@
 #editor-toolbar .toolbar-section .button,
 #editor-titlebar .toolbar-section .button,
 #dashboard-toolbar .toolbar-section .button {
+  min-height: var(--editor-header-control-height);
+  color: var(--editor-header-text, #ffffff) !important;
+  background-color: var(--editor-header-control-bg, rgba(255, 255, 255, 0.08));
+  border-color: var(--editor-header-border, rgba(255, 255, 255, 0.22));
   border-radius: 6px;
+}
+
+#editor-toolbar .toolbar-section .button:hover:not(:disabled),
+#editor-toolbar .toolbar-section .button:focus:not(:disabled),
+#editor-titlebar .toolbar-section .button:hover:not(:disabled),
+#editor-titlebar .toolbar-section .button:focus:not(:disabled),
+#dashboard-toolbar .toolbar-section .button:hover:not(:disabled),
+#dashboard-toolbar .toolbar-section .button:focus:not(:disabled) {
+  color: var(--editor-header-text, #ffffff) !important;
+  background-color: var(--editor-header-control-hover, rgba(255, 255, 255, 0.15));
+  border-color: var(--editor-header-border, rgba(255, 255, 255, 0.36));
+}
+
+#editor-toolbar .toolbar-section .button.primary,
+#editor-titlebar .toolbar-section .button.primary,
+#dashboard-toolbar .toolbar-section .button.primary,
+#editor-toolbar .toolbar-section .button.success,
+#editor-titlebar .toolbar-section .button.success,
+#dashboard-toolbar .toolbar-section .button.success,
+#editor-toolbar .toolbar-section .button.warning,
+#editor-titlebar .toolbar-section .button.warning,
+#dashboard-toolbar .toolbar-section .button.warning,
+#editor-toolbar .toolbar-section .button.alert,
+#editor-titlebar .toolbar-section .button.alert,
+#dashboard-toolbar .toolbar-section .button.alert,
+#editor-toolbar .toolbar-section .button.active,
+#editor-titlebar .toolbar-section .button.active,
+#dashboard-toolbar .toolbar-section .button.active {
+  color: #ffffff !important;
+}
+
+#editor-toolbar .toolbar-section .button.primary,
+#editor-toolbar .toolbar-section .button.active,
+#editor-titlebar .toolbar-section .button.primary,
+#editor-titlebar .toolbar-section .button.active,
+#dashboard-toolbar .toolbar-section .button.primary,
+#dashboard-toolbar .toolbar-section .button.active {
+  background-color: #0d6efd;
+  border-color: #0b63e0;
+}
+
+#editor-toolbar .toolbar-section .button.success,
+#editor-titlebar .toolbar-section .button.success,
+#dashboard-toolbar .toolbar-section .button.success {
+  background-color: #198754;
+  border-color: #18794c;
+}
+
+#editor-toolbar .toolbar-section .button.warning,
+#editor-titlebar .toolbar-section .button.warning,
+#dashboard-toolbar .toolbar-section .button.warning {
+  color: #212529 !important;
+  background-color: #ffae00;
+  border-color: #e59c00;
+}
+
+#editor-toolbar .toolbar-section .button.alert,
+#editor-titlebar .toolbar-section .button.alert,
+#dashboard-toolbar .toolbar-section .button.alert {
+  background-color: #cc4b37;
+  border-color: #b84230;
+}
+
+#editor-toolbar .toolbar-section .button.primary:hover,
+#editor-toolbar .toolbar-section .button.primary:focus,
+#editor-toolbar .toolbar-section .button.active:hover,
+#editor-toolbar .toolbar-section .button.active:focus,
+#editor-titlebar .toolbar-section .button.primary:hover,
+#editor-titlebar .toolbar-section .button.primary:focus,
+#editor-titlebar .toolbar-section .button.active:hover,
+#editor-titlebar .toolbar-section .button.active:focus,
+#dashboard-toolbar .toolbar-section .button.primary:hover,
+#dashboard-toolbar .toolbar-section .button.primary:focus,
+#dashboard-toolbar .toolbar-section .button.active:hover,
+#dashboard-toolbar .toolbar-section .button.active:focus {
+  color: #ffffff !important;
+  background-color: #0b5ed7;
+  border-color: #0a58ca;
+}
+
+#editor-toolbar .toolbar-section .button.success:hover,
+#editor-toolbar .toolbar-section .button.success:focus,
+#editor-titlebar .toolbar-section .button.success:hover,
+#editor-titlebar .toolbar-section .button.success:focus,
+#dashboard-toolbar .toolbar-section .button.success:hover,
+#dashboard-toolbar .toolbar-section .button.success:focus {
+  color: #ffffff !important;
+  background-color: #157347;
+  border-color: #146c43;
+}
+
+#editor-toolbar .toolbar-section .button.warning:hover,
+#editor-toolbar .toolbar-section .button.warning:focus,
+#editor-titlebar .toolbar-section .button.warning:hover,
+#editor-titlebar .toolbar-section .button.warning:focus,
+#dashboard-toolbar .toolbar-section .button.warning:hover,
+#dashboard-toolbar .toolbar-section .button.warning:focus {
+  color: #212529 !important;
+  background-color: #e59c00;
+  border-color: #cc8b00;
+}
+
+#editor-toolbar .toolbar-section .button.alert:hover,
+#editor-toolbar .toolbar-section .button.alert:focus,
+#editor-titlebar .toolbar-section .button.alert:hover,
+#editor-titlebar .toolbar-section .button.alert:focus,
+#dashboard-toolbar .toolbar-section .button.alert:hover,
+#dashboard-toolbar .toolbar-section .button.alert:focus {
+  color: #ffffff !important;
+  background-color: #b84230;
+  border-color: #a53b2a;
+}
+
+#editor-toolbar .editor-app-item,
+#editor-titlebar .editor-app-item,
+#dashboard-toolbar .editor-app-item {
+  color: var(--editor-text, #212529) !important;
+}
+
+#editor-toolbar .editor-app-item:hover,
+#editor-toolbar .editor-app-item:focus,
+#editor-titlebar .editor-app-item:hover,
+#editor-titlebar .editor-app-item:focus,
+#dashboard-toolbar .editor-app-item:hover,
+#dashboard-toolbar .editor-app-item:focus {
+  color: var(--editor-text, #212529) !important;
+  background: var(--editor-hover-bg, #f8f9fa);
+}
+
+#editor-toolbar .editor-app-item.active,
+#editor-titlebar .editor-app-item.active,
+#dashboard-toolbar .editor-app-item.active {
+  color: var(--editor-selected-border, #007bff) !important;
 }
 
 #editor-toolbar .toolbar-section input,

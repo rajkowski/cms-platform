@@ -29,7 +29,7 @@
       <c:set var="activeApp" value="forms" />
       <%@include file="editor-app-switcher.jspf" %>
     </div>
-    <div class="toolbar-section left"><a class="button tiny success no-gap radius" href="${ctx}/admin/visual-forms-editor?new=true"><i class="${font:far()} fa-plus"></i> New Form</a></div>
+    <div class="toolbar-section left"><a class="button success no-gap radius" href="${ctx}/admin/visual-forms-editor?new=true"><i class="${font:far()} fa-plus"></i> New Form</a></div>
     <div class="titlebar-right"><%@include file="editor-site-exit.jspf" %></div>
   </div>
   <%@include file="../page_messages.jspf" %>

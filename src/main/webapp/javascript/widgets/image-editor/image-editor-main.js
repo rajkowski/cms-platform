@@ -642,7 +642,7 @@ class ImageEditor {
   createStockPhotoPageButton(page, label) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'button tiny secondary';
+    button.className = 'button tiny secondary no-gap';
     button.dataset.stockPage = String(page);
     button.textContent = label;
     return button;
