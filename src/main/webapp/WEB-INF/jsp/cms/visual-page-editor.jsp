@@ -1209,7 +1209,11 @@
           category: getTemplateCategory(templateKey),
           label: window.preDesignedTemplateLabels[templateKey]
         }));
-      const categoryOrder = ['cms', 'documents', 'e-commerce', 'portal', 'remote', 'marketing', 'company', 'content', 'support', 'account', 'designed'];
+      const categoryOrder = ['documents', 'cms', 'e-commerce', 'portal', 'remote', 'marketing', 'company', 'content', 'support', 'account', 'designed'];
+      const templateOrder = {
+        'legacy-documents-document-content-page': 0,
+        'legacy-documents-document-landing-page': 1
+      };
       const categories = [...new Set(entries.map(entry => entry.category))].sort((left, right) => {
         const leftIndex = categoryOrder.indexOf(left);
         const rightIndex = categoryOrder.indexOf(right);
@@ -1231,7 +1235,13 @@
         heading.textContent = formatTemplateCategory(category);
         templateList.appendChild(heading);
 
-        entries.filter(entry => entry.category === category).forEach(({ templateKey, label: templateLabel, category: entryCategory }) => {
+        entries.filter(entry => entry.category === category)
+         .sort((left, right) => {
+           const leftIndex = templateOrder[left.templateKey] ?? Number.MAX_SAFE_INTEGER;
+           const rightIndex = templateOrder[right.templateKey] ?? Number.MAX_SAFE_INTEGER;
+           return leftIndex - rightIndex;
+         })
+         .forEach(({ templateKey, label: templateLabel, category: entryCategory }) => {
           const listItem = document.createElement('li');
           listItem.dataset.templateItem = '';
           listItem.dataset.category = entryCategory;
@@ -1324,7 +1334,7 @@
       templateSearchInput.value = '';
       renderTemplateList();
       templateModal.classList.add('active');
-      const firstTemplate = document.querySelector('#pre-designed-page-list [data-category="cms"][data-template-item] [data-template]')?.dataset.template
+      const firstTemplate = document.querySelector('#pre-designed-page-list [data-template-item] [data-template]')?.dataset.template
         || (selectedTemplateKey && window.preDesignedTemplates[selectedTemplateKey] ? selectedTemplateKey : null)
         || Object.keys(window.preDesignedTemplates || {}).find(key => {
             const template = window.preDesignedTemplates[key];
