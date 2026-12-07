@@ -44,7 +44,7 @@ class ConnectionPoolTest {
     properties.setProperty("distributedMessaging.password", "");
     properties.setProperty("application.maximumPoolSize", "1");
     properties.setProperty("application.minimumIdle", "0");
-    properties.setProperty("application.connectionTimeout", "250");
+    properties.setProperty("application.connectionTimeout", "1000");
 
     ConnectionPool.init(properties);
     try (Connection heldConnection = ConnectionPool.getApplicationDataSource().getConnection()) {
