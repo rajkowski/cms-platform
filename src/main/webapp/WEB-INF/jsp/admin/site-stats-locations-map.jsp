@@ -24,10 +24,9 @@
 <jsp:useBean id="mapHeight" class="java.lang.String" scope="request"/>
 <%-- Leaflet JS + Marker Cluster --%>
 <web:stylesheet package="leaflet" file="leaflet.css" />
-<web:stylesheet package="leaflet.markercluster" file="MarkerCluster.css" />
 <web:stylesheet package="leaflet.markercluster" file="MarkerCluster.Default.css" />
 <web:script package="leaflet" file="leaflet.js" />
-<web:script package="leaflet.markercluster" file="leaflet.markercluster.js" />
+<web:script package="leaflet.markercluster" file="leaflet.markercluster-global.js" />
 <%-- Render the widget --%>
 <c:if test="${!empty title}">
   <h4><c:if test="${!empty icon}"><i class="fa ${icon}"></i> </c:if><c:out value="${title}" /></h4>

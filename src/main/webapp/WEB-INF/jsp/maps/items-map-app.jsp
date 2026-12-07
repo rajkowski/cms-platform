@@ -28,10 +28,9 @@
 <jsp:useBean id="itemList" class="java.util.ArrayList" scope="request"/>
 <%-- Leaflet JS + Marker Cluster --%>
 <web:stylesheet package="leaflet" file="leaflet.css" />
-<web:stylesheet package="leaflet.markercluster" file="MarkerCluster.css" />
 <web:stylesheet package="leaflet.markercluster" file="MarkerCluster.Default.css" />
 <web:script package="leaflet" file="leaflet.js" />
-<web:script package="leaflet.markercluster" file="leaflet.markercluster.js" />
+<web:script package="leaflet.markercluster" file="leaflet.markercluster-global.js" />
 <%-- Render the widget --%>
 <style>
   .leaflet-popup-content h5,

@@ -51728,6 +51728,26 @@ ${elementFontStyles()}
     }
   });
 
+  // src/diagrams/common/containment.ts
+  var wouldCreateContainmentCycle;
+  var init_containment = __esm({
+    "src/diagrams/common/containment.ts"() {
+      "use strict";
+      wouldCreateContainmentCycle = /* @__PURE__ */ __name((childId, parentId, getParentId) => {
+        const visited = /* @__PURE__ */ new Set();
+        let currentId = parentId;
+        while (currentId !== void 0 && !visited.has(currentId)) {
+          if (currentId === childId) {
+            return true;
+          }
+          visited.add(currentId);
+          currentId = getParentId(currentId);
+        }
+        return false;
+      }, "wouldCreateContainmentCycle");
+    }
+  });
+
   // src/diagrams/flowchart/flowDb.ts
   function pickFlowchartLayoutMetadata(metadata, includeContainerAlgorithm = false) {
     if (!metadata) {
@@ -51770,6 +51790,7 @@ ${elementFontStyles()}
       init_common();
       init_commonDb();
       init_sanitizeMetadata();
+      init_containment();
       init_svgDrawCommon();
       init_purify_es();
       MERMAID_DOM_ID_PREFIX = "flowchart-";
@@ -52760,9 +52781,10 @@ You have to call mermaid.initialize.`
           const parentDB = /* @__PURE__ */ new Map();
           const subGraphDB = /* @__PURE__ */ new Map();
           const subGraphParent = /* @__PURE__ */ new Map();
-          for (const sg of subGraphs) {
+          for (let i4 = subGraphs.length - 1; i4 >= 0; i4--) {
+            const sg = subGraphs[i4];
             for (const childId of sg.nodes) {
-              if (this.subGraphLookup.has(childId)) {
+              if (this.subGraphLookup.has(childId) && !wouldCreateContainmentCycle(childId, sg.id, (id40) => subGraphParent.get(id40))) {
                 subGraphParent.set(childId, sg.id);
               }
             }
@@ -52816,6 +52838,9 @@ You have to call mermaid.initialize.`
               if (childId === ancestor) {
                 continue;
               }
+              if (this.subGraphLookup.has(childId) && subGraphParent.get(childId) !== sg.id) {
+                continue;
+              }
               hiddenIds.add(childId);
               collapsedAncestorMap.set(childId, ancestor);
             }
@@ -52829,7 +52854,9 @@ You have to call mermaid.initialize.`
               subGraphDB.set(subGraph.id, true);
             }
             for (const id40 of subGraph.nodes) {
-              parentDB.set(id40, subGraph.id);
+              if (!wouldCreateContainmentCycle(id40, subGraph.id, (nodeId) => parentDB.get(nodeId))) {
+                parentDB.set(id40, subGraph.id);
+              }
             }
           }
           for (let i4 = subGraphs.length - 1; i4 >= 0; i4--) {
@@ -61825,7 +61852,7 @@ You have to call mermaid.initialize.`
     node2.height = boundingBox3.height;
     return childNodeEl;
   }
-  function resolveNodeDir(node2, nodeById, diagramDir) {
+  function resolveNodeDir(node2, nodeById2, diagramDir) {
     let current = node2;
     const seen = /* @__PURE__ */ new Set();
     while (current) {
@@ -61836,7 +61863,7 @@ You have to call mermaid.initialize.`
         break;
       }
       seen.add(current.parentId);
-      current = nodeById.get(current.parentId);
+      current = nodeById2.get(current.parentId);
     }
     return diagramDir;
   }
@@ -61850,7 +61877,7 @@ You have to call mermaid.initialize.`
     const groups = createLayoutElementGroups(element3);
     const { edgeLabels: edgeLabels2, nodes: nodesGroup } = groups;
     const nodeElements = /* @__PURE__ */ new Map();
-    const nodeById = new Map(data4Layout.nodes.map((node2) => [node2.id, node2]));
+    const nodeById2 = new Map(data4Layout.nodes.map((node2) => [node2.id, node2]));
     const diagramDir = data4Layout.direction;
     const hasDom = element3.node() != null;
     await Promise.all(
@@ -61865,7 +61892,7 @@ You have to call mermaid.initialize.`
           if (hasDom) {
             const childNodeEl = await insertMeasuredNode(nodesGroup, node2, {
               config: config3,
-              dir: resolveNodeDir(node2, nodeById, diagramDir)
+              dir: resolveNodeDir(node2, nodeById2, diagramDir)
             });
             nodeElements.set(node2.id, childNodeEl);
           }
@@ -62361,12 +62388,12 @@ You have to call mermaid.initialize.`
       }
       await paintLayoutNode(groups, node2, context, options2);
     }
-    const nodeById = buildNodeLookup(data4Layout.nodes);
+    const nodeById2 = buildNodeLookup(data4Layout.nodes);
     for (const edge of data4Layout.edges) {
       if (shouldSkipPaintEdge(edge, options2)) {
         continue;
       }
-      await paintLayoutEdge(groups, edge, nodeById, data4Layout, options2, context);
+      await paintLayoutEdge(groups, edge, nodeById2, data4Layout, options2, context);
     }
   }
   async function paintLayoutNode(groups, node2, context, options2) {
@@ -62382,25 +62409,25 @@ You have to call mermaid.initialize.`
     return node2.isGroup === true && (options2.isCluster?.(node2, context) ?? true);
   }
   function buildNodeLookup(nodes5) {
-    const nodeById = /* @__PURE__ */ new Map();
+    const nodeById2 = /* @__PURE__ */ new Map();
     for (const node2 of nodes5) {
       if (node2?.id) {
-        nodeById.set(node2.id, node2);
+        nodeById2.set(node2.id, node2);
       }
     }
-    return nodeById;
+    return nodeById2;
   }
   function shouldSkipPaintEdge(edge, options2) {
     return edge.isLayoutOnly || Boolean(options2.skipEdge?.(edge));
   }
-  async function paintLayoutEdge(groups, edge, nodeById, data4Layout, options2, context) {
+  async function paintLayoutEdge(groups, edge, nodeById2, data4Layout, options2, context) {
     const paths = insertEdge(
       groups.edgePaths,
       { ...edge },
       options2.clusterDb ?? /* @__PURE__ */ new Map(),
       data4Layout.type,
-      getRenderedNode(edge.start, edge, nodeById, context, options2),
-      getRenderedNode(edge.end, edge, nodeById, context, options2),
+      getRenderedNode(edge.start, edge, nodeById2, context, options2),
+      getRenderedNode(edge.end, edge, nodeById2, context, options2),
       data4Layout.diagramId,
       shouldSkipIntersect(edge, options2),
       data4Layout.layoutAlgorithm
@@ -62412,8 +62439,8 @@ You have to call mermaid.initialize.`
       positionRenderedEdgeLabel(edge, paths);
     }
   }
-  function getRenderedNode(id40, edge, nodeById, context, options2) {
-    return options2.getEdgeNode?.(id40, edge, context) ?? (id40 ? nodeById.get(id40) ?? {} : {});
+  function getRenderedNode(id40, edge, nodeById2, context, options2) {
+    return options2.getEdgeNode?.(id40, edge, context) ?? (id40 ? nodeById2.get(id40) ?? {} : {});
   }
   function shouldSkipIntersect(edge, options2) {
     return typeof options2.skipIntersect === "function" ? options2.skipIntersect(edge) : options2.skipIntersect ?? false;
@@ -162286,24 +162313,24 @@ You have to call mermaid.initialize.`
     setConfig2(elkContext.getConfig());
   }
   function orderNodesForElkPaint(nodes5) {
-    const nodeById = new Map(nodes5.map((node2) => [node2.id, node2]));
+    const nodeById2 = new Map(nodes5.map((node2) => [node2.id, node2]));
     nodes5.sort((a2, b3) => {
       if (a2.isGroup !== b3.isGroup) {
         return a2.isGroup ? -1 : 1;
       }
       if (a2.isGroup && b3.isGroup) {
-        return getGroupDepth(a2, nodeById) - getGroupDepth(b3, nodeById);
+        return getGroupDepth(a2, nodeById2) - getGroupDepth(b3, nodeById2);
       }
       return 0;
     });
   }
-  function getGroupDepth(node2, nodeById) {
+  function getGroupDepth(node2, nodeById2) {
     let depth = 0;
     const visited = /* @__PURE__ */ new Set();
     let parentId = node2.parentId;
     while (parentId && !visited.has(parentId)) {
       visited.add(parentId);
-      const parent4 = nodeById.get(parentId);
+      const parent4 = nodeById2.get(parentId);
       if (!parent4?.isGroup) {
         break;
       }
@@ -162445,9 +162472,9 @@ You have to call mermaid.initialize.`
       "elk.portAlignment.default": "CENTER"
     };
   }
-  function directionAround(nodeId, nodeById, parentById, diagramDirection) {
+  function directionAround(nodeId, nodeById2, parentById, diagramDirection) {
     for (let id40 = parentById[nodeId]; id40 !== void 0; id40 = parentById[id40]) {
-      const dir2 = nodeById.get(id40)?.dir;
+      const dir2 = nodeById2.get(id40)?.dir;
       if (dir2) {
         return dir2ElkDirection(dir2);
       }
@@ -162455,10 +162482,10 @@ You have to call mermaid.initialize.`
     return diagramDirection;
   }
   function spreadCrowdedArrowheads(data4Layout, elkEdges, nodeDb2, parentLookupDb) {
-    const nodeById = new Map(data4Layout.nodes.map((node2) => [node2.id, node2]));
+    const nodeById2 = new Map(data4Layout.nodes.map((node2) => [node2.id, node2]));
     const diagramDirection = dir2ElkDirection(data4Layout.direction);
     const crowded = nodesToSpreadPorts(data4Layout.nodes, elkEdges, {
-      directionOf: /* @__PURE__ */ __name((id40) => directionAround(id40, nodeById, parentLookupDb.parentById, diagramDirection), "directionOf"),
+      directionOf: /* @__PURE__ */ __name((id40) => directionAround(id40, nodeById2, parentLookupDb.parentById, diagramDirection), "directionOf"),
       cornerMargin: PORTS_SURROUNDING_MARGIN
     });
     for (const id40 of crowded) {
@@ -162634,9 +162661,9 @@ You have to call mermaid.initialize.`
     }
   }
   function applyElkLayoutResult(data4Layout, graph, layoutState, log3) {
-    const nodeById = new Map(data4Layout.nodes.map((node2) => [node2.id, node2]));
-    applyElkNodePositions(graph.children ?? [], layoutState, nodeById, 0, 0, 0, log3);
-    evenGroupFrames(graph.children ?? [], layoutState, nodeById, graph);
+    const nodeById2 = new Map(data4Layout.nodes.map((node2) => [node2.id, node2]));
+    applyElkNodePositions(graph.children ?? [], layoutState, nodeById2, 0, 0, 0, log3);
+    evenGroupFrames(graph.children ?? [], layoutState, nodeById2, graph);
     applyElkEdgeLayout(data4Layout, graph, layoutState, log3);
   }
   function collectDescendantIds(elkNode, into = /* @__PURE__ */ new Set()) {
@@ -162669,13 +162696,13 @@ You have to call mermaid.initialize.`
     }
     return points;
   }
-  function evenGroupFrames(elkNodes, layoutState, nodeById, graph = {}) {
+  function evenGroupFrames(elkNodes, layoutState, nodeById2, graph = {}) {
     for (const elkNode of elkNodes) {
       if (!elkNode?.isGroup) {
         continue;
       }
       const children2 = elkNode.children ?? [];
-      evenGroupFrames(children2, layoutState, nodeById, graph);
+      evenGroupFrames(children2, layoutState, nodeById2, graph);
       const group2 = layoutState.nodeDb[elkNode.id];
       const boxes = children2.map((child) => layoutState.nodeDb[child.id]).filter((child) => child?.offset && child.width && child.height);
       if (!group2?.offset || boxes.length === 0) {
@@ -162719,7 +162746,7 @@ You have to call mermaid.initialize.`
       group2.height = height2;
       group2.x = x5 + width3 / 2;
       group2.y = top2 + height2 / 2;
-      const layoutNode = nodeById.get(elkNode.id);
+      const layoutNode = nodeById2.get(elkNode.id);
       if (layoutNode) {
         layoutNode.x = group2.x;
         layoutNode.y = group2.y;
@@ -162728,7 +162755,7 @@ You have to call mermaid.initialize.`
       }
     }
   }
-  function applyElkNodePositions(nodeArray, layoutState, nodeById, relX, relY, depth, log3) {
+  function applyElkNodePositions(nodeArray, layoutState, nodeById2, relX, relY, depth, log3) {
     nodeArray.forEach((node2) => {
       if (!node2) {
         return;
@@ -162749,7 +162776,7 @@ You have to call mermaid.initialize.`
       graphNode.y = offset.posY + node2.height / 2;
       graphNode.width = node2.width;
       graphNode.height = node2.height;
-      const layoutNode = nodeById.get(node2.id);
+      const layoutNode = nodeById2.get(node2.id);
       if (layoutNode) {
         layoutNode.x = graphNode.x;
         layoutNode.y = graphNode.y;
@@ -162764,7 +162791,7 @@ You have to call mermaid.initialize.`
         applyElkNodePositions(
           node2.children ?? [],
           layoutState,
-          nodeById,
+          nodeById2,
           offset.posX,
           offset.posY,
           depth + 1,
@@ -166866,14 +166893,14 @@ You have to call mermaid.initialize.`
       }), "normalizeDagreEdge");
       applyDagreLayoutResult = /* @__PURE__ */ __name((data4Layout, measuredLayout) => {
         const { graph, mergeSelfLoops, subGraphTitleTotalMargin = 0 } = measuredLayout;
-        const nodeById = new Map(data4Layout.nodes.map((node2) => [node2.id, node2]));
+        const nodeById2 = new Map(data4Layout.nodes.map((node2) => [node2.id, node2]));
         sortNodesByHierarchy(graph).forEach((nodeId) => {
           const dagreNode = normalizeDagreNode(graph, nodeId, subGraphTitleTotalMargin);
           if (!dagreNode) {
             return;
           }
           applyDagreNodeLayout(graph.node(nodeId), dagreNode);
-          const targetNode = nodeById.get(nodeId);
+          const targetNode = nodeById2.get(nodeId);
           if (targetNode) {
             applyDagreNodeLayout(targetNode, dagreNode);
           }
@@ -167504,10 +167531,10 @@ You have to call mermaid.initialize.`
     const byId = new Map(allNodes.map((n2) => [n2.id, n2]));
     const anchoredIds = collectAnchoredIds(allNodes);
     const hostOf = /* @__PURE__ */ __name((id40) => anchoredIds.has(id40) ? resolveAnchorHostId(id40, byId) ?? id40 : id40, "hostOf");
-    const nodeById = /* @__PURE__ */ new Map();
+    const nodeById2 = /* @__PURE__ */ new Map();
     for (const n2 of allNodes) {
       if (!anchoredIds.has(n2.id)) {
-        nodeById.set(n2.id, n2);
+        nodeById2.set(n2.id, n2);
       }
     }
     const edges3 = [];
@@ -167528,7 +167555,7 @@ You have to call mermaid.initialize.`
     const nonGroupNodes = allNodes.filter((n2) => !n2.isGroup && !anchoredIds.has(n2.id));
     const nodesInGroupOrder = [...groupNodes].reverse();
     const nodes5 = [...nodesInGroupOrder, ...nonGroupNodes].map((n2) => n2.id);
-    return { nodes: nodes5, edges: edges3, layout: layout7, nodeById };
+    return { nodes: nodes5, edges: edges3, layout: layout7, nodeById: nodeById2 };
   }
   function groupsDeepestFirst(allNodes) {
     const byId = new Map(allNodes.map((n2) => [n2.id, n2]));
@@ -167746,9 +167773,9 @@ You have to call mermaid.initialize.`
   function createEdgeLabelNodes(data6) {
     const nodesToAdd = [];
     const layoutOnlyEdges = [];
-    const nodeById = /* @__PURE__ */ new Map();
+    const nodeById2 = /* @__PURE__ */ new Map();
     for (const node2 of data6.nodes) {
-      nodeById.set(node2.id, node2);
+      nodeById2.set(node2.id, node2);
     }
     for (const edge of data6.edges) {
       if (!edge.label || edge.label.length === 0) {
@@ -167760,8 +167787,8 @@ You have to call mermaid.initialize.`
       if (edge.labelNodeId) {
         continue;
       }
-      const sourceNode = edge.start ? nodeById.get(edge.start) : void 0;
-      const targetNode = edge.end ? nodeById.get(edge.end) : void 0;
+      const sourceNode = edge.start ? nodeById2.get(edge.start) : void 0;
+      const targetNode = edge.end ? nodeById2.get(edge.end) : void 0;
       if (!sourceNode || !targetNode) {
         log.warn(EDGE_LABEL_LOG_PREFIX, `Edge ${edge.id} has missing source or target node`);
         continue;
@@ -168716,12 +168743,12 @@ You have to call mermaid.initialize.`
   function buildNodeMap(nodes5) {
     return new Map(nodes5.map((node2) => [node2.id, node2]));
   }
-  function groupDepth(group2, nodeById) {
+  function groupDepth(group2, nodeById2) {
     const seen = /* @__PURE__ */ new Set([group2.id]);
     let depth = 0;
     let parentId = group2.parentId;
     while (parentId && !seen.has(parentId)) {
-      const parent4 = nodeById.get(parentId);
+      const parent4 = nodeById2.get(parentId);
       if (!parent4?.isGroup) {
         break;
       }
@@ -168762,8 +168789,8 @@ You have to call mermaid.initialize.`
     group2.height = Math.max(0, bounds4.maxY - bounds4.minY) + pad3;
   }
   function recomputeNestedGroupBounds(nodes5) {
-    const nodeById = buildNodeMap(nodes5);
-    const groupsByDepth = nodes5.filter((node2) => node2.isGroup && node2.parentId).sort((a2, b3) => groupDepth(b3, nodeById) - groupDepth(a2, nodeById));
+    const nodeById2 = buildNodeMap(nodes5);
+    const groupsByDepth = nodes5.filter((node2) => node2.isGroup && node2.parentId).sort((a2, b3) => groupDepth(b3, nodeById2) - groupDepth(a2, nodeById2));
     for (const group2 of groupsByDepth) {
       const children2 = nodes5.filter((node2) => node2.parentId === group2.id);
       const bounds4 = boundsForChildren(children2);
@@ -172883,11 +172910,11 @@ You have to call mermaid.initialize.`
 
   // src/rendering-util/layout-algorithms/swimlanes/phase0.helpers.ts
   function normalizeGraph(g2) {
-    const nodeById = new Map(g2.nodeById);
+    const nodeById2 = new Map(g2.nodeById);
     const seen = /* @__PURE__ */ new Set();
     const edges3 = [];
     for (const e3 of g2.edges) {
-      if (!nodeById.has(e3.src) || !nodeById.has(e3.dst)) {
+      if (!nodeById2.has(e3.src) || !nodeById2.has(e3.dst)) {
         continue;
       }
       const key = `${e3.id}:${e3.src}->${e3.dst}`;
@@ -172897,8 +172924,8 @@ You have to call mermaid.initialize.`
       seen.add(key);
       edges3.push(e3);
     }
-    const nodes5 = [...nodeById.keys()];
-    return { nodes: nodes5, edges: edges3, layout: g2.layout, nodeById };
+    const nodes5 = [...nodeById2.keys()];
+    return { nodes: nodes5, edges: edges3, layout: g2.layout, nodeById: nodeById2 };
   }
   function incoming(g2, v3) {
     return g2.edges.filter((e3) => e3.dst === v3);
@@ -174145,11 +174172,11 @@ You have to call mermaid.initialize.`
     const layers = layering.layers.map((l4) => [...l4]);
     const dummy = new Set(layering.dummy ? [...layering.dummy] : []);
     let dummySeq = 0;
-    const nodeById = new Map(g2.nodeById);
+    const nodeById2 = new Map(g2.nodeById);
     const addDummyAt = /* @__PURE__ */ __name((L3) => {
       const id40 = `placeholder-${dummySeq++}`;
       const dn = { id: id40, isGroup: false, isDummy: true, width: 0, height: 0 };
-      nodeById.set(id40, dn);
+      nodeById2.set(id40, dn);
       dummy.add(id40);
       while (layers.length <= L3) {
         layers.push([]);
@@ -174185,7 +174212,7 @@ You have to call mermaid.initialize.`
       });
     }
     const nodes5 = [...g2.nodes, ...[...dummy].filter((id40) => !g2.nodes.includes(id40))];
-    const graphWithDummies = { nodes: nodes5, edges: newEdges, layout: g2.layout, nodeById };
+    const graphWithDummies = { nodes: nodes5, edges: newEdges, layout: g2.layout, nodeById: nodeById2 };
     return { layering: { layers, rankOf, dummy }, graphWithDummies };
   }
   var init_phase2_dummies = __esm({
@@ -174949,12 +174976,12 @@ You have to call mermaid.initialize.`
         __originalEdge: oe2
       });
     }
-    const nodeById = /* @__PURE__ */ new Map();
+    const nodeById2 = /* @__PURE__ */ new Map();
     const laneByNodeId = /* @__PURE__ */ new Map();
     const pipes = [];
     const isLR = direction3 === "LR";
     for (const n2 of nodes5) {
-      nodeById.set(n2.id, n2);
+      nodeById2.set(n2.id, n2);
     }
     const laneModel = buildLaneModel(nodes5);
     const topLevelGroups = nodes5.filter((n2) => laneModel.isLane(n2.id));
@@ -175075,8 +175102,8 @@ You have to call mermaid.initialize.`
       if (!edge.start || !edge.end) {
         return { idx, crossLane: 0, dx: 0, dy: 0 };
       }
-      const srcNode = nodeById.get(edge.start);
-      const dstNode = nodeById.get(edge.end);
+      const srcNode = nodeById2.get(edge.start);
+      const dstNode = nodeById2.get(edge.end);
       const srcLane = laneByNodeId.get(edge.start);
       const dstLane = laneByNodeId.get(edge.end);
       const crossLane = srcLane && dstLane && srcLane.id !== dstLane.id ? 1 : 0;
@@ -175132,8 +175159,8 @@ You have to call mermaid.initialize.`
       if (e3.points && e3.points.length > 0) {
         continue;
       }
-      const src = nodeById.get(e3.start);
-      const dst = nodeById.get(e3.end);
+      const src = nodeById2.get(e3.start);
+      const dst = nodeById2.get(e3.end);
       if (!src || !dst) {
         continue;
       }
@@ -175229,7 +175256,7 @@ You have to call mermaid.initialize.`
       inSidesByNode.get(info2.dstId).add(info2.dstSide);
     }
     for (const info2 of sideInfoByIdx.values()) {
-      if (!isDiamondNode(nodeById.get(info2.srcId))) {
+      if (!isDiamondNode(nodeById2.get(info2.srcId))) {
         continue;
       }
       const inSides = inSidesByNode.get(info2.srcId);
@@ -175263,7 +175290,7 @@ You have to call mermaid.initialize.`
       return info2.dySign >= 0 ? "top" : "bottom";
     }, "secondaryDstSide");
     for (const info2 of sideInfoByIdx.values()) {
-      if (!hasVertexFaces(nodeById.get(info2.dstId))) {
+      if (!hasVertexFaces(nodeById2.get(info2.dstId))) {
         continue;
       }
       const outSides = outSidesByNode.get(info2.dstId);
@@ -175288,8 +175315,8 @@ You have to call mermaid.initialize.`
     }
     for (const info2 of sideInfoByIdx.values()) {
       const { edgeIdx: i4, srcId, dstId, srcSide, dstSide } = info2;
-      const src = nodeById.get(srcId);
-      const dst = nodeById.get(dstId);
+      const src = nodeById2.get(srcId);
+      const dst = nodeById2.get(dstId);
       const srcKey = `${srcId}:${srcSide}:src`;
       const dstCoord = srcSide === "top" || srcSide === "bottom" ? dst.x ?? 0 : dst.y ?? 0;
       if (!portGroups.has(srcKey)) {
@@ -175314,7 +175341,7 @@ You have to call mermaid.initialize.`
       const nodeId = parts.slice(0, -2).join(":");
       const side = parts[parts.length - 2];
       const role = parts[parts.length - 1];
-      const node2 = nodeById.get(nodeId);
+      const node2 = nodeById2.get(nodeId);
       if (!node2) {
         continue;
       }
@@ -175386,8 +175413,8 @@ You have to call mermaid.initialize.`
       if (e3.start === e3.end) {
         continue;
       }
-      const src = nodeById.get(e3.start);
-      const dst = nodeById.get(e3.end);
+      const src = nodeById2.get(e3.start);
+      const dst = nodeById2.get(e3.end);
       if (!src || !dst) {
         continue;
       }
@@ -176113,8 +176140,8 @@ You have to call mermaid.initialize.`
         if (!edge.start || !edge.end) {
           return 0;
         }
-        const srcNode = nodeById.get(edge.start);
-        const dstNode = nodeById.get(edge.end);
+        const srcNode = nodeById2.get(edge.start);
+        const dstNode = nodeById2.get(edge.end);
         if (!srcNode || !dstNode) {
           return 0;
         }
@@ -176336,8 +176363,8 @@ You have to call mermaid.initialize.`
         continue;
       }
       const newPoints = [];
-      const src = nodeById.get(e3.start);
-      const dst = nodeById.get(e3.end);
+      const src = nodeById2.get(e3.start);
+      const dst = nodeById2.get(e3.end);
       const { pSrcPort, pDstPort } = portsForEdge(i4, src, dst);
       const lines = indices.map((idx) => {
         const s2 = allRoutedSegments[idx];
@@ -176439,8 +176466,8 @@ You have to call mermaid.initialize.`
       }
       const srcId = edge.start;
       const dstId = edge.end;
-      const src = srcId ? nodeById.get(srcId) : void 0;
-      const dst = dstId ? nodeById.get(dstId) : void 0;
+      const src = srcId ? nodeById2.get(srcId) : void 0;
+      const dst = dstId ? nodeById2.get(dstId) : void 0;
       if (src) {
         pts2[0] = nodeBoundaryClamp(pts2[0], src);
       }
@@ -178229,12 +178256,12 @@ You have to call mermaid.initialize.`
   function isPreparedLabelNode(node2) {
     return Boolean(node2 && isEdgeLabelNode(node2));
   }
-  function parkDegenerateLabel(edge, labelNode, nodeById) {
+  function parkDegenerateLabel(edge, labelNode, nodeById2) {
     const routePoint = edge.points?.find(
       (point7) => Number.isFinite(point7.x) && Number.isFinite(point7.y)
     );
-    const source = edge.start ? nodeById.get(edge.start) : void 0;
-    const target = edge.end ? nodeById.get(edge.end) : void 0;
+    const source = edge.start ? nodeById2.get(edge.start) : void 0;
+    const target = edge.end ? nodeById2.get(edge.end) : void 0;
     const fallback = routePoint ?? (source && hasFinitePosition(source) ? source : void 0) ?? target;
     if (fallback && Number.isFinite(fallback.x) && Number.isFinite(fallback.y)) {
       labelNode.x = fallback.x;
@@ -178244,7 +178271,7 @@ You have to call mermaid.initialize.`
     delete labelNode.x;
     delete labelNode.y;
   }
-  function placeLabelAtRouteMidpoint(edge, labelNode, nodeById) {
+  function placeLabelAtRouteMidpoint(edge, labelNode, nodeById2) {
     let longestSegment;
     for (const segment of normalizePolyline2(edge.points ?? []).segments) {
       if (segment.orientation === "Z") {
@@ -178255,7 +178282,7 @@ You have to call mermaid.initialize.`
       }
     }
     if (!longestSegment) {
-      parkDegenerateLabel(edge, labelNode, nodeById);
+      parkDegenerateLabel(edge, labelNode, nodeById2);
       return;
     }
     labelNode.x = (longestSegment.a.x + longestSegment.b.x) / 2;
@@ -178264,12 +178291,12 @@ You have to call mermaid.initialize.`
   function preferredGridLabelNodeId(edge) {
     return `${GRID_LABEL_PREFIX}${edge.start ?? ""}-${edge.end ?? ""}-${edge.id}`;
   }
-  function ensureUniqueGridLabelNodeId(edge, nodeById) {
+  function ensureUniqueGridLabelNodeId(edge, nodeById2) {
     const baseId = edge.labelNodeId ?? preferredGridLabelNodeId(edge);
     let candidateId = baseId;
     let suffix = 1;
     while (true) {
-      if (!nodeById.has(candidateId)) {
+      if (!nodeById2.has(candidateId)) {
         return candidateId;
       }
       candidateId = `${baseId}-${suffix}`;
@@ -178277,17 +178304,17 @@ You have to call mermaid.initialize.`
     }
   }
   function prepareGridLayout(data6) {
-    const nodeById = /* @__PURE__ */ new Map();
+    const nodeById2 = /* @__PURE__ */ new Map();
     for (const node2 of data6.nodes) {
-      nodeById.set(node2.id, node2);
+      nodeById2.set(node2.id, node2);
     }
     const newNodes = [];
     for (const edge of data6.edges) {
       if (!edge.label || edge.label.length === 0) {
         continue;
       }
-      const sourceNode = edge.start ? nodeById.get(edge.start) : void 0;
-      const existingHelper = edge.labelNodeId ? nodeById.get(edge.labelNodeId) : void 0;
+      const sourceNode = edge.start ? nodeById2.get(edge.start) : void 0;
+      const existingHelper = edge.labelNodeId ? nodeById2.get(edge.labelNodeId) : void 0;
       if (isPreparedLabelNode(existingHelper)) {
         existingHelper.label = edge.label;
         existingHelper.labelStyle = Array.isArray(edge.labelStyle) ? edge.labelStyle[0] : edge.labelStyle ?? "";
@@ -178300,7 +178327,7 @@ You have to call mermaid.initialize.`
         edge.text = void 0;
         continue;
       }
-      const labelNodeId = ensureUniqueGridLabelNodeId(edge, nodeById);
+      const labelNodeId = ensureUniqueGridLabelNodeId(edge, nodeById2);
       const labelNode = {
         id: labelNodeId,
         label: edge.label,
@@ -178317,7 +178344,7 @@ You have to call mermaid.initialize.`
         ...sourceNode?.dir ? { dir: sourceNode.dir } : {}
       };
       newNodes.push(labelNode);
-      nodeById.set(labelNodeId, labelNode);
+      nodeById2.set(labelNodeId, labelNode);
       edge.labelNodeId = labelNodeId;
       edge.label = void 0;
       edge.text = void 0;
@@ -178325,9 +178352,9 @@ You have to call mermaid.initialize.`
     data6.nodes.push(...newNodes);
   }
   function positionGridEdgeLabels(data6, instrumentation, routingInstrumentation, options2 = {}) {
-    const nodeById = /* @__PURE__ */ new Map();
+    const nodeById2 = /* @__PURE__ */ new Map();
     for (const node2 of data6.nodes) {
-      nodeById.set(node2.id, node2);
+      nodeById2.set(node2.id, node2);
     }
     const labelNodes = data6.nodes.filter(isEdgeLabelNode);
     const baseLabelPositions = new Map(
@@ -178341,7 +178368,7 @@ You have to call mermaid.initialize.`
       if (!edge.labelNodeId) {
         return null;
       }
-      const labelNode = nodeById.get(edge.labelNodeId);
+      const labelNode = nodeById2.get(edge.labelNodeId);
       if (!labelNode) {
         return null;
       }
@@ -178384,7 +178411,7 @@ You have to call mermaid.initialize.`
       if (normalizePolyline2(edge.points ?? []).segments.length > 0) {
         return true;
       }
-      parkDegenerateLabel(edge, labelNode, nodeById);
+      parkDegenerateLabel(edge, labelNode, nodeById2);
       incrementMetric(instrumentation, "degenerateLabelRoutesSkipped");
       return false;
     }).sort((a2, b3) => a2.sourceIndex - b3.sourceIndex || compareCodeUnits(a2.edge.id, b3.edge.id));
@@ -178394,7 +178421,7 @@ You have to call mermaid.initialize.`
     const placeLabelsAtRouteMidpoints = /* @__PURE__ */ __name(() => {
       restoreBaseEdgePoints();
       for (const { edge, labelNode } of workItems) {
-        placeLabelAtRouteMidpoint(edge, labelNode, nodeById);
+        placeLabelAtRouteMidpoint(edge, labelNode, nodeById2);
       }
     }, "placeLabelsAtRouteMidpoints");
     const configuredIndexWork = options2.maxIndexWork ?? DEFAULT_MAX_INDEX_WORK;
@@ -178874,7 +178901,7 @@ You have to call mermaid.initialize.`
     return node2.isGroup ? node2 : void 0;
   }
   function buildGridForest(nodes5) {
-    const nodeById = /* @__PURE__ */ new Map();
+    const nodeById2 = /* @__PURE__ */ new Map();
     const groupById = /* @__PURE__ */ new Map();
     const helperNodeIds = /* @__PURE__ */ new Set();
     for (const node2 of nodes5) {
@@ -178885,12 +178912,12 @@ You have to call mermaid.initialize.`
           { traversedIds: [node2.id] }
         );
       }
-      if (nodeById.has(node2.id)) {
+      if (nodeById2.has(node2.id)) {
         throw gridError("GRID_INVALID_CONTAINMENT", `Duplicate node id "${node2.id}"`, {
           traversedIds: [node2.id]
         });
       }
-      nodeById.set(node2.id, node2);
+      nodeById2.set(node2.id, node2);
       if (isEdgeLabelNode(node2)) {
         helperNodeIds.add(node2.id);
         continue;
@@ -178987,7 +179014,7 @@ You have to call mermaid.initialize.`
       }
     }
     return {
-      nodeById,
+      nodeById: nodeById2,
       groupById,
       childrenByParent,
       rootChildren: childrenByParent.get(ROOT_CONTAINER_ID) ?? [],
@@ -178995,7 +179022,7 @@ You have to call mermaid.initialize.`
       helperNodeIds
     };
   }
-  function isAncestorGroup(ancestorId, node2, nodeById) {
+  function isAncestorGroup(ancestorId, node2, nodeById2) {
     let current = node2;
     const seen = /* @__PURE__ */ new Set();
     while (current?.parentId) {
@@ -179006,7 +179033,7 @@ You have to call mermaid.initialize.`
         return false;
       }
       seen.add(current.parentId);
-      current = nodeById.get(current.parentId);
+      current = nodeById2.get(current.parentId);
     }
     return false;
   }
@@ -180463,7 +180490,7 @@ You have to call mermaid.initialize.`
     }
     return "top";
   }
-  function containerChain(node2, nodeById) {
+  function containerChain(node2, nodeById2) {
     const chain = [];
     let currentParent = node2.parentId ?? ROOT_CONTAINER_ID;
     const seen = /* @__PURE__ */ new Set();
@@ -180476,19 +180503,19 @@ You have to call mermaid.initialize.`
         break;
       }
       seen.add(currentParent);
-      currentParent = nodeById.get(currentParent)?.parentId ?? ROOT_CONTAINER_ID;
+      currentParent = nodeById2.get(currentParent)?.parentId ?? ROOT_CONTAINER_ID;
     }
     return chain;
   }
-  function commonContainerId(source, target, nodeById) {
-    if (source.isGroup && isAncestorGroup(source.id, target, nodeById)) {
+  function commonContainerId(source, target, nodeById2) {
+    if (source.isGroup && isAncestorGroup(source.id, target, nodeById2)) {
       return source.parentId ?? ROOT_CONTAINER_ID;
     }
-    if (target.isGroup && isAncestorGroup(target.id, source, nodeById)) {
+    if (target.isGroup && isAncestorGroup(target.id, source, nodeById2)) {
       return target.parentId ?? ROOT_CONTAINER_ID;
     }
-    const targetContainers = new Set(containerChain(target, nodeById));
-    for (const containerId of containerChain(source, nodeById)) {
+    const targetContainers = new Set(containerChain(target, nodeById2));
+    for (const containerId of containerChain(source, nodeById2)) {
       if (targetContainers.has(containerId)) {
         return containerId;
       }
@@ -180504,7 +180531,7 @@ You have to call mermaid.initialize.`
   function tangentialCoordinate(point7, side) {
     return side === "left" || side === "right" ? point7.y : point7.x;
   }
-  function buildEndpointPlan(endpoint, other, lcaContainerId, nodeById, edgeId, role) {
+  function buildEndpointPlan(endpoint, other, lcaContainerId, nodeById2, edgeId, role) {
     const chain = [];
     const endpointRect = rectForNode(endpoint);
     const otherRect = rectForNode(other);
@@ -180512,7 +180539,7 @@ You have to call mermaid.initialize.`
     let current = endpoint;
     for (; ; ) {
       const parentId = current.parentId ?? ROOT_CONTAINER_ID;
-      const parent4 = nodeById.get(parentId);
+      const parent4 = nodeById2.get(parentId);
       const currentCenter = { x: current.x ?? 0, y: current.y ?? 0 };
       const dx = otherCenter.x - currentCenter.x;
       const dy = otherCenter.y - currentCenter.y;
@@ -180539,7 +180566,7 @@ You have to call mermaid.initialize.`
         ambiguousSides: ambiguousSides.length > 1 ? ambiguousSides : void 0,
         inner: chain.length ? { demandKey: chain[chain.length - 1].demandKey, side: chain[chain.length - 1].side } : void 0
       });
-      if (current.isGroup && current.id === lcaContainerId && isAncestorGroup(current.id, other, nodeById)) {
+      if (current.isGroup && current.id === lcaContainerId && isAncestorGroup(current.id, other, nodeById2)) {
         return { chain, finalKind: "boundary" };
       }
       if (parentId === lcaContainerId) {
@@ -180663,11 +180690,11 @@ You have to call mermaid.initialize.`
     }
   }
   function collectRoutePlans(layout7, result) {
-    const nodeById = result.forest.nodeById;
+    const nodeById2 = result.forest.nodeById;
     const pairLanes = buildPairLanes(layout7.edges);
     const plans = layout7.edges.map((edge) => {
-      const source = edge.start ? nodeById.get(edge.start) : void 0;
-      const target = edge.end ? nodeById.get(edge.end) : void 0;
+      const source = edge.start ? nodeById2.get(edge.start) : void 0;
+      const target = edge.end ? nodeById2.get(edge.end) : void 0;
       if (!source || !target) {
         throw gridError("GRID_MISSING_ENDPOINT", `Missing endpoint for edge "${edge.id}"`, {
           edgeId: edge.id,
@@ -180675,7 +180702,7 @@ You have to call mermaid.initialize.`
           end: edge.end
         });
       }
-      const lcaContainerId = commonContainerId(source, target, nodeById);
+      const lcaContainerId = commonContainerId(source, target, nodeById2);
       const pairLane = pairLanes.get(edge.id) ?? {
         index: 0,
         size: 1,
@@ -180685,8 +180712,8 @@ You have to call mermaid.initialize.`
       return {
         edge,
         lcaContainerId,
-        source: buildEndpointPlan(source, target, lcaContainerId, nodeById, edge.id, "source"),
-        target: buildEndpointPlan(target, source, lcaContainerId, nodeById, edge.id, "target"),
+        source: buildEndpointPlan(source, target, lcaContainerId, nodeById2, edge.id, "source"),
+        target: buildEndpointPlan(target, source, lcaContainerId, nodeById2, edge.id, "target"),
         laneIndex: pairLane.index,
         laneOffset: pairLane.offset,
         bundleSize: pairLane.size,
@@ -180717,7 +180744,7 @@ You have to call mermaid.initialize.`
     return coordinates.map((coordinate) => coordinate + shift2);
   }
   function assignDemandCoordinates(plans, result, endpointIncidentCounts) {
-    const nodeById = result.forest.nodeById;
+    const nodeById2 = result.forest.nodeById;
     const planByEdgeId = new Map(plans.map((plan) => [plan.edge.id, plan]));
     const demandByKey = /* @__PURE__ */ new Map();
     for (const plan of plans) {
@@ -180751,15 +180778,15 @@ You have to call mermaid.initialize.`
       byOwnerSide.set(key, group2);
     }
     const depthOf = /* @__PURE__ */ __name((ownerId) => {
-      const owner = nodeById.get(ownerId);
-      return owner ? containerChain(owner, nodeById).length : 0;
+      const owner = nodeById2.get(ownerId);
+      return owner ? containerChain(owner, nodeById2).length : 0;
     }, "depthOf");
     const orderedOwnerSides = [...byOwnerSide.values()].sort(
       (a2, b3) => Number(a2.demands.every((d3) => d3.compactPortal)) - Number(b3.demands.every((d3) => d3.compactPortal)) || depthOf(b3.ownerId) - depthOf(a2.ownerId)
     );
     const assigned = /* @__PURE__ */ new Map();
     for (const { ownerId, side, demands } of orderedOwnerSides) {
-      const owner = nodeById.get(ownerId);
+      const owner = nodeById2.get(ownerId);
       if (!owner) {
         continue;
       }
@@ -180791,7 +180818,7 @@ You have to call mermaid.initialize.`
         const corridorCoordinates = side === "left" || side === "right" ? container2?.horizontalCorridors : container2?.verticalCorridors;
         const innerCoordinate = /* @__PURE__ */ __name((demand) => {
           const inner2 = demand.inner ? demandByKey.get(demand.inner.demandKey) : void 0;
-          const innerOwner = inner2 ? nodeById.get(inner2.ownerId) : void 0;
+          const innerOwner = inner2 ? nodeById2.get(inner2.ownerId) : void 0;
           const coordinate = inner2 ? assigned.get(inner2.demandKey) : void 0;
           if (!inner2 || !innerOwner || coordinate === void 0) {
             return demand.preferredCoord;
@@ -180861,7 +180888,7 @@ You have to call mermaid.initialize.`
       }
       const alignedCoord2 = [sourceCoord, targetCoord].find(
         (coordinate) => entries2.every((entry) => {
-          const owner = nodeById.get(entry.ownerId);
+          const owner = nodeById2.get(entry.ownerId);
           const interval2 = owner ? sideInterval(owner, entry.side) : void 0;
           return interval2 !== void 0 && coordinate >= interval2.low - PIXEL_EPSILON && coordinate <= interval2.high + PIXEL_EPSILON;
         })
@@ -184855,9 +184882,9 @@ You have to call mermaid.initialize.`
     };
   }
   function rebindGridForest(forest, nodes5) {
-    const nodeById = new Map(nodes5.map((node2) => [node2.id, node2]));
+    const nodeById2 = new Map(nodes5.map((node2) => [node2.id, node2]));
     const originalNode = /* @__PURE__ */ __name((node2) => {
-      const original = nodeById.get(node2.id);
+      const original = nodeById2.get(node2.id);
       if (!original) {
         throw new Error(`Missing committed grid node "${node2.id}"`);
       }
@@ -184871,7 +184898,7 @@ You have to call mermaid.initialize.`
       return original;
     }, "originalGroup");
     return {
-      nodeById,
+      nodeById: nodeById2,
       groupById: new Map(
         [...forest.groupById].map(([groupId, group2]) => [groupId, originalGroup(group2)])
       ),
@@ -231068,6 +231095,7 @@ You have to call mermaid.initialize.`
       init_logger();
       init_diagramAPI();
       init_common();
+      init_containment();
       init_commonDb();
       init_utils2();
       ErDB = class {
@@ -231397,7 +231425,9 @@ You have to call mermaid.initialize.`
               subGraphDB.set(subGraph.id, true);
             }
             for (const id40 of subGraph.nodes) {
-              parentDB.set(id40, subGraph.id);
+              if (!wouldCreateContainmentCycle(id40, subGraph.id, (nodeId) => parentDB.get(nodeId))) {
+                parentDB.set(id40, subGraph.id);
+              }
             }
           }
           for (let i4 = subGraphs.length - 1; i4 >= 0; i4--) {
@@ -267412,7 +267442,7 @@ ${content}`;
     "src/diagrams/info/infoDb.ts"() {
       "use strict";
       DEFAULT_INFO_DB = {
-        version: "12.4.0" + (true ? "" : "-tiny")
+        version: "12.4.1" + (true ? "" : "-tiny")
       };
       getVersion = /* @__PURE__ */ __name(() => DEFAULT_INFO_DB.version, "getVersion");
       db2 = {
@@ -279495,17 +279525,37 @@ ${content}`;
           }
           return void 0;
         }
+        getNamespaceLayoutIds() {
+          const layoutIds = /* @__PURE__ */ new Map();
+          const interfaceIds = new Set(this.interfaces.map((iface) => iface.id));
+          const assignedIds = /* @__PURE__ */ new Set();
+          const isTaken = /* @__PURE__ */ __name((id40) => this.classes.has(id40) || this.namespaces.has(id40) || this.notes.has(id40) || interfaceIds.has(id40) || assignedIds.has(id40), "isTaken");
+          for (const namespaceId of this.namespaces.keys()) {
+            if (!this.classes.has(namespaceId) && !this.notes.has(namespaceId) && !interfaceIds.has(namespaceId)) {
+              continue;
+            }
+            let layoutId = `${namespaceId}-namespace`;
+            for (let n2 = 1; isTaken(layoutId); n2++) {
+              layoutId = `${namespaceId}-namespace-${n2}`;
+            }
+            assignedIds.add(layoutId);
+            layoutIds.set(namespaceId, layoutId);
+          }
+          return layoutIds;
+        }
         getData() {
           const nodes5 = [];
           const edges3 = [];
           const config3 = getConfig2();
           const hierarchical = config3.class?.hierarchicalNamespaces ?? true;
+          const groupIds = this.getNamespaceLayoutIds();
+          const groupIdOf = /* @__PURE__ */ __name((id40) => id40 === void 0 ? id40 : groupIds.get(id40) ?? id40, "groupIdOf");
           for (const namespace of this.namespaces.values()) {
             if (!hierarchical && !namespace.explicit) {
               continue;
             }
             const node2 = {
-              id: namespace.id,
+              id: groupIdOf(namespace.id),
               label: hierarchical ? namespace.label : namespace.id,
               isGroup: true,
               padding: config3.class.padding ?? 16,
@@ -279513,13 +279563,15 @@ ${content}`;
               shape: "rect",
               cssStyles: [],
               look: config3.look,
-              parentId: hierarchical ? namespace.parent : void 0
+              parentId: hierarchical ? groupIdOf(namespace.parent) : void 0
             };
             nodes5.push(node2);
           }
           let classColorIndex = 0;
           for (const classNode of this.classes.values()) {
-            const parentId = hierarchical ? classNode.parent : this.resolveExplicitAncestor(classNode.parent);
+            const parentId = groupIdOf(
+              hierarchical ? classNode.parent : this.resolveExplicitAncestor(classNode.parent)
+            );
             const node2 = {
               ...classNode,
               type: void 0,
@@ -279531,7 +279583,9 @@ ${content}`;
             nodes5.push(node2);
           }
           for (const note2 of this.notes.values()) {
-            const noteParentId = hierarchical ? note2.parent : this.resolveExplicitAncestor(note2.parent);
+            const noteParentId = groupIdOf(
+              hierarchical ? note2.parent : this.resolveExplicitAncestor(note2.parent)
+            );
             const noteNode2 = {
               id: note2.id,
               label: note2.text,
@@ -280922,10 +280976,11 @@ g.classGroup line {
         }
       });
     }
-    const existingNodeData = nodes5.find((node2) => node2.id === nodeData2.id);
+    const existingNodeData = nodeById.get(nodeData2.id);
     if (existingNodeData) {
       Object.assign(existingNodeData, nodeData2);
     } else {
+      nodeById.set(nodeData2.id, nodeData2);
       nodes5.push(nodeData2);
     }
   }
@@ -280935,15 +280990,17 @@ g.classGroup line {
   function getStylesFromDbInfo(dbInfoItem) {
     return dbInfoItem?.styles ?? [];
   }
-  var nodeDb, graphItemCount, nextColorIndex, containerColorIndex, colorSlotFor, setupDoc, getDir2, dataFetcher, reset3;
+  var nodeDb, nodeById, graphItemCount, nextColorIndex, containerColorIndex, colorSlotFor, setupDoc, getDir2, dataFetcher, reset3;
   var init_dataFetcher = __esm({
     "src/diagrams/state/dataFetcher.ts"() {
       "use strict";
       init_diagramAPI();
       init_logger();
       init_common();
+      init_containment();
       init_stateCommon();
       nodeDb = /* @__PURE__ */ new Map();
+      nodeById = /* @__PURE__ */ new Map();
       graphItemCount = 0;
       nextColorIndex = 0;
       containerColorIndex = /* @__PURE__ */ new Map();
@@ -281114,7 +281171,7 @@ g.classGroup line {
           if (nodeData2.shape === SHAPE_DIVIDER) {
             nodeData2.label = "";
           }
-          if (parent4 && parent4.id !== "root") {
+          if (parent4 && parent4.id !== "root" && !wouldCreateContainmentCycle(itemId, parent4.id, (id40) => nodeById.get(id40)?.parentId)) {
             log.trace("Setting node ", itemId, " to be child of its parent ", parent4.id);
             nodeData2.parentId = parent4.id;
           }
@@ -281161,8 +281218,10 @@ g.classGroup line {
             };
             graphItemCount++;
             groupData.id = parentNodeId;
-            noteData.parentId = parentNodeId;
             insertOrUpdateNode(nodes5, groupData, classes3);
+            if (!wouldCreateContainmentCycle(noteData.id, parentNodeId, (id40) => nodeById.get(id40)?.parentId)) {
+              noteData.parentId = parentNodeId;
+            }
             insertOrUpdateNode(nodes5, noteData, classes3);
             insertOrUpdateNode(nodes5, nodeData2, classes3);
             let from2 = itemId;
@@ -281209,6 +281268,7 @@ g.classGroup line {
       }, "dataFetcher");
       reset3 = /* @__PURE__ */ __name(() => {
         nodeDb.clear();
+        nodeById.clear();
         graphItemCount = 0;
         nextColorIndex = 0;
         containerColorIndex.clear();
@@ -288410,8 +288470,8 @@ g.stateGroup line {
   function defaultLinks(graph) {
     return graph.links;
   }
-  function find3(nodeById, id40) {
-    const node2 = nodeById.get(id40);
+  function find3(nodeById2, id40) {
+    const node2 = nodeById2.get(id40);
     if (!node2) throw new Error("missing: " + id40);
     return node2;
   }
@@ -288494,12 +288554,12 @@ g.stateGroup line {
         node2.sourceLinks = [];
         node2.targetLinks = [];
       }
-      const nodeById = new Map(nodes6.map((d3, i4) => [id40(d3, i4, nodes6), d3]));
+      const nodeById2 = new Map(nodes6.map((d3, i4) => [id40(d3, i4, nodes6), d3]));
       for (const [i4, link2] of links4.entries()) {
         link2.index = i4;
         let { source, target } = link2;
-        if (typeof source !== "object") source = link2.source = find3(nodeById, source);
-        if (typeof target !== "object") target = link2.target = find3(nodeById, target);
+        if (typeof source !== "object") source = link2.source = find3(nodeById2, source);
+        if (typeof target !== "object") target = link2.target = find3(nodeById2, target);
         source.sourceLinks.push(link2);
         target.targetLinks.push(link2);
       }
@@ -322895,15 +322955,15 @@ ${isHandDrawn ? "" : `
     svg2.insertBefore(style1, firstChild);
     try {
       if (false) {
-        await profiler5.span("draw", () => diag.renderer.draw(text4, id40, "12.4.0", diag));
+        await profiler5.span("draw", () => diag.renderer.draw(text4, id40, "12.4.1", diag));
       } else {
-        await diag.renderer.draw(text4, id40, "12.4.0", diag);
+        await diag.renderer.draw(text4, id40, "12.4.1", diag);
       }
     } catch (e3) {
       if (config3.suppressErrorRendering) {
         removeTempElements();
       } else {
-        errorRenderer_default.draw(text4, id40, "12.4.0");
+        errorRenderer_default.draw(text4, id40, "12.4.1");
       }
       throw e3;
     }

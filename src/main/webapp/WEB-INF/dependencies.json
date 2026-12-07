@@ -27,7 +27,7 @@
     },
     "chartjs": {
       "package": "chart.js",
-      "version": "4.6.2",
+      "version": "4.6.3",
       "paths": [
         "node_modules/chart.js/dist/chart.umd.js"
       ]
@@ -129,7 +129,7 @@
       ]
     },
     "leaflet.markercluster": {
-      "version": "1.5.3",
+      "version": "2.0.0",
       "paths": [
         "node_modules/leaflet.markercluster/dist/*"
       ]
@@ -138,7 +138,7 @@
       "version": "4.2.2"
     },
     "mermaid": {
-      "version": "12.4.0",
+      "version": "12.4.1",
       "paths": [
         "node_modules/mermaid/dist/mermaid.js",
         "node_modules/mermaid/dist/mermaid.min.js"
