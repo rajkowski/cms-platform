@@ -30,6 +30,7 @@
       <column class="small-12 medium-5 cell">
         <widget name="content">
           <uniqueId>${webPageName}-welcome</uniqueId>
+          <html><![CDATA[<h1>Photo and video library</h1><p class="lead">Browse albums from recent events, projects, and community moments.</p>]]></html>
         </widget>
         <widget class="color-cards" name="albumGallery">
           <folderUniqueId>photo-and-video-library</folderUniqueId>
@@ -52,6 +53,7 @@
       <column class="small-12 margin-30 cell">
         <widget name="content">
           <uniqueId>${webPageName}-welcome</uniqueId>
+          <html><![CDATA[<h1>Photo and video library</h1><p class="lead">Browse albums from recent events, projects, and community moments.</p>]]></html>
         </widget>
       </column>
       <column class="small-12 margin-30 cell">

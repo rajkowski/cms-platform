@@ -26,6 +26,7 @@
         <widget name="content" class="callout secondary" sticky="true">
           <title>Places to Start</title>
           <uniqueId>${webPageName}-content</uniqueId>
+          <html><![CDATA[<h4>New here?</h4><p>Begin with the overview, then follow related pages to explore each topic.</p><p><a href="/wiki">Browse all articles</a></p>]]></html>
         </widget>
       </column>
     </section>

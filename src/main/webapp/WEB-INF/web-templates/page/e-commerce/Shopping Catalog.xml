@@ -20,6 +20,7 @@
       <column class="small-12 cell">
         <widget name="content">
           <uniqueId>shop-hello</uniqueId>
+          <html><![CDATA[<h1>Shop our collection</h1><p class="lead">Explore thoughtfully selected products, ready for everyday use.</p>]]></html>
         </widget>
       </column>
     </section>
@@ -38,6 +39,7 @@
       <column class="small-12 text-center margin-bottom-100 cell">
         <widget name="content" class="home-headline margin-top-50 margin-bottom-50">
           <uniqueId>home-follow-us</uniqueId>
+          <html><![CDATA[<h2>Find inspiration</h2><p>Follow along for new arrivals, product stories, and ideas from our community.</p>]]></html>
         </widget>
         <widget id="instagram-widget" name="instagram">
           <smallCardCount>2</smallCardCount>

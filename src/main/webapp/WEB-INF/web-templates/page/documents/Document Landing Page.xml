@@ -30,6 +30,7 @@
       <column class="small-12 medium-auto medium-order-1 small-order-2 cell">
         <widget name="content">
           <uniqueId>${webPageName}-landing-content</uniqueId>
+          <html><![CDATA[<h1>Documentation hub</h1><p class="lead">A focused introduction to this topic, with the most important resources close at hand.</p><p>Use this page to orient readers, explain how the documentation is organized, and direct them to the next useful page.</p>]]></html>
         </widget>
       </column>
     </section>

@@ -104,11 +104,13 @@
       <column class="small-12 medium-6 cell">
         <widget name="content">
           <uniqueId>${webPageName}-benefits-1</uniqueId>
+          <html><![CDATA[<h2>Simple to manage</h2><p>Organize important information with flexible page layouts and reusable content blocks.</p>]]></html>
         </widget>
       </column>
       <column class="small-12 medium-6 cell">
         <widget name="content">
           <uniqueId>${webPageName}-benefits-2</uniqueId>
+          <html><![CDATA[<h2>Ready to grow</h2><p>Start with a polished foundation, then adapt the page as your content and audience evolve.</p>]]></html>
         </widget>
       </column>
     </section>
@@ -116,6 +118,7 @@
       <column class="small-12 text-center cell">
         <widget name="content">
           <uniqueId>${webPageName}-features</uniqueId>
+          <html><![CDATA[<h2>Everything your team needs to publish with confidence</h2><p>Edit content, review the result, and share an accessible page without starting from a blank canvas.</p><a class="button primary radius" href="/contact-us">Get started</a>]]></html>
         </widget>
       </column>
     </section>

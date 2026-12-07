@@ -23,6 +23,7 @@
       <column class="small-12 cell column-container">
         <widget name="content">
           <uniqueId>locations-hello</uniqueId>
+          <html><![CDATA[<h1>Find a location near you</h1><p class="lead">Explore service areas, hours, and the teams available to help.</p>]]></html>
         </widget>
       </column>
     </section>
@@ -30,6 +31,7 @@
       <column class="small-12 cell">
         <widget name="content" class="margin-75">
           <uniqueId>locations-opening-header</uniqueId>
+          <html><![CDATA[<h2>Our locations</h2><p>Select a location on the map to view details and plan your visit.</p>]]></html>
         </widget>
       </column>
     </section>

@@ -25,6 +25,7 @@
       <column class="small-12 cell">
         <widget name="content">
           <uniqueId>${webPageName}-hello</uniqueId>
+          <html><![CDATA[<h1>Page heading</h1><p class="lead">Use this opening paragraph to give visitors a clear, useful introduction to the page.</p><p>Add supporting details, examples, or links here. The content is ready to edit in the visual page editor.</p>]]></html>
         </widget>
       </column>
     </section>

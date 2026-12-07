@@ -28,8 +28,8 @@
 <figure class="orbit-figure">
   <img class="orbit-image" src="${ctx}/images/sample/1st.png" alt="image alt text">
   <figcaption class="orbit-caption">
-    <h3>Welcome to Interplanetary!</h3>
-    <p>We have a lot of information for you to explore. Please take a look around!</p>
+    <h3>Ideas that move your organization forward</h3>
+    <p>Practical services, thoughtful support, and a team ready to help you take the next step.</p>
     <a href="${ctx}/about-us" class="button yellow">About Us</a>
   </figcaption>
 </figure>
@@ -37,18 +37,18 @@
 <figure class="orbit-figure">
   <img class="orbit-image" src="${ctx}/images/sample/2nd.png" alt="image alt text">
   <figcaption class="orbit-caption">
-    <h3>Ipsum Ornare Ultricies</h3>
-    <p>Nullam quis risus eget urna mollis ornare vel eu leo. Donec ullamcorper nulla non metus auctor fringilla. Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
-    <a href="${ctx}/calendar" class="button yellow">Calendar</a>
+    <h3>Find what is happening next</h3>
+    <p>Explore upcoming events, programs, and opportunities to connect with your community.</p>
+    <a href="${ctx}/calendar" class="button yellow">View the Calendar</a>
   </figcaption>
 </figure>
 <hr />
 <figure class="orbit-figure">
   <img class="orbit-image" src="${ctx}/images/sample/3rd.png" alt="image alt text">
   <figcaption class="orbit-caption">
-    <h3>Malesuada Parturient</h3>
-    <p>Fusce dapibus, tellus ac cursus commodo, sit amet risus. Cras mattis consectetur purus sit amet fermentum. Maecenas sed diam sit amet non magna.</p>
-    <a href="${ctx}/community" class="button yellow">Community</a>
+    <h3>Make useful connections</h3>
+    <p>Meet people, share knowledge, and collaborate around work that matters.</p>
+    <a href="${ctx}/community" class="button yellow">Explore the Community</a>
   </figcaption>
 </figure>
     ]]></html>
@@ -59,25 +59,25 @@
       <column class="small-6 medium-3 text-center cell">
         <widget name="content">
           <uniqueId>${webPageName}-feature-1</uniqueId>
-          <html><![CDATA[<h5>Welcome to the site!</h5>]]></html>
+          <html><![CDATA[<h5><i class="fa fa-compass" aria-hidden="true"></i> Clear guidance</h5>]]></html>
         </widget>
       </column>
       <column class="small-6 medium-3 text-center cell">
         <widget name="content">
           <uniqueId>${webPageName}-feature-2</uniqueId>
-          <html><![CDATA[<h5>Welcome to the site!</h5>]]></html>
+          <html><![CDATA[<h5><i class="fa fa-users" aria-hidden="true"></i> Helpful people</h5>]]></html>
         </widget>
       </column>
       <column class="small-6 medium-3 text-center cell">
         <widget name="content">
           <uniqueId>${webPageName}-feature-3</uniqueId>
-          <html><![CDATA[<h5>Welcome to the site!</h5>]]></html>
+          <html><![CDATA[<h5><i class="fa fa-bolt" aria-hidden="true"></i> Practical tools</h5>]]></html>
         </widget>
       </column>
       <column class="small-6 medium-3 text-center cell">
         <widget name="content">
           <uniqueId>${webPageName}-feature-4</uniqueId>
-          <html><![CDATA[<h5>Welcome to the site!</h5>]]></html>
+          <html><![CDATA[<h5><i class="fa fa-arrow-up-right-dots" aria-hidden="true"></i> Lasting progress</h5>]]></html>
         </widget>
       </column>
     </section>
@@ -85,7 +85,7 @@
       <column class="small-12 cell">
         <widget name="content">
           <uniqueId>${webPageName}-title</uniqueId>
-          <html><![CDATA[<h3>Welcome to the site!</h3>]]></html>
+          <html><![CDATA[<h2>Start with what matters most</h2><p class="lead">Use this opening section to explain the promise your organization makes to visitors.</p>]]></html>
         </widget>
       </column>
     </section>
@@ -99,13 +99,13 @@
       <column class="show-for-large large-3 cell">
         <widget name="content">
           <uniqueId>${webPageName}-callout-1</uniqueId>
-          <html><![CDATA[<p>This is welcome callout #1 for large screens</p>]]></html>
+          <html><![CDATA[<h3>Our approach</h3><p>We listen first, make thoughtful plans, and stay focused on the outcome.</p>]]></html>
         </widget>
       </column>
       <column class="medium-5 large-3 cell">
         <widget name="content" class="callout primary">
           <uniqueId>${webPageName}-callout-2</uniqueId>
-          <html><![CDATA[<p>This is welcome callout #2</p>]]></html>
+          <html><![CDATA[<h3>Ready to begin?</h3><p>Tell us where you want to go and we will help you plan the next step.</p><p><a href="/contact-us">Contact us</a></p>]]></html>
         </widget>
       </column>
     </section>
@@ -113,7 +113,7 @@
       <column class="small-12 text-center cell">
         <widget name="content">
           <uniqueId>${webPageName}-welcome</uniqueId>
-          <html><![CDATA[<p>This is the welcome content after the hr</p><p><img src="${ctx}/images/sample/blank-panel.png"/></p>]]></html>
+          <html><![CDATA[<h2>Built for the people you serve</h2><p>Replace this section with a short story, a featured program, or an example that helps visitors see the value you provide.</p><p><a class="button primary radius" href="/services">Explore our services</a></p>]]></html>
         </widget>
       </column>
     </section>

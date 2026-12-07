@@ -25,6 +25,7 @@
       <column class="medium-4 cell">
         <widget name="content" class="callout box">
           <uniqueId>${webPageName}-post-side-bar</uniqueId>
+          <html><![CDATA[<h3>Keep exploring</h3><p>Discover more practical ideas from the team.</p><p><a href="/blog">Browse all posts</a></p>]]></html>
         </widget>
       </column>
     </section>

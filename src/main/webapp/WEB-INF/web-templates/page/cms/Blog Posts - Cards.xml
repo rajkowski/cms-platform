@@ -21,6 +21,7 @@
       <column class="small-8 medium-6 cell">
         <widget name="content">
           <uniqueId>${webPageName}-hello</uniqueId>
+          <html><![CDATA[<h1>Ideas, news, and useful updates</h1><p class="lead">Explore practical guidance and the latest stories from our team.</p>]]></html>
         </widget>
       </column>
       <column class="small-4 medium-6 cell">

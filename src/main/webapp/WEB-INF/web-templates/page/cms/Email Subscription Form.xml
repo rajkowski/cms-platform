@@ -20,6 +20,7 @@
       <column class="small-12 medium-8 cell">
         <widget name="content">
           <uniqueId>${webPageName}-content</uniqueId>
+          <html><![CDATA[<h1>Stay in the loop</h1><p class="lead">Get useful updates, upcoming opportunities, and new resources delivered to your inbox.</p>]]></html>
         </widget>
         <widget name="emailSubscribe">
           <mailingList>Newsletter</mailingList>

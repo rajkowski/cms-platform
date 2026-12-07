@@ -25,11 +25,13 @@
       <column class="small-12 medium-8 cell">
         <widget name="content">
           <uniqueId>${webPageName}-hello</uniqueId>
+          <html><![CDATA[<h1>Helpful page content</h1><p class="lead">Lead with the outcome visitors should understand after reading this page.</p><h2>Overview</h2><p>Use short sections and descriptive headings to make the page easy to scan. Add the details, examples, and resources your audience needs to take action.</p>]]></html>
         </widget>
       </column>
       <column class="small-12 medium-4 cell">
         <widget name="content" class="callout box">
           <uniqueId>${webPageName}-callout</uniqueId>
+          <html><![CDATA[<h3>Good to know</h3><p>Highlight a deadline, related resource, contact, or important next step here.</p><p><a href="/contact-us">Contact our team</a></p>]]></html>
         </widget>
       </column>
     </section>

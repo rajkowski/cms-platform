@@ -20,7 +20,7 @@
       <column class="small-12 cell">
         <widget name="content">
           <uniqueId>${webPageName}-welcome</uniqueId>
-          <html><![CDATA[Welcome to the site]]></html>
+          <html><![CDATA[<h1>How can we help?</h1><p class="lead">Search guides, resources, and frequently requested information.</p>]]></html>
         </widget>
       </column>
       <column class="small-12 medium-9 cell">
@@ -35,7 +35,7 @@
       <column class="small-12 cell text-center">
         <widget name="content">
           <uniqueId>${webPageName}-headline</uniqueId>
-          <html><![CDATA[This can be a headline about modules]]></html>
+          <html><![CDATA[<h2>Explore popular topics</h2><p>Start with one of the sections below, or use search to find exactly what you need.</p>]]></html>
         </widget>
         <!-- <widget name="itemsList">
           <title>Popular Topics</title>
@@ -55,25 +55,25 @@
       <column class="small-6 medium-4 large-3 inline-card secondary radius cell">
         <widget name="content" class="padding-top-20">
           <uniqueId>${webPageName}-module-1</uniqueId>
-          <html><![CDATA[Module content]]></html>
+          <html><![CDATA[<h3>Getting started</h3><p>Learn the essentials and choose your next step.</p><p><a href="/getting-started">Explore guides</a></p>]]></html>
         </widget>
       </column>
       <column class="small-6 medium-4 large-3 inline-card secondary radius cell">
         <widget name="content" class="padding-top-20">
           <uniqueId>${webPageName}-module-2</uniqueId>
-          <html><![CDATA[Module content]]></html>
+          <html><![CDATA[<h3>How-to guides</h3><p>Follow practical instructions for common tasks.</p><p><a href="/guides">View guides</a></p>]]></html>
         </widget>
       </column>
       <column class="small-6 medium-4 large-3 inline-card secondary radius cell">
         <widget name="content" class="padding-top-20">
           <uniqueId>${webPageName}-module-3</uniqueId>
-          <html><![CDATA[Module content]]></html>
+          <html><![CDATA[<h3>Policies</h3><p>Review current standards, requirements, and expectations.</p><p><a href="/policies">Read policies</a></p>]]></html>
         </widget>
       </column>
       <column class="small-6 medium-4 large-3 inline-card secondary radius cell">
         <widget name="content" class="padding-top-20">
           <uniqueId>${webPageName}-module-4</uniqueId>
-          <html><![CDATA[Module content]]></html>
+          <html><![CDATA[<h3>Support</h3><p>Find answers or connect with someone who can help.</p><p><a href="/contact-us">Contact support</a></p>]]></html>
         </widget>
       </column>
     </section>

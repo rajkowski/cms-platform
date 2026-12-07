@@ -25,16 +25,19 @@
       <column class="small-12 medium-6 cell">
         <widget name="content">
           <uniqueId>${webPageName}-hello</uniqueId>
+          <html><![CDATA[<h1>A clear overview</h1><p class="lead">Introduce the topic with a short statement that explains why it matters.</p><p>Use the main column for the essential story, then place supporting facts and next steps in the accompanying callouts.</p>]]></html>
         </widget>
       </column>
       <column class="small-6 medium-3 callout box cell">
         <widget name="content">
           <uniqueId>${webPageName}-callout-1</uniqueId>
+          <html><![CDATA[<h3>At a glance</h3><p>Feature a key fact, milestone, or benefit that readers should remember.</p>]]></html>
         </widget>
       </column>
       <column class="small-6 medium-3 callout secondary cell">
         <widget name="content">
           <uniqueId>${webPageName}-callout-2</uniqueId>
+          <html><![CDATA[<h3>Next step</h3><p>Point readers toward the most useful action.</p><p><a href="/contact-us">Talk with our team</a></p>]]></html>
         </widget>
       </column>
     </section>
@@ -42,16 +45,19 @@
       <column class="small-12 medium-4 cell">
         <widget name="content">
           <uniqueId>${webPageName}-benefits-1</uniqueId>
+          <html><![CDATA[<h2>Understand</h2><p>Start with the context and explain what readers need to know.</p>]]></html>
         </widget>
       </column>
       <column class="small-12 medium-4 cell">
         <widget name="content">
           <uniqueId>${webPageName}-benefits-2</uniqueId>
+          <html><![CDATA[<h2>Explore</h2><p>Connect the overview to useful examples, services, or resources.</p>]]></html>
         </widget>
       </column>
       <column class="small-12 medium-4 cell">
         <widget name="content">
           <uniqueId>${webPageName}-benefits-3</uniqueId>
+          <html><![CDATA[<h2>Take action</h2><p>Finish with a direct, practical next step.</p>]]></html>
         </widget>
       </column>
     </section>

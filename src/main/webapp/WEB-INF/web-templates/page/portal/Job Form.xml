@@ -38,6 +38,7 @@
       <column class="small-12 cell">
         <widget name="content">
           <uniqueId>add-job-listing-hello</uniqueId>
+          <html><![CDATA[<h2>Before you submit</h2><p>Include a clear job title, accurate location details, and the information candidates need to understand the role. Listings are reviewed before publication.</p>]]></html>
         </widget>
       </column>
     </section>

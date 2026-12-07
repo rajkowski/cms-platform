@@ -30,6 +30,7 @@
       <column class="small-12 medium-auto medium-order-1 small-order-2 cell">
         <widget name="content">
           <uniqueId>${webPageName}-content</uniqueId>
+          <html><![CDATA[<h1>Document title</h1><p class="lead">Summarize the purpose of this document and who should use it.</p><h2>Overview</h2><p>Introduce the key idea and the outcome readers should expect.</p><h2>Guidance</h2><p>Add the steps, policies, or supporting information needed to complete the task.</p><h2>Next steps</h2><p>Link to related documentation or identify the person who can answer follow-up questions.</p>]]></html>
         </widget>
         <widget name="pageChildren">
           <title>Related Pages</title>

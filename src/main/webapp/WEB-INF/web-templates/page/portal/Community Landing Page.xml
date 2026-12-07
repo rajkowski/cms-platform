@@ -25,7 +25,7 @@
       <column class="small-12 cell">
         <widget name="content">
           <uniqueId>community-title</uniqueId>
-          <html><![CDATA[<h3>Welcome to the Community!</h3>]]></html>
+          <html><![CDATA[<h1>Find your community</h1><p class="lead">Connect with people, share practical knowledge, and collaborate around the topics that matter to you.</p>]]></html>
         </widget>
         <widget name="itemsList">
           <title>Explore our collaboration groups...</title>

@@ -20,6 +20,7 @@
       <column class="small-12 medium-9 cell">
         <widget name="content">
           <uniqueId>${webPageName}-hello</uniqueId>
+          <html><![CDATA[<h1>Search the site</h1><p class="lead">Find pages, upcoming events, and other helpful resources.</p>]]></html>
         </widget>
         <widget name="searchInfo" />
         <widget name="webPageTitleSearchResults" hr="true">
@@ -40,6 +41,7 @@
 
         <widget name="content" class="margin-50">
           <uniqueId>${webPageName}-footer</uniqueId>
+          <html><![CDATA[<p>Try fewer keywords or browse from the main navigation if you cannot find what you need.</p>]]></html>
         </widget>
       </column>
     </section>

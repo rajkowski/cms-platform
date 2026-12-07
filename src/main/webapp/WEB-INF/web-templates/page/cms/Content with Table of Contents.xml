@@ -30,6 +30,7 @@
       <column class="small-12 medium-9 cell">
         <widget name="content">
           <uniqueId>${webPageName}-content</uniqueId>
+          <html><![CDATA[<h1>Guide title</h1><p class="lead">A concise introduction helps readers understand who this guide is for and what they will learn.</p><h2>Getting started</h2><p>Explain the first step and the information needed to begin.</p><h2>Key details</h2><p>Break the main topic into practical, scannable guidance.</p><h2>Next steps</h2><p>Close with a clear action, related page, or contact option.</p>]]></html>
         </widget>
       </column>
     </section>

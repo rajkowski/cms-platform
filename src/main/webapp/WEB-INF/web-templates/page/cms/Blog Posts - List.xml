@@ -26,6 +26,7 @@
       <column class="small-4 cell">
         <widget name="content" class="callout box">
           <uniqueId>${webPageName}-content-area-1</uniqueId>
+          <html><![CDATA[<h3>About this blog</h3><p>Use this sidebar for an editorial introduction, topic links, a featured post, or a newsletter invitation.</p>]]></html>
         </widget>
         <widget name="button" role="admin,content-manager">
           <name>Add a Post</name>

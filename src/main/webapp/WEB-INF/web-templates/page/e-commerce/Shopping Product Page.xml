@@ -34,6 +34,7 @@
         </widget>
         <widget name="content">
           <uniqueId>shop-${productUniqueId}-content</uniqueId>
+          <html><![CDATA[<p class="lead">A concise product summary that explains the primary benefit, best use, and what makes this item special.</p>]]></html>
         </widget>
         <widget name="addToCart">
           <product>${productUniqueId}</product>
@@ -43,6 +44,7 @@
         </widget>
         <widget name="content">
           <uniqueId>shop-${productUniqueId}-subcontent</uniqueId>
+          <html><![CDATA[<p><strong>In the details:</strong> dimensions, materials, care instructions, and fulfillment information can be added here.</p>]]></html>
         </widget>
       </column>
     </section>
@@ -50,11 +52,13 @@
       <column class="small-12 medium-6 cell">
         <widget name="content">
           <uniqueId>product-benefit-image</uniqueId>
+          <html><![CDATA[<img src="${ctx}/images/sample/blank-panel.png" alt="Product in use">]]></html>
         </widget>
       </column>
       <column class="small-12 medium-6 cell">
         <widget name="content">
           <uniqueId>product-benefit-content</uniqueId>
+          <html><![CDATA[<h2>Designed for real life</h2><p>Explain how the product solves a practical need and call out the materials, craftsmanship, or features customers care about.</p>]]></html>
         </widget>
       </column>
     </section>

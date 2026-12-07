@@ -25,37 +25,40 @@
       <column class="small-12 medium-10 large-7 cell">
         <widget name="content" class="margin-top-75 margin-bottom-25 small-margin-25">
           <uniqueId>${webPageName}-title</uniqueId>
+          <html><![CDATA[<h1>Frequently asked questions</h1>]]></html>
         </widget>
         <widget name="content">
           <uniqueId>${webPageName}-hello</uniqueId>
+          <html><![CDATA[<p class="lead">Find quick answers to common questions. If you need anything else, our team is ready to help.</p>]]></html>
         </widget>
         <widget name="contentAccordion" class="margin-top-50">
           <uniqueId>${webPageName}-content</uniqueId>
           <class>outer-accordion</class>
           <innerClass>inner-accordion</innerClass>
-          <html><![CDATA[<h1>Our Products</h1>
- <p>&gt; <span style="font-weight: 400;">How do I know which product is right for me?</span></p>
- <p><span style="font-weight: 400;">Our products designed to meet your specific needs and fit into your lifestyle.</span></p>
+          <html><![CDATA[<h2>Getting started</h2>
+ <p>&gt; <span style="font-weight: 400;">What is the best first step?</span></p>
+ <p><span style="font-weight: 400;">Start by reviewing the overview, then contact us if you would like help choosing the right option.</span></p>
  <hr />
- <p>&gt; <span style="font-weight: 400;">How do I use the product?</span></p>
- <p><span style="font-weight: 400;">You can follow these directions.</span></p>
+ <p>&gt; <span style="font-weight: 400;">Can you help me plan a project?</span></p>
+ <p><span style="font-weight: 400;">Yes. Share your goals and timeline, and our team will suggest a practical path forward.</span></p>
  <hr />
- <p>&gt; <span style="font-weight: 400;">How do I use this other product?</span></p>
- <p><span style="font-weight: 400;">You can follow these directions</span></p>
+ <p>&gt; <span style="font-weight: 400;">What information should I provide?</span></p>
+ <p><span style="font-weight: 400;">A short summary, relevant dates, and the best way to reach you are enough to begin.</span></p>
  <hr />
- <h1>Our Services</h1>
- <p>&gt; <span style="font-weight: 400;">How do I know which product is right for me?</span></p>
- <p><span style="font-weight: 400;">Our products designed to meet your specific needs and fit into your lifestyle. </span></p>
+ <h2>Working together</h2>
+ <p>&gt; <span style="font-weight: 400;">Do you work with remote teams?</span></p>
+ <p><span style="font-weight: 400;">Yes. We can collaborate remotely and combine online sessions with on-site meetings when useful.</span></p>
  <hr />
- <p>&gt; <span style="font-weight: 400;">How do I use the product?</span></p>
- <p><span style="font-weight: 400;">You can follow these directions.</span></p>
+ <p>&gt; <span style="font-weight: 400;">How are updates shared?</span></p>
+ <p><span style="font-weight: 400;">We agree on a regular communication cadence and keep decisions, risks, and next steps visible.</span></p>
  <hr />
- <p>&gt; <span style="font-weight: 400;">How do I use this other product?</span></p>
- <p><span style="font-weight: 400;">You can follow these directions</span></p>
+ <p>&gt; <span style="font-weight: 400;">Where can I get additional help?</span></p>
+ <p><span style="font-weight: 400;">Use the contact link below and tell us what you need.</span></p>
  ]]></html>
         </widget>
         <widget name="content" class="margin-top-50 callout no-box light">
           <uniqueId>${webPageName}-more</uniqueId>
+          <html><![CDATA[<h3>Still have a question?</h3><p>Tell us what you need and we will point you in the right direction.</p><a class="button primary radius" href="/contact-us">Contact us</a>]]></html>
         </widget>
       </column>
     </section>

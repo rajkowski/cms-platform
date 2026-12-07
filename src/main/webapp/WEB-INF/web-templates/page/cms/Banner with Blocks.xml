@@ -20,6 +20,7 @@
       <column class="small-12 text-center cell callout header">
         <widget name="content">
           <uniqueId>${webPageName}-welcome</uniqueId>
+          <html><![CDATA[<h1>Welcome to a better starting point</h1><p class="lead">Introduce your organization, explain the value you provide, and guide visitors toward their next step.</p><a class="button primary radius" href="/contact-us">Start a conversation</a>]]></html>
         </widget>
       </column>
     </section>
@@ -27,11 +28,13 @@
       <column class="medium-6 text-center cell">
         <widget name="content">
           <uniqueId>${webPageName}-benefits-1</uniqueId>
+          <html><![CDATA[<h3><i class="fa fa-compass" aria-hidden="true"></i> Clear direction</h3><p>Give visitors a concise overview and an obvious path to the information they need.</p>]]></html>
         </widget>
       </column>
       <column class="medium-6 text-center cell">
         <widget name="content">
           <uniqueId>${webPageName}-benefits-2</uniqueId>
+          <html><![CDATA[<h3><i class="fa fa-rocket" aria-hidden="true"></i> Room to grow</h3><p>Build on a flexible layout as your programs, products, and audience expand.</p>]]></html>
         </widget>
       </column>
     </section>
@@ -39,6 +42,7 @@
       <column class="small-12 text-center cell">
         <widget name="content">
           <uniqueId>${webPageName}-features</uniqueId>
+          <html><![CDATA[<h2>Turn this example into your story</h2><p>Replace the headline, supporting copy, and link with details that are specific to your organization.</p>]]></html>
         </widget>
       </column>
     </section>
