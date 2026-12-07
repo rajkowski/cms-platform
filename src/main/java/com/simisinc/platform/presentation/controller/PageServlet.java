@@ -308,6 +308,7 @@ public class PageServlet extends HttpServlet {
       request.setAttribute(PAGE_RENDER_INFO, pageRenderInfo);
       request.setAttribute(IS_PREVIEW_MODE, "true");
       request.setAttribute("sitePropertyMap", sitePropertyMap);
+      request.setAttribute("themePropertyMap", themePropertyMap);
       request.setAttribute(RequestConstants.WEB_PACKAGE_LIST, webPackageList);
 
       // For embedded mobile and API content
