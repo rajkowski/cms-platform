@@ -78,6 +78,17 @@ class WebPageXmlCommandTest {
   }
 
   @Test
+  void publishingLayoutPreservesPageClassesAndEditor() throws Exception {
+    String json = """
+        {"cssClass":"landing-page full-page","editor":"visual-page-editor","rows":[]}
+        """;
+
+    String xml = WebPageJsonToXMLCommand.convertDesignerJsonToXml(json);
+
+    Assertions.assertTrue(xml.contains("<page class=\"landing-page full-page\" editor=\"visual-page-editor\">"));
+  }
+
+  @Test
   void publishingLayoutPreservesExplicitlyEmptyRolesButOmitsMissingRoles() throws Exception {
     String json = """
         {"role":[],"rolePresent":true,"rows":[{"role":[],"rolePresent":true,"columns":[{"role":[],"rolePresent":true,"widgets":[{"type":"content","role":[],"rolePresent":true}]}]}]}

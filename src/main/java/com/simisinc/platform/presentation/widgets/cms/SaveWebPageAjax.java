@@ -73,6 +73,10 @@ public class SaveWebPageAjax extends GenericJsonService {
       String title = webPageLink.replace("-", " ");
       title = StringUtils.substringAfterLast(title, "/");
       title = WordUtils.capitalizeFully(title, ' ');
+      String requestedTitle = context.getParameter("title");
+      if (StringUtils.isNotBlank(requestedTitle)) {
+        title = requestedTitle;
+      }
       page.setTitle(title);
     }
     page.setModifiedBy(context.getUserId());

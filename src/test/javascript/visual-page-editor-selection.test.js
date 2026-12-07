@@ -27,6 +27,36 @@ describe('Visual page editor selection controls', () => {
     document.body.innerHTML = '';
   });
 
+  test('edits the page full-page class from Page Properties', () => {
+    document.body.innerHTML = `
+      <div id="properties-panel">
+        <div id="properties-content"></div>
+      </div>
+    `;
+    const structure = { cssClass: 'landing-page full-page', rows: [] };
+    const layoutManager = {
+      getStructure: () => structure,
+      updatePageClass: jest.fn(cssClass => {
+        structure.cssClass = cssClass;
+      })
+    };
+    const editor = {
+      getLayoutManager: () => layoutManager,
+      saveToHistory: jest.fn()
+    };
+    const panel = new PropertiesPanel(editor);
+    panel.init();
+
+    const checkbox = document.getElementById('page-remove-top-margin');
+    expect(checkbox.checked).toBe(true);
+
+    checkbox.click();
+
+    expect(structure.cssClass).toBe('landing-page');
+    expect(layoutManager.updatePageClass).toHaveBeenCalledWith('landing-page');
+    expect(editor.saveToHistory).toHaveBeenCalled();
+  });
+
   test('shows canvas controls for selected elements rather than hovered parents', () => {
     const css = readFileSync(join(editorRoot, 'css/visual-page-editor.css'), 'utf8');
 

@@ -18,10 +18,11 @@
           <title>Add a Web Page</title>
           <html>
             <![CDATA[
-              <p>To add a new web page, enter the desired Title in the form and click the "Add/Check Web Page" button. If the web page does not already exist, you will have the option to select a template. If it already exists, you will be redirected to the existing page where you can make edits.</p>
-              <form action="/admin/web-page-designer" method="get">
+              <p>To add a new web page, enter the desired Title in the form and click the "Add/Check Web Page" button. The visual page editor will open for the page, ready to create a new design or edit the existing layout.</p>
+              <form action="/admin/visual-page-editor" method="get">
                 <label for="title">Web Page Title:</label>
                 <input type="text" id="title" name="title" placeholder="New Page Title" required>
+                <input type="hidden" name="mode" value="preview">
                 <button type="submit" class="button">Add/Check Web Page</button>
               </form>
             ]]>

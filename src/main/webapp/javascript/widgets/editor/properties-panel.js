@@ -26,6 +26,7 @@ class PropertiesPanel {
   init() {
     this.panel = document.getElementById('properties-panel');
     this.content = document.getElementById('properties-content');
+    this.showPageProperties();
     console.log('Properties Panel initialized');
   }
   
@@ -55,6 +56,9 @@ class PropertiesPanel {
     this.skipPreviewRefresh = skipPreviewRefresh || false;
     
     switch (context.type) {
+      case 'page':
+        this.showPageProperties();
+        break;
       case 'row':
         this.showRowProperties(context.rowId);
         break;
@@ -66,6 +70,54 @@ class PropertiesPanel {
         break;
       default:
         this.clear();
+    }
+  }
+
+  /**
+   * Show page properties
+   */
+  showPageProperties() {
+    if (!this.content || !this.editor?.getLayoutManager) {
+      return;
+    }
+
+    const layoutManager = this.editor.getLayoutManager();
+    const structure = layoutManager.getStructure();
+    const removeTopMargin = (structure.cssClass || '').split(/\s+/).includes('full-page');
+
+    this.currentContext = { type: 'page' };
+    this.content.innerHTML = `<h6>Page Properties</h6>
+      <section class="property-section">
+        <div class="property-section-title">
+          <span>Appearance</span>
+        </div>
+        <label class="property-switch-row" for="page-remove-top-margin">
+          <span>
+            <strong>Remove the Top Margin</strong>
+            <small>Remove the default space above the page content.</small>
+          </span>
+          <span class="property-switch">
+            <input type="checkbox" id="page-remove-top-margin" ${removeTopMargin ? 'checked' : ''} />
+            <span class="property-switch-track" aria-hidden="true"></span>
+          </span>
+        </label>
+      </section>`;
+
+    const removeTopMarginInput = document.getElementById('page-remove-top-margin');
+    if (removeTopMarginInput) {
+      removeTopMarginInput.addEventListener('change', () => {
+        const currentStructure = layoutManager.getStructure();
+        const currentClasses = (currentStructure.cssClass || '').split(/\s+/).filter(Boolean);
+        const classes = currentClasses.filter(cssClass => cssClass !== 'full-page');
+        if (removeTopMarginInput.checked) {
+          classes.push('full-page');
+        }
+        layoutManager.updatePageClass(classes.join(' '));
+        if (this.editor.saveToHistory) {
+          this.editor.saveToHistory();
+        }
+        this.refreshPreviewIfActive();
+      });
     }
   }
   
@@ -2640,9 +2692,9 @@ class PropertiesPanel {
     // Clean up editors before clearing content
     this.cleanupHtmlEditors();
     
-    this.currentContext = null;
+    this.currentContext = { type: 'page' };
     this.clearHighlight();
-    this.content.innerHTML = '<p style="color: var(--editor-text-muted); font-size: 14px;">Select an element to edit its properties</p>';
+    this.showPageProperties();
 
     if (typeof globalThis !== 'undefined' && globalThis.previewHoverManager && typeof globalThis.previewHoverManager.clearSelection === 'function') {
       globalThis.previewHoverManager.clearSelection();

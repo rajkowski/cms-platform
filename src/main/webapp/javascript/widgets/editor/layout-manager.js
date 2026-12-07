@@ -125,6 +125,14 @@ class LayoutManager {
   }
 
   /**
+   * Update page CSS classes
+   */
+  updatePageClass(cssClass) {
+    this.structure.cssClass = cssClass;
+    return true;
+  }
+
+  /**
    * Get a row by ID
    */
   getRow(rowId) {

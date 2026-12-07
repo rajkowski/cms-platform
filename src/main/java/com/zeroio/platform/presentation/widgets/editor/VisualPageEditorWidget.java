@@ -22,6 +22,7 @@ import org.apache.commons.logging.LogFactory;
 import org.apache.commons.text.WordUtils;
 
 import com.simisinc.platform.application.DataException;
+import com.simisinc.platform.application.cms.MakeContentUniqueIdCommand;
 import com.simisinc.platform.application.cms.SaveWebPageCommand;
 import com.simisinc.platform.application.cms.UrlCommand;
 import com.simisinc.platform.application.cms.WebPageJsonToXMLCommand;
@@ -70,6 +71,10 @@ public class VisualPageEditorWidget extends GenericWidget {
 
     // webPage must be specified, even if it doesn't exist
     String webPageLinkValue = context.getParameter("webPage");
+    String webPageTitleValue = context.getParameter("title");
+    if (StringUtils.isBlank(webPageLinkValue) && StringUtils.isNotBlank(webPageTitleValue)) {
+      webPageLinkValue = "/" + MakeContentUniqueIdCommand.parseToValidValue(webPageTitleValue);
+    }
     if (webPage == null) {
       // Determine the page being edited
       if (StringUtils.isBlank(webPageLinkValue)) {
@@ -84,6 +89,9 @@ public class VisualPageEditorWidget extends GenericWidget {
         String title = webPageLinkValue.replace("-", " ");
         title = StringUtils.substringAfterLast(title, "/");
         title = WordUtils.capitalizeFully(title, ' ');
+        if (StringUtils.isNotBlank(webPageTitleValue)) {
+          title = webPageTitleValue;
+        }
         webPage.setTitle(title);
       }
       context.getRequest().setAttribute("webPage", webPage);
@@ -108,6 +116,7 @@ public class VisualPageEditorWidget extends GenericWidget {
 
     // Populate the fields
     String webPageLinkValue = context.getParameter("webPageLink");
+    String webPageTitleValue = context.getParameter("title");
     String returnPage = context.getParameter("returnPage");
 
     // Load the web page being designed
@@ -134,7 +143,9 @@ public class VisualPageEditorWidget extends GenericWidget {
       webPage.setPageXml(pageXml);
       LOG.debug("Converted to XML: " + pageXml);
 
-      if (StringUtils.isBlank(webPage.getTitle())) {
+      if (StringUtils.isNotBlank(webPageTitleValue)) {
+        webPage.setTitle(webPageTitleValue);
+      } else if (StringUtils.isBlank(webPage.getTitle())) {
         String title = webPageLinkValue.replace("-", " ");
         title = StringUtils.substringAfterLast(title, "/");
         title = WordUtils.capitalizeFully(title, ' ');

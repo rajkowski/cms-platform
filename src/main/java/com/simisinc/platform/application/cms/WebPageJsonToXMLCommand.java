@@ -36,6 +36,10 @@ public class WebPageJsonToXMLCommand {
 
     StringBuilder xml = new StringBuilder();
     xml.append("<page");
+    String pageCssClass = pageNode.path("cssClass").asText("");
+    if (StringUtils.isNotBlank(pageCssClass)) {
+      xml.append(" class=\"").append(WebPageXmlCommand.escapeXml(pageCssClass)).append("\"");
+    }
     if (pageNode.has("role") && pageNode.get("role").isArray()) {
       StringBuilder roles = new StringBuilder();
       for (JsonNode roleNode : pageNode.get("role")) {
@@ -49,6 +53,10 @@ public class WebPageJsonToXMLCommand {
       if (roles.length() > 0 || pageNode.path(ROLE_PRESENT).asBoolean()) {
         xml.append(" role=\"").append(WebPageXmlCommand.escapeXml(roles.toString())).append("\"");
       }
+    }
+    String editor = pageNode.path("editor").asText("");
+    if (StringUtils.isNotBlank(editor)) {
+      xml.append(" editor=\"").append(WebPageXmlCommand.escapeXml(editor)).append("\"");
     }
     xml.append(">\n");
 

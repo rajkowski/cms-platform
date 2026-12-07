@@ -416,6 +416,7 @@
   <input type="hidden" name="token" value="${userSession.formToken}"/>
   <input type="hidden" name="webPage" value="<c:out value="${webPage.link}" />"/>
   <input type="hidden" name="webPageLink" value="<c:out value="${webPage.link}" />"/>
+  <input type="hidden" name="title" value="<c:out value="${webPage.title}" />"/>
   <input type="hidden" name="returnPage" value="${returnPage}" />
   <input type="hidden" id="designer-data" name="designerData" value=""/>
 </form>

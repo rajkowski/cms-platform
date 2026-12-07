@@ -764,6 +764,7 @@ class PageEditor {
       
       // Render all rows and columns
       this.canvasController.renderLayout(this.layoutManager.getStructure());
+      this.propertiesPanel.showPageProperties();
       
       // Hide loading indicator
       this.hideLoadingIndicator();
@@ -1008,6 +1009,7 @@ class PageEditor {
         const formData = new FormData();
         formData.append('token', this.token);
         formData.append('webPageLink', pageLink);
+        formData.append('title', this.newPageTitle);
         formData.append('designerData', jsonData);
         
         // Send the AJAX request to the save endpoint
