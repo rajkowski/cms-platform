@@ -626,11 +626,11 @@ public class WebRequestFilter implements Filter {
     }
   }
 
-  private static boolean isPublicAssetGetRequest(String method, String resource) {
+  static boolean isPublicAssetGetRequest(String method, String resource) {
     return ("GET".equalsIgnoreCase(method) || "HEAD".equalsIgnoreCase(method)) && resource.startsWith("/assets/");
   }
 
-  private static boolean isStaticResource(String resource) {
+  static boolean isStaticResource(String resource) {
     return resource.startsWith("/favicon") || resource.startsWith("/css") || resource.startsWith("/fonts")
         || resource.startsWith("/html") || resource.startsWith("/images") || resource.startsWith("/javascript")
         || resource.startsWith("/combined.css") || resource.startsWith("/combined.js");
