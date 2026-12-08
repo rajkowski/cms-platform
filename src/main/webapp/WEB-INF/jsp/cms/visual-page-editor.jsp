@@ -277,7 +277,7 @@
           </button>
         </div>
       </div>
-      <div class="preview-iframe-host" style="height: 100%; width: 100%;<c:if test="${!empty themePropertyMap['theme.body.backgroundColor']}">background-color:<c:out value="${themePropertyMap['theme.body.backgroundColor']}" /></c:if>">
+      <div class="preview-iframe-host" style="height: 100%; width: 100%; background-color: var(--editor-canvas-bg);">
         <iframe id="preview-iframe" title="Page preview" style="<c:if test="${!empty themePropertyMap['theme.body.backgroundColor']}">background-color:<c:out value="${themePropertyMap['theme.body.backgroundColor']}" /></c:if>"></iframe>
       </div>
     </div>
