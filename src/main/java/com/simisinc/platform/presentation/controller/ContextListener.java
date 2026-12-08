@@ -81,6 +81,7 @@ public class ContextListener implements ServletContextListener {
     // System properties
     System.setProperty("java.awt.headless", "true");
     System.setProperty("REDGATE_DISABLE_TELEMETRY", "true");
+    System.setProperty("ORT_DISABLE_TELEMETRY", "1");
 
     // Monitor the success
     boolean isSuccessful = true;
