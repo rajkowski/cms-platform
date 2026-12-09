@@ -2339,7 +2339,7 @@ window.fileBasedTemplates = {
     },
     {
       "layout": [
-        "small-12 medium-10 large-8 cell"
+        "small-12 medium-10 large-8 margin-bottom-50 cell"
       ],
       "columns": [
         {
