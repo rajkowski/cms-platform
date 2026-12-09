@@ -49,7 +49,7 @@ public class RawModelFileService extends GenericRestService {
 
   private static final Log LOG = LogFactory.getLog(RawModelFileService.class);
   private static final String ERROR_TITLE_KEY = "title";
-  private static final Pattern FOLDER_PATTERN = Pattern.compile("[a-z0-9]+");
+  private static final Pattern FOLDER_PATTERN = Pattern.compile("[a-z0-9-]+");
   private static final Set<String> ALLOWED_FILENAMES = Set.of("model.onnx", "tokenizer.json");
   private static final Semaphore REQUEST_LOCK = new Semaphore(1);
 
