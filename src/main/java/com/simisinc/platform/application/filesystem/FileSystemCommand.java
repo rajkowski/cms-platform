@@ -56,7 +56,6 @@ public class FileSystemCommand {
   private static String configPath = null;
   private static String filesPath = null;
   private static String staticSitePath = null;
-  private static String modelsPath = null;
 
   public static File getCMSPath() {
     // Check for environment variable first
@@ -206,16 +205,23 @@ public class FileSystemCommand {
     return resolveFileServerPath(getFileServerStaticSitePathValue(), subdirectories);
   }
 
-  public static File getFileServerModelsPath(String... subdirectories) {
-    return resolveFileServerPath(getFileServerModelsPathValue(), subdirectories);
-  }
-
-  private static String getFileServerModelsPathValue() {
-    if (WorkspaceContextManager.getCurrentContext() != null) {
-      return getFileServerPathValue("models", "system.models.filepath", modelsPath, false);
+  public static File getFileServerModelsPath(String specificModelName) {
+    // A model name (folder) is required to resolve the specific model path
+    if (StringUtils.isBlank(specificModelName)) {
+      return null;
     }
-    modelsPath = getFileServerPathValue("models", "system.models.filepath", modelsPath, false);
-    return modelsPath;
+    // Determine the shared models path
+    String configuredPath = null;
+    if (System.getenv().containsKey(CMS_PATH)) {
+      configuredPath = new File(System.getenv(CMS_PATH)).getPath();
+    }
+    if (StringUtils.isBlank(configuredPath)) {
+      // consider system.models.filepath
+      configuredPath = WorkspaceContextManager.withoutWorkspace(() -> {
+        return LoadSitePropertyCommand.loadByName("system.filepath");
+      });
+    }
+    return resolveFileServerPath(configuredPath, "models", specificModelName);
   }
 
   /**
