@@ -56,8 +56,8 @@ import com.simisinc.platform.presentation.controller.RequestConstants;
  * @created 7/17/18 1:51 PM
  */
 @MultipartConfig(fileSizeThreshold = 1024 * 1024 * 2, // 2MB
-    maxFileSize = 1024 * 1024 * 100, // 100MB
-    maxRequestSize = 1024 * 1024 * 100) // 100MB
+    maxFileSize = 1024 * 1024 * 700, // 700MB
+    maxRequestSize = 1024 * 1024 * 750) // 750MB
 public class RestServlet extends HttpServlet {
 
   private static Log LOG = LogFactory.getLog(RestServlet.class);
