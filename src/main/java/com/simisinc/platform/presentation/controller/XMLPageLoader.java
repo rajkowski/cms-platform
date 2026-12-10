@@ -22,7 +22,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.Serializable;
 import java.net.MalformedURLException;
+import java.net.URISyntaxException;
 import java.net.URL;
+import java.net.URLConnection;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -134,7 +136,7 @@ public class XMLPageLoader implements Serializable {
       try {
         URL url = file.getUrl();
         LOG.debug("Checking URL: " + url.toString());
-        long lastModified = url.openConnection().getLastModified();
+        long lastModified = getLastModified(url);
         if (file.getLastModified() == -1 || (lastModified > 0 && lastModified > file.getLastModified())) {
           LOG.info("Loading page layout: " + url.getPath());
           Document document = parseDocument(url);
@@ -145,6 +147,15 @@ public class XMLPageLoader implements Serializable {
         LOG.error("Error loading file: " + (file.getUrl() != null ? file.getUrl().getPath() : file), e);
       }
     }
+  }
+
+  private long getLastModified(URL url) throws IOException, URISyntaxException {
+    if ("file".equalsIgnoreCase(url.getProtocol())) {
+      return new File(url.toURI()).lastModified();
+    }
+    URLConnection connection = url.openConnection();
+    connection.setUseCaches(false);
+    return connection.getLastModified();
   }
 
   private Document parseDocument(URL url)
