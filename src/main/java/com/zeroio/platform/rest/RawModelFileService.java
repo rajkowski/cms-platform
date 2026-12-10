@@ -77,7 +77,7 @@ public class RawModelFileService extends GenericRestService {
     try {
       String folder = StringUtils.trimToNull(context.getParameter("folder"));
       if (folder == null || !FOLDER_PATTERN.matcher(folder).matches()) {
-        return error(400, "A valid folder is required using only lowercase letters and numbers");
+        return error(400, "A valid folder is required using only lowercase letters, numbers, and dashes");
       }
 
       HttpServletRequest request = context.getRequest();

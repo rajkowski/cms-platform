@@ -72,7 +72,7 @@ class RawModelFileServiceTest {
   void validatesFolderNames() {
     assertTrue(RawModelFileService.isValidFolder("model1"));
     assertFalse(RawModelFileService.isValidFolder("Model1"));
-    assertFalse(RawModelFileService.isValidFolder("model-1"));
+    assertTrue(RawModelFileService.isValidFolder("model-1"));
     assertFalse(RawModelFileService.isValidFolder("../model1"));
   }
 
@@ -115,7 +115,7 @@ class RawModelFileServiceTest {
     ServiceResponse response = service.post(context);
 
     assertEquals(400, response.getStatus());
-    assertEquals("A valid folder is required using only lowercase letters and numbers",
+    assertEquals("A valid folder is required using only lowercase letters, numbers, and dashes",
         response.getError().get("title"));
     assertEquals(0, configurationLookups.get());
   }
