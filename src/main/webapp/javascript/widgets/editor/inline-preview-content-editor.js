@@ -38,6 +38,7 @@ class InlinePreviewContentEditor {
       throw new Error('Another content editor is already open');
     }
 
+    const widgetBounds = widget.getBoundingClientRect();
     const session = {
       uniqueId,
       iframe,
@@ -92,6 +93,12 @@ class InlinePreviewContentEditor {
     controls.querySelector('[data-action="cancel"]').addEventListener('click', () => this.cancel());
 
     try {
+      const pageEditorConfig = window.pageEditor?.config || {};
+      const contextPath = this.getContextPath(pageEditorConfig);
+      const pluginUrl = name => `${contextPath}/javascript/tinymce-plugins/${name}/plugin.js`;
+      const imageUploadUrl = pageEditorConfig.imageUploadUrl
+        || `${contextPath}/image-upload?widget=imageUpload1&token=${encodeURIComponent(window.pageEditor?.token || '')}`;
+
       iframeDocument.defaultView.addEventListener('resize', session.resize);
       session.resize();
       const editors = await previewEditor.init({
@@ -99,7 +106,7 @@ class InlinePreviewContentEditor {
         inline: false,
         branding: false,
         resize: true,
-        height: Math.max(320, Math.min(600, Math.ceil(widget.getBoundingClientRect().height))),
+        height: this.getEditorHeight(widgetBounds, iframeDocument),
         setup: editor => {
           session.editor = editor;
           editor.on('init', () => {
@@ -120,11 +127,62 @@ class InlinePreviewContentEditor {
         body_class: 'web-content platform-content',
         noneditable_class: 'mceNonEditable',
         browser_spellcheck: true,
-        plugins: 'advlist autolink lists link code',
+        contextmenu: 'notesContext link',
         contextmenu_never_use_native: true,
-        toolbar: 'blocks | bold italic underline | alignleft aligncenter alignright | bullist numlist hr | link | removeformat | undo redo | code',
-        toolbar_mode: 'wrap',
-        extended_valid_elements: 'span[*]'
+        plugins: 'advlist autolink lists link image visualblocks code media table wordcount fontawesome contentblock versionhistory cards notes panels templates imageversion',
+        toolbar: 'blocks | link image table fontawesome | bold italic backcolor | alignleft aligncenter alignright | bullist numlist | hr removeformat code',
+        external_plugins: {
+          "contentblock": pluginUrl('contentblock'),
+          "fontawesome": pluginUrl('fontawesome'),
+          "versionhistory": pluginUrl('versionhistory'),
+          "cards": pluginUrl('cards'),
+          "notes": pluginUrl('notes'),
+          "panels": pluginUrl('panels'),
+          "templates": pluginUrl('templates'),
+          "imageversion": pluginUrl('imageversion')
+        },
+        toolbar_mode: 'floating',
+        toolbar_location: 'top',
+        statusbar: false,
+        image_class_list: [
+          {title: 'None', value: ''},
+          {title: 'Image Left/Wrap Text Right', value: 'image-left'},
+          {title: 'Image Right/Wrap Text left', value: 'image-right'},
+          {title: 'Image Center On Line', value: 'image-center'}
+        ],
+        link_class_list: [
+          {title: 'None', value: ''},
+          {title: 'Button', value: 'button'},
+          {title: 'Button Primary', value: 'button primary'},
+          {title: 'Button Primary Radius', value: 'button primary radius'},
+          {title: 'Button Primary Round', value: 'button primary round'},
+          {title: 'Button Secondary', value: 'button secondary'},
+          {title: 'Button Secondary Radius', value: 'button secondary radius'},
+          {title: 'Button Secondary Round', value: 'button secondary round'},
+          {title: 'Button Box', value: 'button box'},
+          {title: 'Button Box Radius', value: 'button box radius'},
+          {title: 'Button Box Round', value: 'button box round'},
+          {title: 'Call to Action', value: 'button call-to-action'}
+        ],
+        extended_valid_elements: 'span[*]',
+        file_picker_types: 'file image media',
+        // link_default_target: '_blank',
+        file_picker_callback: (callback, value, meta) => {
+          this.openFileBrowser(session.editor || previewEditor.activeEditor, value, meta.filetype, callback, contextPath);
+        },
+        images_upload_handler: (blobInfo, progress) => {
+          const editor = session.editor || previewEditor.activeEditor;
+          const imageVersionPlugin = editor?.plugins?.imageversion;
+          if (!imageVersionPlugin) {
+            return Promise.reject(new Error('The image version editor plugin is not loaded'));
+          }
+          return imageVersionPlugin.uploadImageFromEditor(blobInfo, progress);
+        },
+        image_version_upload_url: imageUploadUrl,
+        automatic_uploads: true
+        // paste_word_valid_elements: "p,a,b,strong,i,em,h1,h2,h3,h4,h5,ol,ul,li"
+        // paste_retain_style_properties: "color"
+        // paste_as_text: true
       });
 
       if (!session.editor && editors && editors.length) {
@@ -134,6 +192,19 @@ class InlinePreviewContentEditor {
       this.cancel();
       throw error;
     }
+  }
+
+  getEditorHeight(widgetBounds, doc) {
+    const toolbarHeight = 70;
+    const viewportHeight = doc.documentElement.clientHeight || doc.defaultView?.innerHeight || 0;
+    const visibleHeight = Math.max(
+      0,
+      Math.min(widgetBounds.bottom, viewportHeight) - Math.max(widgetBounds.top, 0)
+    );
+    return Math.max(
+      180,
+      Math.min(Math.ceil(widgetBounds.height) + toolbarHeight, Math.ceil(visibleHeight) + toolbarHeight)
+    );
   }
 
   sizeEditor(anchor, surface) {
@@ -207,6 +278,46 @@ class InlinePreviewContentEditor {
     throw new Error(data.error || 'Failed to load content');
   }
 
+  getContextPath(pageEditorConfig) {
+    if (pageEditorConfig.contextPath) {
+      return pageEditorConfig.contextPath.replace(/\/$/, '');
+    }
+
+    const imageUploadUrl = pageEditorConfig.imageUploadUrl;
+    if (imageUploadUrl) {
+      const uploadPath = new URL(imageUploadUrl, window.location.href).pathname;
+      const endpointIndex = uploadPath.indexOf('/image-upload');
+      if (endpointIndex !== -1) {
+        return uploadPath.substring(0, endpointIndex);
+      }
+    }
+    return '';
+  }
+
+  openFileBrowser(editor, value, type, callback, contextPath) {
+    if (!editor?.windowManager || typeof editor.windowManager.openUrl !== 'function') {
+      throw new Error('The content editor browser is not available');
+    }
+
+    let cmsType = 'image';
+    if (type === 'media') {
+      cmsType = 'video';
+    } else if (type === 'file') {
+      cmsType = 'file';
+    }
+
+    const instanceApi = editor.windowManager.openUrl({
+      title: 'Browser',
+      url: `${contextPath}/${cmsType}-browser`,
+      width: 850,
+      height: 650,
+      onMessage: (dialogApi, details) => {
+        callback(details.content);
+        instanceApi.close();
+      }
+    });
+  }
+
   createControls() {
     const doc = this.session.widget.ownerDocument;
     const controls = doc.createElement('div');
@@ -232,7 +343,6 @@ class InlinePreviewContentEditor {
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        margin-top: 12px;
         padding: 8px;
         border-radius: 4px;
         background: #fff;
@@ -269,12 +379,16 @@ class InlinePreviewContentEditor {
     const status = session.controls.querySelector('.cms-inline-content-editor-status');
     status.textContent = isDraft ? 'Saving draft...' : 'Saving...';
 
-    const params = new FormData();
-    params.append('uniqueId', session.uniqueId);
-    params.append('content', session.editor.getContent());
-    params.append('token', window.pageEditor?.token || document.querySelector('#editor-form input[name="token"]')?.value || '');
-
     try {
+      const imageVersionPlugin = session.editor.plugins?.imageversion;
+      if (imageVersionPlugin?.hasPendingUploads?.()) {
+        await imageVersionPlugin.flushPendingUploads(!isDraft);
+      }
+
+      const params = new FormData();
+      params.append('uniqueId', session.uniqueId);
+      params.append('content', session.editor.getContent());
+      params.append('token', window.pageEditor?.token || document.querySelector('#editor-form input[name="token"]')?.value || '');
       const response = await fetch(isDraft ? '/json/content/save-draft' : '/json/content/publish', {
         method: 'POST',
         headers: { 'Accept': 'application/json' },
@@ -345,6 +459,10 @@ class InlinePreviewContentEditor {
     }
 
     if (session.editor && typeof session.editor.remove === 'function') {
+      const imageVersionPlugin = session.editor.plugins?.imageversion;
+      if (imageVersionPlugin?.hasPendingUploads?.()) {
+        imageVersionPlugin.flushPendingUploads(false);
+      }
       session.editor.remove();
     }
     if (session.controls) {

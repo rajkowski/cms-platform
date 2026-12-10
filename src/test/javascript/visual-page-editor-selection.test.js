@@ -632,6 +632,32 @@ describe('Visual page editor selection controls', () => {
     delete window.previewHoverManager;
   });
 
+  test('sizes the inline editor to the visible portion of its widget', () => {
+    const inlineEditor = new InlinePreviewContentEditor();
+    const previewDocument = document.implementation.createHTMLDocument();
+    Object.defineProperty(previewDocument.documentElement, 'clientHeight', {
+      configurable: true,
+      value: 500
+    });
+
+    expect(inlineEditor.getEditorHeight(
+      { top: 50, bottom: 750, height: 700 },
+      previewDocument
+    )).toBe(500);
+    Object.defineProperty(previewDocument.documentElement, 'clientHeight', {
+      configurable: true,
+      value: 800
+    });
+    expect(inlineEditor.getEditorHeight(
+      { top: 50, bottom: 750, height: 700 },
+      previewDocument
+    )).toBe(750);
+    expect(inlineEditor.getEditorHeight(
+      { top: 20, bottom: 120, height: 100 },
+      previewDocument
+    )).toBe(180);
+  });
+
   test('does not handle page editor shortcuts while inline content is being edited', () => {
     const deleteElement = jest.fn();
     const editor = Object.create(PageEditor.prototype);
