@@ -30,5 +30,12 @@ jobs:
       run: ant -noinput -buildfile build.xml checkstyle
     - name: Run unit tests
       run: ant -noinput -buildfile build.xml -lib lib/tests ci-test
+    - name: Upload unit test reports
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: unit-test-reports-${{ matrix.os }}
+        path: target/test-reports/
+        if-no-files-found: warn
     - name: Package the web application
       run: ant -noinput -buildfile build.xml -lib lib/war package

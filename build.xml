@@ -416,7 +416,7 @@
 
   <target name="ci-test" depends="compile-test">
     <mkdir dir="${target.dir}/test-reports" />
-    <junitlauncher haltOnFailure="false" printsummary="false" failureproperty="hasFailingTest">
+    <junitlauncher haltOnFailure="false" printsummary="true" failureproperty="hasFailingTest">
       <classpath refid="web.classpath" />
       <classpath refid="test.classpath" />
       <classpath>
@@ -430,7 +430,7 @@
         <fork>
           <jvmarg value="-Djava.awt.headless=true" />
         </fork>
-        <listener type="legacy-brief" sendSysOut="true" sendSysErr="true" />
+        <listener type="legacy-plain" sendSysOut="true" sendSysErr="true" />
       </testclasses>
     </junitlauncher>
     <fail if="hasFailingTest" />
