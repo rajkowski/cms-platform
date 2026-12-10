@@ -49,8 +49,9 @@ public class RefreshSearchVectorJob {
   private static Log LOG = LogFactory.getLog(RefreshSearchVectorJob.class);
 
   private static final int SOURCE_BATCH_SIZE = 100;
-  private static final int EMBEDDING_BATCH_SIZE = 32;
-  private static final int MAX_EMBEDDING_BATCHES = 200;
+  private static final int EMBEDDING_BATCH_SIZE = 4;
+  private static final int MAX_EMBEDDING_BATCHES = 25;
+  private static final Duration MAX_RUN_TIME = Duration.ofMinutes(4);
 
   // Source types whose text is HTML
   private static final List<String> HTML_TYPES = List.of("pages", "posts", "calendar", "resources");
@@ -72,10 +73,24 @@ public class RefreshSearchVectorJob {
     }
 
     try {
+      long deadline = System.nanoTime() + MAX_RUN_TIME.toNanos();
       for (String resultType : SearchChunkRepository.SOURCE_COLUMNS.keySet()) {
-        chunkSources(resultType);
+        if (!hasTimeRemaining(deadline)) {
+          break;
+        }
+        chunkSources(resultType, deadline);
       }
-      embedPendingChunks();
+      int embedded = 0;
+      if (hasTimeRemaining(deadline)) {
+        embedded = embedPendingChunks(deadline);
+      }
+      if (hasTimeRemaining(deadline)) {
+        if (embedded > 0) {
+          LOG.debug("Embedded " + embedded + " search chunks");
+        }
+      } else {
+        LOG.info("Search vector refresh reached its time limit after embedding " + embedded + " chunks; remaining work will be handled by the next run");
+      }
     } catch (Exception e) {
       LOG.warn("Error refreshing search vectors: " + e.getMessage(), e);
     } finally {
@@ -83,9 +98,12 @@ public class RefreshSearchVectorJob {
     }
   }
 
-  private static void chunkSources(String resultType) throws Exception {
+  private static void chunkSources(String resultType, long deadline) throws Exception {
     List<Source> sources = SearchChunkRepository.findSourcesToChunk(resultType, SOURCE_BATCH_SIZE);
     for (Source source : sources) {
+      if (!hasTimeRemaining(deadline)) {
+        return;
+      }
       String text = HTML_TYPES.contains(resultType) ? Jsoup.parse(source.text()).text() : source.text();
       List<String> chunks = new ArrayList<>();
       List<String> hashes = new ArrayList<>();
@@ -102,17 +120,27 @@ public class RefreshSearchVectorJob {
     }
   }
 
-  private static void embedPendingChunks() throws Exception {
+  private static int embedPendingChunks(long deadline) throws Exception {
+    int embedded = 0;
     for (int batch = 0; batch < MAX_EMBEDDING_BATCHES; batch++) {
+      if (!hasTimeRemaining(deadline)) {
+        break;
+      }
       List<PendingChunk> chunks = SearchChunkRepository.findPendingEmbeddings(EMBEDDING_BATCH_SIZE);
       if (chunks.isEmpty()) {
-        return;
+        return embedded;
       }
       List<String> texts = new ArrayList<>(chunks.size());
       for (PendingChunk chunk : chunks) {
         texts.add(chunk.text());
       }
       SearchChunkRepository.saveEmbeddings(chunks, EmbeddingCommand.embed(texts), EmbeddingCommand.MODEL_NAME);
+      embedded += chunks.size();
     }
+    return embedded;
+  }
+
+  private static boolean hasTimeRemaining(long deadline) {
+    return System.nanoTime() < deadline;
   }
 }

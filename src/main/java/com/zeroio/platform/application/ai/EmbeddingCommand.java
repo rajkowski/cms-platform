@@ -44,7 +44,9 @@ public class EmbeddingCommand {
   // Examples:
   //  ibm-granite/granite-embedding-311m-multilingual-r2 (768)
   //  ibm-granite/granite-embedding-english-r2 (768)
-  //  ibm-granite/granite-embedding-small-english-r2 (384)
+  //  ibm-granite/granite-embedding-small-english-r2 (384); 8192 context length
+  //  ibm-granite/granite-embedding-30m-sparse (384); 512 context length; useful for exact matching of terms
+  //  ibm-granite/granite-embedding-reranker-english-r2
 
   public static final String MODEL_NAME = "ibm-granite/granite-embedding-small-english-r2";
   public static final int DIMENSIONS = 384;
@@ -100,7 +102,7 @@ public class EmbeddingCommand {
             throw new IllegalStateException("Embedding model files not found in " + modelFolder);
           }
           LOG.info("Loading embedding model from " + modelFolder.getPath());
-          embeddingModel = new OnnxEmbeddingModel(model.getPath(), tokenizer.getPath(), PoolingMode.MEAN);
+          embeddingModel = new OnnxEmbeddingModel(model.getPath(), tokenizer.getPath(), PoolingMode.CLS, Runnable::run);
         }
       }
     }
