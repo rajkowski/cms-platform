@@ -445,8 +445,8 @@ class CanvasController {
 
     const selectRowBtn = document.createElement('button');
     selectRowBtn.type = 'button';
-    selectRowBtn.className = 'control-btn has-label';
-    selectRowBtn.innerHTML = '<i class="fa fa-layer-group" aria-hidden="true"></i><span>Section</span>';
+    selectRowBtn.className = 'control-btn';
+    selectRowBtn.innerHTML = '<i class="fa fa-layer-group" aria-hidden="true"></i>';
     selectRowBtn.title = 'Select Section';
     selectRowBtn.setAttribute('aria-label', 'Select parent section');
     selectRowBtn.onclick = (e) => {
@@ -455,50 +455,17 @@ class CanvasController {
       this.selectElement(rowElement, { type: 'row', rowId });
     };
 
-    const addMenu = document.createElement('details');
-    addMenu.className = 'control-menu';
-    const addSummary = document.createElement('summary');
-    addSummary.className = 'control-btn has-label';
-    addSummary.innerHTML = '<i class="fa fa-plus" aria-hidden="true"></i><span>Add</span><i class="fa fa-caret-down control-caret" aria-hidden="true"></i>';
-    addSummary.title = 'Add a column';
-    addSummary.addEventListener('click', (e) => e.stopPropagation());
-    const addOptions = document.createElement('div');
-    addOptions.className = 'control-menu-popover';
-    addOptions.setAttribute('role', 'menu');
-
-    const addBeforeBtn = this.createControlMenuItem('fa-arrow-left', 'Column before', () => {
-      this.addColumnBefore(rowId, columnId);
-    });
-    const addAfterBtn = this.createControlMenuItem('fa-arrow-right', 'Column after', () => {
-      this.addColumnAfter(rowId, columnId);
-    });
-    addOptions.append(addBeforeBtn, addAfterBtn);
-    addMenu.append(addSummary, addOptions);
-    this.setupControlMenu(addMenu);
-
-    const moveMenu = document.createElement('details');
-    moveMenu.className = 'control-menu';
-    const moveSummary = document.createElement('summary');
-    moveSummary.className = 'control-btn has-label';
-    moveSummary.innerHTML = '<i class="fa fa-arrows-left-right" aria-hidden="true"></i><span>Move</span><i class="fa fa-caret-down control-caret" aria-hidden="true"></i>';
-    moveSummary.title = 'Move column';
-    moveSummary.addEventListener('click', (e) => e.stopPropagation());
-    const moveOptions = document.createElement('div');
-    moveOptions.className = 'control-menu-popover';
-    moveOptions.setAttribute('role', 'menu');
-
     const columnIndex = this.editor.getLayoutManager().getRow(rowId)?.columns.findIndex(column => column.id === columnId) ?? -1;
     const columnCount = this.editor.getLayoutManager().getRow(rowId)?.columns.length ?? 0;
-    const moveLeftBtn = this.createControlMenuItem('fa-arrow-left', 'Move left', () => {
-      this.moveColumnLeft(rowId, columnId);
-    }, columnIndex <= 0);
-    const moveRightBtn = this.createControlMenuItem('fa-arrow-right', 'Move right', () => {
-      this.moveColumnRight(rowId, columnId);
-    }, columnIndex === -1 || columnIndex >= columnCount - 1);
-    moveOptions.append(moveLeftBtn, moveRightBtn);
-    moveMenu.append(moveSummary, moveOptions);
-    this.setupControlMenu(moveMenu);
-    this.setMoveMenuEnabledState(moveMenu);
+    const moveMenu = this.createToolbarMoveMenu('column', [
+      { icon: 'fa-arrow-left', label: 'Move left', disabled: columnIndex <= 0, action: () => this.moveColumnLeft(rowId, columnId) },
+      { icon: 'fa-arrow-right', label: 'Move right', disabled: columnIndex === -1 || columnIndex >= columnCount - 1, action: () => this.moveColumnRight(rowId, columnId) }
+    ], true, 'fa-arrows-left-right');
+
+    const addMenu = this.createToolbarAddMenu('column', [
+      { icon: 'fa-arrow-left', label: 'Column before', action: () => this.addColumnBefore(rowId, columnId) },
+      { icon: 'fa-arrow-right', label: 'Column after', action: () => this.addColumnAfter(rowId, columnId) }
+    ], true);
 
     // Settings button
     const settingsBtn = document.createElement('button');
@@ -525,20 +492,21 @@ class CanvasController {
       this.deleteColumn(rowId, columnId);
     };
 
-    parents.appendChild(selectRowBtn);
-    actions.append(context, moveMenu, addMenu, settingsBtn, deleteBtn);
+    parents.append(selectRowBtn, moveMenu, addMenu);
+    actions.append(context, settingsBtn, deleteBtn);
     controls.append(parents, actions);
     
     return controls;
   }
 
-  createToolbarMoveMenu(subject, options) {
+  createToolbarMoveMenu(subject, options, iconOnly = false, moveIcon = 'fa-arrows-up-down') {
     const moveMenu = document.createElement('details');
     moveMenu.className = 'control-menu';
     const moveSummary = document.createElement('summary');
-    moveSummary.className = 'control-btn has-label';
-    moveSummary.innerHTML = '<i class="fa fa-arrows-up-down" aria-hidden="true"></i><span>Move</span><i class="fa fa-caret-down control-caret" aria-hidden="true"></i>';
+    moveSummary.className = `control-btn${iconOnly ? '' : ' has-label'}`;
+    moveSummary.innerHTML = `<i class="fa ${moveIcon}" aria-hidden="true"></i>${iconOnly ? '' : '<span>Move</span>'}<i class="fa fa-caret-down control-caret" aria-hidden="true"></i>`;
     moveSummary.title = `Move ${subject}`;
+    moveSummary.setAttribute('aria-label', `Move ${subject}`);
     moveSummary.addEventListener('click', (event) => event.stopPropagation());
     const moveOptions = document.createElement('div');
     moveOptions.className = 'control-menu-popover';
@@ -557,13 +525,14 @@ class CanvasController {
     summary.classList.toggle('disabled', !enabled);
   }
 
-  createToolbarAddMenu(subject, options) {
+  createToolbarAddMenu(subject, options, iconOnly = false) {
     const addMenu = document.createElement('details');
     addMenu.className = 'control-menu';
     const addSummary = document.createElement('summary');
-    addSummary.className = 'control-btn has-label';
-    addSummary.innerHTML = '<i class="fa fa-plus" aria-hidden="true"></i><span>Add</span><i class="fa fa-caret-down control-caret" aria-hidden="true"></i>';
+    addSummary.className = `control-btn${iconOnly ? '' : ' has-label'}`;
+    addSummary.innerHTML = `<i class="fa fa-plus" aria-hidden="true"></i>${iconOnly ? '' : '<span>Add</span>'}<i class="fa fa-caret-down control-caret" aria-hidden="true"></i>`;
     addSummary.title = `Add ${subject}`;
+    addSummary.setAttribute('aria-label', `Add ${subject}`);
     addSummary.addEventListener('click', (event) => event.stopPropagation());
     const addOptions = document.createElement('div');
     addOptions.className = 'control-menu-popover';
@@ -1734,8 +1703,8 @@ class CanvasController {
 
     const selectRowBtn = document.createElement('button');
     selectRowBtn.type = 'button';
-    selectRowBtn.className = 'control-btn has-label';
-    selectRowBtn.innerHTML = '<i class="fa fa-layer-group" aria-hidden="true"></i><span>Section</span>';
+    selectRowBtn.className = 'control-btn';
+    selectRowBtn.innerHTML = '<i class="fa fa-layer-group" aria-hidden="true"></i>';
     selectRowBtn.title = 'Select Section';
     selectRowBtn.setAttribute('aria-label', 'Select parent section');
     selectRowBtn.onclick = (event) => {
@@ -1746,8 +1715,8 @@ class CanvasController {
 
     const selectColumnBtn = document.createElement('button');
     selectColumnBtn.type = 'button';
-    selectColumnBtn.className = 'control-btn has-label';
-    selectColumnBtn.innerHTML = '<i class="fa fa-table-columns" aria-hidden="true"></i><span>Column</span>';
+    selectColumnBtn.className = 'control-btn';
+    selectColumnBtn.innerHTML = '<i class="fa fa-table-columns" aria-hidden="true"></i>';
     selectColumnBtn.title = 'Select Column';
     selectColumnBtn.setAttribute('aria-label', 'Select parent column');
     selectColumnBtn.onclick = (e) => {
@@ -1761,12 +1730,12 @@ class CanvasController {
     const moveMenu = this.createToolbarMoveMenu(displayName, [
       { icon: 'fa-arrow-up', label: 'Move up', disabled: widgetIndex <= 0, action: () => this.moveWidgetUp(rowId, columnId, widgetId) },
       { icon: 'fa-arrow-down', label: 'Move down', disabled: widgetIndex === -1 || widgetIndex >= widgets.length - 1, action: () => this.moveWidgetDown(rowId, columnId, widgetId) }
-    ]);
+    ], true);
 
     const addBtn = document.createElement('button');
     addBtn.type = 'button';
-    addBtn.className = 'control-btn has-label';
-    addBtn.innerHTML = '<i class="fa fa-plus" aria-hidden="true"></i><span>Add</span>';
+    addBtn.className = 'control-btn';
+    addBtn.innerHTML = '<i class="fa fa-plus" aria-hidden="true"></i>';
     addBtn.title = `Add widget after ${displayName}`;
     addBtn.setAttribute('aria-label', 'Add widget');
     addBtn.onclick = (event) => {
@@ -1778,9 +1747,9 @@ class CanvasController {
     const editBtn = document.createElement('button');
     editBtn.type = 'button';
     editBtn.className = 'control-btn has-label';
-    editBtn.innerHTML = '<i class="fa fa-pen" aria-hidden="true"></i><span>Edit</span>';
-    editBtn.title = 'Edit Widget';
-    editBtn.setAttribute('aria-label', 'Edit widget');
+    editBtn.innerHTML = '<i class="fa fa-sliders" aria-hidden="true"></i><span>Properties</span>';
+    editBtn.title = 'Edit widget properties';
+    editBtn.setAttribute('aria-label', 'Edit widget properties');
     editBtn.onclick = (e) => {
       e.stopPropagation();
       const element = document.querySelector(`[data-widget-id="${widgetId}"]`);
@@ -1801,8 +1770,8 @@ class CanvasController {
     };
 
     const grip = this.createToolbarGrip(displayName);
-    parents.append(selectRowBtn, selectColumnBtn);
-    actions.append(context, moveMenu, addBtn, editBtn, deleteBtn, grip);
+    parents.append(selectRowBtn, selectColumnBtn, moveMenu, addBtn);
+    actions.append(context, editBtn, deleteBtn, grip);
     controls.append(parents, actions);
     
     return controls;

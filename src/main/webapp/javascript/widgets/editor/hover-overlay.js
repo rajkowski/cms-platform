@@ -653,7 +653,7 @@ class HoverOverlay {
     this.removeParentActionButton();
   }
 
-  renderParentActionButtonFromBox(boundingBox, type, iframeElement) {
+  renderParentActionButtonFromBox(boundingBox, type, iframeElement, label = null, moveState = null) {
     if (type === 'row' || !boundingBox) {
       this.removeParentActionButton();
       return;
@@ -675,10 +675,15 @@ class HoverOverlay {
       const label = parentType === 'row' ? 'Section' : 'Column';
       button.setAttribute('aria-label', `Select ${label}`);
       button.title = `Select ${label}`;
-      button.innerHTML = `<i class="fas fa-${parentType === 'row' ? 'layer-group' : 'table-columns'}" aria-hidden="true"></i><span>${label}</span>`;
+      button.innerHTML = `<i class="fas fa-${parentType === 'row' ? 'layer-group' : 'table-columns'}" aria-hidden="true"></i>`;
       button.addEventListener('click', this._onParentButtonClick);
       this.parentActionButtonElement.appendChild(button);
     });
+
+    const typeLabel = label || (type.charAt(0).toUpperCase() + type.slice(1));
+    this.parentActionButtonElement.appendChild(this._createMoveControl(type, typeLabel, moveState, true));
+    this.parentActionButtonElement.appendChild(this._createAddControl(type, typeLabel, true));
+    this.parentActionButtonElement.addEventListener('click', this._onButtonClick);
 
     const parentBody = this.doc && this.doc.body ? this.doc.body : null;
     this._insertElementIntoDOM(this.parentActionButtonElement, parentBody);
@@ -1005,52 +1010,23 @@ class HoverOverlay {
     const context = document.createElement('span');
     context.className = 'preview-hover-context';
     const contextIcon = document.createElement('i');
-    contextIcon.className = `fas fa-${type === 'row' ? 'layer-group' : type === 'column' ? 'table-columns' : 'puzzle-piece'}`;
+    contextIcon.className = `fas fa-${type === 'row' ? 'layer-group' : type === 'column' ? 'table-columns' : 'file-lines'}`;
     contextIcon.setAttribute('aria-hidden', 'true');
     const contextLabel = document.createElement('span');
     contextLabel.textContent = typeLabel;
     context.append(contextIcon, contextLabel);
     button.appendChild(context);
 
-    const move = document.createElement('details');
-    move.className = 'preview-toolbar-menu';
-    move.innerHTML = `
-      <summary class="preview-toolbar-button"><i class="fas fa-arrows-up-down" aria-hidden="true"></i><span>Move</span><i class="fas fa-caret-down preview-toolbar-caret" aria-hidden="true"></i></summary>
-      <div class="preview-toolbar-popover" role="menu">
-        <button type="button" class="preview-toolbar-menu-item" data-toolbar-action="move-previous" role="menuitem" ${moveState && moveState.previousDisabled ? 'disabled aria-disabled="true"' : ''}><i class="fas fa-arrow-${type === 'column' ? 'left' : 'up'}" aria-hidden="true"></i><span>Move ${type === 'column' ? 'left' : 'up'}</span></button>
-        <button type="button" class="preview-toolbar-menu-item" data-toolbar-action="move-next" role="menuitem" ${moveState && moveState.nextDisabled ? 'disabled aria-disabled="true"' : ''}><i class="fas fa-arrow-${type === 'column' ? 'right' : 'down'}" aria-hidden="true"></i><span>Move ${type === 'column' ? 'right' : 'down'}</span></button>
-      </div>
-    `;
-    move.querySelector('summary').title = `Move ${typeLabel}`;
-    this._setupPreviewControlMenu(move);
-    button.appendChild(move);
-
-    const add = document.createElement(type === 'widget' ? 'button' : 'details');
-    if (type === 'widget') {
-      add.type = 'button';
-      add.className = 'preview-toolbar-button';
-      add.dataset.toolbarAction = 'add';
-      add.title = `Add widget after ${typeLabel}`;
-      add.innerHTML = '<i class="fas fa-plus" aria-hidden="true"></i><span>Add</span>';
-    } else {
-      add.className = 'preview-toolbar-menu';
-      add.innerHTML = `
-        <summary class="preview-toolbar-button"><i class="fas fa-plus" aria-hidden="true"></i><span>Add</span><i class="fas fa-caret-down preview-toolbar-caret" aria-hidden="true"></i></summary>
-        <div class="preview-toolbar-popover" role="menu">
-          <button type="button" class="preview-toolbar-menu-item" data-toolbar-action="add-before" role="menuitem"><i class="fas fa-arrow-${type === 'column' ? 'left' : 'up'}" aria-hidden="true"></i><span>${type === 'row' ? 'Section' : 'Column'} before</span></button>
-          <button type="button" class="preview-toolbar-menu-item" data-toolbar-action="add-after" role="menuitem"><i class="fas fa-arrow-${type === 'column' ? 'right' : 'down'}" aria-hidden="true"></i><span>${type === 'row' ? 'Section' : 'Column'} after</span></button>
-        </div>
-      `;
-      add.querySelector('summary').title = `Add ${type === 'row' ? 'section' : 'column'}`;
-      this._setupPreviewControlMenu(add);
+    if (type === 'row') {
+      button.appendChild(this._createMoveControl(type, typeLabel, moveState));
+      button.appendChild(this._createAddControl(type, typeLabel));
     }
-    button.appendChild(add);
 
     const edit = document.createElement('button');
     edit.type = 'button';
     edit.className = 'preview-toolbar-button';
     edit.dataset.toolbarAction = 'edit';
-    edit.title = `Edit ${typeLabel}`;
+    edit.title = `Edit properties`;
     edit.innerHTML = '<i class="fas fa-sliders" aria-hidden="true"></i><span>Properties</span>';
     button.appendChild(edit);
 
@@ -1061,7 +1037,7 @@ class HoverOverlay {
       editContent.dataset.toolbarAction = 'edit-content';
       editContent.title = 'Edit content';
       editContent.setAttribute('aria-label', 'Edit content');
-      editContent.innerHTML = '<i class="fas fa-pen-to-square" aria-hidden="true"></i><span>Content</span>';
+      editContent.innerHTML = '<i class="fas fa-pen-to-square" aria-hidden="true"></i><span>Edit</span>';
       button.appendChild(editContent);
     }
 
@@ -1108,6 +1084,53 @@ class HoverOverlay {
     });
 
     return button;
+  }
+
+  _createMoveControl(type, typeLabel, moveState, iconOnly = false) {
+    const move = document.createElement('details');
+    move.className = 'preview-toolbar-menu';
+    move.innerHTML = `
+      <summary class="preview-toolbar-button" aria-label="Move ${typeLabel}" title="Move ${typeLabel}">
+        <i class="fas fa-arrows-up-down" aria-hidden="true"></i>
+        ${iconOnly ? '' : '<span>Move</span>'}
+        <i class="fas fa-caret-down preview-toolbar-caret" aria-hidden="true"></i>
+      </summary>
+      <div class="preview-toolbar-popover" role="menu">
+        <button type="button" class="preview-toolbar-menu-item" data-toolbar-action="move-previous" role="menuitem" ${moveState && moveState.previousDisabled ? 'disabled aria-disabled="true"' : ''}><i class="fas fa-arrow-${type === 'column' ? 'left' : 'up'}" aria-hidden="true"></i><span>Move ${type === 'column' ? 'left' : 'up'}</span></button>
+        <button type="button" class="preview-toolbar-menu-item" data-toolbar-action="move-next" role="menuitem" ${moveState && moveState.nextDisabled ? 'disabled aria-disabled="true"' : ''}><i class="fas fa-arrow-${type === 'column' ? 'right' : 'down'}" aria-hidden="true"></i><span>Move ${type === 'column' ? 'right' : 'down'}</span></button>
+      </div>
+    `;
+    this._setupPreviewControlMenu(move);
+    return move;
+  }
+
+  _createAddControl(type, typeLabel, iconOnly = false) {
+    if (type === 'widget') {
+      const add = document.createElement('button');
+      add.type = 'button';
+      add.className = 'preview-toolbar-button';
+      add.dataset.toolbarAction = 'add';
+      add.title = `Add widget after ${typeLabel}`;
+      add.setAttribute('aria-label', 'Add widget');
+      add.innerHTML = `<i class="fas fa-plus" aria-hidden="true"></i>${iconOnly ? '' : '<span>Add</span>'}`;
+      return add;
+    }
+
+    const add = document.createElement('details');
+    add.className = 'preview-toolbar-menu';
+    add.innerHTML = `
+      <summary class="preview-toolbar-button" aria-label="Add ${type === 'row' ? 'section' : 'column'}" title="Add ${type === 'row' ? 'section' : 'column'}">
+        <i class="fas fa-plus" aria-hidden="true"></i>
+        ${iconOnly ? '' : '<span>Add</span>'}
+        <i class="fas fa-caret-down preview-toolbar-caret" aria-hidden="true"></i>
+      </summary>
+      <div class="preview-toolbar-popover" role="menu">
+        <button type="button" class="preview-toolbar-menu-item" data-toolbar-action="add-before" role="menuitem"><i class="fas fa-arrow-${type === 'column' ? 'left' : 'up'}" aria-hidden="true"></i><span>${type === 'row' ? 'Section' : 'Column'} before</span></button>
+        <button type="button" class="preview-toolbar-menu-item" data-toolbar-action="add-after" role="menuitem"><i class="fas fa-arrow-${type === 'column' ? 'right' : 'down'}" aria-hidden="true"></i><span>${type === 'row' ? 'Section' : 'Column'} after</span></button>
+      </div>
+    `;
+    this._setupPreviewControlMenu(add);
+    return add;
   }
 
   _setupPreviewControlMenu(menu) {

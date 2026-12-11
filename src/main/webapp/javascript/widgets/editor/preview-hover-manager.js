@@ -1081,7 +1081,13 @@ class PreviewHoverManager {
       this._getMoveState(type),
       this._canEditWidgetContent(type)
     );
-    this.hoverOverlay.renderParentActionButtonFromBox(boundingBox, type, iframe);
+    this.hoverOverlay.renderParentActionButtonFromBox(
+      boundingBox,
+      type,
+      iframe,
+      this._getSelectedElementLabel(type),
+      this._getMoveState(type)
+    );
     this.hoverState.isButtonVisible = true;
   }
 
