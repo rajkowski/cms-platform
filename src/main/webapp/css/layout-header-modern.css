@@ -871,6 +871,7 @@ a.cart-item {
 }
 
 .admin-app-item {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -897,6 +898,40 @@ a.cart-item {
   font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.2;
+}
+
+.header-admin-menu-trigger {
+  position: relative;
+}
+
+.header-attention-badge,
+.admin-app-attention-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  margin: 0;
+  border: 2px solid var(--nav-dropdown-bg, var(--dropdown-bg));
+  border-radius: 50%;
+  background: var(--cart-badge-bg);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.header-attention-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+}
+
+.admin-app-attention-badge {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
 }
 
 .user-menu-item {

@@ -398,6 +398,7 @@ public class PageTemplateEngine {
         LOG.debug("Returning... widget handled response");
         return null;
       }
+      pageRequest.setAttribute(PAGE_RENDER_INFO, pageRenderInfo);
 
       // Additional layouts
       File webLayoutsPath = new File(webAppPath, Paths.get("WEB-INF", "web-layouts").toString());

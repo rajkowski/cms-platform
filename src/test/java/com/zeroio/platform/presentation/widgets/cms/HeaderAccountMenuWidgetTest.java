@@ -16,6 +16,7 @@
 package com.zeroio.platform.presentation.widgets.cms;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -38,6 +39,8 @@ import com.simisinc.platform.application.LoadUserCommand;
 import com.simisinc.platform.domain.model.Role;
 import com.simisinc.platform.domain.model.User;
 import com.simisinc.platform.domain.model.cms.WebPage;
+import com.simisinc.platform.presentation.controller.PageRenderInfo;
+import com.simisinc.platform.presentation.controller.RequestConstants;
 
 class HeaderAccountMenuWidgetTest extends WidgetBase {
 
@@ -139,6 +142,67 @@ class HeaderAccountMenuWidgetTest extends WidgetBase {
         "<widget name='headerSiteTools'><links><link action='pageDesign' name='Design'/><link action='link' name='Custom' link='/account'/></links></widget>");
     new HeaderSiteToolsWidget().execute(widgetContext);
     assertEquals(Set.of("link"), actionNames("headerSiteToolsSections"));
+  }
+
+  @Test
+  void missingPageTitleMarksSiteToolsAndPageInfoForSeoAttention() {
+    admin();
+    when(pageRequest.getPagePath()).thenReturn("/current");
+    WebPage webPage = new WebPage();
+    webPage.setId(10L);
+    webPage.setLink("/current");
+    pageRequest.setAttribute("webPage", webPage);
+    pageRequest.setAttribute(RequestConstants.PAGE_RENDER_INFO, new PageRenderInfo());
+    addPreferencesFromWidgetXml(widgetContext,
+        "<widget name='headerSiteTools'><links><link action='pageInfo' name='Page Info'/></links></widget>");
+
+    new HeaderSiteToolsWidget().execute(widgetContext);
+
+    assertTrue((Boolean) pageRequest.getAttribute("headerSiteToolsSeoAttention"));
+    List<?> sections = (List<?>) pageRequest.getAttribute("headerSiteToolsSections");
+    List<?> actions = entries(record(sections.get(0)).get("actions"));
+    assertEquals("Missing page title", record(actions.get(0)).get("attention"));
+  }
+
+  @Test
+  void runtimePageTitleDoesNotCreateSeoAttentionForDynamicPages() {
+    admin();
+    when(pageRequest.getPagePath()).thenReturn("/items/example");
+    WebPage webPage = new WebPage();
+    webPage.setId(11L);
+    webPage.setLink("/items/*");
+    pageRequest.setAttribute("webPage", webPage);
+    PageRenderInfo pageRenderInfo = new PageRenderInfo();
+    pageRenderInfo.setTitle("Example Item");
+    pageRequest.setAttribute(RequestConstants.PAGE_RENDER_INFO, pageRenderInfo);
+    addPreferencesFromWidgetXml(widgetContext,
+        "<widget name='headerSiteTools'><links><link action='pageInfo' name='Page Info'/></links></widget>");
+
+    new HeaderSiteToolsWidget().execute(widgetContext);
+
+    assertFalse((Boolean) pageRequest.getAttribute("headerSiteToolsSeoAttention"));
+    List<?> sections = (List<?>) pageRequest.getAttribute("headerSiteToolsSections");
+    List<?> actions = entries(record(sections.get(0)).get("actions"));
+    assertNull(record(actions.get(0)).get("attention"));
+  }
+
+  @Test
+  void homePageDoesNotRequireATitleForSeoAttention() {
+    admin();
+    when(pageRequest.getPagePath()).thenReturn("/");
+    WebPage webPage = new WebPage();
+    webPage.setId(12L);
+    webPage.setLink("/");
+    pageRequest.setAttribute("webPage", webPage);
+    addPreferencesFromWidgetXml(widgetContext,
+        "<widget name='headerSiteTools'><links><link action='pageInfo' name='Page Info'/></links></widget>");
+
+    new HeaderSiteToolsWidget().execute(widgetContext);
+
+    assertFalse((Boolean) pageRequest.getAttribute("headerSiteToolsSeoAttention"));
+    List<?> sections = (List<?>) pageRequest.getAttribute("headerSiteToolsSections");
+    List<?> actions = entries(record(sections.get(0)).get("actions"));
+    assertNull(record(actions.get(0)).get("attention"));
   }
 
   @Test

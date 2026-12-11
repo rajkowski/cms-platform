@@ -131,8 +131,8 @@
         <input type="text" id="web-page-redirect" placeholder="/other/page" name="redirectUrl" value="<c:out value="${webPage.redirectUrl}"/>" autocomplete="off">
         <span class="web-page-form-help">Optional. Visitors will be sent to this URL instead of this page.</span>
 
-        <label for="web-page-title">Title</label>
-        <input type="text" id="web-page-title" placeholder="Give it a title..." name="title" value="<c:out value="${webPage.title}"/>">
+        <label for="web-page-title">Title <span class="required">*</span></label>
+        <input type="text" id="web-page-title" placeholder="Give this page a title..." name="title" value="<c:out value="${webPage.title}"/>">
 
         <label for="web-page-description">Description</label>
         <textarea id="web-page-description" rows="3" placeholder="Describe this page..." name="description"><c:out value="${webPage.description}"/></textarea>

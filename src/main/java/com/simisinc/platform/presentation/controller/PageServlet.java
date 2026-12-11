@@ -676,6 +676,7 @@ public class PageServlet extends HttpServlet {
         // The widget processor handled the response, immediately return
         return;
       }
+      pageRequest.setAttribute(PAGE_RENDER_INFO, pageRenderInfo);
 
       // For normal pages, render the header and footer
       boolean prepareHeaderFooter = true;

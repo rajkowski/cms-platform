@@ -23,6 +23,9 @@ import org.apache.commons.lang3.StringUtils;
 
 import com.simisinc.platform.application.admin.LoadSitePropertyCommand;
 import com.simisinc.platform.domain.model.User;
+import com.simisinc.platform.domain.model.cms.WebPage;
+import com.simisinc.platform.presentation.controller.PageRenderInfo;
+import com.simisinc.platform.presentation.controller.RequestConstants;
 import com.simisinc.platform.presentation.controller.WidgetContext;
 
 public class HeaderSiteToolsWidget extends HeaderActionsMenuWidget {
@@ -57,14 +60,43 @@ public class HeaderSiteToolsWidget extends HeaderActionsMenuWidget {
   }
 
   @Override
+  @SuppressWarnings("unchecked")
   protected void prepareRequest(WidgetContext context, User user, List<Map<String, Object>> sections) {
     String title = context.getPreferences().get("title");
     if (StringUtils.isBlank(title)) {
       title = LoadSitePropertyCommand.loadByName("site.name");
     }
+    boolean needsSeoAttention = needsSeoAttention(context);
+    if (needsSeoAttention) {
+      for (Map<String, Object> section : sections) {
+        Object actions = section.get("actions");
+        if (!(actions instanceof List<?>)) {
+          continue;
+        }
+        for (Object actionValue : (List<?>) actions) {
+          if (actionValue instanceof Map<?, ?> action && "pageInfo".equals(action.get("action"))) {
+            ((Map<String, Object>) action).put("attention", "Missing page title");
+          }
+        }
+      }
+    }
     context.getRequest().setAttribute("headerSiteToolsTitle", title);
     context.getRequest().setAttribute("headerSiteToolsId", context.getUniqueId() + "-site-tools");
     context.getRequest().setAttribute("headerSiteToolsSections", sections);
+    context.getRequest().setAttribute("headerSiteToolsSeoAttention", needsSeoAttention);
+  }
+
+  private static boolean needsSeoAttention(WidgetContext context) {
+    Object pageValue = context.getRequest().getAttribute("webPage");
+    if (!(pageValue instanceof WebPage webPage) || webPage.getId() <= 0) {
+      return false;
+    }
+    if ("/".equals(webPage.getLink()) || "/".equals(context.getRequest().getPagePath())) {
+      return false;
+    }
+    Object renderValue = context.getRequest().getAttribute(RequestConstants.PAGE_RENDER_INFO);
+    String pageTitle = renderValue instanceof PageRenderInfo pageRenderInfo ? pageRenderInfo.getTitle() : webPage.getTitle();
+    return StringUtils.isBlank(pageTitle);
   }
 
   @Override
