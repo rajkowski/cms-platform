@@ -837,16 +837,6 @@
   <page name="/admin/web-page" role="admin,content-manager" title="Web Page Details">
     <section>
       <column class="small-12 cell">
-        <widget name="breadcrumbs">
-          <links>
-            <link name="Web Pages" value="/admin/web-pages" />
-            <link name="Web Page" value="" />
-          </links>
-        </widget>
-      </column>
-    </section>
-    <section>
-      <column class="small-12 cell">
         <widget name="webPageForm" />
       </column>
     </section>
