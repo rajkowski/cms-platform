@@ -57,6 +57,66 @@ describe('Visual page editor selection controls', () => {
     expect(editor.saveToHistory).toHaveBeenCalled();
   });
 
+  test('navigates up the widget property hierarchy from breadcrumbs', () => {
+    document.body.innerHTML = `
+      <div id="properties-content"></div>
+      <div data-row-id="row-1">
+        <div data-column-id="col-1">
+          <div data-widget-id="widget-1"></div>
+        </div>
+      </div>
+    `;
+    const widget = { id: 'widget-1', type: 'content', properties: {}, cssClass: '' };
+    const row = { id: 'row-1', cssClass: '', columns: [{ id: 'col-1', cssClass: '', widgets: [widget] }] };
+    const structure = { cssClass: '', rows: [row] };
+    const canvasController = {
+      clearSelection: jest.fn(),
+      renderRow: jest.fn(),
+      selectElement: jest.fn()
+    };
+    const editor = {
+      getLayoutManager: () => ({
+        getStructure: () => structure,
+        getWidget: () => widget,
+        getRow: () => row
+      }),
+      getCanvasController: () => canvasController,
+      widgetRegistry: new Map([
+        ['content', { name: 'Content', properties: {} }]
+      ]),
+      saveToHistory: jest.fn()
+    };
+    const panel = new PropertiesPanel(editor);
+    panel.content = document.getElementById('properties-content');
+
+    panel.showWidgetProperties('row-1', 'col-1', 'widget-1');
+
+    const breadcrumbs = panel.content.querySelector('.property-breadcrumbs');
+    expect(Array.from(breadcrumbs.querySelectorAll('button')).map(button => button.textContent)).toEqual([
+      'Page',
+      'Section',
+      'Column'
+    ]);
+    expect(breadcrumbs.querySelector('[aria-current="page"]').textContent).toBe('Widget');
+
+    breadcrumbs.querySelector('[data-property-context="row"]').click();
+    breadcrumbs.querySelector('[data-property-context="column"]').click();
+    breadcrumbs.querySelector('[data-property-context="page"]').click();
+
+    expect(canvasController.selectElement).toHaveBeenNthCalledWith(
+      1,
+      document.querySelector('[data-row-id="row-1"]'),
+      { type: 'row', rowId: 'row-1' }
+    );
+    expect(canvasController.selectElement).toHaveBeenNthCalledWith(
+      2,
+      document.querySelector('[data-column-id="col-1"]'),
+      { type: 'column', rowId: 'row-1', columnId: 'col-1' }
+    );
+    expect(canvasController.clearSelection).toHaveBeenCalled();
+    expect(panel.currentContext).toEqual({ type: 'page' });
+  });
+
   test('shows canvas controls for selected elements rather than hovered parents', () => {
     const css = readFileSync(join(editorRoot, 'css/visual-page-editor.css'), 'utf8');
 
@@ -944,7 +1004,8 @@ describe('Visual page editor selection controls', () => {
     expect(column.cssClass).toBe('small-12 medium-9 cell align-center text-center inline-card');
     expect(row.cssClass).toBe('align-center text-center');
     expect(document.getElementById('column-css-custom').value)
-      .toBe('cell align-center text-center inline-card');
+      .toBe('cell align-center inline-card');
+    expect(document.getElementById('column-alignment').value).toBe('text-center');
   });
 
   test('column property controls update the layout model', () => {
@@ -980,12 +1041,13 @@ describe('Visual page editor selection controls', () => {
     panel.showColumnProperties('row-1', 'col-1');
 
     expect(document.querySelectorAll('#properties-content .property-range')).toHaveLength(5);
-    expect(document.querySelector('[data-property-choice="column-alignment"]')).toBeNull();
+    expect(document.querySelector('[data-property-choice="column-alignment"]')).not.toBeNull();
     expect(document.querySelector('[data-property-choice="column-callout"] [data-value="header"]')).not.toBeNull();
     expect(document.querySelector('[data-property-choice="column-text"]')).toBeNull();
     expect(document.getElementById('column-callout').value).toBe('callout primary');
     expect(document.getElementById('column-callout-border').value).toBe('radius');
     expect(document.getElementById('column-css-custom').value).toBe('align-right text-bold');
+    expect(document.getElementById('column-order-small').value).toBe('');
 
     const widthSlider = document.getElementById('column-size-small-slider');
     widthSlider.value = '4';
@@ -1005,6 +1067,17 @@ describe('Visual page editor selection controls', () => {
       'row-1',
       'col-1',
       'small-4 padding-top-20 callout primary no-border align-right text-bold'
+    );
+
+    const smallOrder = document.getElementById('column-order-small');
+    smallOrder.value = '2';
+    smallOrder.dispatchEvent(new Event('change', { bubbles: true }));
+    document.querySelector('[data-property-choice="column-alignment"] [data-value="text-right"]').click();
+
+    expect(updateColumnClass).toHaveBeenLastCalledWith(
+      'row-1',
+      'col-1',
+      'small-4 small-order-2 padding-top-20 callout primary no-border text-right align-right text-bold'
     );
   });
 
@@ -1037,7 +1110,8 @@ describe('Visual page editor selection controls', () => {
     expect(updateRowClass).not.toHaveBeenCalled();
     expect(editor.saveToHistory).not.toHaveBeenCalled();
     expect(row.cssClass).toBe('margin-top-20 margin-bottom-10 align-center');
-    expect(document.getElementById('row-css-class').value).toBe('align-center');
+    expect(document.getElementById('row-horizontal-alignment').value).toBe('align-center');
+    expect(document.getElementById('row-css-class').value).toBe('');
   });
 
   test('row appearance controls update managed classes and preserve custom classes', () => {
@@ -1071,16 +1145,18 @@ describe('Visual page editor selection controls', () => {
     expect(document.getElementById('row-margin-style').value).toBe('platform-no-margin');
     expect(document.getElementById('row-box-style').value).toBe('callout primary');
     expect(document.getElementById('row-border-style').value).toBe('radius');
-    expect(document.getElementById('row-alignment').value).toBe('align-middle');
+    expect(document.getElementById('row-horizontal-alignment').value).toBe('');
+    expect(document.getElementById('row-vertical-alignment').value).toBe('align-middle');
     expect(document.getElementById('row-css-class').value).toBe('custom-row');
-    expect(document.querySelector('[data-property-choice="row-box-style"] [data-value="header"]')).not.toBeNull();
+    expect(document.querySelector('[data-property-choice="row-box-style"] [data-value="callout header"]')).not.toBeNull();
 
-    document.querySelector('[data-property-choice="row-box-style"] [data-value="header"]').click();
-    document.querySelector('[data-property-choice="row-alignment"] [data-value="align-bottom"]').click();
+    document.querySelector('[data-property-choice="row-box-style"] [data-value="callout header"]').click();
+    document.querySelector('[data-property-choice="row-horizontal-alignment"] [data-value="align-right"]').click();
+    document.querySelector('[data-property-choice="row-vertical-alignment"] [data-value="align-bottom"]').click();
 
     expect(updateRowClass).toHaveBeenLastCalledWith(
       'row-1',
-      'margin-top-0 platform-no-margin header radius align-bottom custom-row'
+      'margin-top-0 platform-no-margin callout header radius align-right align-bottom custom-row'
     );
   });
 
@@ -1121,14 +1197,16 @@ describe('Visual page editor selection controls', () => {
 
     expect(document.getElementById('widget-box-style').value).toBe('callout secondary');
     expect(document.getElementById('widget-border-style').value).toBe('round');
-    expect(document.getElementById('widget-text-style').value).toBe('text-bold');
+    expect(document.querySelector('[data-property-toggle="widget-text-style"] [data-value="text-bold"]').classList.contains('active')).toBe(true);
+    expect(document.querySelector('[data-property-toggle="widget-text-style"] [data-value="text-middle"]')).toBeNull();
     expect(document.getElementById('widget-alignment').value).toBe('text-center');
     expect(document.getElementById('widget-css-class').value).toBe('custom-widget');
 
     document.querySelector('[data-property-choice="widget-box-style"] [data-value="callout primary"]').click();
+    document.querySelector('[data-property-toggle="widget-text-style"] [data-value="text-underline"]').click();
     document.querySelector('[data-property-choice="widget-alignment"] [data-value="text-right"]').click();
 
-    expect(widget.cssClass).toBe('callout primary round text-bold text-right custom-widget');
+    expect(widget.cssClass).toBe('callout primary round text-bold text-underline text-right custom-widget');
   });
 
   test('image properties can browse and upload an image', () => {

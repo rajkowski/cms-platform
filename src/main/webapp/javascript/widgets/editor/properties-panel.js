@@ -37,6 +37,76 @@ class PropertiesPanel {
   setRightPanelTabs(rightPanelTabs) {
     this.rightPanelTabs = rightPanelTabs;
   }
+
+  renderPropertiesBreadcrumbs(context) {
+    const hierarchy = [
+      { type: 'page', label: 'Page' },
+      { type: 'row', label: 'Section' },
+      { type: 'column', label: 'Column' },
+      { type: 'widget', label: 'Widget' }
+    ];
+    const currentIndex = hierarchy.findIndex(item => item.type === context.type);
+    const items = hierarchy.slice(0, Math.max(currentIndex, 0) + 1).map(item => {
+      const current = item.type === context.type;
+      if (current) {
+        return `<li><span aria-current="page">${item.label}</span></li>`;
+      }
+      return `<li><button type="button" data-property-context="${item.type}" data-row-id="${this.escapeHtml(context.rowId || '')}" data-column-id="${this.escapeHtml(context.columnId || '')}" aria-label="Show ${item.label} properties">${item.label}</button></li>`;
+    }).join('');
+
+    return `<nav class="property-breadcrumbs" aria-label="Property hierarchy">
+      <ol>${items}</ol>
+    </nav>`;
+  }
+
+  setPropertiesContent(html, context) {
+    this.currentContext = { ...context };
+    this.content.innerHTML = `${this.renderPropertiesBreadcrumbs(context)}${html}`;
+    this.content.querySelectorAll('[data-property-context]').forEach(button => {
+      button.addEventListener('click', () => {
+        const type = button.getAttribute('data-property-context');
+        const nextContext = { type };
+        if (type === 'row' || type === 'column' || type === 'widget') {
+          nextContext.rowId = button.getAttribute('data-row-id');
+        }
+        if (type === 'column' || type === 'widget') {
+          nextContext.columnId = button.getAttribute('data-column-id');
+        }
+        this.navigateToPropertiesContext(nextContext);
+      });
+    });
+  }
+
+  navigateToPropertiesContext(context) {
+    const canvasController = this.editor?.getCanvasController ? this.editor.getCanvasController() : null;
+    if (context.type === 'page') {
+      if (canvasController && typeof canvasController.clearSelection === 'function') {
+        canvasController.clearSelection();
+      }
+      if (globalThis.previewHoverManager && typeof globalThis.previewHoverManager.clearSelection === 'function') {
+        globalThis.previewHoverManager.clearSelection();
+      }
+      this.show(context);
+      return;
+    }
+
+    const rowElement = Array.from(document.querySelectorAll('[data-row-id]'))
+      .find(element => !element.closest('#properties-content') && element.dataset.rowId === String(context.rowId));
+    let element = rowElement;
+    if (rowElement && (context.type === 'column' || context.type === 'widget')) {
+      element = Array.from(rowElement.querySelectorAll('[data-column-id]'))
+        .find(column => column.dataset.columnId === String(context.columnId));
+    }
+    if (element && context.type === 'widget') {
+      element = Array.from(element.querySelectorAll('[data-widget-id]'))
+        .find(widget => widget.dataset.widgetId === String(context.widgetId));
+    }
+    if (element && canvasController && typeof canvasController.selectElement === 'function') {
+      canvasController.selectElement(element, context);
+      return;
+    }
+    this.show(context);
+  }
   
   /**
    * Show properties for selected element
@@ -85,8 +155,7 @@ class PropertiesPanel {
     const structure = layoutManager.getStructure();
     const removeTopMargin = (structure.cssClass || '').split(/\s+/).includes('full-page');
 
-    this.currentContext = { type: 'page' };
-    this.content.innerHTML = `<h6>Page Properties</h6>
+    this.setPropertiesContent(`<h6>Page Properties</h6>
       <section class="property-section">
         <div class="property-section-title">
           <span>Appearance</span>
@@ -101,7 +170,7 @@ class PropertiesPanel {
             <span class="property-switch-track" aria-hidden="true"></span>
           </span>
         </label>
-      </section>`;
+      </section>`, { type: 'page' });
 
     const removeTopMarginInput = document.getElementById('page-remove-top-margin');
     if (removeTopMarginInput) {
@@ -165,11 +234,16 @@ class PropertiesPanel {
       { value: 'radius', label: 'Radius' },
       { value: 'round', label: 'Round' }
     ];
-    const alignmentOptions = [
+    const horizontalAlignmentOptions = [
+      { value: '', label: 'Default' },
+      { value: 'align-left', label: 'Left' },
+      { value: 'align-center', label: 'Center' },
+      { value: 'align-right', label: 'Right' }
+    ];
+    const verticalAlignmentOptions = [
       { value: '', label: 'Default' },
       { value: 'align-top', label: 'Top' },
       { value: 'align-middle', label: 'Middle' },
-      { value: 'align-center-middle', label: 'Center Middle' },
       { value: 'align-bottom', label: 'Bottom' }
     ];
     const findOptionValue = (options) => options
@@ -180,9 +254,11 @@ class PropertiesPanel {
     const marginStyle = findOptionValue(marginStyleOptions);
     const boxStyle = findOptionValue(boxStyleOptions);
     const borderStyle = findOptionValue(borderStyleOptions);
-    const alignment = findOptionValue(alignmentOptions);
+    const legacyCombinedAlignment = cssClasses.includes('align-center-middle') ? 'align-center-middle' : '';
+    const horizontalAlignment = legacyCombinedAlignment ? 'align-center' : findOptionValue(horizontalAlignmentOptions);
+    const verticalAlignment = legacyCombinedAlignment ? 'align-middle' : findOptionValue(verticalAlignmentOptions);
     
-    let html = `<h6>Row Properties</h6>`;
+    let html = `<h6>Section Properties</h6>`;
     
     // Margin class to value mappings
     const marginTopValues = {
@@ -215,7 +291,7 @@ class PropertiesPanel {
     const topMarginIndex = topMarginOptions.indexOf(marginTopValue);
     const bottomMarginIndex = bottomMarginOptions.indexOf(marginBottomValue);
     
-    const handledClasses = [marginStyle, boxStyle, borderStyle, alignment]
+    const handledClasses = [marginStyle, boxStyle, borderStyle, legacyCombinedAlignment, horizontalAlignment, verticalAlignment]
       .filter(cssClass => cssClass)
       .flatMap(cssClass => cssClass.split(' '));
 
@@ -262,7 +338,8 @@ class PropertiesPanel {
       ${renderChoiceControl('row-margin-style', 'Margin Style', marginStyleOptions, marginStyle)}
       ${renderChoiceControl('row-box-style', 'Box Style', boxStyleOptions, boxStyle)}
       ${renderChoiceControl('row-border-style', 'Border Style', borderStyleOptions, borderStyle)}
-      ${renderChoiceControl('row-alignment', 'Alignment', alignmentOptions, alignment)}
+      ${renderChoiceControl('row-horizontal-alignment', 'Align Columns', horizontalAlignmentOptions, horizontalAlignment)}
+      ${renderChoiceControl('row-vertical-alignment', 'Vertical Align Columns', verticalAlignmentOptions, verticalAlignment)}
     </section>`;
     
     html += `<section class="property-section">
@@ -293,7 +370,7 @@ class PropertiesPanel {
       <div id="row-css-preview" style="font-family:monospace;font-size:11px;word-break:break-all;max-height:80px;overflow-y:auto;"></div>
     </div>`;
     
-    this.content.innerHTML = html;
+    this.setPropertiesContent(html, { type: 'row', rowId });
     
     // Set up event listener for live preview
     const marginTopSelect = document.getElementById('row-margin-top');
@@ -331,9 +408,10 @@ class PropertiesPanel {
       const marginStyle = document.getElementById('row-margin-style')?.value || '';
       const boxStyle = document.getElementById('row-box-style')?.value || '';
       const borderStyle = document.getElementById('row-border-style')?.value || '';
-      const alignment = document.getElementById('row-alignment')?.value || '';
+      const horizontalAlignment = document.getElementById('row-horizontal-alignment')?.value || '';
+      const verticalAlignment = document.getElementById('row-vertical-alignment')?.value || '';
       const additionalClasses = additionalClassesInput?.value.trim() || '';
-      const finalClasses = [marginTop, marginBottom, marginStyle, boxStyle, borderStyle, alignment, additionalClasses].filter(c => c).join(' ');
+      const finalClasses = [marginTop, marginBottom, marginStyle, boxStyle, borderStyle, horizontalAlignment, verticalAlignment, additionalClasses].filter(c => c).join(' ');
       if (preview) {
         preview.textContent = finalClasses || '(no classes applied)';
       }
@@ -476,6 +554,10 @@ class PropertiesPanel {
       '', 'large-1', 'large-2', 'large-3', 'large-4', 'large-5', 'large-6',
       'large-7', 'large-8', 'large-9', 'large-10', 'large-11', 'large-12', 'large-auto', 'large-shrink'
     ];
+
+    const orderOptions = [
+      '', '1', '2', '3', '4', '5', '6'
+    ];
     
     const paddingOptions = [
       { value: '', label: 'None' },
@@ -521,6 +603,14 @@ class PropertiesPanel {
       { value: 'radius', label: 'Radius' },
       { value: 'round', label: 'Round' }
     ];
+
+    const alignmentOptions = [
+      { value: '', label: 'Default' },
+      { value: 'text-left', label: 'Left' },
+      { value: 'text-center', label: 'Center' },
+      { value: 'text-right', label: 'Right' },
+      { value: 'text-justify', label: 'Justify' }
+    ];
     
     // Get current values
     const findSupportedClass = (options) => cssClasses.find(cssClass =>
@@ -529,6 +619,12 @@ class PropertiesPanel {
     const smallClass = findSupportedClass(sizeOptions);
     const mediumClass = findSupportedClass(mediumOptions);
     const largeClass = findSupportedClass(largeOptions);
+    const smallOrderClass = cssClasses.find(cssClass => /^small-order-[1-6]$/.test(cssClass)) || '';
+    const mediumOrderClass = cssClasses.find(cssClass => /^medium-order-[1-6]$/.test(cssClass)) || '';
+    const largeOrderClass = cssClasses.find(cssClass => /^large-order-[1-6]$/.test(cssClass)) || '';
+    const smallOrder = smallOrderClass ? smallOrderClass.split('-').pop() : '';
+    const mediumOrder = mediumOrderClass ? mediumOrderClass.split('-').pop() : '';
+    const largeOrder = largeOrderClass ? largeOrderClass.split('-').pop() : '';
     const paddingTopClass = findSupportedClass(paddingOptions);
     const paddingBottomClass = findSupportedClass(paddingBottomOptions);
     const calloutClass = calloutOptions
@@ -536,8 +632,9 @@ class PropertiesPanel {
       .sort((a, b) => b.value.length - a.value.length)
       .find(option => option.value && option.value.split(' ').every(cssClass => cssClasses.includes(cssClass)))?.value || '';
     const calloutBorderClass = findSupportedClass(calloutBorderOptions);
+    const alignment = findSupportedClass(alignmentOptions);
     // Calculate unhandled classes to add to custom CSS
-    const handledClasses = [smallClass, mediumClass, largeClass, paddingTopClass, paddingBottomClass, calloutClass, calloutBorderClass]
+    const handledClasses = [smallClass, mediumClass, largeClass, smallOrderClass, mediumOrderClass, largeOrderClass, paddingTopClass, paddingBottomClass, calloutClass, calloutBorderClass, alignment]
       .filter(c => c)
       .flatMap(c => c.split(' '));
     const unhandledClasses = cssClasses.filter(c => !handledClasses.includes(c)).join(' ');
@@ -566,6 +663,19 @@ class PropertiesPanel {
         </div>
         <input type="range" class="property-range" id="${id}-slider" min="0" max="${values.length - 1}" step="1" value="${currentIndex}" data-target="${id}" data-values='${dataValues}' data-labels='${dataLabels}' aria-labelledby="${id}-label" />
         <input type="hidden" id="${id}" value="${this.escapeHtml(currentValue)}" />
+      </div>`;
+    };
+
+    const renderResponsiveControl = (size, sizeOptions, sizeClass, fallback, order) => {
+      const orderOptionsMarkup = orderOptions.map(value =>
+        `<option value="${value}"${value === order ? ' selected' : ''}>${value || 'Default'}</option>`
+      ).join('');
+      return `<div class="property-responsive-control">
+        ${renderRangeControl(`column-size-${size}`, `${size.charAt(0).toUpperCase() + size.slice(1)} Width`, sizeOptions, sizeClass, fallback)}
+        <div class="property-group property-order-group">
+          <label class="property-label" for="column-order-${size}">Position</label>
+          <select class="property-input" id="column-order-${size}">${orderOptionsMarkup}</select>
+        </div>
       </div>`;
     };
 
@@ -599,9 +709,9 @@ class PropertiesPanel {
         <span>Responsive width</span>
         <span class="property-section-hint">12-column grid</span>
       </div>
-      ${renderRangeControl('column-size-small', 'Phone', sizeOptions, smallClass, 'Inherit')}
-      ${renderRangeControl('column-size-medium', 'Tablet', mediumOptions, mediumClass, 'Same as phone')}
-      ${renderRangeControl('column-size-large', 'Desktop', largeOptions, largeClass, 'Same as tablet')}
+      ${renderResponsiveControl('small', sizeOptions, smallClass, 'Inherit', smallOrder)}
+      ${renderResponsiveControl('medium', mediumOptions, mediumClass, 'Same as small', mediumOrder)}
+      ${renderResponsiveControl('large', largeOptions, largeClass, 'Same as medium', largeOrder)}
     </section>`;
 
     // Spacing section
@@ -621,6 +731,7 @@ class PropertiesPanel {
       </div>
       ${renderChoiceControl('column-callout', 'Box style', calloutOptions, calloutClass)}
       ${renderChoiceControl('column-callout-border', 'Border style', calloutBorderOptions, calloutBorderClass)}
+      ${renderChoiceControl('column-alignment', 'Align Text', alignmentOptions, alignment)}
     </section>`;
 
     // Switches
@@ -670,7 +781,7 @@ class PropertiesPanel {
       <code id="column-css-preview"></code>
     </div>`;
     
-    this.content.innerHTML = html;
+    this.setPropertiesContent(html, { type: 'column', rowId, columnId });
     
     // Set up event listener for live preview
     const self = this;
@@ -678,13 +789,30 @@ class PropertiesPanel {
       const small = document.getElementById('column-size-small')?.value || '';
       const medium = document.getElementById('column-size-medium')?.value || '';
       const large = document.getElementById('column-size-large')?.value || '';
+      const smallOrder = document.getElementById('column-order-small')?.value || '';
+      const mediumOrder = document.getElementById('column-order-medium')?.value || '';
+      const largeOrder = document.getElementById('column-order-large')?.value || '';
       const paddingTop = document.getElementById('column-padding-top')?.value || '';
       const paddingBottom = document.getElementById('column-padding-bottom')?.value || '';
       const callout = document.getElementById('column-callout')?.value || '';
       const calloutBorder = document.getElementById('column-callout-border')?.value || '';
+      const alignment = document.getElementById('column-alignment')?.value || '';
       const custom = document.getElementById('column-css-custom')?.value.trim() || '';
       
-      const classes = [small, medium, large, paddingTop, paddingBottom, callout, calloutBorder, custom].filter(c => c);
+      const classes = [
+        small,
+        medium,
+        large,
+        smallOrder ? `small-order-${smallOrder}` : '',
+        mediumOrder ? `medium-order-${mediumOrder}` : '',
+        largeOrder ? `large-order-${largeOrder}` : '',
+        paddingTop,
+        paddingBottom,
+        callout,
+        calloutBorder,
+        alignment,
+        custom
+      ].filter(c => c);
       const preview = document.getElementById('column-css-preview');
       if (preview) {
         preview.textContent = classes.length > 0 ? classes.join(' ') : '(no classes applied)';
@@ -716,7 +844,7 @@ class PropertiesPanel {
       }
     };
     
-    ['column-css-custom'].forEach(id => {
+    ['column-order-small', 'column-order-medium', 'column-order-large', 'column-css-custom'].forEach(id => {
       const el = document.getElementById(id);
       if (el) {
         el.addEventListener('change', function() { updatePreview(); });
@@ -871,7 +999,7 @@ class PropertiesPanel {
     const definition = this.editor.widgetRegistry.get(widget.type);
     if (!definition) {
       console.warn('PropertiesPanel: Widget definition not found for type:', widget.type);
-      this.content.innerHTML = '<p>Widget definition not found</p>';
+      this.setPropertiesContent('<p>Widget definition not found</p>', { type: 'widget', rowId, columnId, widgetId });
       return;
     }
 
@@ -892,12 +1020,10 @@ class PropertiesPanel {
       { value: 'round', label: 'Round' }
     ];
     const widgetTextStyleOptions = [
-      { value: '', label: 'Regular' },
       { value: 'text-bold', label: 'Bold' },
       { value: 'text-underline', label: 'Underline' },
       { value: 'text-strike', label: 'Strikethrough' },
-      { value: 'text-no-wrap', label: 'No Wrap' },
-      { value: 'text-middle', label: 'Middle' }
+      { value: 'text-no-wrap', label: 'No Wrap' }
     ];
     const widgetAlignmentOptions = [
       { value: '', label: 'Default' },
@@ -912,9 +1038,11 @@ class PropertiesPanel {
       .find(option => option.value && option.value.split(' ').every(cssClass => widgetCssClasses.includes(cssClass)))?.value || '';
     const widgetBoxStyle = findWidgetOptionValue(widgetBoxStyleOptions);
     const widgetBorderStyle = findWidgetOptionValue(widgetBorderStyleOptions);
-    const widgetTextStyle = findWidgetOptionValue(widgetTextStyleOptions);
+    const widgetTextStyles = widgetTextStyleOptions
+      .map(option => option.value)
+      .filter(cssClass => widgetCssClasses.includes(cssClass));
     const widgetAlignment = findWidgetOptionValue(widgetAlignmentOptions);
-    const handledWidgetClasses = [widgetBoxStyle, widgetBorderStyle, widgetTextStyle, widgetAlignment]
+    const handledWidgetClasses = [widgetBoxStyle, widgetBorderStyle, ...widgetTextStyles, widgetAlignment]
       .filter(cssClass => cssClass)
       .flatMap(cssClass => cssClass.split(' '));
     const customWidgetClasses = widgetCssClasses.filter(cssClass => !handledWidgetClasses.includes(cssClass)).join(' ');
@@ -932,6 +1060,21 @@ class PropertiesPanel {
           ${buttons}
         </div>
         <input type="hidden" id="${id}" value="${this.escapeHtml(currentValue)}" />
+      </div>`;
+    };
+
+    const renderWidgetToggleControl = (id, label, options, selectedValues) => {
+      const buttons = options.map(option => {
+        const selected = selectedValues.includes(option.value);
+        return `<button type="button" class="property-choice-button${selected ? ' active' : ''}" data-value="${this.escapeHtml(option.value)}" aria-pressed="${selected}">
+          <span>${option.label}</span>
+        </button>`;
+      }).join('');
+      return `<div class="property-group">
+        <div class="property-label" id="${id}-label">${label}</div>
+        <div class="property-choice-group" aria-labelledby="${id}-label" data-property-toggle="${id}">
+          ${buttons}
+        </div>
       </div>`;
     };
     
@@ -960,8 +1103,8 @@ class PropertiesPanel {
       </div>
       ${renderWidgetChoiceControl('widget-box-style', 'Box Style', widgetBoxStyleOptions, widgetBoxStyle)}
       ${renderWidgetChoiceControl('widget-border-style', 'Border Style', widgetBorderStyleOptions, widgetBorderStyle)}
-      ${renderWidgetChoiceControl('widget-text-style', 'Text Style', widgetTextStyleOptions, widgetTextStyle)}
-      ${renderWidgetChoiceControl('widget-alignment', 'Alignment', widgetAlignmentOptions, widgetAlignment)}
+      ${renderWidgetToggleControl('widget-text-style', 'Text Style', widgetTextStyleOptions, widgetTextStyles)}
+      ${renderWidgetChoiceControl('widget-alignment', 'Align Text', widgetAlignmentOptions, widgetAlignment)}
     </section>`;
     
     // Add Additional CSS Classes field
@@ -986,7 +1129,7 @@ class PropertiesPanel {
     html += `</div>`;
     html += `</div>`;
     
-    this.content.innerHTML = html;
+    this.setPropertiesContent(html, { type: 'widget', rowId, columnId, widgetId });
 
     // Set up event listeners for immediate save for all widget properties
     const self = this;
@@ -1111,10 +1254,12 @@ class PropertiesPanel {
       if (!widgetData) return;
       const boxStyle = document.getElementById('widget-box-style')?.value || '';
       const borderStyle = document.getElementById('widget-border-style')?.value || '';
-      const textStyle = document.getElementById('widget-text-style')?.value || '';
+      const textStyles = Array.from(document.querySelectorAll('[data-property-toggle="widget-text-style"] .property-choice-button.active'))
+        .map(button => button.getAttribute('data-value'))
+        .filter(Boolean);
       const alignment = document.getElementById('widget-alignment')?.value || '';
       const custom = document.getElementById('widget-css-class')?.value.trim() || '';
-      widgetData.cssClass = [boxStyle, borderStyle, textStyle, alignment, custom].filter(cssClass => cssClass).join(' ');
+      widgetData.cssClass = [boxStyle, borderStyle, ...textStyles, alignment, custom].filter(cssClass => cssClass).join(' ');
       if (self.editor.getCanvasController) {
         const row = self.editor.getLayoutManager().getRow(rowId);
         self.editor.getCanvasController().renderRow(rowId, row);
@@ -1153,6 +1298,17 @@ class PropertiesPanel {
           const next = buttons[(buttons.indexOf(this) + direction + buttons.length) % buttons.length];
           next.focus();
           selectChoice.call(next);
+        });
+      });
+    });
+
+    this.content.querySelectorAll('[data-property-toggle]').forEach(group => {
+      group.querySelectorAll('[data-value]').forEach(button => {
+        button.addEventListener('click', function() {
+          const selected = !this.classList.contains('active');
+          this.classList.toggle('active', selected);
+          this.setAttribute('aria-pressed', String(selected));
+          updateWidgetCssClass();
         });
       });
     });

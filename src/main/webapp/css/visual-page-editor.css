@@ -1488,6 +1488,75 @@ input[type="range"].property-input:focus::-moz-range-thumb {
 }
 
 /* Column property controls */
+#properties-content .property-breadcrumbs {
+  margin: 0 0 12px;
+  padding: 0 0 11px;
+  border-bottom: 1px solid var(--editor-border);
+}
+
+#properties-content .property-breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#properties-content .property-breadcrumbs li {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  color: var(--editor-text-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+#properties-content .property-breadcrumbs + h6 {
+  margin-top: 0;
+  margin-bottom: 12px;
+}
+
+#properties-content .property-breadcrumbs + .properties-heading {
+  padding: 0 0 13px;
+}
+
+#properties-content .property-breadcrumbs li:not(:last-child)::after {
+  margin-left: 4px;
+  color: var(--editor-text-muted);
+  content: "\203a";
+}
+
+#properties-content .property-breadcrumbs button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--editor-primary);
+  cursor: pointer;
+  font: inherit;
+}
+
+#properties-content .property-breadcrumbs button:hover {
+  text-decoration: underline;
+}
+
+#properties-content .property-breadcrumbs button:focus-visible {
+  border-radius: 2px;
+  outline: 2px solid var(--editor-primary);
+  outline-offset: 2px;
+}
+
+#properties-content .property-breadcrumbs [aria-current="page"] {
+  overflow: hidden;
+  color: var(--editor-text);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 #properties-content .properties-heading {
   display: flex;
   align-items: flex-start;
@@ -1510,7 +1579,7 @@ input[type="range"].property-input:focus::-moz-range-thumb {
 }
 
 #properties-content .property-section {
-  padding: 14px 15px;
+  padding: 11px 15px;
   border-bottom: 1px solid var(--editor-border);
 }
 
@@ -1524,7 +1593,7 @@ input[type="range"].property-input:focus::-moz-range-thumb {
 }
 
 #properties-content .property-section-title {
-  margin-bottom: 12px;
+  margin-bottom: 9px;
   color: var(--editor-text);
   font-size: 12px;
   font-weight: 700;
@@ -1541,7 +1610,7 @@ input[type="range"].property-input:focus::-moz-range-thumb {
 }
 
 #properties-content .property-range-group {
-  margin-bottom: 14px;
+  margin-bottom: 9px;
 }
 
 #properties-content .property-range-group:last-child {
@@ -1625,12 +1694,13 @@ input[type="range"].property-input:focus::-moz-range-thumb {
 }
 
 #properties-content .property-choice-group {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 
 #properties-content .property-choice-group-compact {
+  display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0;
   overflow: hidden;
@@ -1640,21 +1710,46 @@ input[type="range"].property-input:focus::-moz-range-thumb {
 
 #properties-content .property-choice-button {
   display: inline-flex;
+  flex: 1 1 auto;
   align-items: center;
   justify-content: center;
   gap: 5px;
   min-width: 0;
-  min-height: 34px;
-  padding: 6px 8px;
+  min-height: 29px;
+  padding: 5px 7px;
   border: 1px solid var(--editor-border);
   border-radius: 6px;
   background: var(--editor-bg);
   color: var(--editor-text-muted);
   cursor: pointer;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
   line-height: 1.2;
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+#properties-content .property-responsive-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px;
+  gap: 12px;
+  align-items: end;
+  padding-bottom: 8px;
+}
+
+#properties-content .property-responsive-control + .property-responsive-control {
+  padding-top: 8px;
+  border-top: 1px solid var(--editor-border);
+}
+
+#properties-content .property-responsive-control .property-range-group,
+#properties-content .property-responsive-control .property-order-group {
+  margin: 0;
+}
+
+#properties-content .property-order-group .property-input {
+  height: 29px;
+  padding: 4px 8px;
+  font-size: 11px;
 }
 
 #properties-content .property-choice-group-compact .property-choice-button {
