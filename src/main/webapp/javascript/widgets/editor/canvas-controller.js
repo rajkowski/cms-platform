@@ -214,7 +214,7 @@ class CanvasController {
    */
   renderRow(rowId, row) {
     // Find existing row element or create new one
-    let rowElement = document.querySelector(`[data-row-id="${rowId}"]`);
+    let rowElement = this.canvas.querySelector(`.canvas-row[data-row-id="${rowId}"]`);
     
     if (!rowElement) {
       rowElement = document.createElement('div');

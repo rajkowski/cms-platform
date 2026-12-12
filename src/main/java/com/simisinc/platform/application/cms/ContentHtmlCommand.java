@@ -196,6 +196,9 @@ public class ContentHtmlCommand {
       }
       result = replaceUniqueIdTokens(result, resolver);
     }
+    if (hasDraftContent.get()) {
+      context.getRequest().setAttribute("isDraft", "true");
+    }
     return result;
   }
 

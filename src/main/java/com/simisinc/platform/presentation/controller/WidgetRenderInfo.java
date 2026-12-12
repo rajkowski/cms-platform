@@ -19,6 +19,8 @@ package com.simisinc.platform.presentation.controller;
 
 import java.io.Serializable;
 
+import org.apache.commons.lang3.StringUtils;
+
 /**
  * Description
  *
@@ -40,6 +42,9 @@ public class WidgetRenderInfo implements Serializable {
   private String content = null;
   private String visibility = "all";
   private String wrapper = "auto";
+  private String widgetName = null;
+  private boolean draft = false;
+  private boolean incomplete = false;
 
   public WidgetRenderInfo() {
   }
@@ -54,6 +59,8 @@ public class WidgetRenderInfo implements Serializable {
     this.sticky = widget.isSticky();
     this.hr = widget.hasHr();
     this.content = content;
+    this.widgetName = widget.getWidgetName();
+    this.incomplete = StringUtils.isBlank(content);
   }
 
   public int getPageWidgetCount() {
@@ -90,5 +97,21 @@ public class WidgetRenderInfo implements Serializable {
 
   public String getWrapper() {
     return wrapper;
+  }
+
+  public String getWidgetName() {
+    return widgetName;
+  }
+
+  public boolean isDraft() {
+    return draft;
+  }
+
+  public void setDraft(boolean draft) {
+    this.draft = draft;
+  }
+
+  public boolean isIncomplete() {
+    return incomplete;
   }
 }

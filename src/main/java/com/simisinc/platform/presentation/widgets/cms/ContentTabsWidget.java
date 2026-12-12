@@ -53,6 +53,7 @@ public class ContentTabsWidget extends GenericWidget {
     }
 
     ArrayList<ContentTab> contentTabList = new ArrayList<>();
+    boolean hasDraftContent = false;
     for (Map<String, String> valueMap : entriesList) {
       if (valueMap.containsKey("enabled") && "false".equals(valueMap.get("enabled"))) {
         LOG.debug("Tab is not enabled");
@@ -69,6 +70,10 @@ public class ContentTabsWidget extends GenericWidget {
       Content content = LoadContentCommand.loadContentByUniqueId(contentTab.getContentUniqueId());
       if (content != null) {
         html = content.getContent();
+        if ((context.hasRole("admin") || context.hasRole("content-manager")) && content.getDraftContent() != null) {
+          html = content.getDraftContent();
+          hasDraftContent = true;
+        }
       }
 
       if (StringUtils.isBlank(html)) {
@@ -92,6 +97,9 @@ public class ContentTabsWidget extends GenericWidget {
     if (ContentHtmlCommand.canEditContent(context)) {
       context.getRequest().setAttribute("showEditor", "true");
       context.getRequest().setAttribute("returnPage", context.getRequest().getRequestURI());
+    }
+    if (hasDraftContent) {
+      context.getRequest().setAttribute("isDraft", "true");
     }
 
     context.getRequest().setAttribute("icon", context.getPreferences().get("icon"));

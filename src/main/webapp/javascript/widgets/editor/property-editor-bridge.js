@@ -148,8 +148,16 @@ class PropertyEditorBridge {
       }
       
       // Find the widget element in the main canvas
-      // Main canvas uses data-widget-id attribute
-      const widgetElement = document.querySelector(`[data-widget-id="${canvasWidgetId}"]`);
+      let widgetElement = canvasController.canvas
+        ? canvasController.canvas.querySelector(`[data-widget-id="${canvasWidgetId}"]`)
+        : document.querySelector(`[data-widget-id="${canvasWidgetId}"]`);
+      if (!widgetElement && editor.getLayoutManager) {
+        const widgetInLayout = editor.getLayoutManager().getWidget(canvasRowId, canvasColumnId, canvasWidgetId);
+        if (widgetInLayout && canvasController.renderLayout) {
+          canvasController.renderLayout(editor.getLayoutManager().getStructure());
+          widgetElement = canvasController.canvas.querySelector(`[data-widget-id="${canvasWidgetId}"]`);
+        }
+      }
       if (!widgetElement) {
         console.error('PropertyEditorBridge: Widget element not found in main canvas:', canvasWidgetId, 'from preview ID:', widgetId);
         this._handleError('Widget not found in main canvas', new Error(`Widget ${canvasWidgetId} not found`));
@@ -159,10 +167,14 @@ class PropertyEditorBridge {
       
       // Use the canvas controller to select the element
       // This will automatically highlight it and show its properties
+      const columnElement = widgetElement.closest('[data-column-id]');
+      const rowElement = widgetElement.closest('.canvas-row[data-row-id]');
+      const actualRowId = rowElement ? rowElement.getAttribute('data-row-id') : canvasRowId;
+      const actualColumnId = columnElement ? columnElement.getAttribute('data-column-id') : canvasColumnId;
       const context = {
         type: 'widget',
-        rowId: canvasRowId,
-        columnId: canvasColumnId,
+        rowId: actualRowId,
+        columnId: actualColumnId,
         widgetId: canvasWidgetId
       };
       
@@ -226,9 +238,18 @@ class PropertyEditorBridge {
       
       // Find the column element in the main canvas
       // Main canvas uses data-column-id attribute
-      const columnElement = canvasRowId
-        ? document.querySelector(`[data-row-id="${canvasRowId}"] [data-column-id="${canvasColumnId}"]`)
-        : document.querySelector(`[data-column-id="${canvasColumnId}"]`);
+      const canvas = canvasController.canvas || document;
+      let columnElement = canvasRowId
+        ? canvas.querySelector(`[data-row-id="${canvasRowId}"] [data-column-id="${canvasColumnId}"]`)
+        : canvas.querySelector(`[data-column-id="${canvasColumnId}"]`);
+      if (!columnElement && editor.getLayoutManager) {
+        const row = editor.getLayoutManager().getRow(canvasRowId);
+        const columnInLayout = row && row.columns.find(item => item.id === canvasColumnId);
+        if (columnInLayout && canvasController.renderLayout) {
+          canvasController.renderLayout(editor.getLayoutManager().getStructure());
+          columnElement = canvasController.canvas.querySelector(`[data-row-id="${canvasRowId}"] [data-column-id="${canvasColumnId}"]`);
+        }
+      }
       if (!columnElement) {
         console.error('PropertyEditorBridge: Column element not found in main canvas:', canvasColumnId, 'from preview ID:', columnId);
         this._handleError('Column not found in main canvas', new Error(`Column ${canvasColumnId} not found`));
@@ -316,7 +337,14 @@ class PropertyEditorBridge {
       
       // Find the row element in the main canvas
       // Main canvas uses data-row-id attribute
-      const rowElement = document.querySelector(`[data-row-id="${canvasRowId}"]`);
+      let rowElement = (canvasController.canvas || document).querySelector(`.canvas-row[data-row-id="${canvasRowId}"]`);
+      if (!rowElement && editor.getLayoutManager) {
+        const rowInLayout = editor.getLayoutManager().getRow(canvasRowId);
+        if (rowInLayout && canvasController.renderLayout) {
+          canvasController.renderLayout(editor.getLayoutManager().getStructure());
+          rowElement = canvasController.canvas.querySelector(`.canvas-row[data-row-id="${canvasRowId}"]`);
+        }
+      }
       if (!rowElement) {
         console.error('PropertyEditorBridge: Row element not found in main canvas:', canvasRowId, 'from preview ID:', rowId);
         this._handleError('Row not found in main canvas', new Error(`Row ${canvasRowId} not found`));

@@ -731,7 +731,7 @@ class WidgetRegistry {
     });
 
     this.register('datasetViewer', {
-      name: 'Dataset Viewer',
+      name: 'Table from Dataset',
       description: 'Displays a dataset in a table with optional paging, sorting, and filtering controls.',
       category: 'Content',
       icon: 'fa-table',
@@ -976,7 +976,7 @@ class WidgetRegistry {
     });
 
     this.register('itemsList', {
-      name: 'Items List',
+      name: 'Table from Items',
       category: 'Useful Widgets',
       icon: 'fa-list-alt',
       description: 'A list of items',

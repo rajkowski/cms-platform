@@ -695,6 +695,12 @@
         }
       }
 
+      if (state !== 'preview' && window.pageEditor) {
+        const canvasController = window.pageEditor.getCanvasController();
+        canvasController.renderLayout(window.pageEditor.getLayoutManager().getStructure());
+        canvasController.restoreSelection({ updateProperties: false, syncPreview: state === 'preview-layout' });
+      }
+
       if (isPreviewEnabled()) {
         updatePreviewEmptyState();
         previewContainer.classList.add('active');
@@ -859,9 +865,15 @@
         iframeDoc.open();
         iframeDoc.write(html);
         iframeDoc.close();
+        if (window.pageEditor && window.pageEditor.dragDropManager) {
+          window.pageEditor.dragDropManager.attachPreviewDropZone(previewIframe);
+        }
 
         // Apply viewport styles to iframe after content loads
         previewIframe.onload = function() {
+          if (window.pageEditor && window.pageEditor.dragDropManager) {
+            window.pageEditor.dragDropManager.attachPreviewDropZone(previewIframe);
+          }
           try {
             if (previewIframe.contentWindow) {
               previewIframe.contentWindow.scrollTo(scrollX, scrollY);

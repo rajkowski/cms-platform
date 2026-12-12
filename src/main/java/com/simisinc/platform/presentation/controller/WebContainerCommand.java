@@ -54,6 +54,7 @@ import com.simisinc.platform.domain.model.items.Collection;
 import com.simisinc.platform.domain.model.items.Item;
 import com.simisinc.platform.presentation.widgets.cms.WebContainerContext;
 import com.zeroio.platform.ApplicationInfo;
+import com.zeroio.platform.infrastructure.database.WorkspaceContextManager;
 
 /**
  * Process for executing the widgets on a web page
@@ -131,8 +132,13 @@ public class WebContainerCommand implements Serializable {
       }
 
       // Process the section
-      boolean sectionAdded = false;
       SectionRenderInfo sectionRenderInfo = new SectionRenderInfo(section);
+      boolean sectionAdded = isPreviewMode;
+      if (isPreviewMode) {
+        containerRenderInfo.setHasWidgets(true);
+        sectionRenderInfo.setHasWidgets(true);
+        containerRenderInfo.addSection(sectionRenderInfo);
+      }
       LOG.debug("  Columns: " + section.getColumns().size());
       for (Column column : section.getColumns()) {
 
@@ -146,8 +152,12 @@ public class WebContainerCommand implements Serializable {
         }
 
         // Process the column
-        boolean columnAdded = false;
         ColumnRenderInfo columnRenderInfo = new ColumnRenderInfo(column);
+        boolean columnAdded = isPreviewMode;
+        if (isPreviewMode) {
+          columnRenderInfo.setHasWidgets(true);
+          sectionRenderInfo.addColumn(columnRenderInfo);
+        }
         LOG.debug("  Widgets: " + column.getWidgets().size());
         for (Widget widget : column.getWidgets()) {
 
@@ -541,6 +551,7 @@ public class WebContainerCommand implements Serializable {
               webContainerContext.setEmbedded(true);
             }
             WidgetRenderInfo widgetRenderInfo = new WidgetRenderInfo(widget, widgetContent);
+            widgetRenderInfo.setDraft("true".equals(pageRequest.getAttribute("isDraft")));
             if (!sectionAdded) {
               sectionAdded = true;
               containerRenderInfo.setHasWidgets(true);
@@ -551,6 +562,10 @@ public class WebContainerCommand implements Serializable {
               columnAdded = true;
               sectionRenderInfo.addColumn(columnRenderInfo);
             }
+            columnRenderInfo.addWidget(widgetRenderInfo);
+          } else if (isPreviewMode) {
+            WidgetRenderInfo widgetRenderInfo = new WidgetRenderInfo(widget, widgetContent);
+            widgetRenderInfo.setDraft("true".equals(pageRequest.getAttribute("isDraft")));
             columnRenderInfo.addWidget(widgetRenderInfo);
           }
 

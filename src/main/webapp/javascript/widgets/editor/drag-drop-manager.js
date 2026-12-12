@@ -24,6 +24,11 @@ class DragDropManager {
   init() {
     this.initPaletteItems();
     this.initCanvasListeners();
+    const previewIframe = document.getElementById('preview-iframe');
+    if (previewIframe) {
+      previewIframe.addEventListener('load', () => this.attachPreviewDropZone(previewIframe));
+    }
+    this.attachPreviewContainerDropZone();
   }
   
   /**
@@ -276,9 +281,7 @@ class DragDropManager {
       const targetRowId = this.rowPlaceholder ? this.rowPlaceholder.nextElementSibling?.getAttribute('data-row-id') : null;
       const columnLayout = this.draggedData.layout.split(',');
       const rowId = this.editor.getLayoutManager().addRow(columnLayout, targetRowId);
-      
-      this.editor.getCanvasController().renderLayout(this.editor.getLayoutManager().getStructure());
-      this.editor.saveToHistory();
+      this.commitLayoutChange(null, rowId);
 
     } else if (type === 'pattern') {
       const targetRowId = this.rowPlaceholder ? this.rowPlaceholder.nextElementSibling?.getAttribute('data-row-id') : null;
@@ -292,30 +295,7 @@ class DragDropManager {
       
       // Add widget to the first column
       const newWidgetId = this.editor.getLayoutManager().addWidget(rowId, row.columns[0].id, this.draggedData.type);
-
-      // If this is the first row, re-render the whole layout to clear the placeholder
-      if (this.editor.getLayoutManager().getStructure().rows.length === 1) {
-        this.editor.getCanvasController().renderLayout(this.editor.getLayoutManager().getStructure());
-      } else {
-        // Otherwise, just render the new row for better performance
-        this.editor.getCanvasController().renderRow(rowId, row);
-      }
-      
-      // Highlight the newly added widget and show its properties
-      setTimeout(() => {
-        const newWidgetElement = document.querySelector(`[data-widget-id="${newWidgetId}"]`);
-        if (newWidgetElement) {
-          this.editor.getCanvasController().selectElement(newWidgetElement, {
-            type: 'widget',
-            rowId: rowId,
-            columnId: row.columns[0].id,
-            widgetId: newWidgetId
-          });
-        }
-      }, 0);
-      
-      // Save to history
-      this.editor.saveToHistory();
+      this.commitLayoutChange(newWidgetId, rowId);
     }
   }
   
@@ -386,13 +366,15 @@ class DragDropManager {
   /**
    * Handle drop on a specific column
    */
-  handleColumnDrop(columnElement, rowId, columnId) {
+  handleColumnDrop(columnElement, rowId, columnId, targetWidgetIdOverride) {
     console.log('Dropped on column:', rowId, columnId);
 
     if (this.draggedType === 'pattern') {
       const pattern = this.draggedData.pattern;
       if (pattern.kind === 'widget') {
-        const targetWidgetId = this.widgetPlaceholder ? this.widgetPlaceholder.nextElementSibling?.getAttribute('data-widget-id') : null;
+        const targetWidgetId = targetWidgetIdOverride !== undefined
+          ? targetWidgetIdOverride
+          : (this.widgetPlaceholder ? this.widgetPlaceholder.nextElementSibling?.getAttribute('data-widget-id') : null);
         this.insertPatternWidget(rowId, columnId, pattern.content, targetWidgetId);
       } else {
         this.insertPattern(pattern, rowId);
@@ -401,7 +383,9 @@ class DragDropManager {
     }
 
     if (this.draggedType === 'widget') {
-      const targetWidgetId = this.widgetPlaceholder ? this.widgetPlaceholder.nextElementSibling?.getAttribute('data-widget-id') : null;
+      const targetWidgetId = targetWidgetIdOverride !== undefined
+        ? targetWidgetIdOverride
+        : (this.widgetPlaceholder ? this.widgetPlaceholder.nextElementSibling?.getAttribute('data-widget-id') : null);
       let newWidgetId = null;
 
       // If the widget is from the palette, it has a 'type'
@@ -421,25 +405,208 @@ class DragDropManager {
         // Adding a new widget from the palette
         newWidgetId = this.editor.getLayoutManager().addWidget(rowId, columnId, this.draggedData.type, targetWidgetId);
       }
-      
-      // Re-render the whole layout to reflect the change
-      this.editor.getCanvasController().renderLayout(this.editor.getLayoutManager().getStructure());
-      
-      // Highlight the newly added/moved widget and show its properties
-      setTimeout(() => {
-        const newWidgetElement = document.querySelector(`[data-widget-id="${newWidgetId}"]`);
-        if (newWidgetElement) {
-          this.editor.getCanvasController().selectElement(newWidgetElement, {
-            type: 'widget',
-            rowId: rowId,
-            columnId: columnId,
-            widgetId: newWidgetId
-          });
+      this.commitLayoutChange(newWidgetId, rowId);
+    }
+  }
+
+  attachPreviewDropZone(iframe) {
+    const previewDocument = iframe && (iframe.contentDocument || iframe.contentWindow?.document);
+    if (!previewDocument || previewDocument.documentElement?.dataset.editorDropZone === 'true') {
+      return;
+    }
+    previewDocument.documentElement.dataset.editorDropZone = 'true';
+
+    const clearDropHighlights = () => {
+      previewDocument.querySelectorAll('.preview-drop-active-row, .preview-drop-active-column')
+        .forEach(element => element.classList.remove('preview-drop-active-row', 'preview-drop-active-column'));
+    };
+
+    previewDocument.addEventListener('dragover', event => {
+      if (!this.draggedType || !['widget', 'layout', 'pattern'].includes(this.draggedType)) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      event.dataTransfer.dropEffect = 'copy';
+      clearDropHighlights();
+
+      const target = event.target instanceof iframe.contentWindow.Element ? event.target : null;
+      const column = target && target.closest('[data-col-id]');
+      const row = target && target.closest('[data-row-id]');
+      if (this.draggedType === 'widget' ||
+          (this.draggedType === 'pattern' && this.draggedData.pattern.kind === 'widget')) {
+        if (column) {
+          column.classList.add('preview-drop-active-column');
         }
-      }, 0);
-      
-      // Save to history
-      this.editor.saveToHistory();
+      } else if (row) {
+        row.classList.add('preview-drop-active-row');
+      }
+    });
+
+    previewDocument.addEventListener('dragleave', event => {
+      if (!previewDocument.contains(event.relatedTarget)) {
+        clearDropHighlights();
+      }
+    });
+
+    previewDocument.addEventListener('drop', event => {
+      if (!this.draggedType || !['widget', 'layout', 'pattern'].includes(this.draggedType)) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      clearDropHighlights();
+
+      const target = event.target instanceof iframe.contentWindow.Element ? event.target : null;
+      if (this.draggedType === 'widget' ||
+          (this.draggedType === 'pattern' && this.draggedData.pattern.kind === 'widget')) {
+        this.dropWidgetIntoPreview(target, event.clientY);
+      } else {
+        this.dropStructureIntoPreview(target, event.clientY);
+      }
+    });
+
+    previewDocument.addEventListener('dragend', clearDropHighlights);
+  }
+
+  attachPreviewContainerDropZone() {
+    const container = document.getElementById('preview-container');
+    if (!container) {
+      return;
+    }
+
+    container.addEventListener('dragover', event => {
+      if (!this.draggedType || !['widget', 'layout', 'pattern'].includes(this.draggedType)) {
+        return;
+      }
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'copy';
+      container.classList.add('preview-drop-active');
+    });
+
+    container.addEventListener('dragleave', event => {
+      if (!container.contains(event.relatedTarget)) {
+        container.classList.remove('preview-drop-active');
+      }
+    });
+
+    container.addEventListener('drop', event => {
+      if (!this.draggedType || !['widget', 'layout', 'pattern'].includes(this.draggedType)) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      container.classList.remove('preview-drop-active');
+
+      if (this.draggedType === 'widget' ||
+          (this.draggedType === 'pattern' && this.draggedData.pattern.kind === 'widget')) {
+        this.dropWidgetIntoPreview(null, event.clientY);
+      } else {
+        this.dropStructureIntoPreview(null, event.clientY);
+      }
+    });
+
+    container.addEventListener('dragend', () => container.classList.remove('preview-drop-active'));
+  }
+
+  dropWidgetIntoPreview(target, clientY) {
+    const column = target && target.closest('[data-col-id]');
+    const row = target && target.closest('[data-row-id]');
+    if (column && row) {
+      const rowId = row.getAttribute('data-row-id');
+      const columnId = column.getAttribute('data-col-id');
+      const targetWidgetId = this.findPreviewTargetWidget(column, clientY);
+      this.handleColumnDrop(column, rowId, columnId, targetWidgetId);
+      return;
+    }
+
+    if (this.draggedType === 'pattern') {
+      this.insertPattern(this.draggedData.pattern);
+      return;
+    }
+
+    const targetRowId = this.findPreviewTargetRow(target, clientY);
+    const rowId = this.editor.getLayoutManager().addRow(['small-12'], targetRowId);
+    const newRow = this.editor.getLayoutManager().getRow(rowId);
+    this.editor.getLayoutManager().addWidget(rowId, newRow.columns[0].id, this.draggedData.type);
+    this.commitPreviewInsertion(rowId);
+  }
+
+  dropStructureIntoPreview(target, clientY) {
+    const targetRowId = this.findPreviewTargetRow(target, clientY);
+    if (this.draggedType === 'layout') {
+      const rowId = this.editor.getLayoutManager().addRow(this.draggedData.layout.split(','), targetRowId);
+      this.commitPreviewInsertion(rowId);
+      return;
+    }
+    this.insertPattern(this.draggedData.pattern, targetRowId);
+  }
+
+  findPreviewTargetRow(target, clientY) {
+    const row = target && target.closest('[data-row-id]');
+    if (!row) {
+      return null;
+    }
+    const rect = row.getBoundingClientRect();
+    const rows = Array.from(row.ownerDocument.querySelectorAll('[data-row-id]'));
+    if (clientY <= rect.top + (rect.height / 2)) {
+      return row.getAttribute('data-row-id');
+    }
+    const nextRow = rows[rows.indexOf(row) + 1];
+    return nextRow ? nextRow.getAttribute('data-row-id') : null;
+  }
+
+  findPreviewTargetWidget(column, clientY) {
+    const widgets = Array.from(column.querySelectorAll('[data-widget]'));
+    for (const widget of widgets) {
+      const rect = widget.getBoundingClientRect();
+      if (clientY <= rect.top + (rect.height / 2)) {
+        return widget.getAttribute('data-widget');
+      }
+    }
+    return null;
+  }
+
+  commitPreviewInsertion(rowId) {
+    const structure = this.editor.getLayoutManager().getStructure();
+    const row = structure.rows.find(item => item.id === rowId);
+    const column = row && row.columns[row.columns.length - 1];
+    const widget = column && column.widgets[column.widgets.length - 1];
+    this.commitLayoutChange(widget ? widget.id : null, rowId);
+  }
+
+  commitLayoutChange(widgetId = null, rowId = null) {
+    const canvasController = this.editor.getCanvasController();
+    canvasController.renderLayout(this.editor.getLayoutManager().getStructure());
+    this.editor.saveToHistory();
+    this.selectAfterDrop(canvasController, widgetId, rowId);
+  }
+
+  selectAfterDrop(canvasController, widgetId = null, rowId = null) {
+    const canvas = canvasController.canvas;
+    if (!canvas) {
+      return;
+    }
+    const widget = widgetId ? canvas.querySelector(`[data-widget-id="${widgetId}"]`) : null;
+    if (widget) {
+      const column = widget.closest('[data-column-id]');
+      const row = widget.closest('.canvas-row[data-row-id]');
+      const context = {
+        type: 'widget',
+        rowId: row ? row.getAttribute('data-row-id') : null,
+        columnId: column ? column.getAttribute('data-column-id') : null,
+        widgetId
+      };
+      canvasController.selectElement(widget, context, { skipPreviewRefresh: true });
+      widget.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    if (rowId) {
+      const row = canvas.querySelector(`.canvas-row[data-row-id="${rowId}"]`);
+      if (row) {
+        canvasController.selectElement(row, { type: 'row', rowId }, { skipPreviewRefresh: true });
+        row.scrollIntoView({ block: 'nearest' });
+      }
     }
   }
 
@@ -489,11 +656,7 @@ class DragDropManager {
       layoutManager.structure.rows.push(row);
     }
 
-    this.editor.getCanvasController().renderLayout(layoutManager.getStructure());
-    this.editor.saveToHistory();
-    document.dispatchEvent(new CustomEvent('layoutChanged', {
-      detail: { source: 'canvas' }
-    }));
+    this.commitLayoutChange(null, row.id);
   }
 
   insertPatternWidget(rowId, columnId, source, targetWidgetId) {
@@ -514,11 +677,7 @@ class DragDropManager {
       column.widgets.push(widget);
     }
 
-    this.editor.getCanvasController().renderLayout(layoutManager.getStructure());
-    this.editor.saveToHistory();
-    document.dispatchEvent(new CustomEvent('layoutChanged', {
-      detail: { source: 'canvas' }
-    }));
+    this.commitLayoutChange(widget.id);
   }
 
   clonePatternRow(source) {
