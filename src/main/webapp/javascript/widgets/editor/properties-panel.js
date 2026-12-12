@@ -62,6 +62,10 @@ class PropertiesPanel {
   setPropertiesContent(html, context) {
     this.currentContext = { ...context };
     this.content.innerHTML = `${this.renderPropertiesBreadcrumbs(context)}${html}`;
+    const scrollContainer = this.content.closest('.right-panel-tab-content');
+    if (scrollContainer) {
+      scrollContainer.scrollTop = 0;
+    }
     this.content.querySelectorAll('[data-property-context]').forEach(button => {
       button.addEventListener('click', () => {
         const type = button.getAttribute('data-property-context');
@@ -1078,7 +1082,12 @@ class PropertiesPanel {
       </div>`;
     };
     
-    let html = `<h6>${definition.name} Properties</h6>`;
+    let html = `<div class="properties-heading">
+      <div>
+        <h6>${this.escapeHtml(definition.name)} Properties</h6>
+        ${definition.description ? `<p>${this.escapeHtml(definition.description)}</p>` : ''}
+      </div>
+    </div>`;
     
     // Get the page link for generating unique IDs
     let pageLink = 'page';
@@ -1090,11 +1099,18 @@ class PropertiesPanel {
       }
     }
     
-    // Render property fields
-    for (const [propName, propDef] of Object.entries(definition.properties)) {
-      // Pass the value if it exists in widget.properties, otherwise pass undefined
-      const propValue = widget.properties.hasOwnProperty(propName) ? widget.properties[propName] : undefined;
-      html += this.renderPropertyField(propName, propDef, propValue, pageLink);
+    const widgetProperties = Object.entries(definition.properties);
+    if (widgetProperties.length > 0) {
+      html += `<section class="property-section widget-specific-properties">
+        <div class="property-section-title">
+          <span>Widget Specific</span>
+          <span class="property-section-hint">Primary options</span>
+        </div>`;
+      for (const [propName, propDef] of widgetProperties) {
+        const propValue = widget.properties.hasOwnProperty(propName) ? widget.properties[propName] : undefined;
+        html += this.renderPropertyField(propName, propDef, propValue, pageLink);
+      }
+      html += `</section>`;
     }
 
     html += `<section class="property-section">
@@ -1107,27 +1123,36 @@ class PropertiesPanel {
       ${renderWidgetChoiceControl('widget-alignment', 'Align Text', widgetAlignmentOptions, widgetAlignment)}
     </section>`;
     
-    // Add Additional CSS Classes field
-    html += `<div style="border-top:1px solid #ddd;padding-top:10px;margin-top:10px;">`;
-    html += `<section class="property-section">`;
-    html += `<div class="property-section-title"><span>Behavior</span></div>`;
-    html += `<label class="property-switch-row" for="widget-hr">`;
-    html += `<span><strong>Horizontal line</strong><small>Add a divider before this widget.</small></span>`;
-    html += `<span class="property-switch">`;
-    html += `<input type="checkbox" id="widget-hr" ${widget.hr ? 'checked' : ''} />`;
-    html += `<span class="property-switch-track" aria-hidden="true"></span>`;
-    html += `</span>`;
-    html += `</label>`;
-    html += `</section>`;
-    html += `<div class="property-group">`;
-    html += `<label style="margin-bottom:10px;"><input type="checkbox" id="widget-sticky" ${widget.sticky ? 'checked' : ''} /> Sticky</label>`;
-    html += `</div>`;
-    html += `<div class="property-group">`;
-    html += `<div class="property-label">Additional CSS Classes</div>`;
-    html += `<input type="text" class="property-input" id="widget-css-class" value="${this.escapeHtml(customWidgetClasses)}" placeholder="e.g., margin-50" />`;
-    html += `<div style="font-size:12px;color:#666;margin-top:5px;">Any additional custom classes (space-separated)</div>`;
-    html += `</div>`;
-    html += `</div>`;
+    html += `<section class="property-section">
+      <div class="property-section-title">
+        <span>Behavior</span>
+      </div>
+      <label class="property-switch-row" for="widget-hr">
+        <span>
+          <strong>Horizontal line</strong>
+          <small>Add a divider before this widget.</small>
+        </span>
+        <span class="property-switch">
+          <input type="checkbox" id="widget-hr" ${widget.hr ? 'checked' : ''} />
+          <span class="property-switch-track" aria-hidden="true"></span>
+        </span>
+      </label>
+      <label class="property-switch-row" for="widget-sticky">
+        <span>
+          <strong>Sticky</strong>
+          <small>Keep this widget in view while the page scrolls.</small>
+        </span>
+        <span class="property-switch">
+          <input type="checkbox" id="widget-sticky" ${widget.sticky ? 'checked' : ''} />
+          <span class="property-switch-track" aria-hidden="true"></span>
+        </span>
+      </label>
+      <div class="property-group widget-css-class-control">
+        <div class="property-label">Additional CSS Classes</div>
+        <input type="text" class="property-input" id="widget-css-class" value="${this.escapeHtml(customWidgetClasses)}" placeholder="e.g., margin-50" />
+        <p class="property-help">Any additional custom classes (space-separated)</p>
+      </div>
+    </section>`;
     
     this.setPropertiesContent(html, { type: 'widget', rowId, columnId, widgetId });
 
