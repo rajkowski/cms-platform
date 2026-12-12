@@ -1339,4 +1339,28 @@ describe('Visual page editor selection controls', () => {
 
     listeners.message({ data: { type: 'previewHover:disable' } });
   });
+
+  test.each([
+    ['successful publish', true, false],
+    ['partial publish', true, true],
+    ['failed publish', false, true]
+  ])('refreshes preview only after a %s', (name, layoutSuccess, infoFailed) => {
+    const saveBtn = document.createElement('button');
+    const editor = Object.create(PageEditor.prototype);
+    editor.elements = { saveBtn };
+    editor.hideLoadingIndicator = jest.fn();
+    editor.updateSaveIndicator = jest.fn();
+    editor.showSaveToast = jest.fn();
+    const refreshPreview = jest.fn();
+    window.refreshPreview = refreshPreview;
+
+    editor.processSaveResults({
+      layout: { needed: true, success: layoutSuccess, error: layoutSuccess ? null : 'layout failed' },
+      info: { needed: infoFailed, success: false, error: 'info failed' },
+      css: { needed: false, success: false, error: null }
+    }, 'Publish');
+
+    expect(refreshPreview).toHaveBeenCalledTimes(layoutSuccess ? 1 : 0);
+    delete window.refreshPreview;
+  });
 });

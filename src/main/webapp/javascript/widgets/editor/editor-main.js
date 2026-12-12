@@ -1147,6 +1147,10 @@ class PageEditor {
         this.elements.saveBtn.innerHTML = originalSaveContent;
       }, 3000);
     }
+
+    if (results.layout.success && typeof window.refreshPreview === 'function') {
+      window.refreshPreview();
+    }
   }
   
   /**
