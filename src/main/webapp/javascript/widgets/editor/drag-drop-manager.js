@@ -491,7 +491,9 @@ class DragDropManager {
 
     this.editor.getCanvasController().renderLayout(layoutManager.getStructure());
     this.editor.saveToHistory();
-    document.dispatchEvent(new CustomEvent('layoutChanged'));
+    document.dispatchEvent(new CustomEvent('layoutChanged', {
+      detail: { source: 'canvas' }
+    }));
   }
 
   insertPatternWidget(rowId, columnId, source, targetWidgetId) {
@@ -514,7 +516,9 @@ class DragDropManager {
 
     this.editor.getCanvasController().renderLayout(layoutManager.getStructure());
     this.editor.saveToHistory();
-    document.dispatchEvent(new CustomEvent('layoutChanged'));
+    document.dispatchEvent(new CustomEvent('layoutChanged', {
+      detail: { source: 'canvas' }
+    }));
   }
 
   clonePatternRow(source) {

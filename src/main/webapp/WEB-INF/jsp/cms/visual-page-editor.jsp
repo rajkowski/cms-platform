@@ -570,6 +570,9 @@
     const openLayoutEditorButton = document.getElementById('open-layout-editor-btn');
     const openSplitEditorButton = document.getElementById('open-split-editor-btn');
     const previewFitToggle = document.getElementById('toggle-preview-fit');
+    let previewRequestNumber = 0;
+    let previewRequestController = null;
+    let layoutPreviewRefreshTimer = null;
 
     function clearEditorSelection() {
       if (!window.pageEditor) {
@@ -705,6 +708,11 @@
       } else {
         previewContainer.classList.remove('active');
         previewIframe.classList.remove('active');
+        if (previewRequestController) {
+          previewRequestController.abort();
+          previewRequestController = null;
+        }
+        previewRequestNumber++;
         // Clear any locked selections in the preview hover system when disabling preview
         if (window.previewHoverManager && typeof window.previewHoverManager.clearLockedSelection === 'function') {
           window.previewHoverManager.clearLockedSelection();
@@ -774,7 +782,12 @@
       if (!isPreviewEnabled()) {
         return;
       }
+      if (previewRequestController) {
+        previewRequestController.abort();
+      }
+      const requestNumber = ++previewRequestNumber;
       if (updatePreviewEmptyState()) {
+        previewRequestController = null;
         if (window.pageEditor) {
           window.pageEditor.hideLoadingIndicator();
         }
@@ -799,6 +812,9 @@
         window.pageEditor.showLoadingIndicator('Loading preview...');
       }
 
+      previewRequestController = new AbortController();
+      const requestController = previewRequestController;
+
       // Get the current editor data as XML
       const layoutManager = window.pageEditor.getLayoutManager();
       const designerData = layoutManager.toXML(forPreview=true);
@@ -820,7 +836,8 @@
       
       fetch(webPageLink, {
         method: 'POST',
-        body: formData
+        body: formData,
+        signal: requestController.signal
       })
       .then(response => {
         if (!response.ok) {
@@ -829,6 +846,10 @@
         return response.text();
       })
       .then(html => {
+        if (requestNumber !== previewRequestNumber) {
+          return;
+        }
+        previewRequestController = null;
         // Hide loading indicator
         if (window.pageEditor) {
           window.pageEditor.hideLoadingIndicator();
@@ -880,6 +901,10 @@
         cleanupDragulaArtifacts();
       })
       .catch(error => {
+        if (error.name === 'AbortError' || requestNumber !== previewRequestNumber) {
+          return;
+        }
+        previewRequestController = null;
         // Hide loading indicator
         if (window.pageEditor) {
           window.pageEditor.hideLoadingIndicator();
@@ -1038,9 +1063,10 @@
     // Listen for layout changes to keep preview in sync
     document.addEventListener('layoutChanged', function(e) {
       if (isPreviewEnabled()) {
-        setTimeout(() => {
+        clearTimeout(layoutPreviewRefreshTimer);
+        layoutPreviewRefreshTimer = setTimeout(() => {
           refreshPreview();
-        }, 50);
+        }, 0);
       }
     });
 
