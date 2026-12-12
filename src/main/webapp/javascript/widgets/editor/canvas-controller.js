@@ -1883,6 +1883,13 @@ class CanvasController {
         controls.style.right = '';
       }
     }
+    if (this.canvas) {
+      this.canvas.querySelectorAll('.canvas-row.selected, .canvas-column.selected, .canvas-widget.selected')
+        .forEach(element => {
+          element.classList.remove('selected');
+          element.classList.remove('selection-controls-hidden');
+        });
+    }
     this.selectedElement = null;
     this.selectedContext = null;
     this.selectionControlsVisible = true;

@@ -2847,7 +2847,12 @@ class PropertiesPanel {
   clear() {
     // Clean up editors before clearing content
     this.cleanupHtmlEditors();
-    
+
+    const canvasController = this.editor?.getCanvasController ? this.editor.getCanvasController() : null;
+    if (canvasController && typeof canvasController.clearSelection === 'function') {
+      canvasController.clearSelection();
+    }
+
     this.currentContext = { type: 'page' };
     this.clearHighlight();
     this.showPageProperties();

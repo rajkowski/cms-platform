@@ -528,6 +528,42 @@
     const openSplitEditorButton = document.getElementById('open-split-editor-btn');
     const previewFitToggle = document.getElementById('toggle-preview-fit');
 
+    function clearEditorSelection() {
+      if (!window.pageEditor) {
+        return;
+      }
+      const panel = window.pageEditor.getPropertiesPanel();
+      if (panel && typeof panel.clear === 'function') {
+        panel.clear();
+      } else {
+        const controller = window.pageEditor.getCanvasController();
+        if (controller && typeof controller.clearSelection === 'function') {
+          controller.clearSelection();
+        }
+        if (window.previewHoverManager && typeof window.previewHoverManager.clearSelection === 'function') {
+          window.previewHoverManager.clearSelection();
+        }
+      }
+    }
+
+    if (editorContainer) {
+      editorContainer.addEventListener('click', function(event) {
+        if (event.target.closest('#widget-palette, #properties-panel')) {
+          return;
+        }
+        const component = event.target.closest(
+          '[data-row-id], [data-column-id], [data-widget-id], .empty-canvas, .element-controls, .preview-hover-button, .preview-hover-outline'
+        );
+        if (component) {
+          return;
+        }
+        if (event.target.closest('button, a, input, select, textarea, summary')) {
+          return;
+        }
+        clearEditorSelection();
+      });
+    }
+
     // Guard: cleanup any lingering Dragula artifacts that may affect scrolling
     function cleanupDragulaArtifacts() {
       try {

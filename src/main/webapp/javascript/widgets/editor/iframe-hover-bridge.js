@@ -25,6 +25,7 @@
 
     init() {
       console.debug('IframeHoverBridge: Initializing');
+      this.ensureComponentCursorStyle();
       
       // Store bound functions for proper cleanup
       if (!this.boundMouseMove) {
@@ -64,8 +65,36 @@
       }
       this.isEnabled = false;
       this.lastElement = null;
+      this.removeComponentCursorStyle();
       // Tell parent to hide outline
       window.parent.postMessage({ type: 'previewHover:elementLost' }, '*');
+    },
+
+    ensureComponentCursorStyle() {
+      if (document.getElementById('preview-hover-component-cursor')) {
+        return;
+      }
+
+      const style = document.createElement('style');
+      style.id = 'preview-hover-component-cursor';
+      style.textContent = `
+        [data-row-id],
+        [data-row-id] *,
+        [data-col-id],
+        [data-col-id] *,
+        [data-widget],
+        [data-widget] * {
+          cursor: pointer !important;
+        }
+      `;
+      (document.head || document.documentElement).appendChild(style);
+    },
+
+    removeComponentCursorStyle() {
+      const style = document.getElementById('preview-hover-component-cursor');
+      if (style) {
+        style.remove();
+      }
     },
 
     onMouseMove(event) {
@@ -219,6 +248,7 @@
       }
 
       if (!element || !id) {
+        window.parent.postMessage({ type: 'previewHover:backgroundSelected' }, '*');
         return;
       }
 

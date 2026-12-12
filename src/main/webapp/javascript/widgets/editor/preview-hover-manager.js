@@ -119,8 +119,33 @@ class PreviewHoverManager {
         this._handleIframeElementLost();
       } else if (event.data.type === 'previewHover:elementSelected' && event.data.data) {
         this._handleIframeElementSelected(event.data.data);
+      } else if (event.data.type === 'previewHover:backgroundSelected') {
+        this._handleIframeBackgroundSelected();
       }
     });
+  }
+
+  _handleIframeBackgroundSelected() {
+    if (!this.isEnabled) {
+      return;
+    }
+
+    const editor = typeof window !== 'undefined' ? window.pageEditor : null;
+    const propertiesPanel = editor && typeof editor.getPropertiesPanel === 'function'
+      ? editor.getPropertiesPanel()
+      : this.propertyEditorAPI;
+    if (propertiesPanel && typeof propertiesPanel.clear === 'function') {
+      propertiesPanel.clear();
+      return;
+    }
+
+    const canvasController = editor && typeof editor.getCanvasController === 'function'
+      ? editor.getCanvasController()
+      : null;
+    if (canvasController && typeof canvasController.clearSelection === 'function') {
+      canvasController.clearSelection();
+    }
+    this.clearSelection();
   }
 
   /**
