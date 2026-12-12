@@ -387,7 +387,7 @@ class CanvasController {
     
     // Make it a drop zone for widgets
     const dropZoneId = this.editor.dragDropManager.registerDropZone(columnElement, {
-      accept: ['widget'],
+      accept: ['widget', 'pattern'],
       onDrop: (e, type, data) => {
         this.editor.dragDropManager.handleColumnDrop(columnElement, rowId, column.id);
       }

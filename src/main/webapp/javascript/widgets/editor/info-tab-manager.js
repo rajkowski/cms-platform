@@ -279,7 +279,7 @@ class InfoTabManager {
           <div class="version-history-header">
             <label class="property-label">Layout Versions</label>
             <button type="button" id="refresh-page-versions-btn" class="button tiny secondary radius no-gap" title="Refresh version list">
-              <i class="far fa-rotate"></i>
+              <i class="fas fa-rotate"></i>
             </button>
           </div>
           <div id="page-version-history" class="version-history-container">

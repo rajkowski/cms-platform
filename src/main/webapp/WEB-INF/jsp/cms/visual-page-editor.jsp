@@ -127,16 +127,21 @@
   
   <!-- Main Editor Container -->
   <div id="visual-page-editor-container" class="preview-only">
-    
+
+    <!-- Condensed Editor Navigation -->
+    <nav id="editor-left-sidebar" aria-label="Page editor panels">
+      <ul class="editor-sidebar-tabs" role="tablist" aria-orientation="vertical">
+        <li><a href="#pages-tab" class="active" role="tab" aria-selected="true" aria-controls="pages-tab" title="Pages"><i class="${font:far()} fa-file-lines" aria-hidden="true"></i><span>Pages</span></a></li>
+        <li><a href="#layouts-tab" role="tab" aria-selected="false" aria-controls="layouts-tab" title="Layouts"><i class="${font:far()} fa-table-columns" aria-hidden="true"></i><span>Layouts</span></a></li>
+        <li><a href="#widgets-tab" role="tab" aria-selected="false" aria-controls="widgets-tab" title="Widgets"><i class="${font:far()} fa-puzzle-piece" aria-hidden="true"></i><span>Widgets</span></a></li>
+        <li><a href="#patterns-tab" role="tab" aria-selected="false" aria-controls="patterns-tab" title="Patterns"><i class="${font:far()} fa-shapes" aria-hidden="true"></i><span>Patterns</span></a></li>
+        <li><a href="#ai-tab" role="tab" aria-selected="false" aria-controls="ai-tab" title="AI"><i class="${font:far()} fa-wand-magic-sparkles" aria-hidden="true"></i><span>AI</span></a></li>
+      </ul>
+    </nav>
+
     <!-- Widget Palette -->
     <div id="widget-palette">
       <div class="palette-tabs-container">
-        <ul class="tabs-nav">
-          <li><a href="#pages-tab" class="active">Pages</a></li>
-          <li><a href="#layouts-tab">Layouts</a></li>
-          <li><a href="#widgets-tab">Widgets</a></li>
-        </ul>
-
         <div id="widgets-tab" class="tab-content">
           <div style="margin-bottom: 15px;">
             <input type="text" id="widget-search" class="property-input" placeholder="Search widgets..." style="width: 100%; padding: 10px; font-size: 14px;" />
@@ -222,6 +227,29 @@
           </div>
         </div>
 
+        <div id="patterns-tab" class="tab-content" role="tabpanel">
+          <div class="patterns-panel-header">
+            <h6>Patterns</h6>
+            <p>Save and reuse widgets, columns, or sections.</p>
+          </div>
+          <button type="button" id="save-pattern-btn" class="button expanded secondary radius">
+            <i class="${font:far()} fa-bookmark" aria-hidden="true"></i> Save Selection
+          </button>
+          <div class="patterns-file-actions">
+            <button type="button" id="upload-patterns-btn" class="button tiny secondary radius">
+              <i class="${font:far()} fa-upload" aria-hidden="true"></i> Upload
+            </button>
+            <button type="button" id="download-patterns-btn" class="button tiny secondary radius">
+              <i class="${font:far()} fa-download" aria-hidden="true"></i> Download
+            </button>
+            <input type="file" id="patterns-file-input" accept="application/json,.json" hidden />
+          </div>
+          <p id="patterns-status" class="patterns-status" role="status" aria-live="polite"></p>
+          <div id="patterns-list" class="patterns-list">
+            <p class="patterns-empty">No saved patterns yet. Select an element in the editor and save it here.</p>
+          </div>
+        </div>
+
         <div id="pages-tab" class="tab-content active">
           <div style="margin-bottom: 10px;">
             <input type="text" id="pages-search" class="property-input" placeholder="Search pages..." style="width: 100%; padding: 10px; font-size: 14px;" />
@@ -250,6 +278,20 @@
           <ul id="web-page-list">
             <!-- Web pages will be dynamically inserted here -->
           </ul>
+        </div>
+
+        <div id="ai-tab" class="tab-content" role="tabpanel">
+          <div class="ai-panel-intro">
+            <span class="ai-panel-icon"><i class="${font:far()} fa-wand-magic-sparkles" aria-hidden="true"></i></span>
+            <h6>AI Assistant</h6>
+            <p>Describe a section or composition you want to create.</p>
+          </div>
+          <label for="ai-page-prompt" class="show-for-sr">Describe what to create</label>
+          <textarea id="ai-page-prompt" class="property-input ai-page-prompt" placeholder="Create a two-column hero with a heading, supporting text, and a call to action..." rows="7"></textarea>
+          <button type="button" class="button expanded secondary radius" disabled>
+            <i class="${font:far()} fa-sparkles" aria-hidden="true"></i> Generate
+          </button>
+          <p class="ai-panel-note">AI generation is ready for an AI service integration.</p>
         </div>
 
       </div>
@@ -451,6 +493,7 @@
   <script src="${ctx}/javascript/widgets/editor/properties-panel.js"></script>
   <script src="${ctx}/javascript/widgets/editor/inline-preview-content-editor.js"></script>
   <script src="${ctx}/javascript/widgets/editor/pages-tab-manager.js"></script>
+  <script src="${ctx}/javascript/widgets/editor/patterns-tab-manager.js"></script>
   <script src="${ctx}/javascript/widgets/editor/right-panel-tabs.js"></script>
   <script src="${ctx}/javascript/widgets/editor/info-tab-manager.js"></script>
   <script src="${ctx}/javascript/widgets/editor/css-tab-manager.js"></script>
@@ -548,7 +591,7 @@
 
     if (editorContainer) {
       editorContainer.addEventListener('click', function(event) {
-        if (event.target.closest('#widget-palette, #properties-panel')) {
+        if (event.target.closest('#editor-left-sidebar, #widget-palette, #properties-panel')) {
           return;
         }
         const component = event.target.closest(
@@ -1040,6 +1083,8 @@
 
     // Now initialize the page editor
     window.pageEditor.init();
+    window.patternsTabManager = new PatternsTabManager(window.pageEditor);
+    window.patternsTabManager.init();
 
     // Initialize preview mode by default
     setTimeout(() => {
@@ -1484,21 +1529,29 @@
       }
     });
 
-    // Set up palette tabs (left panel only - scoped to widget-palette)
+    // Set up the condensed left sidebar tabs
+    const editorLeftSidebar = document.getElementById('editor-left-sidebar');
     const widgetPalette = document.getElementById('widget-palette');
-    const paletteTabs = widgetPalette.querySelectorAll('.tabs-nav a');
+    const paletteTabs = editorLeftSidebar.querySelectorAll('.editor-sidebar-tabs a');
     const paletteTabContents = widgetPalette.querySelectorAll('.tab-content');
 
     paletteTabs.forEach(tab => {
       tab.addEventListener('click', e => {
         e.preventDefault();
 
+        if (editorContainer.classList.contains('left-panel-hidden')) {
+          updatePanelToggle(panelVisibilityToggles[0], false);
+          localStorage.setItem(panelVisibilityToggles[0].storageKey, 'false');
+        }
+
         paletteTabs.forEach(t => t.classList.remove('active'));
         tab.classList.add('active');
+        paletteTabs.forEach(t => t.setAttribute('aria-selected', String(t === tab)));
 
         const target = document.querySelector(tab.getAttribute('href'));
         paletteTabContents.forEach(tc => tc.classList.remove('active'));
         target.classList.add('active');
+        widgetPalette.scrollTop = 0;
       });
     });
 
@@ -1697,13 +1750,18 @@
       const pagesTabContent = document.getElementById('pages-tab');
       
       if (pagesTab && pagesTabContent) {
-        // Remove active class from all palette tabs (left panel only)
+        // Remove active class from all palette tabs
+        const editorLeftSidebar = document.getElementById('editor-left-sidebar');
         const widgetPalette = document.getElementById('widget-palette');
-        widgetPalette.querySelectorAll('.tabs-nav a').forEach(tab => tab.classList.remove('active'));
+        editorLeftSidebar.querySelectorAll('.editor-sidebar-tabs a').forEach(tab => {
+          tab.classList.remove('active');
+          tab.setAttribute('aria-selected', 'false');
+        });
         widgetPalette.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
         
         // Activate the Pages tab
         pagesTab.classList.add('active');
+        pagesTab.setAttribute('aria-selected', 'true');
         pagesTabContent.classList.add('active');
         
         console.log('Switched to Pages tab');

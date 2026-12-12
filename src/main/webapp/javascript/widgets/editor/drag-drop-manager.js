@@ -147,7 +147,7 @@ class DragDropManager {
     
     // Canvas-level drop zone (for rows and widgets)
     this.registerDropZone(canvas, {
-      accept: ['widget', 'row', 'layout'],
+      accept: ['widget', 'row', 'layout', 'pattern'],
       onDrop: (e, type, data) => this.handleCanvasDrop(e, type, data)
     });
   }
@@ -172,9 +172,12 @@ class DragDropManager {
       if (this.canAcceptDrop(config, this.draggedType)) {
         e.dataTransfer.dropEffect = 'copy';
 
-        if (this.draggedType === 'widget' && element.classList.contains('canvas-column')) {
+        if ((this.draggedType === 'widget' ||
+          (this.draggedType === 'pattern' && this.draggedData.pattern.kind === 'widget')) &&
+          element.classList.contains('canvas-column')) {
           this.handleWidgetDragOver(e, element);
-        } else if ((this.draggedType === 'row' || this.draggedType === 'layout') && element.id === 'editor-canvas') {
+        } else if ((this.draggedType === 'row' || this.draggedType === 'layout' ||
+          (this.draggedType === 'pattern' && this.draggedData.pattern.kind !== 'widget')) && element.id === 'editor-canvas') {
           this.handleRowDragOver(e, element);
         }
       } else {
@@ -276,6 +279,10 @@ class DragDropManager {
       
       this.editor.getCanvasController().renderLayout(this.editor.getLayoutManager().getStructure());
       this.editor.saveToHistory();
+
+    } else if (type === 'pattern') {
+      const targetRowId = this.rowPlaceholder ? this.rowPlaceholder.nextElementSibling?.getAttribute('data-row-id') : null;
+      this.insertPattern(data.pattern, targetRowId);
 
     } else if (type === 'widget') {
       // Create a new row with one column and add the widget
@@ -381,7 +388,18 @@ class DragDropManager {
    */
   handleColumnDrop(columnElement, rowId, columnId) {
     console.log('Dropped on column:', rowId, columnId);
-    
+
+    if (this.draggedType === 'pattern') {
+      const pattern = this.draggedData.pattern;
+      if (pattern.kind === 'widget') {
+        const targetWidgetId = this.widgetPlaceholder ? this.widgetPlaceholder.nextElementSibling?.getAttribute('data-widget-id') : null;
+        this.insertPatternWidget(rowId, columnId, pattern.content, targetWidgetId);
+      } else {
+        this.insertPattern(pattern, rowId);
+      }
+      return;
+    }
+
     if (this.draggedType === 'widget') {
       const targetWidgetId = this.widgetPlaceholder ? this.widgetPlaceholder.nextElementSibling?.getAttribute('data-widget-id') : null;
       let newWidgetId = null;
@@ -423,6 +441,120 @@ class DragDropManager {
       // Save to history
       this.editor.saveToHistory();
     }
+  }
+
+  insertPattern(pattern, targetRowId = null) {
+    if (!pattern || !pattern.content) {
+      return;
+    }
+
+    const layoutManager = this.editor.getLayoutManager();
+    let row = null;
+    if (pattern.kind === 'widget') {
+      const rowNum = layoutManager.nextRowId++;
+      const columnNum = layoutManager.nextColumnId++;
+      row = {
+        id: `row-${rowNum}`,
+        num: rowNum,
+        cssClass: '',
+        columns: [{
+          id: `col-${columnNum}`,
+          num: columnNum,
+          cssClass: 'small-12 cell',
+          widgets: [this.clonePatternWidget(pattern.content)]
+        }]
+      };
+    } else if (pattern.kind === 'column') {
+      const rowNum = layoutManager.nextRowId++;
+      row = {
+        id: `row-${rowNum}`,
+        num: rowNum,
+        cssClass: '',
+        columns: [this.clonePatternColumn(pattern.content)]
+      };
+    } else if (pattern.kind === 'section') {
+      row = this.clonePatternRow(pattern.content);
+    }
+
+    if (!row) {
+      return;
+    }
+
+    const targetIndex = targetRowId
+      ? layoutManager.structure.rows.findIndex(item => item.id === targetRowId)
+      : -1;
+    if (targetIndex >= 0) {
+      layoutManager.structure.rows.splice(targetIndex, 0, row);
+    } else {
+      layoutManager.structure.rows.push(row);
+    }
+
+    this.editor.getCanvasController().renderLayout(layoutManager.getStructure());
+    this.editor.saveToHistory();
+    document.dispatchEvent(new CustomEvent('layoutChanged'));
+  }
+
+  insertPatternWidget(rowId, columnId, source, targetWidgetId) {
+    const layoutManager = this.editor.getLayoutManager();
+    const row = layoutManager.getRow(rowId);
+    const column = row && row.columns.find(item => item.id === columnId);
+    if (!column) {
+      return;
+    }
+
+    const widget = this.clonePatternWidget(source);
+    const targetIndex = targetWidgetId
+      ? column.widgets.findIndex(item => item.id === targetWidgetId)
+      : -1;
+    if (targetIndex >= 0) {
+      column.widgets.splice(targetIndex, 0, widget);
+    } else {
+      column.widgets.push(widget);
+    }
+
+    this.editor.getCanvasController().renderLayout(layoutManager.getStructure());
+    this.editor.saveToHistory();
+    document.dispatchEvent(new CustomEvent('layoutChanged'));
+  }
+
+  clonePatternRow(source) {
+    const layoutManager = this.editor.getLayoutManager();
+    const rowNum = layoutManager.nextRowId++;
+    const row = this.copyPatternObject(source);
+    row.id = `row-${rowNum}`;
+    row.num = rowNum;
+    row.columns = (source.columns || []).map(column => this.clonePatternColumn(column));
+    return row;
+  }
+
+  clonePatternColumn(source) {
+    const layoutManager = this.editor.getLayoutManager();
+    const columnNum = layoutManager.nextColumnId++;
+    const column = this.copyPatternObject(source);
+    column.id = `col-${columnNum}`;
+    column.num = columnNum;
+    column.widgets = (source.widgets || []).map(widget => this.clonePatternWidget(widget));
+    return column;
+  }
+
+  clonePatternWidget(source) {
+    const layoutManager = this.editor.getLayoutManager();
+    const widgetNum = layoutManager.nextWidgetId++;
+    const widget = this.copyPatternObject(source);
+    widget.id = `widget-${widgetNum}`;
+    widget.num = widgetNum;
+    widget.properties = this.copyPatternObject(source.properties || {});
+    const definition = this.editor.widgetRegistry.get(widget.type);
+    Object.entries(definition?.properties || {}).forEach(([name, property]) => {
+      if (property?.type === 'contentUniqueId' && widget.properties[name]) {
+        widget.properties[name] = layoutManager.generateUniqueId(widget.type);
+      }
+    });
+    return widget;
+  }
+
+  copyPatternObject(value) {
+    return JSON.parse(JSON.stringify(value));
   }
 
   /**
