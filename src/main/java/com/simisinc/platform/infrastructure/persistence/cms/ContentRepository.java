@@ -148,7 +148,7 @@ public class ContentRepository {
       return;
     }
     Update update = DB.UPDATE(TABLE_NAME)
-        .SET("content", "draft_content")
+        .SET("content = draft_content")
         .SET("draft_content", (String) null)
         .SET("content_text", HtmlCommand
             .text(ResolveContentDirectivesCommand.resolveDirectives(StringUtils.trimToNull(record.getContent()))))
