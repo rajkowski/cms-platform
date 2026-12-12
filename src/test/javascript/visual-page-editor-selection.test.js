@@ -604,6 +604,29 @@ describe('Visual page editor selection controls', () => {
     delete global.hugerte;
   });
 
+  test('renders icon groups with an accessible selected option', () => {
+    const panel = new PropertiesPanel({});
+    const html = panel.renderPropertyField('alignment', {
+      type: 'iconGroup',
+      label: 'Text Alignment',
+      options: [
+        { value: 'left', label: 'Left', icon: 'fa fa-align-left' },
+        { value: 'center', label: 'Center', icon: 'fa fa-align-center' }
+      ]
+    }, 'center');
+
+    document.body.innerHTML = `<div id="properties-content">${html}</div>`;
+    const group = document.querySelector('[data-property-icon-group="alignment"]');
+    const buttons = group.querySelectorAll('[role="radio"]');
+
+    expect(group.getAttribute('role')).toBe('radiogroup');
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0].getAttribute('aria-label')).toBe('Left');
+    expect(buttons[1].classList.contains('active')).toBe(true);
+    expect(buttons[1].getAttribute('aria-checked')).toBe('true');
+    expect(document.getElementById('prop-alignment').value).toBe('center');
+  });
+
   test('opens repository content with a regular HugeRTE editor in the preview widget', async () => {
     document.body.innerHTML = `
       <iframe id="preview-iframe"></iframe>

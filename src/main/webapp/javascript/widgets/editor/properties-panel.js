@@ -1204,9 +1204,35 @@ class PropertiesPanel {
               self.refreshPreviewIfActive();
             }
           };
-          
+
           element.addEventListener('change', updatePropertyOnChange);
           element.addEventListener('input', updatePropertyOnChange);
+
+          const iconGroup = this.content.querySelector(`[data-property-icon-group="${propName}"]`);
+          if (iconGroup) {
+            iconGroup.querySelectorAll('[data-value]').forEach(button => {
+              const selectChoice = function() {
+                element.value = this.getAttribute('data-value') || '';
+                iconGroup.querySelectorAll('[data-value]').forEach(choice => {
+                  const selected = choice === this;
+                  choice.classList.toggle('active', selected);
+                  choice.setAttribute('aria-checked', String(selected));
+                  choice.tabIndex = selected ? 0 : -1;
+                });
+                updatePropertyOnChange();
+              };
+              button.addEventListener('click', selectChoice);
+              button.addEventListener('keydown', function(event) {
+                if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+                event.preventDefault();
+                const buttons = Array.from(iconGroup.querySelectorAll('[data-value]'));
+                const direction = ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : -1;
+                const next = buttons[(buttons.indexOf(this) + direction + buttons.length) % buttons.length];
+                next.focus();
+                selectChoice.call(next);
+              });
+            });
+          }
         }
       }
     }
@@ -2465,6 +2491,27 @@ class PropertiesPanel {
         }
         html += '</select>';
         break;
+
+      case 'iconGroup': {
+        const groupLabelId = `prop-${name}-label`;
+        const options = definition.options || [];
+        html += `<div class="property-label" id="${groupLabelId}">${definition.label}${definition.required ? ' *' : ''}</div>`;
+        html += `<div class="property-icon-group" role="radiogroup" aria-labelledby="${groupLabelId}" data-property-icon-group="${this.escapeHtml(name)}" style="--property-choice-count:${options.length}">`;
+        for (const option of options) {
+          const optionValue = typeof option === 'object' ? option.value : option;
+          const optionLabel = typeof option === 'object' ? option.label : option;
+          const optionIcon = typeof option === 'object' ? option.icon : '';
+          const selected = String(displayValue) === String(optionValue);
+          html += `<button type="button" class="property-choice-button${selected ? ' active' : ''}" data-value="${this.escapeHtml(optionValue)}" role="radio" aria-checked="${selected}" aria-label="${this.escapeHtml(optionLabel)}" title="${this.escapeHtml(optionLabel)}" tabindex="${selected ? '0' : '-1'}">`;
+          if (optionIcon) {
+            html += `<i class="${this.escapeHtml(optionIcon)}" aria-hidden="true"></i>`;
+          }
+          html += `</button>`;
+        }
+        html += `</div>`;
+        html += `<input type="hidden" id="prop-${name}" value="${this.escapeHtml(displayValue)}" />`;
+        break;
+      }
         
       case 'icon':
         html += `<div class="property-label">${definition.label}${definition.required ? ' *' : ''}</div>`;

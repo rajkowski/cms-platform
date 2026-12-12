@@ -65,28 +65,28 @@ class WidgetRegistry {
         buttonName: { type: 'text', label: 'Button Text' },
         buttonLink: { type: 'text', label: 'Button URL' },
         alignment: {
-          type: 'select',
+          type: 'iconGroup',
           label: 'Text Alignment',
           options: [
-            { value: 'left', label: 'Left' },
-            { value: 'center', label: 'Center' },
-            { value: 'right', label: 'Right' }
+            { value: 'left', label: 'Left', icon: 'fa fa-align-left' },
+            { value: 'center', label: 'Center', icon: 'fa fa-align-center' },
+            { value: 'right', label: 'Right', icon: 'fa fa-align-right' }
           ],
           default: 'center'
         },
         view: {
-          type: 'select',
+          type: 'iconGroup',
           label: 'View',
           options: [
-            { value: 'default', label: 'Default' },
-            { value: 'side-by-side', label: 'Side-By-Side' }
+            { value: 'default', label: 'Default', icon: 'fa fa-image' },
+            { value: 'side-by-side', label: 'Side-By-Side', icon: 'fa fa-columns' }
           ],
           default: 'default'
         },
         padding: { type: 'range', label: 'Vertical Padding', min: 0, max: 20, step: 0.5, unit: 'rem', default: 5 },
         image: { type: 'image', label: 'Background Image URL' },
         overlayOpacity: { type: 'range', label: 'Image Overlay Opacity', min: 0, max: 100, step: 1, unit: '%', default: 55 },
-        backgroundColor: { type: 'color', label: 'Fallback Background Color' },
+        textColor: { type: 'color', label: 'Text Color' },
         gradientStartColor: { type: 'color', label: 'Gradient Start Color' },
         gradientEndColor: { type: 'color', label: 'Gradient End Color' },
         gradientDirection: {
@@ -100,7 +100,7 @@ class WidgetRegistry {
           ],
           default: '135deg'
         },
-        textColor: { type: 'color', label: 'Text Color' }
+        backgroundColor: { type: 'color', label: 'Fallback Background Color' }
       }
     });
 

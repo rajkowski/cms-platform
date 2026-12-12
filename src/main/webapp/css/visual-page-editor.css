@@ -1780,6 +1780,25 @@ input[type="range"].property-input:focus::-moz-range-thumb {
   gap: 4px;
 }
 
+#properties-content .property-icon-group {
+  display: grid;
+  grid-template-columns: repeat(var(--property-choice-count, 3), minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid var(--editor-border);
+  border-radius: 7px;
+}
+
+#properties-content .property-icon-group .property-choice-button {
+  min-height: 38px;
+  border-width: 0 1px 0 0;
+  border-radius: 0;
+  font-size: 14px;
+}
+
+#properties-content .property-icon-group .property-choice-button:last-child {
+  border-right: 0;
+}
+
 #properties-content .property-choice-group-compact {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
