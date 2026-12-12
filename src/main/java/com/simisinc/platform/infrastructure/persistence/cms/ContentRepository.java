@@ -151,7 +151,7 @@ public class ContentRepository {
         .SET("content = draft_content")
         .SET("draft_content", (String) null)
         .SET("content_text", HtmlCommand
-            .text(ResolveContentDirectivesCommand.resolveDirectives(StringUtils.trimToNull(record.getContent()))))
+            .text(ResolveContentDirectivesCommand.resolveDirectives(StringUtils.trimToNull(record.getDraftContent()))))
         .WHERE("draft_content IS NOT NULL AND content_unique_id = ?", record.getUniqueId());
     if (update.execute()) {
       CacheManager.invalidateCurrentWorkspaceKey(CacheManager.CONTENT_UNIQUE_ID_CACHE, record.getUniqueId(), true);
