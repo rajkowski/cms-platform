@@ -55,4 +55,13 @@ describe('WidgetRegistry featured widgets', () => {
     expect(registry.get('contentTabs').name).toBe('Horizontal Tabs');
     expect(registry.get('image').properties.image.type).toBe('image');
   });
+
+  test('provides configurable hero layout, padding, and overlay controls', () => {
+    const hero = new WidgetRegistry().get('hero');
+
+    expect(hero.properties.view.default).toBe('default');
+    expect(hero.properties.view.options.map(option => option.value)).toEqual(['default', 'side-by-side']);
+    expect(hero.properties.padding).toMatchObject({ type: 'range', min: 0, max: 20, unit: 'rem' });
+    expect(hero.properties.overlayOpacity).toMatchObject({ type: 'range', min: 0, max: 100, unit: '%' });
+  });
 });

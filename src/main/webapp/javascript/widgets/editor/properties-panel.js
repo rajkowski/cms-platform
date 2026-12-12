@@ -1172,6 +1172,12 @@ class PropertiesPanel {
                 widgetData.properties[propName] = element.checked ? 'true' : 'false';
               } else {
                 widgetData.properties[propName] = element.value;
+                if (propDef.type === 'range') {
+                  const output = document.getElementById(`prop-${propName}-output`);
+                  if (output) {
+                    output.textContent = `${element.value}${propDef.unit || ''}`;
+                  }
+                }
               }
               if (self.editor.getCanvasController) {
                 const row = self.editor.getLayoutManager().getRow(rowId);
@@ -2416,6 +2422,14 @@ class PropertiesPanel {
       case 'number':
         html += `<div class="property-label">${definition.label}${definition.required ? ' *' : ''}</div>`;
         html += `<input type="number" class="property-input" id="prop-${name}" value="${displayValue}" ${definition.required ? 'required' : ''} />`;
+        break;
+
+      case 'range':
+        html += `<div class="property-control-header">
+          <label class="property-label" for="prop-${name}">${definition.label}${definition.required ? ' *' : ''}</label>
+          <output class="property-value-badge" id="prop-${name}-output" for="prop-${name}">${this.escapeHtml(displayValue)}${this.escapeHtml(definition.unit || '')}</output>
+        </div>`;
+        html += `<input type="range" class="property-range" id="prop-${name}" value="${this.escapeHtml(displayValue)}" min="${definition.min ?? 0}" max="${definition.max ?? 100}" step="${definition.step ?? 1}" aria-describedby="prop-${name}-output" ${definition.required ? 'required' : ''} />`;
         break;
         
       case 'checkbox': {

@@ -62,23 +62,6 @@ class WidgetRegistry {
       properties: {
         title: { type: 'text', label: 'Title', required: true, default: 'Welcome' },
         subtitle: { type: 'text', label: 'Subtitle' },
-        image: { type: 'image', label: 'Background Image URL' },
-        backgroundColor: { type: 'color', label: 'Fallback Background Color' },
-        gradientStartColor: { type: 'color', label: 'Gradient Start Color' },
-        gradientEndColor: { type: 'color', label: 'Gradient End Color' },
-        gradientDirection: {
-          type: 'select',
-          label: 'Gradient Direction',
-          options: [
-            { value: '90deg', label: 'Left to Right' },
-            { value: '135deg', label: 'Top Left to Bottom Right' },
-            { value: '180deg', label: 'Top to Bottom' },
-            { value: '225deg', label: 'Top Right to Bottom Left' }
-          ],
-          default: '135deg'
-        },
-        textColor: { type: 'color', label: 'Text Color' },
-        overlayOpacity: { type: 'number', label: 'Image Overlay Opacity (0-100)', default: 55 },
         buttonName: { type: 'text', label: 'Button Text' },
         buttonLink: { type: 'text', label: 'Button URL' },
         alignment: {
@@ -90,7 +73,34 @@ class WidgetRegistry {
             { value: 'right', label: 'Right' }
           ],
           default: 'center'
-        }
+        },
+        view: {
+          type: 'select',
+          label: 'View',
+          options: [
+            { value: 'default', label: 'Default' },
+            { value: 'side-by-side', label: 'Side-By-Side' }
+          ],
+          default: 'default'
+        },
+        padding: { type: 'range', label: 'Vertical Padding', min: 0, max: 20, step: 0.5, unit: 'rem', default: 5 },
+        image: { type: 'image', label: 'Background Image URL' },
+        overlayOpacity: { type: 'range', label: 'Image Overlay Opacity', min: 0, max: 100, step: 1, unit: '%', default: 55 },
+        backgroundColor: { type: 'color', label: 'Fallback Background Color' },
+        gradientStartColor: { type: 'color', label: 'Gradient Start Color' },
+        gradientEndColor: { type: 'color', label: 'Gradient End Color' },
+        gradientDirection: {
+          type: 'select',
+          label: 'Gradient Direction',
+          options: [
+            { value: '135deg', label: 'Top Left to Bottom Right' },
+            { value: '225deg', label: 'Top Right to Bottom Left' },
+            { value: '180deg', label: 'Top to Bottom' },
+            { value: '90deg', label: 'Left to Right' }
+          ],
+          default: '135deg'
+        },
+        textColor: { type: 'color', label: 'Text Color' }
       }
     });
 

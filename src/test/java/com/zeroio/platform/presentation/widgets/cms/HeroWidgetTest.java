@@ -40,6 +40,8 @@ class HeroWidgetTest extends WidgetBase {
     preferences.put("gradientEndColor", "rgba(59, 130, 246, 0.8)");
     preferences.put("gradientDirection", "90deg");
     preferences.put("textColor", "#ffffff");
+    preferences.put("view", "side-by-side");
+    preferences.put("padding", "7.5");
     preferences.put("overlayOpacity", "60");
 
     HeroWidget widget = new HeroWidget();
@@ -49,8 +51,9 @@ class HeroWidgetTest extends WidgetBase {
     Assertions.assertEquals("/assets/hero.jpg", pageRequest.getAttribute("image"));
     Assertions.assertEquals("/about", pageRequest.getAttribute("buttonLink"));
     Assertions.assertEquals("text-left", pageRequest.getAttribute("alignment"));
+    Assertions.assertEquals("side-by-side", pageRequest.getAttribute("view"));
     Assertions.assertEquals(
-        "background:linear-gradient(90deg,#0f172a,rgba(59, 130, 246, 0.8));color:#ffffff;--platform-hero-overlay-opacity:0.6",
+        "background:linear-gradient(90deg,#0f172a,rgba(59, 130, 246, 0.8));color:#ffffff;--platform-hero-vertical-padding:7.5rem;--platform-hero-overlay-opacity:0.6",
         pageRequest.getAttribute("heroStyle"));
     Assertions.assertEquals(HeroWidget.JSP, widgetContext.getJsp());
     Assertions.assertEquals(HeroWidget.TEMPLATE, widgetContext.getTemplate());
@@ -86,6 +89,7 @@ class HeroWidgetTest extends WidgetBase {
     preferences.put("backgroundColor", "red;position:absolute");
     preferences.put("textColor", "var(--theme-color)");
     preferences.put("overlayOpacity", "unknown");
+    preferences.put("padding", "unknown");
     preferences.put("gradientDirection", "invalid");
 
     HeroWidget widget = new HeroWidget();
@@ -102,5 +106,17 @@ class HeroWidgetTest extends WidgetBase {
     widget.execute(widgetContext);
 
     Assertions.assertEquals("", pageRequest.getAttribute("heroStyle"));
+  }
+
+  @Test
+  void defaultsInvalidViewAndClampsPadding() {
+    preferences.put("view", "invalid");
+    preferences.put("padding", "50");
+
+    HeroWidget widget = new HeroWidget();
+    widget.execute(widgetContext);
+
+    Assertions.assertEquals("", pageRequest.getAttribute("view"));
+    Assertions.assertEquals("--platform-hero-vertical-padding:20rem", pageRequest.getAttribute("heroStyle"));
   }
 }

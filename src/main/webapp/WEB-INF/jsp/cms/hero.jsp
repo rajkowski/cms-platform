@@ -20,8 +20,9 @@
 <jsp:useBean id="buttonName" class="java.lang.String" scope="request"/>
 <jsp:useBean id="buttonLink" class="java.lang.String" scope="request"/>
 <jsp:useBean id="alignment" class="java.lang.String" scope="request"/>
+<jsp:useBean id="view" class="java.lang.String" scope="request"/>
 <jsp:useBean id="heroStyle" class="java.lang.String" scope="request"/>
-<section class="platform-hero<c:if test="${!empty image}"> has-background-image</c:if> <c:out value="${alignment}"/>"<c:if test="${!empty heroStyle}"> style="<c:out value="${heroStyle}"/>"</c:if>>
+<section class="platform-hero<c:if test="${!empty image}"> has-background-image</c:if> <c:out value="${alignment}"/><c:if test="${!empty view}"> <c:out value="${view}"/></c:if>"<c:if test="${!empty heroStyle}"> style="<c:out value="${heroStyle}"/>"</c:if>>
   <c:if test="${!empty image}">
     <img class="platform-hero-background" src="<c:out value="${image}"/>" alt="" loading="lazy">
   </c:if>

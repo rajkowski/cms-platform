@@ -53,6 +53,14 @@ public class HeroWidget extends GenericWidget {
     }
     context.getRequest().setAttribute("alignment", "text-" + alignment);
 
+    String view = context.getPreferences().getOrDefault("view", "default");
+    if ("side-by-side".equals(view) || "sideBySide".equals(view)) {
+      view = "side-by-side";
+    } else {
+      view = "";
+    }
+    context.getRequest().setAttribute("view", view);
+
     context.setJsp(JSP);
     context.setTemplate(TEMPLATE);
     return context;
@@ -75,6 +83,19 @@ public class HeroWidget extends GenericWidget {
       appendStyle(style, "color:" + textColor);
     }
 
+    String padding = context.getPreferences().get("padding");
+    if (StringUtils.isNotBlank(padding)) {
+      try {
+        double parsedPadding = Double.parseDouble(padding.trim());
+        if (Double.isFinite(parsedPadding)) {
+          double verticalPadding = Math.max(0, Math.min(20, parsedPadding));
+          appendStyle(style, "--platform-hero-vertical-padding:" + formatCssNumber(verticalPadding) + "rem");
+        }
+      } catch (NumberFormatException e) {
+        // Keep the theme's default padding for invalid user-entered values.
+      }
+    }
+
     String overlayOpacity = context.getPreferences().get("overlayOpacity");
     if (StringUtils.isNotBlank(overlayOpacity)) {
       try {
@@ -88,6 +109,13 @@ public class HeroWidget extends GenericWidget {
       }
     }
     return style.toString();
+  }
+
+  private static String formatCssNumber(double value) {
+    if (value == Math.rint(value)) {
+      return String.valueOf((long) value);
+    }
+    return String.valueOf(value);
   }
 
   private static String validColor(String value) {
