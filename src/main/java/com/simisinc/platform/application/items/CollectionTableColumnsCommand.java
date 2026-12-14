@@ -68,7 +68,6 @@ public class CollectionTableColumnsCommand {
     addToList(list, new CustomField("imageUrl", "Image URL"));
     addToList(list, new CustomField("barcode", "Barcode"));
     addToList(list, new CustomField("assignedTo", "Assigned To"));
-    addToList(list, new CustomField("privacyType", "Privacy Type"));
     return list;
   }
 

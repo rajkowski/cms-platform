@@ -118,7 +118,7 @@ public class ItemsListWidget extends GenericWidget {
     DataConstraints constraints = new DataConstraints(page, itemsPerPage);
     String sortBy = context.getPreferences().get("sortBy");
     if ("new".equals(sortBy)) {
-      constraints.setColumnToSortBy("created", "desc");
+      constraints.setColumnToSortBy("items.created", "desc");
     } else if (StringUtils.isNotBlank(sortBy)) {
       List<String> sortColumns = new ArrayList<>();
       for (String part : sortBy.split("\\|")) {

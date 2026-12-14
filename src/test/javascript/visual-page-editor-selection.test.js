@@ -117,6 +117,131 @@ describe('Visual page editor selection controls', () => {
     expect(panel.currentContext).toEqual({ type: 'page' });
   });
 
+  test('shows only item list properties that apply to the selected view', () => {
+    document.body.innerHTML = '<div id="properties-content"></div>';
+    const widget = { id: 'widget-1', type: 'itemsList', properties: { view: 'list' }, cssClass: '' };
+    const row = { id: 'row-1', cssClass: '', columns: [{ id: 'col-1', cssClass: '', widgets: [widget] }] };
+    const definition = {
+      name: 'Items List',
+      propertyGroups: [
+        { name: 'content', label: 'Content' },
+        { name: 'list', label: 'List View', views: ['list'] },
+        { name: 'table', label: 'Table View', views: ['table'] }
+      ],
+      properties: {
+        view: { type: 'select', label: 'View', options: ['list', 'table'], group: 'content', default: 'list' },
+        showBullets: { type: 'checkbox', label: 'Show Bullets', group: 'list', views: ['list'] },
+        columns: { type: 'orderedColumns', label: 'Columns', group: 'table', views: ['table'], collectionProperty: 'collectionUniqueId' }
+      }
+    };
+    const editor = {
+      getLayoutManager: () => ({
+        getWidget: () => widget,
+        getRow: () => row
+      }),
+      getCanvasController: () => ({ renderRow: jest.fn() }),
+      widgetRegistry: new Map([['itemsList', definition]]),
+      saveToHistory: jest.fn()
+    };
+    const panel = new PropertiesPanel(editor);
+    panel.content = document.getElementById('properties-content');
+
+    panel.showWidgetProperties('row-1', 'col-1', 'widget-1');
+
+    const listSection = Array.from(panel.content.querySelectorAll('.property-view-section'))
+      .find(section => section.textContent.includes('List View'));
+    const tableSection = Array.from(panel.content.querySelectorAll('.property-view-section'))
+      .find(section => section.textContent.includes('Table View'));
+    expect(listSection.hidden).toBe(false);
+    expect(tableSection.hidden).toBe(true);
+
+    const view = document.getElementById('prop-view');
+    view.value = 'table';
+    view.dispatchEvent(new Event('change', { bubbles: true }));
+
+    expect(widget.properties.view).toBe('table');
+    expect(listSection.hidden).toBe(true);
+    expect(tableSection.hidden).toBe(false);
+  });
+
+  test('selects and reorders table columns without free-form entry', () => {
+    document.body.innerHTML = `
+      <div id="properties-content">
+        <div id="column-picker-columns"></div>
+        <input type="hidden" id="prop-columns" value="name" />
+      </div>
+    `;
+    const panel = new PropertiesPanel({});
+    panel.content = document.getElementById('properties-content');
+    const availableColumns = [
+      { name: 'name', label: 'Name', custom: false },
+      { name: 'summary', label: 'Summary', custom: false },
+      { name: 'Status', label: 'Status', custom: true }
+    ];
+
+    panel.renderOrderedColumnPicker('columns', availableColumns);
+    expect(panel.content.querySelector('[data-column-name="Status"]').closest('.property-column-picker-row').textContent).toContain('Custom field');
+    const summaryCheckbox = panel.content.querySelector('[data-column-name="summary"]');
+    summaryCheckbox.click();
+
+    const summaryRow = panel.content.querySelector('[data-column-name="summary"]').closest('.property-column-picker-row');
+    const moveUp = summaryRow.querySelector('[data-column-move="-1"]');
+    moveUp.click();
+
+    expect(document.getElementById('prop-columns').value).toBe('summary,name');
+    expect(panel.content.querySelector('[type="text"]')).toBeNull();
+  });
+
+  test('renders category choices from collection metadata', () => {
+    document.body.innerHTML = `
+      <div id="properties-content">
+        <select id="prop-category"><option value="News" selected>News</option></select>
+      </div>
+    `;
+    const panel = new PropertiesPanel({});
+    panel.content = document.getElementById('properties-content');
+
+    panel.renderCollectionCategoryOptions('category', [
+      { name: 'News' },
+      { name: 'Events' }
+    ]);
+
+    expect(Array.from(document.getElementById('prop-category').options).map(option => option.value)).toEqual([
+      '',
+      'News',
+      'Events'
+    ]);
+    expect(document.getElementById('prop-category').value).toBe('News');
+  });
+
+  test('edits collection filters as structured fields while preserving advanced expressions', () => {
+    document.body.innerHTML = `
+      <div id="properties-content">
+        <div id="filter-editor-filter"></div>
+        <input type="hidden" id="prop-filter" />
+      </div>
+    `;
+    document.getElementById('prop-filter').value = 'custom.Status=Active|${item.custom.Code}';
+    const panel = new PropertiesPanel({});
+    panel.content = document.getElementById('properties-content');
+
+    panel.renderCollectionFilterEditor('filter', [
+      { name: 'custom.Status', label: 'Status', options: ['Active', 'Archived'] },
+      { name: 'tags', label: 'Tags', options: [] }
+    ]);
+
+    const fieldSelects = panel.content.querySelectorAll('.property-filter-field');
+    const valueInputs = panel.content.querySelectorAll('.property-filter-value');
+    expect(fieldSelects[0].value).toBe('custom.Status');
+    expect(fieldSelects[1].value).toBe('__advanced');
+    expect(valueInputs[1].value).toBe('${item.custom.Code}');
+
+    valueInputs[0].value = 'Archived';
+    valueInputs[0].dispatchEvent(new Event('input', { bubbles: true }));
+
+    expect(document.getElementById('prop-filter').value).toBe('custom.Status=Archived|${item.custom.Code}');
+  });
+
   test('shows canvas controls for selected elements rather than hovered parents', () => {
     const css = readFileSync(join(editorRoot, 'css/visual-page-editor.css'), 'utf8');
 

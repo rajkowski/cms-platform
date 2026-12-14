@@ -72,4 +72,30 @@ describe('WidgetRegistry featured widgets', () => {
     expect(hero.properties.padding).toMatchObject({ type: 'range', min: 0, max: 20, unit: 'rem' });
     expect(hero.properties.overlayOpacity).toMatchObject({ type: 'range', min: 0, max: 100, unit: '%' });
   });
+
+  test('organizes item list properties by view and provides an ordered column selector', () => {
+    const itemsList = new WidgetRegistry().get('itemsList');
+
+    expect(itemsList.name).toBe('Items List');
+    expect(itemsList.propertyGroups.map(group => group.name)).toEqual([
+      'content',
+      'results',
+      'display',
+      'list',
+      'cards',
+      'table',
+      'tags'
+    ]);
+    expect(itemsList.properties.columns).toMatchObject({
+      type: 'orderedColumns',
+      group: 'table',
+      views: ['table'],
+      collectionProperty: 'collectionUniqueId'
+    });
+    expect(itemsList.properties.smallGridCount.views).toEqual(['cards', 'category-cards']);
+    expect(itemsList.properties.showBullets.views).toEqual(['list']);
+    expect(itemsList.properties.category.type).toBe('collectionCategory');
+    expect(itemsList.properties.filter.type).toBe('collectionFilter');
+    expect(itemsList.properties.privacyType).toBeUndefined();
+  });
 });

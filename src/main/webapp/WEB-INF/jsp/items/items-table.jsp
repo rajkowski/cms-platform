@@ -22,6 +22,7 @@
 <%@ taglib prefix="url" uri="/WEB-INF/tlds/url-functions.tld" %>
 <%@ taglib prefix="text" uri="/WEB-INF/tlds/text-functions.tld" %>
 <%@ taglib prefix="category" uri="/WEB-INF/tlds/category-functions.tld" %>
+<%@ taglib prefix="user" uri="/WEB-INF/tlds/user-functions.tld" %>
 <jsp:useBean id="userSession" class="com.simisinc.platform.presentation.controller.UserSession" scope="session"/>
 <jsp:useBean id="widgetContext" class="com.simisinc.platform.presentation.controller.WidgetContext" scope="request"/>
 <jsp:useBean id="collection" class="com.simisinc.platform.domain.model.items.Collection" scope="request"/>
@@ -295,12 +296,9 @@
               </c:when>
               <c:when test="${tableColumn.value.name eq 'assignedTo'}">
                 <td>
-                  <c:out value="${item.assignedTo}" />
-                </td>
-              </c:when>
-              <c:when test="${tableColumn.value.name eq 'privacyType'}">
-                <td>
-                  <c:out value="${item.privacyType}" />
+                  <c:if test="${item.assignedTo gt 0}">
+                    <c:out value="${user:name(item.assignedTo)}" />
+                  </c:if>
                 </td>
               </c:when>
               <c:when test="${fn:contains(item.customFieldList, tableColumn.value.name)}">

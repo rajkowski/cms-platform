@@ -150,10 +150,10 @@ class WidgetRegistry {
     });
     
     this.register('contentSlider', {
-      name: 'Content Slider/Slideshow',
+      name: 'Slider/Slideshow',
       category: 'Useful Widgets',
       icon: 'fa-images',
-      description: 'Image/content slider',
+      description: 'Interactive slideshows',
       properties: {
         icon: { type: 'icon', label: 'Widget Icon', required: false },
         title: { type: 'text', label: 'Widget Title', required: false },
@@ -243,7 +243,7 @@ class WidgetRegistry {
 
     // Page widgets
     this.register('pageBreadcrumb', {
-      name: 'Page Breadcrumb',
+      name: 'Breadcrumbs',
       description: 'Displays breadcrumb navigation for the current page hierarchy.',
       category: 'Essential Widgets',
       icon: 'fa-angle-double-right',
@@ -263,7 +263,7 @@ class WidgetRegistry {
     });
 
     this.register('pageTableOfContents', {
-      name: 'Page Table of Contents',
+      name: 'Table of Contents',
       description: 'Displays a dynamically generated table of contents from page headings.',
       category: 'Essential Widgets',
       icon: 'fa-list',
@@ -278,8 +278,8 @@ class WidgetRegistry {
     });
 
     this.register('pageChildren', {
-      name: 'Page Children',
-      description: 'Displays a hierarchical list of child pages.',
+      name: 'Related Pages',
+      description: 'Displays related pages based on the current page hierarchy.',
       category: 'Essential Widgets',
       icon: 'fa-sitemap',
       properties: {
@@ -292,7 +292,7 @@ class WidgetRegistry {
     });
 
     this.register('pageFiles', {
-      name: 'Page File Attachments',
+      name: 'File Attachments',
       description: 'Displays files attached to the current page.',
       category: 'Essential Widgets',
       icon: 'fa-paperclip',
@@ -319,7 +319,7 @@ class WidgetRegistry {
       icon: 'fa-book',
       description: 'A table of contents backed by a database entry',
       properties: {
-        uniqueId: { type: 'text', label: 'Table of Contents Repository ID', required: true },
+        uniqueId: { type: 'text', label: 'Shared Repository ID', required: true },
         link: { type: 'text', label: 'Named Title Link at Top of List (name=/link)' }
       }
     });
@@ -397,7 +397,7 @@ class WidgetRegistry {
     });
 
     this.register('contentGallery', {
-      name: 'Content Image Gallery',
+      name: 'Image Gallery',
       category: 'Content',
       icon: 'fa-th-large',
       description: 'An image gallery of content items',
@@ -410,7 +410,7 @@ class WidgetRegistry {
     });
 
     this.register('contentCarousel', {
-      name: 'Content Slide Carousel',
+      name: 'Slide Carousel',
       category: 'Content',
       icon: 'fa-images',
       description: 'A slide carousel of content items',
@@ -976,70 +976,138 @@ class WidgetRegistry {
     });
 
     this.register('itemsList', {
-      name: 'Table from Items',
+      name: 'Items List or Table',
       category: 'Useful Widgets',
       icon: 'fa-list-alt',
-      description: 'A list of items',
+      description: 'Display collection items using a layout suited to the content.',
+      propertyGroups: [
+        { name: 'content', label: 'Content', hint: 'Choose the source and layout' },
+        { name: 'results', label: 'Results', hint: 'Filter and page the collection' },
+        { name: 'display', label: 'Item Display', views: ['list', 'cards', 'tags'] },
+        { name: 'list', label: 'List View', views: ['list'] },
+        { name: 'cards', label: 'Card Views', views: ['cards', 'category-cards'] },
+        { name: 'table', label: 'Table View', views: ['table'] },
+        { name: 'tags', label: 'Tags View', views: ['tags'] }
+      ],
       properties: {
-        icon: { type: 'icon', label: 'Widget Icon' },
-        title: { type: 'text', label: 'Widget Title' },
-        collectionUniqueId: { type: 'collectionUniqueId', label: 'Collection Repository ID', required: false },
-        category: { type: 'text', label: 'Filter by Category Name', required: false },
-        nearbyItemUniqueId: { type: 'text', label: 'Nearby Item Unique Id', required: false },
-        view: { type: 'select', label: 'View', options: ['list', 'table', 'cards', 'category-cards', 'jobs', 'tags'], default: 'list' },
-        showMine: { type: 'checkbox', label: 'Show Mine Only', default: false },
-        showWhenEmpty: { type: 'checkbox', label: 'Show When Empty', default: false },
-        limit: { type: 'number', label: 'Limit', default: 20 },
-        sortBy: { type: 'select', label: 'Sort Results By', options: ['title', 'new'], default: 'title' },
-        showPaging: { type: 'checkbox', label: 'Show Paging', default: true },
-        showLink: { type: 'checkbox', label: 'Show Link', default: true },
-        showImage: { type: 'checkbox', label: 'Show Image', default: false },
-        showIcon: { type: 'checkbox', label: 'Show Icon', default: false },
-        showSummary: { type: 'checkbox', label: 'Show Summary', default: false },
-        showCategory: { type: 'checkbox', label: 'Show Category', default: false },
-        showCategoryIcon: { type: 'checkbox', label: 'Show Category Icon', default: true },
-        showAddress: { type: 'checkbox', label: 'Show Address', default: true },
-        showKeywords: { type: 'checkbox', label: 'Show Keywords', default: true },
-        showUrl: { type: 'checkbox', label: 'Show URL', default: false },
-        showBullets: { type: 'checkbox', label: 'Show Bullets in List', default: false },
-        showActionLinks: { type: 'checkbox', label: 'Show Action Links', default: false },
-        showCollectionIcon: { type: 'checkbox', label: 'Show Collection Icon', default: true },
-        showLaunchLink: { type: 'checkbox', label: 'Show Launch Link', default: false },
-        useUserRegion: { type: 'checkbox', label: 'Filter by Selected User Region', default: false },
-        useItemLink: { type: 'checkbox', label: 'Use Item Link', default: false },
-        useInfoLink: { type: 'checkbox', label: 'Use Info Link', default: true },
-        infoLabel: { type: 'text', label: 'Info Label', default: 'Get Info', required: false },
-        launchLabel: { type: 'text', label: 'Launch Label', default: 'Launch', required: false },
-        filter: {
-          type: 'text',
-          label: 'Filter Expression',
-          required: false,
-          description: 'Pipe-separated filters, e.g. custom.Status=Active|tags in ("tag_1","tag_2")'
+        icon: { type: 'icon', label: 'Widget Icon', group: 'content' },
+        title: { type: 'text', label: 'Widget Title', group: 'content' },
+        view: {
+          type: 'select',
+          label: 'View',
+          options: [
+            { value: 'list', label: 'List' },
+            { value: 'table', label: 'Table' },
+            { value: 'tags', label: 'Tags' },
+            { value: 'cards', label: 'Cards' },
+            { value: 'category-cards', label: 'Category Cards' },
+            { value: 'jobs', label: 'Jobs List' }
+          ],
+          default: 'list',
+          group: 'content'
         },
-        columns: { type: 'text', label: 'Fields to Show in Table View (comma-separated)', required: false },
+        collectionUniqueId: {
+          type: 'collectionUniqueId',
+          label: 'Collection',
+          required: false,
+          group: 'content',
+          description: 'Leave blank to derive the collection from the current page path.'
+        },
+        category: {
+          type: 'collectionCategory',
+          label: 'Category',
+          group: 'content',
+          collectionProperty: 'collectionUniqueId',
+          description: 'Only show items in the selected category.'
+        },
+        nearbyItemUniqueId: { type: 'text', label: 'Items Near', group: 'results', description: 'Enter an item unique ID to find items within 30 miles of it.' },
+        showMine: { type: 'checkbox', label: 'Show only items I belong to', default: false, group: 'results' },
+        showWhenEmpty: { type: 'checkbox', label: 'Render the widget when no items match', default: false, group: 'results' },
+        useUserRegion: { type: 'checkbox', label: "Filter by the user's selected region", default: false, group: 'results' },
+        limit: { type: 'number', label: 'Items Per Page', default: 20, min: 1, group: 'results' },
+        sortBy: {
+          type: 'select',
+          label: 'Sort Results By',
+          options: [
+            { value: 'title', label: 'Title' },
+            { value: 'new', label: 'Newest first' }
+          ],
+          default: 'title',
+          group: 'results'
+        },
+        showPaging: { type: 'checkbox', label: 'Show paging controls', default: true, group: 'results', views: ['list', 'table', 'cards', 'category-cards', 'jobs'] },
+        filter: {
+          type: 'collectionFilter',
+          label: 'Filters',
+          required: false,
+          group: 'results',
+          collectionProperty: 'collectionUniqueId',
+          description: 'All filters must match. Use tags for one-of-any matching.'
+        },
+        showLink: { type: 'checkbox', label: 'Link item names', default: true, group: 'display', views: ['list', 'cards', 'tags'] },
+        showImage: { type: 'checkbox', label: 'Show item images', default: false, group: 'display', views: ['list', 'cards'] },
+        showIcon: { type: 'checkbox', label: 'Show category or collection icons', default: false, group: 'display', views: ['list', 'cards'] },
+        showSummary: { type: 'checkbox', label: 'Show item summaries', default: false, group: 'cards', views: ['cards'] },
+        showCategory: { type: 'checkbox', label: 'Show category name', default: false, group: 'display', views: ['list', 'cards'] },
+        showCategoryIcon: { type: 'checkbox', label: 'Show category icon', default: true, group: 'cards', views: ['cards'] },
+        showAddress: { type: 'checkbox', label: 'Show address', default: true, group: 'cards', views: ['cards', 'category-cards'] },
+        showKeywords: { type: 'checkbox', label: 'Show keywords', default: true, group: 'cards', views: ['cards', 'category-cards'] },
+        showUrl: { type: 'checkbox', label: 'Show item URL', default: false, group: 'list', views: ['list'] },
+        showBullets: { type: 'checkbox', label: 'Show bullets', default: false, group: 'list', views: ['list'] },
+        showActionLinks: { type: 'checkbox', label: 'Show action links', default: false, group: 'cards', views: ['cards'] },
+        showCollectionIcon: { type: 'checkbox', label: 'Show collection icon', default: true, group: 'tags', views: ['tags'] },
+        showLaunchLink: { type: 'checkbox', label: 'Show launch link', default: false, group: 'display', views: ['list', 'cards'] },
+        useItemLink: { type: 'checkbox', label: 'Link to the item URL', default: false, group: 'display', views: ['list', 'cards'] },
+        useInfoLink: { type: 'checkbox', label: 'Link to the item details page', default: true, group: 'cards', views: ['cards'] },
+        infoLabel: { type: 'text', label: 'Details Link Label', default: 'Get Info', required: false, group: 'cards', views: ['cards'] },
+        launchLabel: { type: 'text', label: 'Launch Link Label', default: 'Launch', required: false, group: 'display', views: ['list', 'cards'] },
+        columns: {
+          type: 'orderedColumns',
+          label: 'Columns',
+          required: false,
+          group: 'table',
+          views: ['table'],
+          collectionProperty: 'collectionUniqueId',
+          description: 'Select fields and move them into the desired display order.'
+        },
         trimValue: {
           type: 'number',
           label: 'Trim Title Length',
           description: 'Maximum title length used in table view before truncation',
-          default: 50
+          default: 50,
+          min: 1,
+          group: 'table',
+          views: ['table']
         },
         smallGridCount: {
           type: 'number',
-          label: 'Small Screen Cards',
-          description: 'Number of cards per row on small screens',
-          default: 6
+          label: 'Small Screen Grid Width',
+          description: 'Foundation grid columns per card on small screens (12 fills the row)',
+          default: 6,
+          min: 1,
+          max: 12,
+          group: 'cards',
+          views: ['cards', 'category-cards']
         },
         mediumGridCount: {
           type: 'number',
-          label: 'Medium Screen Cards',
-          description: 'Number of cards per row on medium screens',
-          default: 4
+          label: 'Medium Screen Grid Width',
+          description: 'Foundation grid columns per card on medium screens (12 fills the row)',
+          default: 4,
+          min: 1,
+          max: 12,
+          group: 'cards',
+          views: ['cards', 'category-cards']
         },
         largeGridCount: {
           type: 'number',
-          label: 'Large Screen Cards',
-          description: 'Number of cards per row on large screens',
-          default: 3
+          label: 'Large Screen Grid Width',
+          description: 'Foundation grid columns per card on large screens (12 fills the row)',
+          default: 3,
+          min: 1,
+          max: 12,
+          group: 'cards',
+          views: ['cards', 'category-cards']
         }
       }
     });
@@ -1129,7 +1197,7 @@ class WidgetRegistry {
     });
 
     this.register('breadcrumbs', {
-      name: 'Breadcrumbs',
+      name: 'Breadcrumbs (Manual)',
       category: 'Other',
       icon: 'fa-angle-double-right',
       description: 'Manual Breadcrumb navigation',
@@ -1439,7 +1507,7 @@ class WidgetRegistry {
     });
 
     this.register('leaderboard', {
-      name: 'Dataset Leaderboard',
+      name: 'Leaderboard',
       description: 'Displays a leaderboard from a dataset.',
       category: 'Content',
       icon: 'fa-trophy',

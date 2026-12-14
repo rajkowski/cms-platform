@@ -18,6 +18,7 @@ class PropertiesPanel {
     this.rightPanelTabs = null;
     this.htmlEditorGeneration = 0;
     this.pendingHtmlEditorFrames = [];
+    this.collectionDetailsCache = new Map();
   }
   
   /**
@@ -1101,16 +1102,45 @@ class PropertiesPanel {
     
     const widgetProperties = Object.entries(definition.properties);
     if (widgetProperties.length > 0) {
-      html += `<section class="property-section widget-specific-properties">
-        <div class="property-section-title">
-          <span>Widget Specific</span>
-          <span class="property-section-hint">Primary options</span>
-        </div>`;
-      for (const [propName, propDef] of widgetProperties) {
-        const propValue = widget.properties.hasOwnProperty(propName) ? widget.properties[propName] : undefined;
-        html += this.renderPropertyField(propName, propDef, propValue, pageLink);
+      const propertyGroups = definition.propertyGroups || [{ name: 'default', label: 'Widget Specific', hint: 'Primary options' }];
+      const groupedProperties = new Set();
+      const selectedViewDefinition = definition.properties.view;
+      const selectedView = widget.properties.hasOwnProperty('view')
+        ? widget.properties.view
+        : (selectedViewDefinition?.default || 'list');
+
+      for (const group of propertyGroups) {
+        const groupProperties = widgetProperties.filter(([propName, propDef]) => (propDef.group || 'default') === group.name);
+        if (groupProperties.length === 0) {
+          continue;
+        }
+        const groupViews = Array.isArray(group.views) ? group.views : null;
+        const groupVisible = !groupViews || groupViews.includes(String(selectedView));
+        html += `<section class="property-section widget-specific-properties property-view-section"${groupViews ? ` data-property-views="${this.escapeHtml(groupViews.join(','))}"` : ''}${groupVisible ? '' : ' hidden'}>
+          <div class="property-section-title">
+            <span>${this.escapeHtml(group.label || group.name)}</span>
+            ${group.hint ? `<span class="property-section-hint">${this.escapeHtml(group.hint)}</span>` : ''}
+          </div>`;
+        for (const [propName, propDef] of groupProperties) {
+          groupedProperties.add(propName);
+          const propValue = widget.properties.hasOwnProperty(propName) ? widget.properties[propName] : undefined;
+          html += this.renderPropertyField(propName, propDef, propValue, pageLink, selectedView);
+        }
+        html += '</section>';
       }
-      html += `</section>`;
+
+      const ungroupedProperties = widgetProperties.filter(([propName]) => !groupedProperties.has(propName));
+      if (ungroupedProperties.length > 0) {
+        html += `<section class="property-section widget-specific-properties">
+          <div class="property-section-title">
+            <span>Other Options</span>
+          </div>`;
+        for (const [propName, propDef] of ungroupedProperties) {
+          const propValue = widget.properties.hasOwnProperty(propName) ? widget.properties[propName] : undefined;
+          html += this.renderPropertyField(propName, propDef, propValue, pageLink, selectedView);
+        }
+        html += '</section>';
+      }
     }
 
     html += `<section class="property-section">
@@ -1198,6 +1228,10 @@ class PropertiesPanel {
               }
               if (self.editor.saveToHistory) {
                 self.editor.saveToHistory();
+              }
+
+              if (propName === 'view') {
+                self.updatePropertyViewVisibility(element.value);
               }
               
               // Enhancement: Auto-refresh preview when property is edited and preview is active
@@ -1390,6 +1424,12 @@ class PropertiesPanel {
     
     // Initialize collectionUniqueId properties
     this.initCollectionUniqueIdProperties(rowId, columnId, widgetId, definition);
+
+    // Initialize collection-driven ordered column properties
+    this.initOrderedColumnProperties(rowId, columnId, widgetId, definition);
+
+    // Initialize collection-driven category and filter properties
+    this.initCollectionFilterProperties(rowId, columnId, widgetId, definition);
     
     // Initialize icon pickers
     this.initIconPickers(rowId, columnId, widgetId, definition);
@@ -2407,8 +2447,10 @@ class PropertiesPanel {
   /**
    * Render a property field
    */
-  renderPropertyField(name, definition, value, pageLink = 'page') {
-    let html = '<div class="property-group">';
+  renderPropertyField(name, definition, value, pageLink = 'page', selectedView = null) {
+    const propertyViews = Array.isArray(definition.views) ? definition.views : null;
+    const propertyHidden = propertyViews && selectedView !== null && !propertyViews.includes(String(selectedView));
+    let html = `<div class="property-group"${propertyViews ? ` data-property-views="${this.escapeHtml(propertyViews.join(','))}"` : ''}${propertyHidden ? ' hidden' : ''}>`;
     
     // Handle GENERATE special case - generate a unique ID
     let displayValue = value;
@@ -2447,7 +2489,7 @@ class PropertiesPanel {
         
       case 'number':
         html += `<div class="property-label">${definition.label}${definition.required ? ' *' : ''}</div>`;
-        html += `<input type="number" class="property-input" id="prop-${name}" value="${displayValue}" ${definition.required ? 'required' : ''} />`;
+        html += `<input type="number" class="property-input" id="prop-${name}" value="${this.escapeHtml(displayValue)}"${definition.min !== undefined ? ` min="${definition.min}"` : ''}${definition.max !== undefined ? ` max="${definition.max}"` : ''}${definition.step !== undefined ? ` step="${definition.step}"` : ''} ${definition.required ? 'required' : ''} />`;
         break;
 
       case 'range':
@@ -2550,6 +2592,32 @@ class PropertiesPanel {
         html += this.renderCollectionUniqueIdProperty(name, definition, displayValue, pageLink);
         break;
 
+      case 'orderedColumns':
+        html += `<div class="property-label">${definition.label}${definition.required ? ' *' : ''}</div>`;
+        html += `<div class="property-column-picker" id="column-picker-${name}" data-collection-property="${this.escapeHtml(definition.collectionProperty || 'collectionUniqueId')}">`;
+        html += `<div class="property-column-picker-status"><i class="fa fa-spinner fa-spin"></i> Loading available fields...</div>`;
+        html += `</div>`;
+        html += `<input type="hidden" id="prop-${name}" value="${this.escapeHtml(displayValue)}" />`;
+        break;
+
+      case 'collectionCategory':
+        html += `<label class="property-label" for="prop-${name}">${definition.label}${definition.required ? ' *' : ''}</label>`;
+        html += `<select class="property-input" id="prop-${name}" data-collection-property="${this.escapeHtml(definition.collectionProperty || 'collectionUniqueId')}">`;
+        html += `<option value="">Any category</option>`;
+        if (displayValue) {
+          html += `<option value="${this.escapeHtml(displayValue)}" selected>${this.escapeHtml(displayValue)}</option>`;
+        }
+        html += '</select>';
+        break;
+
+      case 'collectionFilter':
+        html += `<div class="property-label">${definition.label}${definition.required ? ' *' : ''}</div>`;
+        html += `<div class="property-filter-editor" id="filter-editor-${name}">`;
+        html += '<div class="property-filter-status"><i class="fa fa-spinner fa-spin"></i> Loading available filters...</div>';
+        html += '</div>';
+        html += `<input type="hidden" id="prop-${name}" value="${this.escapeHtml(displayValue)}" />`;
+        break;
+
       case 'xml':
         html += this.renderXmlProperty(name, definition, value);
         break;
@@ -2558,9 +2626,364 @@ class PropertiesPanel {
         html += `<div class="property-label">${definition.label}${definition.required ? ' *' : ''}</div>`;
         html += `<input type="text" class="property-input" id="prop-${name}" value="${this.escapeHtml(displayValue)}" />`;
     }
-    
+
+    if (definition.description) {
+      html += `<p class="property-help">${this.escapeHtml(definition.description)}</p>`;
+    }
     html += '</div>';
     return html;
+  }
+
+  updatePropertyViewVisibility(view) {
+    this.content.querySelectorAll('[data-property-views]').forEach(element => {
+      const views = (element.dataset.propertyViews || '').split(',').filter(Boolean);
+      element.hidden = views.length > 0 && !views.includes(String(view));
+    });
+  }
+
+  loadCollectionDetails(uniqueId) {
+    const collectionId = String(uniqueId || '').trim();
+    if (!collectionId) {
+      return Promise.reject(new Error('Choose a collection to load its options'));
+    }
+    if (!this.collectionDetailsCache.has(collectionId)) {
+      const request = fetch(`/json/collectionDetails?uniqueId=${encodeURIComponent(collectionId)}`, {
+        method: 'GET',
+        headers: { 'Accept': 'application/json' }
+      })
+        .then(response => {
+          if (!response.ok) {
+            throw new Error(`Collection request failed (${response.status})`);
+          }
+          return response.json();
+        })
+        .then(data => {
+          if (data.error) {
+            throw new Error(data.error);
+          }
+          return data;
+        })
+        .catch(error => {
+          this.collectionDetailsCache.delete(collectionId);
+          throw error;
+        });
+      this.collectionDetailsCache.set(collectionId, request);
+    }
+    return this.collectionDetailsCache.get(collectionId);
+  }
+
+  initCollectionFilterProperties(rowId, columnId, widgetId, widgetDef) {
+    Object.entries(widgetDef.properties).forEach(([propName, propDef]) => {
+      if (!['collectionCategory', 'collectionFilter'].includes(propDef.type)) {
+        return;
+      }
+
+      const collectionProperty = propDef.collectionProperty || 'collectionUniqueId';
+      const collectionInput = document.getElementById(`prop-${collectionProperty}`);
+      const propertyInput = document.getElementById(`prop-${propName}`);
+      const editor = document.getElementById(`filter-editor-${propName}`);
+      if (!collectionInput || !propertyInput) {
+        return;
+      }
+
+      let requestNumber = 0;
+      const loadOptions = () => {
+        requestNumber += 1;
+        const currentRequest = requestNumber;
+        const uniqueId = collectionInput.value.trim();
+        if (!uniqueId) {
+          if (propDef.type === 'collectionCategory') {
+            propertyInput.innerHTML = '<option value="">Any category</option>';
+          } else if (editor) {
+            editor.innerHTML = '<div class="property-filter-status">Choose a collection to see its available filters.</div>';
+          }
+          return;
+        }
+        if (editor) {
+          editor.innerHTML = '<div class="property-filter-status"><i class="fa fa-spinner fa-spin"></i> Loading available filters...</div>';
+        }
+        this.loadCollectionDetails(uniqueId)
+          .then(data => {
+            if (currentRequest !== requestNumber) {
+              return;
+            }
+            if (propDef.type === 'collectionCategory') {
+              this.renderCollectionCategoryOptions(propName, data.categories || []);
+            } else {
+              this.renderCollectionFilterEditor(propName, data.filterFields || []);
+            }
+          })
+          .catch(error => {
+            if (currentRequest !== requestNumber) {
+              return;
+            }
+            console.error(`Error loading collection options for ${propName}:`, error);
+            if (propDef.type === 'collectionCategory') {
+              propertyInput.innerHTML = '<option value="">Collection options could not be loaded</option>';
+            } else if (editor) {
+              editor.innerHTML = '<div class="property-filter-status property-filter-error">Collection filters could not be loaded. Try choosing the collection again.</div>';
+            }
+          });
+      };
+
+      collectionInput.addEventListener('change', loadOptions);
+      collectionInput.addEventListener('collection-selected', loadOptions);
+      loadOptions();
+    });
+  }
+
+  renderCollectionCategoryOptions(propName, categories) {
+    const input = document.getElementById(`prop-${propName}`);
+    if (!input) {
+      return;
+    }
+    const currentValue = input.value;
+    const categoryOptions = categories.map(category => ({
+      name: String(category.name || '')
+    })).filter(category => category.name);
+    if (currentValue && !categoryOptions.some(category => category.name === currentValue)) {
+      categoryOptions.unshift({ name: currentValue });
+    }
+    input.innerHTML = '<option value="">Any category</option>' + categoryOptions
+      .map(category => `<option value="${this.escapeHtml(category.name)}"${currentValue === category.name ? ' selected' : ''}>${this.escapeHtml(category.name)}</option>`)
+      .join('');
+  }
+
+  parseCollectionFilters(value) {
+    if (!value) {
+      return [];
+    }
+    return String(value).split('|').map(expression => expression.trim()).filter(Boolean).map(expression => {
+      if (expression.startsWith('custom.')) {
+        const separator = expression.indexOf('=');
+        if (separator > 0) {
+          return { field: expression.substring(0, separator).trim(), value: expression.substring(separator + 1).trim() };
+        }
+      }
+      const tagsMatch = expression.match(/^tags\s+in\s+\((.*)\)$/i);
+      if (tagsMatch) {
+        const values = tagsMatch[1].split(',').map(tag => tag.trim().replace(/^"(.*)"$/, '$1')).filter(Boolean);
+        return { field: 'tags', value: values.join(', ') };
+      }
+      return { field: '__advanced', value: expression };
+    });
+  }
+
+  renderCollectionFilterEditor(propName, fields) {
+    const input = document.getElementById(`prop-${propName}`);
+    const editor = document.getElementById(`filter-editor-${propName}`);
+    if (!input || !editor) {
+      return;
+    }
+    const availableFields = fields.map(field => ({
+      name: String(field.name || ''),
+      label: String(field.label || field.name || ''),
+      options: Array.isArray(field.options) ? field.options.map(String) : []
+    })).filter(field => field.name);
+    availableFields.push({ name: '__advanced', label: 'Advanced expression', options: [] });
+
+    let filters = this.parseCollectionFilters(input.value);
+    for (const filter of filters) {
+      if (!availableFields.some(field => field.name === filter.field)) {
+        availableFields.push({ name: filter.field, label: filter.field.replace(/^custom\./, ''), options: [] });
+      }
+    }
+
+    const saveFilters = () => {
+      const expressions = filters.map(filter => {
+        const value = String(filter.value || '').trim();
+        if (!value) {
+          return '';
+        }
+        if (filter.field === 'tags') {
+          const tags = value.split(',').map(tag => tag.trim()).filter(Boolean)
+            .map(tag => `"${tag.replace(/"/g, '\\"')}"`);
+          return tags.length > 0 ? `tags in (${tags.join(',')})` : '';
+        }
+        if (filter.field === '__advanced') {
+          return value;
+        }
+        return `${filter.field}=${value}`;
+      }).filter(Boolean);
+      input.value = expressions.join('|');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+
+    const render = () => {
+      editor.innerHTML = `
+        <div class="property-filter-rows">
+          ${filters.map((filter, index) => {
+            const field = availableFields.find(option => option.name === filter.field) || availableFields[0];
+            const optionsId = `filter-options-${propName}-${index}`;
+            return `<div class="property-filter-row">
+              <select class="property-filter-field" data-filter-index="${index}" aria-label="Filter field">
+                ${availableFields.map(option => `<option value="${this.escapeHtml(option.name)}"${option.name === filter.field ? ' selected' : ''}>${this.escapeHtml(option.label)}</option>`).join('')}
+              </select>
+              <input type="text" class="property-filter-value" data-filter-index="${index}" value="${this.escapeHtml(filter.value)}" list="${optionsId}" placeholder="${filter.field === 'tags' ? 'tag_1, tag_2' : 'Value'}" aria-label="Filter value" />
+              <datalist id="${optionsId}">${field.options.map(option => `<option value="${this.escapeHtml(option)}"></option>`).join('')}</datalist>
+              <button type="button" class="property-filter-remove" data-filter-index="${index}" aria-label="Remove filter"><i class="fa fa-times" aria-hidden="true"></i></button>
+            </div>`;
+          }).join('')}
+        </div>
+        <button type="button" class="button tiny secondary no-gap property-filter-add"><i class="fa fa-plus" aria-hidden="true"></i> Add filter</button>`;
+
+      editor.querySelectorAll('.property-filter-field').forEach(select => {
+        select.addEventListener('change', () => {
+          const index = Number(select.dataset.filterIndex);
+          filters[index].field = select.value;
+          filters[index].value = '';
+          saveFilters();
+          render();
+        });
+      });
+      editor.querySelectorAll('.property-filter-value').forEach(valueInput => {
+        valueInput.addEventListener('input', () => {
+          filters[Number(valueInput.dataset.filterIndex)].value = valueInput.value;
+          saveFilters();
+        });
+      });
+      editor.querySelectorAll('.property-filter-remove').forEach(button => {
+        button.addEventListener('click', () => {
+          filters.splice(Number(button.dataset.filterIndex), 1);
+          saveFilters();
+          render();
+        });
+      });
+      editor.querySelector('.property-filter-add')?.addEventListener('click', () => {
+        filters.push({ field: availableFields[0]?.name || '__advanced', value: '' });
+        render();
+      });
+    };
+    render();
+  }
+
+  initOrderedColumnProperties(rowId, columnId, widgetId, widgetDef) {
+    Object.entries(widgetDef.properties).forEach(([propName, propDef]) => {
+      if (propDef.type !== 'orderedColumns') {
+        return;
+      }
+
+      const input = document.getElementById(`prop-${propName}`);
+      const picker = document.getElementById(`column-picker-${propName}`);
+      const collectionProperty = propDef.collectionProperty || 'collectionUniqueId';
+      const collectionInput = document.getElementById(`prop-${collectionProperty}`);
+      if (!input || !picker || !collectionInput) {
+        return;
+      }
+
+      let requestNumber = 0;
+      const loadColumns = () => {
+        const uniqueId = collectionInput.value.trim();
+        requestNumber += 1;
+        const currentRequest = requestNumber;
+        if (!uniqueId) {
+          picker.innerHTML = '<div class="property-column-picker-status">Choose a collection to see its available fields.</div>';
+          return;
+        }
+
+        picker.innerHTML = '<div class="property-column-picker-status"><i class="fa fa-spinner fa-spin"></i> Loading available fields...</div>';
+        this.loadCollectionDetails(uniqueId)
+          .then(data => {
+            if (currentRequest !== requestNumber || !picker.isConnected) {
+              return;
+            }
+            this.renderOrderedColumnPicker(propName, Array.isArray(data.tableColumns) ? data.tableColumns : []);
+          })
+          .catch(error => {
+            if (currentRequest !== requestNumber || !picker.isConnected) {
+              return;
+            }
+            console.error('Error loading collection fields:', error);
+            picker.innerHTML = '<div class="property-column-picker-status property-column-picker-error">The collection fields could not be loaded. Try choosing the collection again.</div>';
+          });
+      };
+
+      collectionInput.addEventListener('change', loadColumns);
+      collectionInput.addEventListener('collection-selected', loadColumns);
+      loadColumns();
+    });
+  }
+
+  renderOrderedColumnPicker(propName, availableColumns) {
+    const input = document.getElementById(`prop-${propName}`);
+    const picker = document.getElementById(`column-picker-${propName}`);
+    if (!input || !picker) {
+      return;
+    }
+
+    const normalizeColumnName = token => token.split('=', 1)[0].trim().replace(/^custom\./, '');
+    const selectedTokens = input.value.split(',').map(token => token.trim()).filter(Boolean);
+    const columnOptions = availableColumns.map(column => ({
+      name: String(column.name || ''),
+      label: String(column.label || column.name || ''),
+      custom: Boolean(column.custom)
+    })).filter(column => column.name);
+
+    for (const token of selectedTokens) {
+      const name = normalizeColumnName(token);
+      if (!columnOptions.some(column => column.name === name)) {
+        columnOptions.push({ name, label: name, custom: token.startsWith('custom.') });
+      }
+    }
+
+    const selectedNames = selectedTokens.map(normalizeColumnName);
+    const selectedRows = selectedTokens.map(token => {
+      const name = normalizeColumnName(token);
+      return { token, column: columnOptions.find(option => option.name === name) || { name, label: name, custom: false } };
+    });
+    const availableRows = columnOptions.filter(column => !selectedNames.includes(column.name));
+
+    const renderRow = (row, selected, index) => `
+      <div class="property-column-picker-row${selected ? ' selected' : ''}">
+        <label>
+          <input type="checkbox" data-column-name="${this.escapeHtml(row.column.name)}" ${selected ? 'checked' : ''} />
+          <span>${this.escapeHtml(row.column.label)}</span>
+          ${row.column.custom ? '<small>Custom field</small>' : ''}
+        </label>
+        ${selected ? `<span class="property-column-picker-actions">
+          <button type="button" data-column-move="-1" data-column-index="${index}" aria-label="Move ${this.escapeHtml(row.column.label)} up" ${index === 0 ? 'disabled' : ''}><i class="fa fa-arrow-up" aria-hidden="true"></i></button>
+          <button type="button" data-column-move="1" data-column-index="${index}" aria-label="Move ${this.escapeHtml(row.column.label)} down" ${index === selectedRows.length - 1 ? 'disabled' : ''}><i class="fa fa-arrow-down" aria-hidden="true"></i></button>
+        </span>` : ''}
+      </div>`;
+
+    picker.innerHTML = `
+      <div class="property-column-picker-heading">
+        <span>Displayed fields</span>
+        <small>${selectedTokens.length} of ${columnOptions.length}</small>
+      </div>
+      <div class="property-column-picker-list" role="group" aria-label="Available table columns">
+        ${selectedRows.map((row, index) => renderRow(row, true, index)).join('')}
+        ${availableRows.map(row => renderRow({ token: row.name, column: row }, false)).join('')}
+      </div>`;
+
+    const saveSelection = tokens => {
+      input.value = tokens.join(',');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      this.renderOrderedColumnPicker(propName, columnOptions);
+    };
+
+    picker.querySelectorAll('[data-column-name]').forEach(checkbox => {
+      checkbox.addEventListener('change', () => {
+        const name = checkbox.dataset.columnName;
+        const nextTokens = selectedTokens.filter(token => normalizeColumnName(token) !== name);
+        if (checkbox.checked) {
+          nextTokens.push(name);
+        }
+        saveSelection(nextTokens);
+      });
+    });
+    picker.querySelectorAll('[data-column-move]').forEach(button => {
+      button.addEventListener('click', () => {
+        const index = Number(button.dataset.columnIndex);
+        const nextIndex = index + Number(button.dataset.columnMove);
+        const nextTokens = selectedTokens.slice();
+        if (nextIndex < 0 || nextIndex >= nextTokens.length) {
+          return;
+        }
+        [nextTokens[index], nextTokens[nextIndex]] = [nextTokens[nextIndex], nextTokens[index]];
+        saveSelection(nextTokens);
+      });
+    });
   }
 
   /**
@@ -2980,8 +3403,8 @@ class PropertiesPanel {
     html += `<div class="property-label">${definition.label}${definition.required ? ' *' : ''}</div>`;
     html += `<div style="display:flex;gap:5px;margin-bottom:5px;">`;
     html += `<input type="text" class="property-input" id="prop-${name}" value="${this.escapeHtml(value)}" style="flex:1;" />`;
-    html += `<button type="button" class="button small radius" id="browse-content-${name}" style="white-space:nowrap;">Browse</button>`;
-    html += `<button type="button" class="button small radius" id="edit-content-${name}" style="white-space:nowrap;display:none;">Edit</button>`;
+    html += `<button type="button" class="button small radius no-gap" id="browse-content-${name}" style="white-space:nowrap;">Browse</button>`;
+    html += `<button type="button" class="button small radius no-gap" id="edit-content-${name}" style="white-space:nowrap;display:none;">Edit</button>`;
     html += `</div>`;
     html += `</div>`;
     
@@ -3354,8 +3777,8 @@ class PropertiesPanel {
     html += `<div class="property-label">${definition.label}${definition.required ? ' *' : ''}</div>`;
     html += `<div style="display:flex;gap:5px;margin-bottom:5px;">`;
     html += `<input type="text" class="property-input" id="prop-${name}" value="${this.escapeHtml(value)}" style="flex:1;" />`;
-    html += `<button type="button" class="button small radius" id="browse-collection-${name}" style="white-space:nowrap;">Browse</button>`;
-    // html += `<button type="button" class="button small radius" id="edit-collection-${name}" style="white-space:nowrap;display:none;">Edit</button>`;
+    html += `<button type="button" class="button small radius no-gap" id="browse-collection-${name}" style="white-space:nowrap;">Browse</button>`;
+    // html += `<button type="button" class="button small radius no-gap" id="edit-collection-${name}" style="white-space:nowrap;display:none;">Edit</button>`;
     html += `</div>`;
     html += `</div>`;
     
@@ -3555,6 +3978,7 @@ class PropertiesPanel {
         
         if (input) {
           input.value = uniqueId;
+          input.dispatchEvent(new CustomEvent('collection-selected', { bubbles: true }));
           if (editBtn) {
             editBtn.style.display = 'inline-block';
           }

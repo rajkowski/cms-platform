@@ -12,8 +12,8 @@ class ViewportManager {
     this.currentViewport = 'medium'; // Default to medium viewport
     this.viewports = {
       small: { name: 'Small', icon: 'fa-mobile-alt', maxWidth: '600px' },
-      medium: { name: 'Medium', icon: 'fa-tablet-alt', maxWidth: '47em' },
-      large: { name: 'Large', icon: 'fa-desktop', maxWidth: '67em' }
+      medium: { name: 'Medium', icon: 'fa-tablet-alt', maxWidth: '64em' },
+      large: { name: 'Large', icon: 'fa-desktop', maxWidth: '74em' }
     };
     
     // DOM elements
@@ -277,12 +277,12 @@ class ViewportManager {
     } else if (this.currentViewport === 'medium') {
       previewContainer.style.maxWidth = this.viewports.medium.maxWidth;
       previewContainer.style.margin = '0 auto';
-      previewIframe.style.width = '44em';
+      previewIframe.style.width = '64em';
       previewIframe.style.maxWidth = this.viewports.medium.maxWidth;
     } else {
       previewContainer.style.maxWidth = this.viewports.large.maxWidth;
       previewContainer.style.margin = '0 auto';
-      previewIframe.style.width = '64em';
+      previewIframe.style.width = '74em';
       previewIframe.style.maxWidth = this.viewports.large.maxWidth;
     }
 
