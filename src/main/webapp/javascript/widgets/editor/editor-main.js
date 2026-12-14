@@ -207,9 +207,11 @@ class PageEditor {
       const widgets = this.widgetRegistry.getEntriesByCategory(category);
       
       widgets.forEach(([widgetType, widget]) => {
+        const icon = widget.icon || 'fa-puzzle-piece';
+        const iconClass = icon.split(/\s+/).includes('fab') ? icon : `fas ${icon}`;
         html += `
           <div class="widget-palette-item" draggable="true" data-widget-type="${widgetType}">
-            <i class="fas ${widget.icon || 'fa-puzzle-piece'}"></i> <strong>${widget.name}</strong>
+            <i class="${iconClass}"></i> <strong>${widget.name}</strong>
             <div style="font-size: 11px; color: #6c757d;">${widget.description || ''}</div>
           </div>
         `;

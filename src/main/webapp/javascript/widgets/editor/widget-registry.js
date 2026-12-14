@@ -678,7 +678,7 @@ class WidgetRegistry {
       name: 'Instagram Feed',
       description: 'Displays a feed of recent Instagram posts.',
       category: 'Content',
-      icon: 'fa-instagram',
+      icon: 'fab fa-instagram',
       properties: {
         title: {
           type: 'text',
