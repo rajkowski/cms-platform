@@ -27,7 +27,7 @@ Minimal Environment Variables:
 ```ini
 CATALINA_HOME=/path/to/tomcat
 CATALINA_BASE=/path/to/cms-platform/out/exploded
-CMS_PATH=/path/to/files/cms-platform
+CMS_PATH=/path/to/storage/cms-platform
 DB_NAME=cms-platform
 CMS_ADMIN_USERNAME=user@example.com
 CMS_ADMIN_PASSWORD=test
@@ -53,9 +53,9 @@ Pull the model on the Ollama server (`ollama pull mistral:7b`). `OLLAMA_URL` is 
 
 Unified search combines PostgreSQL full-text results with semantic matches when the `pgvector` extension and search vector migrations are installed. Provide the Granite small English embedding model's `model.onnx` and `tokenizer.json` in `./models/granite-embedding-small-english-r2`, relative to the application file library directory, and set `CMS_EMBEDDING_MODEL` to their directory. The background scheduler must run cluster jobs to index content; it refreshes search vectors every five minutes. Until indexing completes, or when the model or vector search is unavailable, search uses full-text matching.
 
-To rerank Ask AI search results, set `CMS_RERANK_MODEL` in the application process to a directory containing `model.onnx` and `tokenizer.json` for an ONNX BERT cross-encoder scoring model. This must be a reranking model, not the Granite embedding model. The first 8,000 characters of each candidate's source text are scored in overlapping passages, and up to six highest-scoring nonempty results are sent to the language model. Without the model files, or if scoring fails, Ask AI retains the original search ranking and excludes empty results. In containers, mount the model directory and set the environment variable to its path inside the container.
+To rerank unified REST search results and Ask AI candidates, set `CMS_RERANK_MODEL` in the application process to a directory containing `model.onnx` and `tokenizer.json` for an ONNX BERT cross-encoder scoring model. This must be a reranking model, like `granite-embedding-reranker-english-r2`, not the Granite embedding model. The first 8,000 characters of each candidate's source text are scored in overlapping passages. Ask AI retains up to five highest-scoring results, while the REST search endpoint reranks the results on the requested page. Without the model files, or if scoring fails, both services retain their existing search ordering. In containers, models are stored at the root of the `CMS_PATH` by directory.
 
-Set `CMS_RERANK_MODEL` to a reranking model like `./models/granite-embedding-reranker-english-r2`.
+Set `CMS_RERANK_MODEL` to a reranking model like `granite-embedding-reranker-english-r2`.
 
 ## Developer Resources
 

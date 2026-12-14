@@ -16,6 +16,7 @@
 package com.zeroio.platform.application.ai;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -50,6 +51,8 @@ public class EmbeddingCommand {
 
   public static final String MODEL_NAME = "ibm-granite/granite-embedding-small-english-r2";
   public static final int DIMENSIONS = 384;
+  public static final int CHARACTER_CHUNK_MAX = 1536;
+  static final int TOKENIZER_MAX_LENGTH = 512;
 
   private static final String MODEL_PATH_ENV = "CMS_EMBEDDING_MODEL";
   private static volatile EmbeddingModel embeddingModel = null;
@@ -102,7 +105,12 @@ public class EmbeddingCommand {
             throw new IllegalStateException("Embedding model files not found in " + modelFolder);
           }
           LOG.info("Loading embedding model from " + modelFolder.getPath());
-          embeddingModel = new OnnxEmbeddingModel(model.getPath(), tokenizer.getPath(), PoolingMode.CLS, Runnable::run);
+          try {
+            File preparedTokenizer = ModelTokenizerCommand.prepareTokenizer(tokenizer, TOKENIZER_MAX_LENGTH);
+            embeddingModel = new OnnxEmbeddingModel(model.getPath(), preparedTokenizer.getPath(), PoolingMode.CLS, Runnable::run);
+          } catch (IOException e) {
+            throw new IllegalStateException("Unable to prepare embedding tokenizer", e);
+          }
         }
       }
     }

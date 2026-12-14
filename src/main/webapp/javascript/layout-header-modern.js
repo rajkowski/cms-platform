@@ -200,8 +200,8 @@
           try {
             const data = new URLSearchParams(new FormData(askAIForm));
             data.set('question', question);
-            const context = pageContext();
-            if (context) data.set('pageContext', context);
+            // const context = pageContext();
+            // if (context) data.set('pageContext', context);
             const response = await fetch(askAIForm.action, { method: 'POST', body: data, credentials: 'same-origin' });
             const json = await response.json();
             if (requestGeneration !== generation) return;

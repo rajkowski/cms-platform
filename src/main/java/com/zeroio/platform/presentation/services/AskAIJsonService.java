@@ -15,7 +15,6 @@
  */
 package com.zeroio.platform.presentation.services;
 
-import java.io.File;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -40,7 +39,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.rajkowski.database.DataConstraints;
 import com.simisinc.platform.application.admin.LoadSitePropertyCommand;
 import com.simisinc.platform.application.cms.LoadWebPageCommand;
-import com.simisinc.platform.application.filesystem.FileSystemCommand;
 import com.simisinc.platform.domain.model.cms.SearchResult;
 import com.simisinc.platform.domain.model.cms.WebPage;
 import com.simisinc.platform.infrastructure.persistence.cms.UnifiedSearchRepository;
@@ -48,10 +46,10 @@ import com.simisinc.platform.infrastructure.persistence.cms.UnifiedSearchSpecifi
 import com.simisinc.platform.presentation.controller.JsonServiceContext;
 import com.simisinc.platform.presentation.controller.PageRequest;
 import com.simisinc.platform.presentation.services.GenericJsonService;
+import com.zeroio.platform.application.ai.RerankingCommand;
 import com.zeroio.platform.domain.model.cms.SearchCriteria;
 
 import dev.langchain4j.model.scoring.ScoringModel;
-import dev.langchain4j.model.scoring.onnx.OnnxScoringModel;
 
 public class AskAIJsonService extends GenericJsonService {
 
@@ -67,14 +65,6 @@ public class AskAIJsonService extends GenericJsonService {
   private static final int SEARCH_CANDIDATE_LIMIT = 20;
   private static final int SEARCH_RESULT_LIMIT = 6;
   private static final int MAX_CONTENT_LENGTH_TOKENS = 128000;
-
-  private static final int RERANK_PASSAGE_LENGTH = 1200;
-  private static final int RERANK_PASSAGE_STEP = 1000;
-  private static final int RERANK_TEXT_LIMIT = 8000;
-
-  private static final String MODEL_PATH_ENV = "CMS_RERANK_MODEL";
-  
-  private static volatile ScoringModel scoringModel;
 
   @Override
   public JsonServiceContext post(JsonServiceContext context) {
@@ -244,73 +234,16 @@ public class AskAIJsonService extends GenericJsonService {
   }
 
   private static List<SearchResult> rerankResults(String question, List<SearchResult> results) {
-    String modelPathEnv = System.getenv(MODEL_PATH_ENV);
-    if (StringUtils.isBlank(modelPathEnv)) {
-      return prioritizeResults(results);
-    }
-    // The model path is the FileSystem models directory, plus the environment variable CMS_RERANK_MODEL directory name
-    File modelFolder = FileSystemCommand.getFileServerModelsPath(modelPathEnv);
-    if (modelFolder == null || !modelFolder.isDirectory()) {
-      return prioritizeResults(results);
-    }
-    File model = new File(modelFolder, "model.onnx");
-    File tokenizer = new File(modelFolder, "tokenizer.json");
-    if (!model.isFile() || !tokenizer.isFile()) {
-      return prioritizeResults(results);
-    }
-    try {
-      if (scoringModel == null) {
-        synchronized (AskAIJsonService.class) {
-          if (scoringModel == null) {
-            LOG.info("Loading reranking model from " + modelFolder.getPath());
-            scoringModel = new OnnxScoringModel(model.getPath(), tokenizer.getPath());
-          }
-        }
-      }
-      return rerankResults(question, results, scoringModel);
-    } catch (RuntimeException | LinkageError exception) {
-      LOG.warn("Unable to rerank Ask AI results; using search ordering", exception);
-      return prioritizeResults(results);
-    }
+    return RerankingCommand.rerankResults(question, results, SEARCH_RESULT_LIMIT, prioritizeResults(results));
   }
 
   static List<SearchResult> rerankResults(String question, List<SearchResult> results, ScoringModel model) {
     try {
-      return scoreResults(question, results, model);
+      return RerankingCommand.rerankResults(question, results, model, SEARCH_RESULT_LIMIT);
     } catch (RuntimeException | LinkageError exception) {
       LOG.warn("Unable to rerank Ask AI results; using search ordering", exception);
       return prioritizeResults(results);
     }
-  }
-
-  private static List<SearchResult> scoreResults(String question, List<SearchResult> results, ScoringModel model) {
-    List<ScoredResult> scored = new ArrayList<>(results.size());
-    for (SearchResult result : results) {
-      String text = StringUtils.substring(StringUtils.defaultString(result.getSourceText()), 0, RERANK_TEXT_LIMIT);
-      // if (StringUtils.isBlank(text)) {
-      //   continue;
-      // }
-      double bestScore = Double.NEGATIVE_INFINITY;
-      for (int offset = 0; offset < text.length(); offset += RERANK_PASSAGE_STEP) {
-        String passage = StringUtils.substring(text, offset, offset + RERANK_PASSAGE_LENGTH);
-        if (StringUtils.isNotBlank(passage)) {
-          Double score = model.score(passage, question).content();
-          if (score == null || !Double.isFinite(score)) {
-            throw new IllegalStateException("Invalid reranking score");
-          }
-          bestScore = Math.max(bestScore, score);
-        }
-        if (offset + RERANK_PASSAGE_LENGTH >= text.length()) {
-          break;
-        }
-      }
-      scored.add(new ScoredResult(result, bestScore));
-    }
-    return scored.stream().sorted(Comparator.comparingDouble((ScoredResult result) -> result.score()).reversed())
-        .limit(SEARCH_RESULT_LIMIT).map(result -> result.result()).collect(Collectors.toList());
-  }
-
-  private record ScoredResult(SearchResult result, double score) {
   }
 
   static String keywordQuery(String question) {
@@ -432,7 +365,8 @@ public class AskAIJsonService extends GenericJsonService {
       remaining -= utf8Length(excerpt);
       included.add(results.get(i));
     }
-    if (reduce || utf8Length(page) < utf8Length(StringUtils.isBlank(pageContext) ? "" : "\nCurrent page context:\n" + pageContext + '\n')) {
+    if (reduce
+        || utf8Length(page) < utf8Length(StringUtils.isBlank(pageContext) ? "" : "\nCurrent page context:\n" + pageContext + '\n')) {
       LOG.debug("Ask AI content reduced to fit its UTF-8 byte budget");
     }
     sources.append(page);

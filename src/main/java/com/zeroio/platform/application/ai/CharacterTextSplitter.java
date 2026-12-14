@@ -40,16 +40,21 @@ public class CharacterTextSplitter {
    * @return A list of text chunks, each not exceeding the maximum character chunk size.
    */
   public static List<String> recursivelySplitText(String text) {
+    return recursivelySplitText(text, CHARACTER_CHUNK_MAX);
+  }
+
+  public static List<String> recursivelySplitText(String text, int characterChunkMax) {
+    int characterChunkSize = (int) (characterChunkMax * (1 - CHUNK_SIZE_RESERVE));
     List<String> finalChunks = new ArrayList<>();
-    if (text.length() <= CHARACTER_CHUNK_SIZE) {
+    if (text.length() <= characterChunkSize) {
       finalChunks.add(text);
       return finalChunks;
     }
 
-    int overlapSize = (int) (CHARACTER_CHUNK_SIZE * CHUNK_OVERLAP);
+    int overlapSize = (int) (characterChunkSize * CHUNK_OVERLAP);
     int start = 0;
     while (start < text.length()) {
-      int maxEnd = Math.min(start + CHARACTER_CHUNK_SIZE, text.length());
+      int maxEnd = Math.min(start + characterChunkSize, text.length());
       int end = findChunkEnd(text, start, maxEnd, overlapSize);
       finalChunks.add(text.substring(start, end));
       if (end == text.length()) {

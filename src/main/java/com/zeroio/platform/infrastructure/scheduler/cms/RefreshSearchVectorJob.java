@@ -108,7 +108,7 @@ public class RefreshSearchVectorJob {
       List<String> chunks = new ArrayList<>();
       List<String> hashes = new ArrayList<>();
       if (!text.isBlank()) {
-        for (String chunk : CharacterTextSplitter.recursivelySplitText(text.trim())) {
+        for (String chunk : CharacterTextSplitter.recursivelySplitText(text.trim(), EmbeddingCommand.CHARACTER_CHUNK_MAX)) {
           chunks.add(chunk);
           hashes.add(DigestUtils.sha256Hex(chunk));
         }
