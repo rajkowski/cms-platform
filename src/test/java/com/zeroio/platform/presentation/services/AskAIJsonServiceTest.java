@@ -225,13 +225,13 @@ class AskAIJsonServiceTest {
     attachment.setType(SearchCriteria.ATTACHMENTS);
     attachment.setSourceText("relevant attachment");
     SearchResult blank = new SearchResult();
-    when(model.score(any(String.class), org.mockito.ArgumentMatchers.eq("question"))).thenAnswer(invocation -> {
-      String passage = invocation.getArgument(0);
-      return Response.from(passage.contains("relevant") ? 0.9 : 0.1);
+    when(model.scoreAll(any(List.class), org.mockito.ArgumentMatchers.eq("question"))).thenAnswer(invocation -> {
+      List<dev.langchain4j.data.segment.TextSegment> passages = invocation.getArgument(0);
+      return Response.from(passages.stream().map(passage -> passage.text().contains("relevant") ? 0.9 : 0.1).toList());
     });
     assertEquals(List.of(page, attachment, blank),
         AskAIJsonService.rerankResults("question", List.of(page, attachment, blank), model));
-    verify(model).score("relevant attachment", "question");
+    verify(model).scoreAll(any(List.class), org.mockito.ArgumentMatchers.eq("question"));
   }
 
   @Test
@@ -243,8 +243,10 @@ class AskAIJsonServiceTest {
       result.setSourceText(Integer.toString(index));
       results.add(result);
     }
-    when(model.score(any(String.class), org.mockito.ArgumentMatchers.eq("question")))
-        .thenAnswer(invocation -> Response.from(Double.parseDouble(invocation.getArgument(0))));
+    when(model.scoreAll(any(List.class), org.mockito.ArgumentMatchers.eq("question"))).thenAnswer(invocation -> {
+      List<dev.langchain4j.data.segment.TextSegment> passages = invocation.getArgument(0);
+      return Response.from(passages.stream().map(passage -> Double.parseDouble(passage.text())).toList());
+    });
     assertEquals(List.of(results.get(7), results.get(6), results.get(5), results.get(4), results.get(3), results.get(2)),
         AskAIJsonService.rerankResults("question", results, model));
   }
@@ -258,9 +260,9 @@ class AskAIJsonServiceTest {
     SearchResult page = new SearchResult();
     page.setType(SearchCriteria.PAGES);
     page.setSourceText("page");
-    when(model.score(any(String.class), org.mockito.ArgumentMatchers.eq("question")))
+    when(model.scoreAll(any(List.class), org.mockito.ArgumentMatchers.eq("question")))
         .thenThrow(new IllegalStateException("model failed"))
-        .thenReturn(Response.from(Double.NaN));
+        .thenReturn(Response.from(List.of(Double.NaN, Double.NaN)));
     List<SearchResult> results = List.of(attachment, page);
     assertEquals(List.of(page, attachment), AskAIJsonService.rerankResults("question", results, model));
     assertEquals(List.of(page, attachment), AskAIJsonService.rerankResults("question", results, model));
