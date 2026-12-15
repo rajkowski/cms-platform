@@ -126,7 +126,8 @@ public class SearchService extends GenericRestService {
     // Types
     String[] types = context.getParameterAsArray(PARAM_TYPE);
     String[] selectedTypes = types == null ? new String[0]
-        : Arrays.stream(types).filter(StringUtils::isNotBlank).map(String::trim).toArray(String[]::new);
+        : Arrays.stream(types).filter(StringUtils::isNotBlank).flatMap(value -> splitValues(value).stream())
+            .toArray(String[]::new);
     if (selectedTypes.length == 0) {
       specification.setTypes(new String[] {
           SearchCriteria.PAGES, SearchCriteria.POSTS, SearchCriteria.RESOURCES
