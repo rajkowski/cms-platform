@@ -93,8 +93,9 @@ public class GenerateWebPageTextCommand {
    */
   public static String generatePageText(WebPage webPage, int maxRecursionDepth) {
     StringBuilder textContent = new StringBuilder();
-    if (generatePageHtmlAndText(webPage, null, textContent, maxRecursionDepth)) {
-      return textContent.toString();
+    if (generatePageHtmlAndText(webPage, null, textContent, maxRecursionDepth)
+        && StringUtils.isNotBlank(textContent.toString())) {
+      return textContent.toString().trim();
     }
     return null;
   }
