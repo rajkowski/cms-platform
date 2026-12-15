@@ -18,6 +18,7 @@ package com.zeroio.platform.application.cms;
 import java.util.List;
 import java.util.Locale;
 
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
@@ -31,10 +32,14 @@ public class WorkspaceResolutionCommand {
   private static final Log LOG = LogFactory.getLog(WorkspaceResolutionCommand.class);
   private static final String TENANT_ROUTING_ENABLED = "CMS_TENANT_ROUTING_ENABLED";
   private static final String TENANT_DEFAULT_URL = "CMS_TENANT_DEFAULT_URL";
+  private static final String TENANT_DEFAULT_HOST = "CMS_TENANT_DEFAULT_HOST";
 
   private WorkspaceResolutionCommand() {
   }
 
+  // Workspace host resolution is intentionally strict: we normalize the incoming host and then compare it against the
+  // workspace's canonical domain/site URL before switching the request into that workspace's database. This prevents
+  // one tenant from using another tenant's database or the default cms-platform database.
   public static Workspace resolveWorkspace(String host) {
     String normalizedHost = normalizeHost(host);
     if (normalizedHost == null) {
@@ -62,6 +67,43 @@ public class WorkspaceResolutionCommand {
     return defaultUrl != null ? defaultUrl.trim() : null;
   }
 
+  public static String getDefaultWorkspaceHost() {
+    String defaultHost = System.getenv(TENANT_DEFAULT_HOST);
+    return defaultHost != null ? defaultHost.trim() : null;
+  }
+
+  public static WorkspaceAddress generateWorkspaceAddress(String uniqueId) {
+    String defaultUrl = StringUtils.trimToNull(getDefaultWorkspaceUrl());
+    String hostTemplate = StringUtils.trimToNull(getDefaultWorkspaceHost());
+    String hostAndPort = null;
+    if (hostTemplate != null) {
+      int wildcardIndex = hostTemplate.indexOf('*');
+      if (wildcardIndex < 0 || wildcardIndex != hostTemplate.lastIndexOf('*')) {
+        return null;
+      }
+      hostAndPort = hostTemplate.substring(0, wildcardIndex) + uniqueId + hostTemplate.substring(wildcardIndex + 1);
+    } else if (defaultUrl != null) {
+      String defaultHost = normalizeHost(defaultUrl);
+      if (defaultHost == null) {
+        return null;
+      }
+      hostAndPort = uniqueId + "." + hostAndPort(defaultUrl);
+    }
+    if (hostAndPort == null) {
+      return null;
+    }
+    String canonicalDomain = normalizeHost(hostAndPort);
+    if (canonicalDomain == null
+        || canonicalDomain.equalsIgnoreCase(normalizeHost(defaultUrl))) {
+      return null;
+    }
+    String siteUrl = scheme(defaultUrl) + hostAndPort;
+    return new WorkspaceAddress(canonicalDomain, siteUrl);
+  }
+
+  // The default workspace is the shared platform site and must remain http://localhost:8080. Tenant workspaces must
+  // use distinct hosts (for example tenant-a.localhost). This comparison strips scheme and port so we only compare
+  // the actual host name and not a URL formatting artifact.
   public static boolean isDefaultWorkspace(String hostname) {
     if (hostname == null) {
       return false;
@@ -88,8 +130,10 @@ public class WorkspaceResolutionCommand {
     return defaultHostname.equalsIgnoreCase(hostname.trim().toLowerCase(Locale.ROOT));
   }
 
+  // Normalization is required because URLs can come in as full strings with http://, ports, or path fragments.
+  // We strip those down to plain hostnames so the comparison is deterministic across the app and database.
   public static String normalizeHost(String host) {
-    if (host == null) {
+    if (StringUtils.isBlank(host)) {
       return null;
     }
     String normalizedHost = host.trim().toLowerCase(Locale.ROOT);
@@ -108,6 +152,24 @@ public class WorkspaceResolutionCommand {
     return normalizedHost.isBlank() ? null : normalizedHost;
   }
 
+  private static String scheme(String url) {
+    if (url == null) {
+      return "https://";
+    }
+    int schemeEnd = url.indexOf("://");
+    return schemeEnd > -1 ? url.substring(0, schemeEnd + 3) : "https://";
+  }
+
+  private static String hostAndPort(String url) {
+    String value = url;
+    int schemeEnd = value.indexOf("://");
+    if (schemeEnd > -1) {
+      value = value.substring(schemeEnd + 3);
+    }
+    int pathIndex = value.indexOf('/');
+    return pathIndex > -1 ? value.substring(0, pathIndex) : value;
+  }
+
   private static Workspace resolveUnique(List<WorkspaceDomainMapping> mappings) {
     if (mappings == null || mappings.size() != 1) {
       return null;
@@ -122,5 +184,8 @@ public class WorkspaceResolutionCommand {
     }
     LOG.warn("Failed to resolve unique workspace for domain mapping " + mapping.getId());
     return null;
+  }
+
+  public record WorkspaceAddress(String canonicalDomain, String siteUrl) {
   }
 }

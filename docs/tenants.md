@@ -14,6 +14,7 @@ Set the following values in the application environment or properties files:
 ```dotenv
 CMS_TENANT_ROUTING_ENABLED=true
 CMS_TENANT_DEFAULT_URL=http://localhost:8080
+CMS_TENANT_DEFAULT_HOST=*.localhost
 ```
 
 Set `CMS_TENANT_ROUTING_ENABLED=true` to resolve an incoming host through the

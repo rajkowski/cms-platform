@@ -19,7 +19,6 @@ import java.io.File;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 
-import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
@@ -44,7 +43,6 @@ public class ActivateWorkspaceCommand {
     private static final Pattern UNIQUE_ID_PATTERN = Pattern.compile("^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$");
 
     public static synchronized String activate(Workspace workspaceBean, long poolDatabaseId) {
-
         // Validate the values
         String name = workspaceBean.getName();
         String uniqueId = workspaceBean.getUniqueId();
@@ -72,26 +70,15 @@ public class ActivateWorkspaceCommand {
             return "The selected database is not available.";
         }
 
-        // Generate the host values from the unique id and the default workspace url
-        String defaultUrl = StringUtils.trimToNull(WorkspaceResolutionCommand.getDefaultWorkspaceUrl());
-        String defaultHost = WorkspaceResolutionCommand.normalizeHost(defaultUrl);
-        if (defaultUrl == null || defaultHost == null) {
-            return "The default workspace url is not configured, so the workspace url cannot be generated.";
+        // Generate the host values from the configured workspace host template or default workspace URL
+        WorkspaceResolutionCommand.WorkspaceAddress workspaceAddress = WorkspaceResolutionCommand.generateWorkspaceAddress(uniqueId);
+        if (workspaceAddress == null) {
+            return "The default workspace host or url is not configured, so the workspace url cannot be generated.";
         }
-        String canonicalDomain = uniqueId + "." + defaultHost;
+        String canonicalDomain = workspaceAddress.canonicalDomain();
         if (WorkspaceRepository.findByCanonicalDomain(canonicalDomain) != null) {
             return "A workspace with that domain already exists.";
         }
-
-        // Construct the site URL for the workspace based on the default URL and unique ID
-        int schemeEnd = defaultUrl.indexOf("://");
-        String scheme = schemeEnd > -1 ? defaultUrl.substring(0, schemeEnd + 3) : "https://";
-        String hostAndPort = schemeEnd > -1 ? defaultUrl.substring(schemeEnd + 3) : defaultUrl;
-        int pathIndex = hostAndPort.indexOf('/');
-        if (pathIndex > -1) {
-            hostAndPort = hostAndPort.substring(0, pathIndex);
-        }
-        String siteUrl = scheme + uniqueId + "." + hostAndPort;
 
         // Determine the file root for the workspace
         File cmsRootDir = FileSystemCommand.getCMSPath();
@@ -114,7 +101,7 @@ public class ActivateWorkspaceCommand {
             Workspace workspace = new Workspace();
             workspace.setUniqueId(uniqueId);
             workspace.setName(name);
-            workspace.setSiteUrl(siteUrl);
+            workspace.setSiteUrl(workspaceAddress.siteUrl());
             workspace.setCanonicalDomain(canonicalDomain);
             workspace.setFileRoot(workspaceRootDir.getPath());
             workspace.setDepartment(department);
