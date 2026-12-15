@@ -99,7 +99,7 @@ public class SaveCollectionCommand {
 
     // Create a new one
     StringBuilder sb = new StringBuilder();
-    String name = item.getName().toLowerCase();
+    String name = item.getName().toLowerCase().trim();
     final int len = name.length();
     for (int i = 0; i < len; i++) {
       char c = name.charAt(i);
