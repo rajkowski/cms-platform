@@ -44,6 +44,9 @@ public class CharacterTextSplitter {
   }
 
   public static List<String> recursivelySplitText(String text, int characterChunkMax) {
+    if (characterChunkMax <= 1) {
+      throw new IllegalArgumentException("characterChunkMax must be greater than 1");
+    }
     int characterChunkSize = (int) (characterChunkMax * (1 - CHUNK_SIZE_RESERVE));
     List<String> finalChunks = new ArrayList<>();
     if (text.length() <= characterChunkSize) {
