@@ -40,10 +40,10 @@ in a comma-separated custom field). Custom filters restrict results to resources
 with matching custom fields. Invalid filters return HTTP 400.
 
 Each result includes `type`, and when available `category`, `title`, `description`, and `link`. `expand=details`
-adds tags, creation and modification timestamps, and `customFields`, an object of
+adds tags, creation and modification timestamps, and `properties`, an object of
 custom-field names to values (resources only; omitted when empty).
-`expand=html` adds an escaped search excerpt with `<strong>` match markers;
-`expand=text` adds the full document text as `text`, or null when unavailable.
+`expand=html` adds rendered page or resource HTML; `excerpt` is included whenever available with
+`<strong>` match markers.
 Full document text is not returned unless this expansion is requested.
 
 Example (URL-encode query parameter values when sending requests):
