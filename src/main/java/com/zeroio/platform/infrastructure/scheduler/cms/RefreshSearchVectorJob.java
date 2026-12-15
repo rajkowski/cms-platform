@@ -104,7 +104,8 @@ public class RefreshSearchVectorJob {
       if (!hasTimeRemaining(deadline)) {
         return;
       }
-      String text = HTML_TYPES.contains(resultType) ? Jsoup.parse(source.text()).text() : source.text();
+      String sourceText = source.text() == null ? "" : source.text();
+      String text = HTML_TYPES.contains(resultType) ? Jsoup.parse(sourceText).text() : sourceText;
       List<String> chunks = new ArrayList<>();
       List<String> hashes = new ArrayList<>();
       if (!text.isBlank()) {
@@ -113,7 +114,7 @@ public class RefreshSearchVectorJob {
           hashes.add(DigestUtils.sha256Hex(chunk));
         }
       }
-      SearchChunkRepository.replaceChunks(resultType, source.id(), chunks, hashes);
+      SearchChunkRepository.replaceChunks(resultType, source.id(), source.contentHash(), chunks, hashes);
     }
     if (!sources.isEmpty()) {
       LOG.debug("Chunked " + sources.size() + " " + resultType);

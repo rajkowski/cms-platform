@@ -39,6 +39,7 @@ public class SearchChunkRepository {
   private static Log LOG = LogFactory.getLog(SearchChunkRepository.class);
 
   private static final String TABLE_NAME = "search_chunks";
+  private static final String SOURCE_TABLE_NAME = "search_chunk_sources";
 
   // unified_search result_type -> search_chunks source column
   public static final Map<String, String> SOURCE_COLUMNS = Map.of(
@@ -49,18 +50,18 @@ public class SearchChunkRepository {
       "resources", "item_id",
       "resourceFiles", "item_file_id");
 
-  public record Source(long id, String text) {
+  public record Source(long id, String text, String contentHash) {
   }
 
   public record PendingChunk(long id, String text) {
   }
 
-  /** Sources which have no chunks yet, or which changed after their chunks were made */
+  /** Sources which have not been processed, or whose searchable content changed */
   public static List<Source> findSourcesToChunk(String resultType, int limit) throws SQLException {
     String column = SOURCE_COLUMNS.get(resultType);
-    String sql = "SELECT u.result_id, u.text_content FROM unified_search u"
-        + " WHERE u.result_type = ? AND btrim(COALESCE(u.text_content, '')) <> ''"
-        + " AND NOT EXISTS (SELECT 1 FROM " + TABLE_NAME + " c WHERE c." + column + " = u.result_id AND c.modified >= u.modified)"
+    String sql = "SELECT u.result_id, u.text_content, md5(COALESCE(u.text_content, '')) AS content_hash FROM unified_search u"
+        + " WHERE u.result_type = ? AND NOT EXISTS (SELECT 1 FROM " + SOURCE_TABLE_NAME + " s"
+        + " WHERE s." + column + " = u.result_id AND s.content_hash = md5(COALESCE(u.text_content, '')))"
         + " ORDER BY u.result_id LIMIT ?";
     List<Source> sources = new ArrayList<>();
     try (Connection connection = DB.getConnection();
@@ -69,51 +70,76 @@ public class SearchChunkRepository {
       pst.setInt(2, limit);
       try (ResultSet rs = pst.executeQuery()) {
         while (rs.next()) {
-          sources.add(new Source(rs.getLong("result_id"), rs.getString("text_content")));
+          sources.add(new Source(rs.getLong("result_id"), rs.getString("text_content"), rs.getString("content_hash")));
         }
       }
     }
     return sources;
   }
 
-  /** Unchanged chunks are only touched so they are not found again; otherwise the chunks (and embeddings) are replaced */
-  public static void replaceChunks(String resultType, long sourceId, List<String> chunks, List<String> hashes) throws SQLException {
+  /** Replaces changed chunks while preserving existing embeddings for unchanged chunks */
+  public static void replaceChunks(String resultType, long sourceId, String sourceHash, List<String> chunks, List<String> hashes) throws SQLException {
     String column = SOURCE_COLUMNS.get(resultType);
     try (Connection connection = DB.getConnection()) {
       connection.setAutoCommit(false);
       try {
+        List<Long> existingChunkIds = new ArrayList<>();
         List<String> existingHashes = new ArrayList<>();
         try (PreparedStatement pst = connection
-            .prepareStatement("SELECT content_hash FROM " + TABLE_NAME + " WHERE " + column + " = ? ORDER BY chunk_index")) {
+            .prepareStatement("SELECT chunk_id, content_hash FROM " + TABLE_NAME + " WHERE " + column + " = ? ORDER BY chunk_index")) {
           pst.setLong(1, sourceId);
           try (ResultSet rs = pst.executeQuery()) {
             while (rs.next()) {
+              existingChunkIds.add(rs.getLong("chunk_id"));
               existingHashes.add(rs.getString("content_hash"));
             }
           }
         }
-        if (existingHashes.equals(hashes)) {
-          try (PreparedStatement pst = connection
-              .prepareStatement("UPDATE " + TABLE_NAME + " SET modified = CURRENT_TIMESTAMP WHERE " + column + " = ?")) {
-            pst.setLong(1, sourceId);
-            pst.executeUpdate();
+
+        try (PreparedStatement updatePst = connection.prepareStatement(
+            "UPDATE " + TABLE_NAME + " SET chunk_text = ?, content_hash = ?, embedding = NULL, embedding_model = NULL, embedded = NULL, modified = CURRENT_TIMESTAMP WHERE chunk_id = ?");
+            PreparedStatement touchPst = connection.prepareStatement(
+                "UPDATE " + TABLE_NAME + " SET modified = CURRENT_TIMESTAMP WHERE chunk_id = ?");
+            PreparedStatement insertPst = connection.prepareStatement(
+                "INSERT INTO " + TABLE_NAME + " (" + column + ", chunk_index, chunk_text, content_hash) VALUES (?, ?, ?, ?)")) {
+          for (int index = 0; index < chunks.size(); index++) {
+            if (index >= existingHashes.size()) {
+              insertPst.setLong(1, sourceId);
+              insertPst.setInt(2, index);
+              insertPst.setString(3, chunks.get(index));
+              insertPst.setString(4, hashes.get(index));
+              insertPst.addBatch();
+            } else if (existingHashes.get(index).equals(hashes.get(index))) {
+              touchPst.setLong(1, existingChunkIds.get(index));
+              touchPst.addBatch();
+            } else {
+              updatePst.setString(1, chunks.get(index));
+              updatePst.setString(2, hashes.get(index));
+              updatePst.setLong(3, existingChunkIds.get(index));
+              updatePst.addBatch();
+            }
           }
-        } else {
-          try (PreparedStatement pst = connection.prepareStatement("DELETE FROM " + TABLE_NAME + " WHERE " + column + " = ?")) {
-            pst.setLong(1, sourceId);
-            pst.executeUpdate();
-          }
+          updatePst.executeBatch();
+          touchPst.executeBatch();
+          insertPst.executeBatch();
+        }
+        if (existingHashes.size() > chunks.size()) {
           try (PreparedStatement pst = connection.prepareStatement(
-              "INSERT INTO " + TABLE_NAME + " (" + column + ", chunk_index, chunk_text, content_hash) VALUES (?, ?, ?, ?)")) {
-            for (int index = 0; index < chunks.size(); index++) {
-              pst.setLong(1, sourceId);
-              pst.setInt(2, index);
-              pst.setString(3, chunks.get(index));
-              pst.setString(4, hashes.get(index));
+              "DELETE FROM " + TABLE_NAME + " WHERE chunk_id = ?")) {
+            for (int index = chunks.size(); index < existingChunkIds.size(); index++) {
+              pst.setLong(1, existingChunkIds.get(index));
               pst.addBatch();
             }
             pst.executeBatch();
           }
+        }
+        try (PreparedStatement pst = connection.prepareStatement(
+            "INSERT INTO " + SOURCE_TABLE_NAME + " (" + column + ", content_hash) VALUES (?, ?)"
+                + " ON CONFLICT (" + column + ") WHERE " + column + " IS NOT NULL"
+                + " DO UPDATE SET content_hash = EXCLUDED.content_hash, modified = CURRENT_TIMESTAMP")) {
+          pst.setLong(1, sourceId);
+          pst.setString(2, sourceHash);
+          pst.executeUpdate();
         }
         connection.commit();
       } catch (SQLException e) {
