@@ -20,6 +20,9 @@ package com.simisinc.platform.domain.model.cms;
 import java.sql.Timestamp;
 import java.util.Map;
 
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
+
 import com.simisinc.platform.domain.model.Entity;
 import com.zeroio.platform.domain.model.cms.SearchCriteria;
 
@@ -31,7 +34,9 @@ import com.zeroio.platform.domain.model.cms.SearchCriteria;
  */
 public class SearchResult extends Entity {
 
-  private long recordId = -1;
+  private static Log LOG = LogFactory.getLog(SearchResult.class);
+
+  private long recordId = -1L;
   private String type = null;
   private String link = null;
   private String highlight = null;
@@ -49,6 +54,11 @@ public class SearchResult extends Entity {
   private Timestamp created = null;
   private Timestamp modified = null;
   private Map<String, String> customFields = null;
+  private String filename = null;
+  private String fileType = null;
+  private String mimeType = null;
+  private Long fileLength = null;
+  private String fileHash = null;
 
   public SearchResult() {
   }
@@ -199,6 +209,46 @@ public class SearchResult extends Entity {
     this.customFields = customFields;
   }
 
+  public String getFilename() {
+    return filename;
+  }
+
+  public void setFilename(String filename) {
+    this.filename = filename;
+  }
+
+  public String getFileType() {
+    return fileType;
+  }
+
+  public void setFileType(String fileType) {
+    this.fileType = fileType;
+  }
+
+  public String getMimeType() {
+    return mimeType;
+  }
+
+  public void setMimeType(String mimeType) {
+    this.mimeType = mimeType;
+  }
+
+  public Long getFileLength() {
+    return fileLength;
+  }
+
+  public void setFileLength(Long fileLength) {
+    this.fileLength = fileLength;
+  }
+
+  public String getFileHash() {
+    return fileHash;
+  }
+
+  public void setFileHash(String fileHash) {
+    this.fileHash = fileHash;
+  }
+
   /** The label shown beside a result */
   public String getTypeLabel() {
     if (SearchCriteria.POSTS.equals(type)) {
@@ -219,6 +269,7 @@ public class SearchResult extends Entity {
     if (SearchCriteria.PAGES.equals(type)) {
       return "Web page";
     }
+    LOG.debug("Unknown search result type: " + type);
     return null;
   }
 

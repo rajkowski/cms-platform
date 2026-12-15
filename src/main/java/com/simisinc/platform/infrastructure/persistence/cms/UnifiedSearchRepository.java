@@ -24,8 +24,10 @@ import java.time.ZonedDateTime;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
@@ -48,7 +50,8 @@ import com.zeroio.platform.domain.model.cms.SearchCriteria;
 import com.zeroio.platform.infrastructure.persistence.cms.SearchChunkRepository;
 
 /**
- * Searches pages, blog posts, calendar events, attachments and items with a single ranked query over each table's full text tsv
+ * Searches pages, blog posts, calendar events, attachments and items with a
+ * single ranked query over each table's full text tsv
  *
  * @author matt rajkowski
  * @created 10/15/26 8:00 AM
@@ -84,6 +87,10 @@ public class UnifiedSearchRepository {
     Select select = DB.SELECT("result_type", "result_id", "title", "description", "link", "related_category_id", "category", "tags",
         "created", "modified",
         "modified_by", "file_name", "file_type", "mime_type", "extension", "custom_field_values");
+    select.SELECT("CASE WHEN result_type = 'attachments' THEN (SELECT file_length FROM files WHERE files.file_id = unified_search.result_id)"
+      + " WHEN result_type = 'resourceFiles' THEN (SELECT file_length FROM item_files WHERE item_files.file_id = unified_search.result_id) END AS file_length");
+    select.SELECT("CASE WHEN result_type = 'attachments' THEN (SELECT file_hash FROM files WHERE files.file_id = unified_search.result_id)"
+      + " WHEN result_type = 'resourceFiles' THEN (SELECT file_hash FROM item_files WHERE item_files.file_id = unified_search.result_id) END AS file_hash");
 
     if (specification.isIncludeSourceText()) {
       select.SELECT("text_content AS source_text");
@@ -208,7 +215,7 @@ public class UnifiedSearchRepository {
   static String[] expandAttachmentTypes(String[] types) {
     boolean includesAttachments = Arrays.asList(types).contains(SearchCriteria.ATTACHMENTS);
     boolean includesResourceFiles = Arrays.asList(types).contains(SearchCriteria.RESOURCE_FILES);
-    if (!includesAttachments && includesResourceFiles) {
+    if (!includesAttachments || includesResourceFiles) {
       return types;
     }
     String[] expandedTypes = Arrays.copyOf(types, types.length + 1);
@@ -267,6 +274,54 @@ public class UnifiedSearchRepository {
 
   // Blog posts and events have no tags, so a tag filter naturally excludes them
   private static void addCommonFilters(Select select, UnifiedSearchSpecification specification) {
+    if (StringUtils.isNotBlank(specification.getName())) {
+      select.AND("LOWER(title) = LOWER(?)", specification.getName());
+    }
+    if (hasValues(specification.getFileTypes())) {
+      // Filter by file types for attachments and resource files
+      select.AND("(result_type NOT IN (?, ?) OR LOWER(file_type) = ANY(?))",
+          SearchCriteria.ATTACHMENTS, SearchCriteria.RESOURCE_FILES,
+          Arrays.stream(specification.getFileTypes()).map(fileType -> fileType.toLowerCase(Locale.ROOT)).toArray(String[]::new), CastType.ARRAY);
+    }
+    if (StringUtils.isNotBlank(specification.getSearchName())) {
+      select.AND("POSITION(LOWER(?) IN LOWER(title)) > 0", specification.getSearchName());
+    }
+    if (StringUtils.isNotBlank(specification.getUniqueId())) {
+      select.AND("result_type = ?", SearchCriteria.RESOURCES);
+      select.AND("EXISTS (SELECT 1 FROM items WHERE items.item_id = unified_search.result_id AND items.unique_id = ?)",
+          specification.getUniqueId());
+    }
+    if (StringUtils.isNotBlank(specification.getCategoryUniqueId())) {
+      select.AND("result_type = ?", SearchCriteria.RESOURCES);
+      select.AND(
+          "EXISTS (SELECT 1 FROM item_categories JOIN categories ON categories.category_id = item_categories.category_id"
+              + " WHERE item_categories.item_id = unified_search.result_id AND categories.unique_id = ?)",
+          specification.getCategoryUniqueId());
+    }
+    if (specification.getCustomFieldFilters() != null) {
+      for (String[] filter : specification.getCustomFieldFilters()) {
+        select.AND(
+            "EXISTS (SELECT 1 FROM jsonb_array_elements(custom_field_values) AS elem WHERE LOWER(elem->>'name') = LOWER(?) AND LOWER(elem->>'value') = LOWER(?))",
+            filter[0], filter[1]);
+      }
+    }
+    if (specification.getFieldInFilters() != null) {
+      for (Map.Entry<String, List<String>> entry : specification.getFieldInFilters().entrySet()) {
+        List<String> values = entry.getValue();
+        if (entry.getKey().startsWith("custom.") && !values.isEmpty()) {
+          Object[] params = new Object[1 + values.size()];
+          params[0] = entry.getKey().substring("custom.".length());
+          for (int index = 0; index < values.size(); index++) {
+            params[index + 1] = values.get(index);
+          }
+          select.AND(
+              "EXISTS (SELECT 1 FROM jsonb_array_elements(custom_field_values) AS elem WHERE LOWER(elem->>'name') = LOWER(?)"
+                  + " AND regexp_split_to_array(lower(trim(elem->>'value')), '\\s*,\\s*') && ARRAY["
+                  + values.stream().map(value -> "LOWER(?)").collect(Collectors.joining(", ")) + "]::text[])",
+              params);
+        }
+      }
+    }
     if (hasValues(specification.getRegionTags())) {
       ConditionGroup condition = ConditionGroup.build("tags", specification.getRegionTags(), ConditionGroup.ANY);
       if (condition != null) {
@@ -275,6 +330,12 @@ public class UnifiedSearchRepository {
     }
     if (hasValues(specification.getFilterTags())) {
       ConditionGroup condition = ConditionGroup.build("tags", specification.getFilterTags(), ConditionGroup.ALL);
+      if (condition != null) {
+        select.AND(condition.sql(), (Object[]) condition.values());
+      }
+    }
+    if (hasValues(specification.getExcludeTags())) {
+      ConditionGroup condition = ConditionGroup.build("tags", specification.getExcludeTags(), ConditionGroup.NOT_ANY);
       if (condition != null) {
         select.AND(condition.sql(), (Object[]) condition.values());
       }
@@ -313,6 +374,7 @@ public class UnifiedSearchRepository {
       String type = rs.getString("result_type");
       record.setRecordId(rs.getLong("result_id"));
       record.setType(type);
+      record.setRecordId(rs.getLong("result_id"));
       record.setPageTitle(rs.getString("title"));
       record.setPageDescription(StringUtils.trimToNull(rs.getString("description")));
       record.setSourceText(StringUtils.trimToNull(rs.getString("source_text")));
@@ -324,6 +386,12 @@ public class UnifiedSearchRepository {
       record.setModified(rs.getTimestamp("modified"));
       record.setModifiedBy(rs.getLong("modified_by"));
       record.setCustomFields(parseCustomFields(rs.getString("custom_field_values")));
+      record.setFilename(StringUtils.trimToNull(rs.getString("file_name")));
+      record.setFileType(StringUtils.trimToNull(rs.getString("file_type")));
+      record.setMimeType(StringUtils.trimToNull(rs.getString("mime_type")));
+      long fileLength = rs.getLong("file_length");
+      record.setFileLength(rs.wasNull() ? null : fileLength);
+      record.setFileHash(StringUtils.trimToNull(rs.getString("file_hash")));
 
       String link = rs.getString("link");
       if (SearchCriteria.ATTACHMENTS.equals(type)) {
@@ -343,6 +411,7 @@ public class UnifiedSearchRepository {
     }
   }
 
+  /** Values are stored as a JSON array of {name, value} objects */
   private static Map<String, String> parseCustomFields(String json) {
     if (StringUtils.isBlank(json)) {
       return null;

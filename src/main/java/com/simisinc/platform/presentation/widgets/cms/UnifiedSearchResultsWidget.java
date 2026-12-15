@@ -105,6 +105,9 @@ public class UnifiedSearchResultsWidget extends GenericWidget {
     if (searchCriteria.hasTags()) {
       specification.setFilterTags(searchCriteria.getTags());
     }
+    if (searchCriteria.hasExcludeTags()) {
+      specification.setExcludeTags(searchCriteria.getExcludeTags());
+    }
     if ("true".equals(context.getPreferences().getOrDefault("useUserRegion", "false"))) {
       String userRegionCode = context.getUserSession().getSelectedRegionCode();
       if (StringUtils.isNotBlank(userRegionCode)) {

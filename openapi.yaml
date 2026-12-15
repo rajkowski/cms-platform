@@ -1,0 +1,900 @@
+openapi: 3.0.3
+info:
+  title: CMS Platform API
+  version: "1.0.0"
+  description: OpenAPI specification for the CMS Platform REST endpoints.
+servers:
+  - url: https://{host}/api
+    variables:
+      host:
+        default: localhost:8080
+  - url: http://localhost:8080/api
+security:
+  - ApiKeyAuth: []
+  - BearerAuth: []
+tags:
+  - name: Authentication
+  - name: User
+  - name: Content
+  - name: Collections
+  - name: Items
+  - name: Search
+  - name: Media
+  - name: Restore
+paths:
+  /oauth2/authorize:
+    post:
+      tags: [Authentication]
+      summary: Obtain a bearer access token
+      security:
+        - BasicAuth: []
+          ApiKeyAuth: []
+      responses:
+        "200":
+          description: Token response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        "401":
+          $ref: '#/components/responses/UnauthorizedError'
+  /session:
+    post:
+      tags: [Authentication]
+      summary: Create a user session
+      responses:
+        "200":
+          description: Session created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BasicStatusResponse'
+  /me:
+    get:
+      tags: [User]
+      summary: Get the current authenticated user's profile
+      responses:
+        "200":
+          description: Current user profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeResponse'
+  /search:
+    get:
+      tags: [Search]
+      summary: Search content
+      operationId: search
+      description: >-
+        Searches content visible to the current user. Filters may be repeated or
+        pipe-separated. Supported filters are name=value, name~value,
+        uniqueId=value, custom.Field=value, and custom.Field~value. The ~ form
+        performs a contains or multi-value match depending on the filter.
+      parameters:
+        - in: query
+          name: query
+          schema:
+            type: string
+          description: Full-text search term
+        - in: query
+          name: tags
+          schema:
+            type: string
+          description: Comma-separated tag list
+        - in: query
+          name: region
+          schema:
+            type: string
+          description: Region code
+        - in: query
+          name: category
+          schema:
+            type: string
+          description: Category unique ID
+        - in: query
+          name: fileTypes
+          schema:
+            type: string
+          description: >-
+            Comma-separated file types to include, such as PDF or Image. Applied
+            when searching file-backed result types.
+        - in: query
+          name: filter
+          schema:
+            type: array
+            items:
+              type: string
+          style: form
+          explode: true
+          description: >-
+            Filter expressions; repeat this parameter or separate expressions
+            with |. Supported forms include name=value, name~value,
+            uniqueId=value, custom.Field=value, and custom.Field~value.
+        - in: query
+          name: type
+          schema:
+            type: array
+            items:
+              type: string
+          style: form
+          explode: true
+          description: Restrict results to one or more result types
+        - in: query
+          name: expand
+          schema:
+            type: array
+            items:
+              type: string
+              enum: [details, html, text]
+          style: form
+          explode: true
+          description: >-
+            Include additional result details, HTML, or full text. Repeat this
+            parameter or provide comma-separated values.
+        - in: query
+          name: rerank
+          schema:
+            type: boolean
+            default: true
+          description: >-
+            Rerank queried results with the configured cross-encoder model.
+            Reranking is applied only when a non-empty query is provided and
+            the model is available. Set to false to preserve unified search
+            ordering.
+        - in: query
+          name: candidateLimit
+          schema:
+            type: integer
+            minimum: 1
+            default: 30
+          description: >-
+            Number of candidates considered during reranking. Values above 100
+            are capped at 100. Applies only when reranking is active.
+        - in: query
+          name: resultLimit
+          schema:
+            type: integer
+            minimum: 1
+            default: 5
+          description: >-
+            Maximum number of reranked results returned. Values are capped at
+            30 and at the effective candidate limit. Applies only when
+            reranking is active.
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          description: >-
+            Result page number. Ignored for reranked responses, which always
+            contain a single page.
+        - in: query
+          name: size
+          schema:
+            type: integer
+            minimum: 1
+            default: 20
+          description: >-
+            Number of results per page. Ignored for reranked responses.
+      responses:
+        "200":
+          description: Search result page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResponse'
+        "400":
+          $ref: '#/components/responses/BadRequestError'
+  /content/{contentUniqueId}:
+    get:
+      tags: [Content]
+      summary: Get content by unique ID
+      parameters:
+        - $ref: '#/components/parameters/contentUniqueId'
+      responses:
+        "200":
+          description: Content record
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentResponse'
+        "404":
+          $ref: '#/components/responses/NotFoundError'
+    post:
+      tags: [Content]
+      summary: Create or update content
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ContentUpsertRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ContentUpsertRequest'
+      responses:
+        "200":
+          description: Content saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentResponse'
+        "400":
+          $ref: '#/components/responses/BadRequestError'
+        "403":
+          $ref: '#/components/responses/ForbiddenError'
+  /collections:
+    get:
+      tags: [Collections]
+      summary: List collections
+      responses:
+        "200":
+          description: Collection list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CollectionListResponse'
+  /categories/{collectionUniqueId}:
+    get:
+      tags: [Collections]
+      summary: List categories for a collection
+      parameters:
+        - $ref: '#/components/parameters/collectionUniqueId'
+      responses:
+        "200":
+          description: Category list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryListResponse'
+        "400":
+          $ref: '#/components/responses/BadRequestError'
+  /items/{collectionUniqueId}:
+    get:
+      tags: [Items]
+      summary: List items in a collection
+      parameters:
+        - $ref: '#/components/parameters/collectionUniqueId'
+        - in: query
+          name: category
+          schema:
+            type: string
+        - in: query
+          name: query
+          schema:
+            type: string
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: size
+          schema:
+            type: integer
+            minimum: 1
+            default: 20
+      responses:
+        "200":
+          description: Item list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemListResponse'
+        "400":
+          $ref: '#/components/responses/BadRequestError'
+  /item/{itemUniqueId}:
+    get:
+      tags: [Items]
+      summary: Get a single item by unique ID
+      parameters:
+        - $ref: '#/components/parameters/itemUniqueId'
+      responses:
+        "200":
+          description: Item detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemDetailResponse'
+        "404":
+          $ref: '#/components/responses/NotFoundError'
+  /item/{itemUniqueId}/files:
+    get:
+      tags: [Items]
+      summary: List files associated with an item
+      parameters:
+        - $ref: '#/components/parameters/itemUniqueId'
+      responses:
+        "200":
+          description: Item file list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemFilesResponse'
+        "404":
+          $ref: '#/components/responses/NotFoundError'
+  /webPages:
+    get:
+      tags: [Content]
+      summary: List web pages
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: size
+          schema:
+            type: integer
+            minimum: 1
+            default: 10
+        - in: query
+          name: query
+          schema:
+            type: string
+        - in: query
+          name: tags
+          schema:
+            type: string
+          description: Comma-separated tag list
+      responses:
+        "200":
+          description: Web page list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebPageListResponse'
+        "400":
+          $ref: '#/components/responses/BadRequestError'
+  /webPage:
+    post:
+      tags: [Content]
+      summary: Create or update a web page
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WebPageUpsertRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WebPageUpsertRequest'
+      responses:
+        "200":
+          description: Web page saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebPageResponse'
+        "400":
+          $ref: '#/components/responses/BadRequestError'
+        "403":
+          $ref: '#/components/responses/ForbiddenError'
+  /image:
+    post:
+      tags: [Media]
+      summary: Upload an image
+      responses:
+        "200":
+          description: Image uploaded
+  /rawImage/{uri}:
+    get:
+      tags: [Media]
+      summary: Retrieve an image by raw URI
+      parameters:
+        - in: path
+          name: uri
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Binary image
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+        "304":
+          description: Not modified
+        "404":
+          $ref: '#/components/responses/NotFoundError'
+    post:
+      tags: [Restore]
+      summary: Restore a missing image
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RawRestoreRequest'
+      responses:
+        "200":
+          description: Restore completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestoreResponse'
+        "400":
+          $ref: '#/components/responses/BadRequestError'
+        "403":
+          $ref: '#/components/responses/ForbiddenError'
+        "404":
+          $ref: '#/components/responses/NotFoundError'
+        "409":
+          description: Already exists
+        "422":
+          $ref: '#/components/responses/UnprocessableEntityError'
+  /rawFile:
+    post:
+      tags: [Restore]
+      summary: Restore a missing file
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RawRestoreRequest'
+      responses:
+        "200":
+          description: Restore completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestoreResponse'
+        "400":
+          $ref: '#/components/responses/BadRequestError'
+        "403":
+          $ref: '#/components/responses/ForbiddenError'
+        "404":
+          $ref: '#/components/responses/NotFoundError'
+        "409":
+          description: Already exists
+        "422":
+          $ref: '#/components/responses/UnprocessableEntityError'
+  /rawDataset:
+    post:
+      tags: [Restore]
+      summary: Restore a missing dataset
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RawRestoreRequest'
+      responses:
+        "200":
+          description: Restore completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestoreResponse'
+        "400":
+          $ref: '#/components/responses/BadRequestError'
+        "403":
+          $ref: '#/components/responses/ForbiddenError'
+        "404":
+          $ref: '#/components/responses/NotFoundError'
+        "409":
+          description: Already exists
+        "422":
+          $ref: '#/components/responses/UnprocessableEntityError'
+  /rawItemFile:
+    post:
+      tags: [Restore]
+      summary: Restore a missing item file
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RawRestoreRequest'
+      responses:
+        "200":
+          description: Restore completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestoreResponse'
+        "400":
+          $ref: '#/components/responses/BadRequestError'
+        "403":
+          $ref: '#/components/responses/ForbiddenError'
+        "404":
+          $ref: '#/components/responses/NotFoundError'
+        "409":
+          description: Already exists
+        "422":
+          $ref: '#/components/responses/UnprocessableEntityError'
+  /rawItemFile/{fileIdentifier}:
+    get:
+      tags: [Media]
+      summary: Retrieve an item file by unique ID or webPath
+      parameters:
+        - $ref: '#/components/parameters/fileIdentifier'
+      responses:
+        "200":
+          description: Binary item file
+          content:
+            "*/*":
+              schema:
+                type: string
+                format: binary
+        "304":
+          description: Not modified
+        "404":
+          $ref: '#/components/responses/NotFoundError'
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    BasicAuth:
+      type: http
+      scheme: basic
+  parameters:
+    contentUniqueId:
+      in: path
+      name: contentUniqueId
+      required: true
+      schema:
+        type: string
+    collectionUniqueId:
+      in: path
+      name: collectionUniqueId
+      required: true
+      schema:
+        type: string
+    itemUniqueId:
+      in: path
+      name: itemUniqueId
+      required: true
+      schema:
+        type: string
+    fileIdentifier:
+      in: path
+      name: fileIdentifier
+      required: true
+      description: Item file uniqueId or webPath
+      schema:
+        type: string
+  responses:
+    BadRequestError:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    UnauthorizedError:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ForbiddenError:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFoundError:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    UnprocessableEntityError:
+      description: Unprocessable entity
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+        error:
+          type: object
+          additionalProperties: true
+    BasicStatusResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+        meta:
+          type: object
+          additionalProperties: true
+        data:
+          nullable: true
+    TokenResponse:
+      type: object
+      properties:
+        access_token:
+          type: string
+        expires_in:
+          type: integer
+        first_name:
+          type: string
+        last_name:
+          type: string
+        name:
+          type: string
+        scope:
+          type: string
+        token_type:
+          type: string
+    MeResponse:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        fullName:
+          type: string
+        nickname:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        roleList:
+          type: array
+          items:
+            type: string
+        groupList:
+          type: array
+          items:
+            type: string
+    ContentResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+        meta:
+          type: object
+          additionalProperties: true
+        data:
+          type: object
+          additionalProperties: true
+    ContentUpsertRequest:
+      type: object
+      required: [contentUniqueId, content]
+      properties:
+        contentUniqueId:
+          type: string
+        content:
+          type: string
+        isDraft:
+          type: boolean
+    CollectionListResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+        meta:
+          type: object
+          additionalProperties: true
+        data:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+    CategoryListResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+        meta:
+          type: object
+          additionalProperties: true
+        data:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+    ItemListResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+        meta:
+          type: object
+          additionalProperties: true
+        data:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+    ItemDetailResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+        meta:
+          type: object
+          additionalProperties: true
+        data:
+          type: object
+          properties:
+            fileCount:
+              type: integer
+              description: Number of files associated with the item
+          additionalProperties: true
+    ItemFilesResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+        meta:
+          type: object
+          additionalProperties: true
+        data:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+    WebPageListResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+        meta:
+          type: object
+          additionalProperties: true
+        data:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+    SearchResponse:
+      type: object
+      required: [status, meta, data]
+      properties:
+        status:
+          type: integer
+          example: 200
+        meta:
+          $ref: '#/components/schemas/SearchMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchResult'
+    SearchMeta:
+      type: object
+      required: [type, rows, totalItems]
+      properties:
+        type:
+          type: string
+          enum: [searchResult]
+        rows:
+          type: integer
+          minimum: 0
+          description: Number of records in this response
+        pageIndex:
+          type: integer
+          minimum: 1
+          description: Current one-based page number
+        totalPages:
+          type: integer
+          minimum: 0
+          description: Total number of result pages
+        totalItems:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Total number of matching records
+    SearchResult:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+        category:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        link:
+          type: string
+        excerpt:
+          type: string
+          description: Search excerpt with matching text marked using strong tags
+        properties:
+          type: object
+          description: Custom field values included by expand=details
+          additionalProperties:
+            type: string
+        tags:
+          type: array
+          items:
+            type: string
+          description: Tags included by expand=details
+        created:
+          type: string
+          format: date-time
+          description: Creation timestamp included by expand=details
+        modified:
+          type: string
+          format: date-time
+          description: Modification timestamp included by expand=details
+        filename:
+          type: string
+          description: File name included by expand=details for file results
+        fileType:
+          type: string
+          description: File type included by expand=details for file results
+        mimeType:
+          type: string
+          description: MIME type included by expand=details for file results
+        fileLength:
+          type: integer
+          format: int64
+          minimum: 0
+          description: File length in bytes included by expand=details
+        fileHash:
+          type: string
+          description: File hash included by expand=details for file results
+        html:
+          type: string
+          description: Rendered page or resource HTML included by expand=html
+        text:
+          type: string
+          nullable: true
+          description: Full source text included by expand=text
+      additionalProperties: false
+    WebPageUpsertRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        webPageLink:
+          type: string
+        webPage:
+          type: string
+        title:
+          type: string
+        pageXml:
+          type: string
+        designerData:
+          type: string
+    WebPageResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+        meta:
+          type: object
+          additionalProperties: true
+        data:
+          type: object
+          additionalProperties: true
+    RawRestoreRequest:
+      type: object
+      required: [webPath, file]
+      properties:
+        webPath:
+          type: string
+        file:
+          type: string
+          format: binary
+    RestoreResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+        message:
+          type: string

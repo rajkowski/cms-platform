@@ -35,7 +35,8 @@ import com.simisinc.platform.presentation.controller.Widget;
 
 /**
  * Generates compiled text from web page content for full-text search indexing.
- * Extracts page titles, Content widget references, and recursively resolves embedded uniqueId directives.
+ * Extracts page titles, Content widget references, and recursively resolves
+ * embedded uniqueId directives.
  *
  * @author matt rajkowski
  * @created 6/10/26 1:00 PM
@@ -56,54 +57,22 @@ public class GenerateWebPageTextCommand {
   // Pattern to match any ${...} directive for cleanup
   private static final Pattern ANY_DIRECTIVE_PATTERN = Pattern.compile("\\$\\{[^}]+\\}");
 
-  // Maximum allowed size for page_text to prevent index bloat
-  private static final int MAX_PAGE_TEXT_LENGTH = 50000;
-
   // Default max recursion depth for embedded references
   private static final int DEFAULT_MAX_RECURSION_DEPTH = 3;
 
   /**
-   * Generate page text from page content for indexing
-   *
-   * @param webPage the web page to index
-   * @param maxRecursionDepth max depth for resolving embedded uniqueIds (default 3)
-   * @return compiled plain text suitable for full-text search, or null if no content
+   * Generate page content (HTML and text) for indexing and API
+   * 
+   * @param webPage
+   * @param htmlContent
+   * @param textContent
+   * @return
    */
-  public static String generatePageText(WebPage webPage, int maxRecursionDepth) {
-    if (webPage == null || StringUtils.isBlank(webPage.getPageXml())) {
-      return null;
+  public static boolean generatePageContent(WebPage webPage, StringBuilder htmlContent, StringBuilder textContent) {
+    if (webPage == null || (htmlContent == null && textContent == null)) {
+      return false;
     }
-
-    StringBuilder compiledText = new StringBuilder();
-    Set<String> seenUniqueIds = new HashSet<>();
-
-    try {
-      // Parse page layout and extract content
-      Page page = WebPageXmlLayoutCommand.retrievePageForRequest(webPage, webPage.getLink());
-      if (page != null) {
-        extractContentFromPage(page, compiledText, seenUniqueIds, maxRecursionDepth, 0);
-      }
-
-      // Normalize and return
-      String result = compiledText.toString().trim();
-      if (StringUtils.isBlank(result)) {
-        return null;
-      }
-
-      // Apply size guardrail
-      if (result.length() > MAX_PAGE_TEXT_LENGTH) {
-        result = result.substring(0, MAX_PAGE_TEXT_LENGTH);
-      }
-
-      // Before returning, remove all `${...} placeholders.
-      result = ANY_DIRECTIVE_PATTERN.matcher(result).replaceAll("");
-
-      return result;
-
-    } catch (Exception e) {
-      LOG.warn("Error generating page text for page: " + webPage.getId(), e);
-      return null;
-    }
+    return generatePageHtmlAndText(webPage, htmlContent, textContent, DEFAULT_MAX_RECURSION_DEPTH);
   }
 
   /**
@@ -114,10 +83,53 @@ public class GenerateWebPageTextCommand {
   }
 
   /**
+   * Generate page text from page content for indexing
+   *
+   * @param webPage           the web page to index
+   * @param maxRecursionDepth max depth for resolving embedded uniqueIds (default
+   *                          3)
+   * @return compiled plain text suitable for full-text search, or null if no
+   *         content
+   */
+  public static String generatePageText(WebPage webPage, int maxRecursionDepth) {
+    StringBuilder textContent = new StringBuilder();
+    if (generatePageHtmlAndText(webPage, null, textContent, maxRecursionDepth)) {
+      return textContent.toString();
+    }
+    return null;
+  }
+
+  private static boolean generatePageHtmlAndText(WebPage webPage, StringBuilder htmlContent, StringBuilder textContent,
+      int maxRecursionDepth) {
+    if (webPage == null) {
+      return false;
+    }
+
+    Set<String> seenUniqueIds = new HashSet<>();
+
+    try {
+      // Parse page layout and extract content
+      Page page = WebPageXmlLayoutCommand.retrievePageForRequest(webPage, webPage.getLink());
+      if (page != null) {
+        extractContentFromPage(page, htmlContent, textContent, seenUniqueIds, maxRecursionDepth, 0);
+      }
+      return true;
+
+    } catch (Exception e) {
+      LOG.warn("Error generating page text for page: " + webPage.getId(), e);
+      return false;
+    }
+  }
+
+  /**
    * Extract content from page layout by walking sections/columns/widgets
    */
-  private static void extractContentFromPage(Page page, StringBuilder compiledText,
+  private static void extractContentFromPage(Page page, StringBuilder compiledHtml, StringBuilder compiledText,
       Set<String> seenUniqueIds, int maxRecursionDepth, int currentDepth) {
+
+    if (compiledHtml == null && compiledText == null) {
+      return;
+    }
 
     try {
       for (Section section : page.getSections()) {
@@ -131,6 +143,7 @@ public class GenerateWebPageTextCommand {
             String title = prefs.get("title");
             if (StringUtils.isNotBlank(title)) {
               appendPlainText(title, compiledText);
+              appendHtml("<h2>" + HtmlCommand.toHtml(title) + "</h2>", compiledHtml);
             }
 
             // Extract content
@@ -141,15 +154,17 @@ public class GenerateWebPageTextCommand {
               }
 
               if (StringUtils.isNotBlank(uniqueId)) {
-                extractContentByUniqueId(uniqueId, compiledText, seenUniqueIds, maxRecursionDepth, currentDepth);
+                extractContentByUniqueId(uniqueId, compiledHtml, compiledText, seenUniqueIds, maxRecursionDepth,
+                    currentDepth);
               }
 
               // Also check for fallback HTML
               String fallbackHtml = prefs.get("html");
               if (StringUtils.isNotBlank(fallbackHtml)) {
+                appendHtml(fallbackHtml, compiledHtml);
                 appendNormalizedText(fallbackHtml, compiledText);
                 // Extract embedded directives from fallback HTML
-                extractEmbeddedReferences(fallbackHtml, compiledText, seenUniqueIds, maxRecursionDepth,
+                extractEmbeddedReferences(fallbackHtml, compiledHtml, compiledText, seenUniqueIds, maxRecursionDepth,
                     currentDepth);
               }
             }
@@ -164,7 +179,7 @@ public class GenerateWebPageTextCommand {
   /**
    * Resolve and extract text from a content record by uniqueId
    */
-  private static void extractContentByUniqueId(String uniqueId, StringBuilder compiledText,
+  private static void extractContentByUniqueId(String uniqueId, StringBuilder compiledHtml, StringBuilder compiledText,
       Set<String> seenUniqueIds, int maxRecursionDepth, int currentDepth) {
 
     if (StringUtils.isBlank(uniqueId) || seenUniqueIds.contains(uniqueId)) {
@@ -183,9 +198,10 @@ public class GenerateWebPageTextCommand {
       // Use published content only (not draft)
       String contentHtml = content.getContent();
       if (StringUtils.isNotBlank(contentHtml)) {
+        appendHtml(contentHtml, compiledHtml);
         appendNormalizedText(contentHtml, compiledText);
         // Check for embedded references in the content HTML
-        extractEmbeddedReferences(contentHtml, compiledText, seenUniqueIds, maxRecursionDepth,
+        extractEmbeddedReferences(contentHtml, compiledHtml, compiledText, seenUniqueIds, maxRecursionDepth,
             currentDepth + 1);
       }
     }
@@ -194,7 +210,7 @@ public class GenerateWebPageTextCommand {
   /**
    * Extract ${uniqueId:...} embedded references and recursively resolve them
    */
-  private static void extractEmbeddedReferences(String html, StringBuilder compiledText,
+  private static void extractEmbeddedReferences(String html, StringBuilder compiledHtml, StringBuilder compiledText,
       Set<String> seenUniqueIds, int maxRecursionDepth, int currentDepth) {
 
     if (StringUtils.isBlank(html)) {
@@ -205,7 +221,7 @@ public class GenerateWebPageTextCommand {
     while (matcher.find()) {
       String embeddedId = matcher.group(1).trim();
       if (StringUtils.isNotBlank(embeddedId)) {
-        extractContentByUniqueId(embeddedId, compiledText, seenUniqueIds, maxRecursionDepth,
+        extractContentByUniqueId(embeddedId, compiledHtml, compiledText, seenUniqueIds, maxRecursionDepth,
             currentDepth);
       }
     }
@@ -215,9 +231,17 @@ public class GenerateWebPageTextCommand {
    * Append plain text to the compiled result
    */
   private static void appendPlainText(String plainText, StringBuilder compiledText) {
+    if (compiledText == null) {
+      return;
+    }
+
     if (StringUtils.isBlank(plainText)) {
       return;
     }
+
+    // Remove directives
+    Matcher matcher = ANY_DIRECTIVE_PATTERN.matcher(plainText);
+    plainText = matcher.replaceAll("");
 
     if (!compiledText.isEmpty() && !compiledText.toString().endsWith(" ")) {
       compiledText.append(" ");
@@ -225,10 +249,30 @@ public class GenerateWebPageTextCommand {
     compiledText.append(plainText);
   }
 
+  private static void appendHtml(String html, StringBuilder compiledHtml) {
+    if (compiledHtml == null) {
+      return;
+    }
+    if (StringUtils.isBlank(html)) {
+      return;
+    }
+
+    // Remove directives
+    Matcher matcher = ANY_DIRECTIVE_PATTERN.matcher(html);
+    html = matcher.replaceAll("");
+
+    if (compiledHtml != null && StringUtils.isNotBlank(html)) {
+      compiledHtml.append(html);
+    }
+  }
+
   /**
    * Append HTML-normalized plain text to the compiled result
    */
   private static void appendNormalizedText(String html, StringBuilder compiledText) {
+    if (compiledText == null) {
+      return;
+    }
     if (StringUtils.isBlank(html)) {
       return;
     }

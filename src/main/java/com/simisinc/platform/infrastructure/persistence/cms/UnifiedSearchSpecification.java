@@ -17,6 +17,10 @@
 package com.simisinc.platform.infrastructure.persistence.cms;
 
 import java.sql.Timestamp;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 import com.simisinc.platform.domain.model.Entity;
 import com.simisinc.platform.presentation.controller.DataConstants;
@@ -30,10 +34,17 @@ import com.simisinc.platform.presentation.controller.DataConstants;
 public class UnifiedSearchSpecification extends Entity {
 
   private String searchTerm = null;
-  // SearchCriteria type constants; null or empty means all types
+  private String name = null;
+  private String searchName = null;
+  private String uniqueId = null;
+  private String categoryUniqueId = null;
   private String[] types = null;
   private String[] regionTags = null;
   private String[] filterTags = null;
+  private String[] excludeTags = null;
+  private String[] fileTypes = null;
+  private List<String[]> customFieldFilters = null;
+  private Map<String, List<String>> fieldInFilters = null;
   private Timestamp modifiedAfter = null;
   private Timestamp modifiedBefore = null;
   private long[] modifiedByUserIds = null;
@@ -53,6 +64,38 @@ public class UnifiedSearchSpecification extends Entity {
 
   public void setSearchTerm(String searchTerm) {
     this.searchTerm = searchTerm;
+  }
+
+  public String getName() {
+    return name;
+  }
+
+  public void setName(String name) {
+    this.name = name;
+  }
+
+  public String getSearchName() {
+    return searchName;
+  }
+
+  public void setSearchName(String searchName) {
+    this.searchName = searchName;
+  }
+
+  public String getUniqueId() {
+    return uniqueId;
+  }
+
+  public void setUniqueId(String uniqueId) {
+    this.uniqueId = uniqueId;
+  }
+
+  public String getCategoryUniqueId() {
+    return categoryUniqueId;
+  }
+
+  public void setCategoryUniqueId(String categoryUniqueId) {
+    this.categoryUniqueId = categoryUniqueId;
   }
 
   public String[] getTypes() {
@@ -79,8 +122,46 @@ public class UnifiedSearchSpecification extends Entity {
     this.filterTags = filterTags;
   }
 
+  public String[] getExcludeTags() {
+    return excludeTags;
+  }
+
+  public void setExcludeTags(String[] excludeTags) {
+    this.excludeTags = excludeTags;
+  }
+
   public Timestamp getModifiedAfter() {
     return modifiedAfter;
+  }
+
+  public List<String[]> getCustomFieldFilters() {
+    return customFieldFilters;
+  }
+
+  public String[] getFileTypes() {
+    return fileTypes;
+  }
+
+  public void setFileTypes(String[] fileTypes) {
+    this.fileTypes = fileTypes;
+  }
+
+  public void addCustomFieldFilter(String name, String value) {
+    if (customFieldFilters == null) {
+      customFieldFilters = new ArrayList<>();
+    }
+    customFieldFilters.add(new String[] { name, value });
+  }
+
+  public Map<String, List<String>> getFieldInFilters() {
+    return fieldInFilters;
+  }
+
+  public void addFieldInFilter(String fieldName, List<String> values) {
+    if (fieldInFilters == null) {
+      fieldInFilters = new LinkedHashMap<>();
+    }
+    fieldInFilters.put(fieldName, values);
   }
 
   public void setModifiedAfter(Timestamp modifiedAfter) {

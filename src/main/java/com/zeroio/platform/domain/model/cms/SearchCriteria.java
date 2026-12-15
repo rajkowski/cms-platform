@@ -42,6 +42,7 @@ public class SearchCriteria extends Entity {
 
   private String query = null;
   private String[] tags = null;
+  private String[] excludeTags = null;
   private String ofType = null;
   private String dateFilterType = null;
   private Timestamp fromDate = null;
@@ -83,6 +84,9 @@ public class SearchCriteria extends Entity {
       tagsParam = getFirstParameter(parameterMap, "label");
     }
     this.tags = parseTags(tagsParam);
+
+    String excludeTagsParam = getFirstParameter(parameterMap, "excludeLabel");
+    this.excludeTags = parseTags(excludeTagsParam);
   }
 
   public String getQuery() {
@@ -103,6 +107,18 @@ public class SearchCriteria extends Entity {
 
   public boolean hasTags() {
     return tags != null && tags.length > 0;
+  }
+
+  public String[] getExcludeTags() {
+    return excludeTags;
+  }
+
+  public void setExcludeTags(String[] excludeTags) {
+    this.excludeTags = excludeTags;
+  }
+
+  public boolean hasExcludeTags() {
+    return excludeTags != null && excludeTags.length > 0;
   }
 
   public String getOfType() {
@@ -172,6 +188,7 @@ public class SearchCriteria extends Entity {
   public boolean hasFilters() {
     return (query != null && !query.isEmpty()) ||
         hasTags() ||
+        hasExcludeTags() ||
         hasOfType() ||
         hasDateFilter() ||
         fromDate != null ||
@@ -252,6 +269,9 @@ public class SearchCriteria extends Entity {
       // Use "label" as the parameter name for tags to maintain compatibility with existing code, but change to tags
       appendParameter(uriBuilder, "label", String.join(",", tags));
     }
+    if (excludeTags != null && excludeTags.length > 0) {
+      appendParameter(uriBuilder, "excludeLabel", String.join(",", excludeTags));
+    }
     if (ofType != null && !ofType.isEmpty()) {
       appendParameter(uriBuilder, "ofType", ofType);
     }
@@ -289,6 +309,7 @@ public class SearchCriteria extends Entity {
     return "SearchCriteria{" +
         "query='" + query + '\'' +
         ", tags=" + (tags != null ? String.join(", ", tags) : "null") +
+        ", excludeTags=" + (excludeTags != null ? String.join(", ", excludeTags) : "null") +
         ", ofType='" + ofType + '\'' +
         ", dateFilterType='" + dateFilterType + '\'' +
         ", fromDate=" + fromDate +

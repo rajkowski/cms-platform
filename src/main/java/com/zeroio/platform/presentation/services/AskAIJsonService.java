@@ -47,6 +47,7 @@ import com.simisinc.platform.presentation.controller.JsonServiceContext;
 import com.simisinc.platform.presentation.controller.PageRequest;
 import com.simisinc.platform.presentation.services.GenericJsonService;
 import com.zeroio.platform.application.ai.RerankingCommand;
+import com.zeroio.platform.application.cms.MarkdownCommand;
 import com.zeroio.platform.domain.model.cms.SearchCriteria;
 
 import dev.langchain4j.model.scoring.ScoringModel;
@@ -159,7 +160,8 @@ public class AskAIJsonService extends GenericJsonService {
           sources.add(Map.of("title", StringUtils.defaultIfBlank(result.getPageTitle(), "Source"), "link", result.getLink()));
         }
       }
-      return context.writeOk(MAPPER.writeValueAsString(Map.of("answer", answer, "sources", sources)));
+      String answerHtml = MarkdownCommand.html(answer);
+      return context.writeOk(MAPPER.writeValueAsString(Map.of("answer", answerHtml, "sources", sources)));
     } catch (InterruptedException exception) {
       Thread.currentThread().interrupt();
       return context.writeError("The AI assistant is unavailable. Please try again later.");

@@ -19,6 +19,7 @@
   <service method="post" endpoint="session" class="com.simisinc.platform.rest.services.session.SessionService" />
   <!--<service endpoint="register" class="com.simisinc.platform.presentation.rest.register.RegisterService" />-->
   <service method="get" endpoint="me" class="com.simisinc.platform.rest.services.userProfile.MeService" />
+  <service method="get" endpoint="search" class="com.zeroio.platform.rest.SearchService" />
   <service method="get" endpoint="content/{contentUniqueId}" class="com.simisinc.platform.rest.services.cms.ContentService" />
   <service method="get" endpoint="collections" class="com.simisinc.platform.rest.services.items.CollectionListService" />
   <service method="get" endpoint="categories/{collectionUniqueId}" class="com.simisinc.platform.rest.services.items.CategoryListService" />
