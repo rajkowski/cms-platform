@@ -1411,6 +1411,10 @@ a.cart-item {
   margin: 0;
 }
 
+.ask-ai-message-text p + p {
+  margin-top: 0.75rem;
+}
+
 .ask-ai-input-container {
   padding: 1.5rem;
   border-top: 1px solid var(--header-border);

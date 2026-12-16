@@ -183,7 +183,7 @@ test('Ask AI control opens and closes its drawer with keyboard focus management'
   expect(trigger.getAttribute('aria-expanded')).toBe('false');
 });
 
-test('Ask AI submits a question and renders answers and safe sources as text', async () => {
+test('Ask AI submits a question and renders formatted answers and safe sources', async () => {
   initialize('<button data-header-control="askAI" aria-expanded="false">Ask AI</button><div id="askAIDrawer" aria-hidden="true"><button data-header-control="closeAskAI">Close</button><div id="askAIMessages"></div><form data-ask-ai-form data-context-path="/cms" action="/cms/json/askAI"><input name="token" value="test-token"><textarea name="question"></textarea><button type="submit">Send</button></form></div>');
   const request = deferred();
   fetch.mockReturnValue(request.promise);
@@ -209,15 +209,19 @@ test('Ask AI submits a question and renders answers and safe sources as text', a
   expect(fetch.mock.calls[0][0]).toBe('http://localhost/cms/json/askAI');
   expect(fetch.mock.calls[0][1].body.get('token')).toBe('test-token');
   expect(fetch.mock.calls[0][1].body.get('question')).toBe('Question');
-  expect(fetch.mock.calls[0][1].body.get('pageContext')).toBe('Visible page content');
+  expect(fetch.mock.calls[0][1].body.has('pageContext')).toBe(false);
   expect(drawer.querySelector('.ask-ai-pending').textContent).toContain('Searching');
   expect(drawer.querySelector('.ask-ai-pending .fa-spinner').className).toBe('fa-solid fa-spinner fa-spin');
-  request.resolve({ ok: true, json: async () => ({ status: 'ok', data: { answer: '<img src=x>', sources: [{ title: 'Source', link: '/page' }, { title: 'Bad', link: '/\\evil.test' }] } }) });
+  request.resolve({ ok: true, json: async () => ({ status: 'ok', data: { answer: '<p>Answer with <strong>formatting</strong> and &quot;quotes&quot;.</p><img src=x onerror="alert(1)"><script>alert(1)</script><a href="javascript:alert(1)">Unsafe link</a>', sources: [{ title: 'Source', link: '/page' }, { title: 'Bad', link: '/\\evil.test' }] } }) });
   await settle();
   expect(textarea.disabled).toBe(false);
   expect(drawer.querySelector('.ask-ai-pending')).toBeNull();
-  expect(drawer.querySelector('.ask-ai-message-assistant').textContent).toContain('<img src=x>');
+  expect(drawer.querySelector('.ask-ai-message-assistant p').textContent).toBe('Answer with formatting and "quotes".');
+  expect(drawer.querySelector('.ask-ai-message-assistant strong').textContent).toBe('formatting');
+  expect(drawer.querySelector('.ask-ai-message-assistant .ask-ai-message-text > a[href]')).toBeNull();
   expect(drawer.querySelector('img')).toBeNull();
+  expect(drawer.querySelector('script')).toBeNull();
+  expect(drawer.querySelector('[onerror]')).toBeNull();
   expect(drawer.querySelectorAll('.ask-ai-sources a')).toHaveLength(1);
   expect(drawer.querySelector('.ask-ai-sources a').getAttribute('href')).toBe('/cms/page');
 });
@@ -276,8 +280,7 @@ test('Ask AI restores saved messages and safe sources after navigation', async (
   initialize(markup);
   const messages = document.querySelector('#askAIMessages');
   expect(messages.querySelector('.ask-ai-message-user').textContent).toBe('Question');
-  expect(messages.querySelector('.ask-ai-message-assistant').textContent).toContain('<b>Answer</b>');
-  expect(messages.querySelector('b')).toBeNull();
+  expect(messages.querySelector('.ask-ai-message-assistant > .ask-ai-message-text > b').textContent).toBe('Answer');
   expect(messages.querySelectorAll('.ask-ai-sources a')).toHaveLength(1);
   expect(messages.querySelector('.ask-ai-sources a').getAttribute('href')).toBe('/cms/page');
   initialize(markup.replace('data-user-id="42"', 'data-user-id="43"'));

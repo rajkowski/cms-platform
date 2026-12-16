@@ -87,6 +87,52 @@
         let history = [];
         let generation = 0;
 
+        function renderAssistantHtml(html, container) {
+          const allowedTags = new Set([
+            'A', 'B', 'BLOCKQUOTE', 'BR', 'CODE', 'DEL', 'EM', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
+            'HR', 'I', 'INS', 'LI', 'OL', 'P', 'PRE', 'S', 'STRONG', 'TABLE', 'TBODY', 'TD', 'TH',
+            'THEAD', 'TR', 'U', 'UL'
+          ]);
+          const parserDocument = new DOMParser().parseFromString(html, 'text/html');
+
+          function safeLink(value) {
+            try {
+              const url = new URL(value, document.baseURI);
+              return ['http:', 'https:', 'mailto:', 'tel:'].includes(url.protocol) ? value : '';
+            } catch (error) {
+              return '';
+            }
+          }
+
+          function appendSafeNode(node, target) {
+            if (node.nodeType === Node.TEXT_NODE) {
+              target.appendChild(document.createTextNode(node.textContent || ''));
+              return;
+            }
+            if (node.nodeType !== Node.ELEMENT_NODE) return;
+            if (['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'SVG', 'MATH'].includes(node.tagName)) return;
+            if (!allowedTags.has(node.tagName)) {
+              Array.from(node.childNodes).forEach(child => appendSafeNode(child, target));
+              return;
+            }
+            const safeNode = document.createElement(node.tagName.toLowerCase());
+            if (node.tagName === 'A') {
+              const href = safeLink(node.getAttribute('href') || '');
+              if (href) safeNode.setAttribute('href', href);
+              const title = node.getAttribute('title');
+              if (title) safeNode.setAttribute('title', title);
+            }
+            if ((node.tagName === 'OL') && node.hasAttribute('start')) {
+              const start = Number.parseInt(node.getAttribute('start'), 10);
+              if (Number.isFinite(start)) safeNode.setAttribute('start', String(start));
+            }
+            Array.from(node.childNodes).forEach(child => appendSafeNode(child, safeNode));
+            target.appendChild(safeNode);
+          }
+
+          Array.from(parserDocument.body.childNodes).forEach(child => appendSafeNode(child, container));
+        }
+
         function renderMessage(entry) {
           const message = document.createElement('div');
           message.className = 'ask-ai-message ask-ai-message-' + entry.type;
@@ -97,7 +143,11 @@
           }
           const content = document.createElement('div');
           content.className = 'ask-ai-message-text';
-          content.textContent = entry.text;
+          if (entry.type === 'assistant') {
+            renderAssistantHtml(entry.text, content);
+          } else {
+            content.textContent = entry.text;
+          }
           message.appendChild(content);
           if (Array.isArray(entry.sources)) {
             const list = document.createElement('ul');
