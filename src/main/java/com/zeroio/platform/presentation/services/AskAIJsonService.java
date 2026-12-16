@@ -112,10 +112,6 @@ public class AskAIJsonService extends GenericJsonService {
       // Create a search specification based on the question and context
       UnifiedSearchSpecification specification = SearchJsonService.createSpecification(context, question);
       specification.setIncludeSourceText(true);
-      // Search the pages by default
-      specification.setTypes(new String[] {
-          SearchCriteria.PAGES, SearchCriteria.POSTS, SearchCriteria.RESOURCES
-      });
 
       // Execute the search and retrieve the top results
       List<SearchResult> results = UnifiedSearchRepository.findAll(specification, new DataConstraints(0, SEARCH_CANDIDATE_LIMIT));
