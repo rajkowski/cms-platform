@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -249,7 +250,8 @@ class CmsPersistenceRepositoryTest {
                                                 + "query VARCHAR(255),"
                                                 + "ip_address VARCHAR(255),"
                                                 + "session_id VARCHAR(255),"
-                                                + "is_logged_in BOOLEAN DEFAULT FALSE"
+                                                + "is_logged_in BOOLEAN DEFAULT FALSE,"
+                                                + "created_by BIGINT"
                                                 + ")");
                 RepositoryDatabaseTestSupport.executeSql(
                                 "CREATE TABLE web_pages ("
@@ -634,7 +636,7 @@ class CmsPersistenceRepositoryTest {
                 RepositoryDatabaseTestSupport.executeSql(
                                 "INSERT INTO web_containers (container_name, label, image_path, draft, container_xml, draft_xml) VALUES ('header.default', 'Header', '/header.png', false, '<header />', '<header />')");
                 RepositoryDatabaseTestSupport.executeSql(
-                                "INSERT INTO web_searches (page_path, query, ip_address, session_id, is_logged_in) VALUES ('/about', 'hello', '127.0.0.1', 's-1', true)");
+                                "INSERT INTO web_searches (page_path, query, ip_address, session_id, is_logged_in, created_by) VALUES ('/about', 'hello', '127.0.0.1', 's-1', true, 1)");
                 RepositoryDatabaseTestSupport.executeSql(
                                 "INSERT INTO web_pages (link, page_title, page_description, draft, enabled, searchable, show_in_sitemap, created_by, modified_by, page_xml) VALUES ('/about', 'About', 'About us', false, true, true, true, 1, 1, '<page>About</page>')");
                 RepositoryDatabaseTestSupport.executeSql(
@@ -654,8 +656,22 @@ class CmsPersistenceRepositoryTest {
                 assertNotNull(container);
                 assertEquals("Header", container.getLabel());
 
-                WebSearch search = WebSearchRepository.save(new com.simisinc.platform.domain.model.cms.WebSearch());
+                WebSearch searchBean = new com.simisinc.platform.domain.model.cms.WebSearch();
+                searchBean.setQuery("new search");
+                searchBean.setCreatedBy(1);
+                WebSearch search = WebSearchRepository.save(searchBean);
                 assertNotNull(search);
+                WebSearch repeatedSearch = new WebSearch();
+                repeatedSearch.setQuery("hello");
+                repeatedSearch.setCreatedBy(1);
+                WebSearchRepository.save(repeatedSearch);
+                assertEquals(List.of("hello", "new search"), WebSearchRepository.findRecentQueries(1, "s-1"));
+
+                WebSearch guestSearch = new WebSearch();
+                guestSearch.setQuery("guest search");
+                guestSearch.setSessionId("guest-1");
+                WebSearchRepository.save(guestSearch);
+                assertEquals(List.of("guest search"), WebSearchRepository.findRecentQueries(-1, "guest-1"));
 
                 WebPage page = WebPageRepository.findByLink("/about");
                 assertNotNull(page);

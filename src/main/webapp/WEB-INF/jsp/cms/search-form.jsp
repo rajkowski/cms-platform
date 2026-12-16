@@ -29,6 +29,9 @@
 </c:if>
 <c:if test="${expand eq 'true'}">
 <style>
+    #form${widgetContext.uniqueId} {
+        position: relative;
+    }
     #form${widgetContext.uniqueId} input[type=search] {
         display: none;
         position: absolute;
@@ -48,6 +51,14 @@
     #form${widgetContext.uniqueId} input[type=search].isExpanded {
         display: unset;
     }
+    #form${widgetContext.uniqueId} .input-group .search-history-menu {
+        top: 120px;
+        left: 50%;
+        -webkit-transform: translateX(-50%);
+        -ms-transform: translateX(-50%);
+        transform: translateX(-50%);
+        max-width: 500px;
+    }
     #form${widgetContext.uniqueId} .button.search {
         height: 24px;
         margin: 5px 0 0 0;
@@ -57,9 +68,53 @@
     }
 </style>
 </c:if>
+<style>
+    #form${widgetContext.uniqueId} .input-group {
+        position: relative;
+    }
+    #form${widgetContext.uniqueId} .search-history-menu {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        width: 100%;
+        max-height: 320px;
+        overflow-y: auto;
+        margin: 0;
+        padding: 4px 0;
+        background: var(--theme-surface-background-color);
+        border: 1px solid color-mix(in srgb, var(--theme-body-text-color) 30%, transparent);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        list-style: none;
+        z-index: 10001;
+    }
+    #form${widgetContext.uniqueId} .search-history-menu button {
+        display: block;
+        width: 100%;
+        padding: 8px 12px;
+        background: transparent;
+        border: 0;
+        color: var(--theme-surface-text-color);
+        text-align: left;
+        cursor: pointer;
+    }
+    #form${widgetContext.uniqueId} .search-history-menu button:hover,
+    #form${widgetContext.uniqueId} .search-history-menu button:focus {
+        background: var(--theme-neutral-background-color);
+        outline: none;
+    }
+</style>
 <form id="form${widgetContext.uniqueId}" method="get" action="${ctx}/search" style="padding-bottom: 20px;">
   <div class="input-group no-gap">
-    <input id="input${widgetContext.uniqueId}" class="input-group-field" type="search"<c:if test="${expand ne 'true'}"> placeholder="<c:out value="${placeholder}" />"</c:if> name="query" value="<c:out value='${param.query}'/>">
+    <input id="input${widgetContext.uniqueId}" class="input-group-field" type="search"<c:if test="${expand ne 'true'}"> placeholder="<c:out value="${placeholder}" />"</c:if> name="query" value="<c:out value='${param.query}'/>" autocomplete="off" aria-autocomplete="list"<c:if test="${!empty searchHistoryList}"> aria-controls="searchHistory${widgetContext.uniqueId}" aria-expanded="false"</c:if>>
+    <c:if test="${!empty searchHistoryList}">
+      <ul id="searchHistory${widgetContext.uniqueId}" class="search-history-menu" role="listbox" aria-label="Previous searches" hidden>
+        <c:forEach items="${searchHistoryList}" var="previousSearch">
+          <li role="presentation">
+            <button type="button" role="option" data-search-query="<c:out value="${previousSearch}" />"><c:out value="${previousSearch}" /></button>
+          </li>
+        </c:forEach>
+      </ul>
+    </c:if>
     <%-- Preserve filter parameters from URL if they exist --%>
     <c:if test="${!empty param.ofType}">
       <input type="hidden" name="ofType" value="<c:out value='${param.ofType}'/>">
@@ -88,34 +143,59 @@
   </div>
 </form>
 <script>
-  // Verify filter parameters are in the form (server-side JSP adds them)
   (function() {
-    function verifyFormInputs() {
-      const form = document.getElementById('form${widgetContext.uniqueId}');
-      if (!form) {
-        console.error('Search form not found: form${widgetContext.uniqueId}');
-        return;
+    const form = document.getElementById('form${widgetContext.uniqueId}');
+    const input = document.getElementById('input${widgetContext.uniqueId}');
+    const menu = document.getElementById('searchHistory${widgetContext.uniqueId}');
+    if (!form || !input || !menu) {
+      return;
+    }
+
+    const options = menu.querySelectorAll('button[data-search-query]');
+    function showHistory() {
+      menu.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+    }
+    function hideHistory() {
+      menu.hidden = true;
+      input.setAttribute('aria-expanded', 'false');
+    }
+
+    input.addEventListener('focus', showHistory);
+    input.addEventListener('click', showHistory);
+    input.addEventListener('keydown', function(event) {
+      if (event.key === 'ArrowDown' && options.length) {
+        showHistory();
+        options[0].focus();
+        event.preventDefault();
+      } else if (event.key === 'Escape') {
+        hideHistory();
       }
-      
-      console.log('=== Search Form Verification ===');
-      console.log('Current URL:', window.location.href);
-      
-      // List all form inputs
-      const allInputs = form.querySelectorAll('input');
-      console.log('Form has ' + allInputs.length + ' inputs:');
-      allInputs.forEach(function(input) {
-        console.log('  ' + input.name + ' = ' + input.value + ' (type: ' + input.type + ')');
+    });
+    options.forEach(function(option, index) {
+      option.addEventListener('click', function() {
+        input.value = option.dataset.searchQuery;
+        hideHistory();
+        form.querySelector('button[type="submit"]').click();
       });
-      
-      console.log('=== Form ready to submit ===');
-    }
-    
-    // Initialize immediately if DOM is ready, otherwise wait
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', verifyFormInputs);
-    } else {
-      verifyFormInputs();
-    }
+      option.addEventListener('keydown', function(event) {
+        if (event.key === 'ArrowDown' && index + 1 < options.length) {
+          options[index + 1].focus();
+          event.preventDefault();
+        } else if (event.key === 'ArrowUp' && index > 0) {
+          options[index - 1].focus();
+          event.preventDefault();
+        } else if (event.key === 'Escape') {
+          hideHistory();
+          input.focus();
+        }
+      });
+    });
+    document.addEventListener('click', function(event) {
+      if (!form.contains(event.target)) {
+        hideHistory();
+      }
+    });
   })();
 </script>
 <c:if test="${expand eq 'true'}">
@@ -144,7 +224,9 @@
         });
         input.focusout(function () {
             setTimeout(function () {
-                hideSearchForm${widgetContext.uniqueId}();
+                if (!form[0].contains(document.activeElement)) {
+                    hideSearchForm${widgetContext.uniqueId}();
+                }
             }, 150);
         });
         form.submit(function(e){

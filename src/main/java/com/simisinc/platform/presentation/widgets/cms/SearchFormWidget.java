@@ -17,6 +17,9 @@
 
 package com.simisinc.platform.presentation.widgets.cms;
 
+import java.util.List;
+
+import com.simisinc.platform.infrastructure.persistence.cms.WebSearchRepository;
 import com.simisinc.platform.presentation.controller.WidgetContext;
 import com.simisinc.platform.presentation.widgets.GenericWidget;
 
@@ -41,6 +44,11 @@ public class SearchFormWidget extends GenericWidget {
     context.getRequest().setAttribute("placeholder", context.getPreferences().getOrDefault("placeholder", "Search"));
     context.getRequest().setAttribute("linkText", context.getPreferences().get("linkText"));
     context.getRequest().setAttribute("expand", context.getPreferences().getOrDefault("expand", "false"));
+    context.getRequest().setAttribute("advancedSearch", context.getPreferences().get("advancedSearch"));
+
+    List<String> searchHistoryList = WebSearchRepository.findRecentQueries(
+        context.getUserId(), context.getUserSession().getSessionId());
+    context.getRequest().setAttribute("searchHistoryList", searchHistoryList);
 
     // Show the JSP
     context.setJsp(JSP);

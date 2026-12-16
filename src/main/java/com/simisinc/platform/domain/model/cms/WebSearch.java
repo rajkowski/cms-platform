@@ -1,4 +1,5 @@
 /*
+ * Copyright 2026 Matt Rajkowski (https://github.com/rajkowski)
  * Copyright 2022 SimIS Inc. (https://www.simiscms.com)
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -33,6 +34,7 @@ public class WebSearch {
   private Timestamp searchDate = null;
   private String sessionId = null;
   private boolean isLoggedIn = false;
+  private long createdBy = -1;
 
   public WebSearch() {
   }
@@ -91,6 +93,14 @@ public class WebSearch {
 
   public void setIsLoggedIn(boolean loggedIn) {
     isLoggedIn = loggedIn;
+  }
+
+  public long getCreatedBy() {
+    return createdBy;
+  }
+
+  public void setCreatedBy(long createdBy) {
+    this.createdBy = createdBy;
   }
 
 }

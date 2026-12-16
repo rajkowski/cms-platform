@@ -61,6 +61,9 @@ public class SearchInfoWidget extends GenericWidget {
       webSearch.setIpAddress(context.getRequest().getRemoteAddr());
       webSearch.setSessionId(context.getUserSession().getSessionId());
       webSearch.setIsLoggedIn(context.getUserSession().isLoggedIn());
+      if (context.getUserSession().isLoggedIn()) {
+        webSearch.setCreatedBy(context.getUserId());
+      }
       WebSearchRepository.save(webSearch);
     }
 
