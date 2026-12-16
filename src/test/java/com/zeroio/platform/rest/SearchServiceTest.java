@@ -161,6 +161,7 @@ class SearchServiceTest {
   @Test
   void requestsSourceTextAndReranksQueryResults() {
     when(context.getParameter("query")).thenReturn("safety");
+    when(context.getParameter("rerank")).thenReturn("true");
     when(context.getParameterAsInt("page", 1)).thenReturn(3);
     SearchResult first = new SearchResult();
     first.setPageTitle("First");
@@ -198,6 +199,7 @@ class SearchServiceTest {
   @Test
   void limitsUserConfiguredRerankingValues() {
     when(context.getParameter("query")).thenReturn("safety");
+    when(context.getParameter("rerank")).thenReturn("true");
     when(context.getParameterAsInt("candidateLimit", 15)).thenReturn(500);
     when(context.getParameterAsInt("resultLimit", 5)).thenReturn(50);
     try (MockedStatic<UnifiedSearchRepository> repository = mockStatic(UnifiedSearchRepository.class);
@@ -242,6 +244,7 @@ class SearchServiceTest {
   @Test
   void rejectsNonPositiveRerankingLimits() {
     when(context.getParameter("query")).thenReturn("safety");
+    when(context.getParameter("rerank")).thenReturn("true");
     when(context.getParameterAsInt("candidateLimit", 15)).thenReturn(0);
     try (MockedStatic<UnifiedSearchRepository> repository = mockStatic(UnifiedSearchRepository.class);
         MockedStatic<RerankingCommand> reranking = mockStatic(RerankingCommand.class)) {
