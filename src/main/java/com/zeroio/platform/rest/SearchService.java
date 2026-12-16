@@ -150,7 +150,7 @@ public class SearchService extends GenericRestService {
     boolean expandHtml = expansions.contains(EXPAND_HTML);
     boolean expandText = expansions.contains(EXPAND_TEXT);
     String searchTerm = specification.getSearchTerm();
-    boolean rerankingEnabled = !"false".equalsIgnoreCase(StringUtils.trimToEmpty(context.getParameter(PARAM_RERANK)));
+    boolean rerankingEnabled = "true".equalsIgnoreCase(StringUtils.trimToEmpty(context.getParameter(PARAM_RERANK)));
     boolean rerankingApplied = rerankingEnabled && StringUtils.isNotBlank(searchTerm);
     if (expandText || rerankingApplied) {
       specification.setIncludeSourceText(true);
