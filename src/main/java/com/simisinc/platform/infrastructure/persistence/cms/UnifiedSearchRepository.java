@@ -379,6 +379,7 @@ public class UnifiedSearchRepository {
       record.setPageDescription(StringUtils.trimToNull(rs.getString("description")));
       record.setSourceText(StringUtils.trimToNull(rs.getString("source_text")));
       record.setHighlight(StringUtils.trimToNull(rs.getString("highlight")));
+      record.setSearchScore(rs.getDouble("rank"));
       record.setRelatedCategoryId(rs.getLong("related_category_id"));
       record.setCategory(StringUtils.trimToNull(rs.getString("category")));
       record.setTags(JsonCommand.fromJsonArray(rs.getString("tags")));

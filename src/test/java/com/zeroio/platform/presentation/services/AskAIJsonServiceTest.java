@@ -256,9 +256,11 @@ class AskAIJsonServiceTest {
     ScoringModel model = mock(ScoringModel.class);
     SearchResult attachment = new SearchResult();
     attachment.setType(SearchCriteria.ATTACHMENTS);
+    attachment.setSearchScore(0.8);
     attachment.setSourceText("attachment");
     SearchResult page = new SearchResult();
     page.setType(SearchCriteria.PAGES);
+    page.setSearchScore(0.95);
     page.setSourceText("page");
     when(model.scoreAll(any(List.class), org.mockito.ArgumentMatchers.eq("question")))
         .thenThrow(new IllegalStateException("model failed"))

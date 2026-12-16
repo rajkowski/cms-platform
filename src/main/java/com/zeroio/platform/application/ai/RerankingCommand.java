@@ -54,6 +54,8 @@ public class RerankingCommand {
   private static final long MODEL_LOAD_TIMEOUT_MILLIS = TimeUnit.SECONDS.toMillis(30);
   private static final long RERANK_TIMEOUT_MILLIS = TimeUnit.SECONDS.toMillis(30);
   private static final String MODEL_PATH_ENV = "CMS_RERANK_MODEL";
+  private static final double SIMPLE_VECTOR_WEIGHT = 0.8;
+  private static final double SIMPLE_POSITION_WEIGHT = 0.2;
 
   private static final ExecutorService RERANK_EXECUTOR = Executors.newSingleThreadExecutor(runnable -> {
     Thread thread = new Thread(runnable, "reranking-model");
@@ -78,15 +80,15 @@ public class RerankingCommand {
   public static List<SearchResult> rerankResults(String question, List<SearchResult> results, int limit,
       List<SearchResult> fallbackResults) {
     if (!isAvailable()) {
-      LOG.debug("Reranking model not available; using fallback results");
-      return limitResults(fallbackResults, limit);
+      LOG.debug("Reranking model not available; using simple reranking");
+      return simpleRerank(fallbackResults, limit);
     }
     LOG.debug("Reranking results...");
     try {
       ScoringModel model = getModel();
       if (!SCORING.compareAndSet(false, true)) {
-        LOG.warn("Reranking model is busy; using search ordering");
-        return limitResults(fallbackResults, limit);
+        LOG.warn("Reranking model is busy; using simple reranking");
+        return simpleRerank(fallbackResults, limit);
       }
       Future<List<SearchResult>> reranking = RERANK_EXECUTOR.submit(() -> {
         try {
@@ -98,8 +100,8 @@ public class RerankingCommand {
       try {
         return reranking.get(RERANK_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS);
       } catch (TimeoutException exception) {
-        LOG.warn("Reranking timed out after " + RERANK_TIMEOUT_MILLIS + "ms; using search ordering");
-        return limitResults(fallbackResults, limit);
+        LOG.warn("Reranking timed out after " + RERANK_TIMEOUT_MILLIS + "ms; using simple reranking");
+        return simpleRerank(fallbackResults, limit);
       } catch (InterruptedException exception) {
         Thread.currentThread().interrupt();
         throw new IllegalStateException("Interrupted while waiting for reranking", exception);
@@ -114,8 +116,8 @@ public class RerankingCommand {
         throw new IllegalStateException("Unable to rerank search results", cause);
       }
     } catch (RuntimeException | LinkageError exception) {
-      LOG.warn("Unable to rerank search results; using search ordering", exception);
-      return limitResults(fallbackResults, limit);
+      LOG.warn("Unable to rerank search results; using simple reranking", exception);
+      return simpleRerank(fallbackResults, limit);
     }
   }
 
@@ -162,8 +164,27 @@ public class RerankingCommand {
         .toList();
   }
 
-  private static List<SearchResult> limitResults(List<SearchResult> results, int limit) {
-    return results.stream().limit(limit).toList();
+  public static List<SearchResult> simpleRerank(List<SearchResult> results, int limit) {
+    double totalWeight = SIMPLE_VECTOR_WEIGHT + SIMPLE_POSITION_WEIGHT;
+    double normalizedVectorWeight = SIMPLE_VECTOR_WEIGHT / totalWeight;
+    double normalizedPositionWeight = SIMPLE_POSITION_WEIGHT / totalWeight;
+    int resultCount = results.size();
+    List<ScoredResult> scored = new ArrayList<>(resultCount);
+    for (int index = 0; index < resultCount; index++) {
+      SearchResult result = results.get(index);
+      double vectorScore = result.getSearchScore();
+      if (!Double.isFinite(vectorScore)) {
+        vectorScore = 0.0;
+      }
+      double positionScore = 1.0 - (double) index / resultCount;
+      double combinedScore = normalizedVectorWeight * vectorScore + normalizedPositionWeight * positionScore;
+      scored.add(new ScoredResult(result, combinedScore));
+    }
+    return scored.stream()
+        .sorted(Comparator.comparingDouble((ScoredResult result) -> result.score()).reversed())
+        .limit(limit)
+        .map(ScoredResult::result)
+        .toList();
   }
 
   private static File getModelPath() {

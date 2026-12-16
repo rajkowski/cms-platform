@@ -236,15 +236,15 @@ public class AskAIJsonService extends GenericJsonService {
   }
 
   private static List<SearchResult> rerankResults(String question, List<SearchResult> results) {
-    return RerankingCommand.rerankResults(question, results, SEARCH_RESULT_LIMIT, prioritizeResults(results));
+    return RerankingCommand.rerankResults(question, results, SEARCH_RESULT_LIMIT, results);
   }
 
   static List<SearchResult> rerankResults(String question, List<SearchResult> results, ScoringModel model) {
     try {
       return RerankingCommand.rerankResults(question, results, model, SEARCH_RESULT_LIMIT);
     } catch (RuntimeException | LinkageError exception) {
-      LOG.warn("Unable to rerank Ask AI results; using search ordering", exception);
-      return prioritizeResults(results);
+      LOG.warn("Unable to rerank Ask AI results; using simple reranking", exception);
+      return RerankingCommand.simpleRerank(results, SEARCH_RESULT_LIMIT);
     }
   }
 

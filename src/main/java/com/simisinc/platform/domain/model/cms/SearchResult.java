@@ -44,6 +44,7 @@ public class SearchResult extends Entity {
   private String pageDescription = null;
   private String sourceText = null;
   private String htmlExcerpt = null;
+  private double searchScore = 0.0;
   private long relatedCategoryId = -1L;
   private String category = null;
   private String[] tags = null;
@@ -119,6 +120,14 @@ public class SearchResult extends Entity {
 
   public void setSourceText(String sourceText) {
     this.sourceText = sourceText;
+  }
+
+  public double getSearchScore() {
+    return searchScore;
+  }
+
+  public void setSearchScore(double searchScore) {
+    this.searchScore = searchScore;
   }
 
   public String getHtmlExcerpt() {
