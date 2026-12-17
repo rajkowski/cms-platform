@@ -71,21 +71,46 @@
         </c:if>
         <%-- Determine column ID for preview mode hover functionality --%>
         <c:set var="colId" scope="request" value="col-${column.pageColumnCount}"/>
+        <c:set var="columnCollapseEnabled" scope="request" value="${column.collapsible}"/>
         <c:choose>
           <c:when test="${!empty column.cssClass}">
-            <div id="<c:out value="${columnId}"/>" class="<c:out value="${column.cssClass}"/>"<c:if test="${!empty column.cssStyle}"> style="<c:out value="${column.cssStyle}" />"</c:if><c:if test="${column.sticky}"> data-sticky-container</c:if><c:if test="${isPreviewMode}"> data-col-id="<c:out value="${colId}"/>"<c:if test="${empty column.widgetRenderInfoList}"> data-preview-empty="column" data-preview-label="Empty column"</c:if></c:if>>
+            <div id="<c:out value="${columnId}"/>"
+                class="<c:out value="${column.cssClass}"/>"
+                <c:if test="${!empty column.cssStyle}"> style="<c:out value="${column.cssStyle}" />"</c:if>
+                <c:if test="${column.sticky}"> data-sticky-container</c:if>
+                <c:if test="${columnCollapseEnabled}">data-collapse-column="true"</c:if>
+                <c:if test="${isPreviewMode}"> data-col-id="<c:out value="${colId}"/>"<c:if test="${empty column.widgetRenderInfoList}"> data-preview-empty="column" data-preview-label="Empty column"</c:if></c:if>>
           </c:when>
           <c:otherwise>
-            <div id="<c:out value="${columnId}"/>" class="small-12 cell"<c:if test="${!empty column.cssStyle}"> style="<c:out value="${column.cssStyle}" />"</c:if><c:if test="${column.sticky}"> data-sticky-container</c:if><c:if test="${isPreviewMode}"> data-col-id="<c:out value="${colId}"/>"<c:if test="${empty column.widgetRenderInfoList}"> data-preview-empty="column" data-preview-label="Empty column"</c:if></c:if>>
+            <div id="<c:out value="${columnId}"/>"
+                class="small-12 cell"
+                <c:if test="${!empty column.cssStyle}"> style="<c:out value="${column.cssStyle}" />"</c:if>
+                <c:if test="${column.sticky}"> data-sticky-container</c:if>
+                <c:if test="${columnCollapseEnabled}">data-collapse-column="true"</c:if>
+                <c:if test="${isPreviewMode}"> data-col-id="<c:out value="${colId}"/>"<c:if test="${empty column.widgetRenderInfoList}"> data-preview-empty="column" data-preview-label="Empty column"</c:if></c:if>>
           </c:otherwise>
         </c:choose>
         <c:if test="${section.sticky && column.sticky}"><div class="sticky" data-sticky data-sticky-on="medium" data-margin-top="<c:out value="${stickyMarginTop}"/>" data-top-anchor="<c:out value="${columnId}"/>:top" data-btm-anchor="platform-footer"></c:if>
+        <c:if test="${columnCollapseEnabled}">
+          <button
+              type="button"
+              class="column-collapse-btn hide-for-small-only"
+              data-column-toggle="true"
+              aria-label="Collapse column">
+              <i class="fa fa-chevron-right"></i>
+          </button>
+          <div class="column-collapse-target"
+              data-column-collapse-target="true">
+        </c:if>
         <c:forEach items="${column.widgetRenderInfoList}" var="widget" varStatus="widgetStatus">
           <c:if test="${widget.hr}">
             <hr />
           </c:if>
           <%-- Determine widget ID for preview mode hover functionality --%>
           <c:set var="widgetId" scope="request" value="widget-${widget.pageWidgetCount}"/>
+          <c:if test="${widget.sticky}">
+            <div id="<c:out value="${widgetId}"/>-sticky-container" data-sticky-container>
+          </c:if>
           <c:choose>
             <c:when test="${empty widget.cssClass && empty widget.htmlId && empty widget.cssStyle && !widget.sticky}">
               <c:choose>
@@ -100,18 +125,26 @@
               </c:choose>
             </c:when>
             <c:when test="${!empty widget.cssClass}">
-              <div <c:if test="${!empty widget.htmlId}">id="<c:out value="${widget.htmlId}"/>" </c:if>class="<c:out value="${widget.cssClass}"/>"<c:if test="${!empty widget.cssStyle}"> style="<c:out value="${widget.cssStyle}" />"</c:if><c:if test="${widget.sticky}"> data-sticky data-margin-top="<c:out value="${stickyMarginTop}"/>" data-top-anchor="<c:out value="${columnId}"/>" data-btm-anchor="platform-footer"</c:if><c:if test="${isPreviewMode}"> data-widget="<c:out value="${widgetId}"/>"<c:if test="${widget.incomplete}"> data-preview-empty="widget" data-preview-label="<c:out value="${widget.widgetName}"/> has no content"</c:if><c:if test="${widget.draft}"> data-preview-draft="true"</c:if></c:if>>
+              <div <c:if test="${!empty widget.htmlId}">id="<c:out value="${widget.htmlId}"/>" </c:if>class="<c:out value="${widget.cssClass}"/>"<c:if test="${!empty widget.cssStyle}"> style="<c:out value="${widget.cssStyle}" />"</c:if><c:if test="${widget.sticky}"> data-sticky data-margin-top="<c:out value="${stickyMarginTop}"/>" data-top-anchor="<c:out value="${widgetId}"/>-sticky-container:top" data-btm-anchor="platform-footer"</c:if><c:if test="${isPreviewMode}"> data-widget="<c:out value="${widgetId}"/>"<c:if test="${widget.incomplete}"> data-preview-empty="widget" data-preview-label="<c:out value="${widget.widgetName}"/> has no content"</c:if><c:if test="${widget.draft}"> data-preview-draft="true"</c:if></c:if>>
                 <c:choose><c:when test="${widget.incomplete && isPreviewMode}"><span class="preview-empty-message"><c:out value="${widget.widgetName}"/> has no content</span></c:when><c:otherwise>${widget.content}</c:otherwise></c:choose>
               </div>
             </c:when>
             <c:otherwise>
-              <div<c:if test="${!empty widget.htmlId}"> id="<c:out value="${widget.htmlId}"/>"</c:if><c:if test="${!empty widget.cssStyle}"> style="<c:out value="${widget.cssStyle}" />"</c:if><c:if test="${widget.sticky}"> data-sticky data-margin-top="<c:out value="${stickyMarginTop}"/>" data-top-anchor="<c:out value="${columnId}"/>" data-btm-anchor="platform-footer"</c:if><c:if test="${isPreviewMode}"> data-widget="<c:out value="${widgetId}"/>"<c:if test="${widget.incomplete}"> data-preview-empty="widget" data-preview-label="<c:out value="${widget.widgetName}"/> has no content"</c:if><c:if test="${widget.draft}"> data-preview-draft="true"</c:if></c:if>>
+              <div<c:if test="${!empty widget.htmlId}"> id="<c:out value="${widget.htmlId}"/>"</c:if><c:if test="${!empty widget.cssStyle}"> style="<c:out value="${widget.cssStyle}" />"</c:if><c:if test="${widget.sticky}"> data-sticky data-margin-top="<c:out value="${stickyMarginTop}"/>" data-top-anchor="<c:out value="${widgetId}"/>-sticky-container:top" data-btm-anchor="platform-footer"</c:if><c:if test="${isPreviewMode}"> data-widget="<c:out value="${widgetId}"/>"<c:if test="${widget.incomplete}"> data-preview-empty="widget" data-preview-label="<c:out value="${widget.widgetName}"/> has no content"</c:if><c:if test="${widget.draft}"> data-preview-draft="true"</c:if></c:if>>
                 <c:choose><c:when test="${widget.incomplete && isPreviewMode}"><span class="preview-empty-message"><c:out value="${widget.widgetName}"/> has no content</span></c:when><c:otherwise>${widget.content}</c:otherwise></c:choose>
               </div>
             </c:otherwise>
           </c:choose>
+          <c:if test="${widget.sticky}">
+            </div>
+          </c:if>
         </c:forEach>
-        <c:if test="${section.sticky && column.sticky}"></div></c:if>
+        <c:if test="${columnCollapseEnabled}">
+          </div>
+        </c:if>
+        <c:if test="${section.sticky && column.sticky}">
+          </div>
+        </c:if>
         </div>
       </c:forEach>
       <%-- Close the video background --%>

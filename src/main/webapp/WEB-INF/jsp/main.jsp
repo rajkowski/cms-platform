@@ -546,7 +546,37 @@
     <web:script package="foundation-sites" file="foundation.min.js" />
     <script src="${ctx}/javascript/cms-panel-component.js"></script>
     <script>
-      $(document).foundation();
+      (function() {
+        var header = document.querySelector('[data-header-modern]') || document.getElementById('platform-menu');
+
+        function updateStickyHeaderOffset() {
+          var isStickyHeader = header && header.dataset.headerSticky !== 'false';
+          var headerHeight = isStickyHeader ? header.getBoundingClientRect().height : 0;
+          var bodyFontSize = parseFloat(window.getComputedStyle(document.body).fontSize) || 16;
+          var marginTop = headerHeight / bodyFontSize;
+
+          document.querySelectorAll('.web-content [data-sticky]').forEach(function(element) {
+            element.dataset.marginTop = String(marginTop);
+            var plugin = window.jQuery && window.jQuery(element).data('zfPlugin');
+            if (plugin && plugin.options) {
+              plugin.options.marginTop = marginTop;
+              if (plugin.isStuck) {
+                element.style.marginTop = marginTop + 'em';
+              }
+              window.jQuery(element).triggerHandler('resizeme.zf.trigger');
+            }
+          });
+        }
+
+        updateStickyHeaderOffset();
+        $(document).foundation();
+
+        if (header && typeof ResizeObserver !== 'undefined') {
+          var observer = new ResizeObserver(updateStickyHeaderOffset);
+          observer.observe(header);
+        }
+        window.addEventListener('resize', updateStickyHeaderOffset);
+      }());
 
       <%-- Site Promo Overlay Close Button --%>
       <%--

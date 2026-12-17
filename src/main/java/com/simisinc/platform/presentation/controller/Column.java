@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Description
+ * Represents a column within a page layout, including its properties and contained widgets.
  *
  * @author matt rajkowski
  * @created 4/6/18 2:20 PM
@@ -39,6 +39,7 @@ public class Column implements Serializable {
   private List<String> roles = new ArrayList<String>();
   private List<String> groups = new ArrayList<String>();
   private boolean enabled = true;
+  private boolean collapsible = false;
   private String visibility = "all";
   private String wrapper = "default";
 
@@ -58,6 +59,14 @@ public class Column implements Serializable {
 
   public void setEnabled(boolean enabled) {
     this.enabled = enabled;
+  }
+
+  public boolean isCollapsible() {
+    return collapsible;
+  }
+
+  public void setCollapsible(boolean collapsible) {
+    this.collapsible = collapsible;
   }
 
   public String getVisibility() {

@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Description
+ * Contains rendering information for a column, including its widgets and layout properties.
  *
  * @author matt rajkowski
  * @created 4/8/18 2:15 PM
@@ -41,6 +41,7 @@ public class ColumnRenderInfo implements Serializable {
   private String htmlId = null;
   private String cssClass = null;
   private String cssStyle = null;
+  private boolean collapsible = false;
   private boolean sticky = false;
   private boolean hr = false;
 
@@ -54,6 +55,7 @@ public class ColumnRenderInfo implements Serializable {
     this.htmlId = column.getHtmlId();
     this.cssClass = column.getCssClass();
     this.cssStyle = column.getCssStyle();
+    this.collapsible = column.isCollapsible();
     this.sticky = column.isSticky();
     this.hr = column.hasHr();
   }
@@ -105,6 +107,10 @@ public class ColumnRenderInfo implements Serializable {
 
   public String getCssStyle() {
     return cssStyle;
+  }
+
+  public boolean isCollapsible() {
+    return collapsible;
   }
 
   public boolean isSticky() {
