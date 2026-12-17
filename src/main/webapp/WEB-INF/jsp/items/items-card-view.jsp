@@ -223,9 +223,10 @@
       </c:forEach>
     </div>
     <%-- Paging Control --%>
-    <c:if test="${category.id gt 0 || !empty searchName || !empty searchLocation}">
-      <c:set var="recordPagingParams" scope="request"><c:if test="${category.id gt 0}">&categoryId=${category.id}</c:if><c:if test="${!empty searchName}">&searchName=${url:encodeUri(searchName)}</c:if><c:if test="${!empty searchLocation}">&searchLocation=${url:encodeUri(searchLocation)}</c:if></c:set>
+    <c:if test="${category.id gt 0 || !empty searchName || !empty searchLocation || !empty searchTags}">
+      <c:set var="recordPagingParams" scope="request"><c:if test="${category.id gt 0}">&categoryId=${category.id}</c:if><c:if test="${!empty searchName}">&searchName=${url:encodeUri(searchName)}</c:if><c:if test="${!empty searchLocation}">&searchLocation=${url:encodeUri(searchLocation)}</c:if><c:if test="${!empty searchTags}">&searchTags=${url:encodeUri(searchTags)}</c:if></c:set>
     </c:if>
+    <c:if test="${itemFilter eq 'modified' || itemFilter eq 'pending'}"><c:set var="recordPagingParams" scope="request">${recordPagingParams}&itemFilter=${itemFilter}</c:set></c:if>
     <%@include file="../paging_control.jspf" %>
   </c:when>
   <c:when test="${isSearchResults ne 'true'}">

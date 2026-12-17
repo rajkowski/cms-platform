@@ -48,6 +48,16 @@
       </select>
       &nbsp;
     </c:if>
+    <c:if test="${showItemFilter eq 'true' && userSession.loggedIn}">
+      <select name="selectedItemFilter" aria-label="Show items">
+        <option value="all">All items</option>
+        <option value="modified"<c:if test="${itemFilter eq 'modified'}"> selected</c:if>>Modified by me</option>
+        <c:if test="${canFilterPending}">
+          <option value="pending"<c:if test="${itemFilter eq 'pending'}"> selected</c:if>>Waiting for approval / hidden</option>
+        </c:if>
+      </select>
+      &nbsp;
+    </c:if>
     <%-- Input field blocks --%>
     <input type="search" placeholder="Search by keyword..." id="name" name="name" value="<c:if test="${!empty searchName}"><c:out value="${searchName}" /></c:if>" autocomplete="off">
     <c:if test="${useLocation eq 'true'}">

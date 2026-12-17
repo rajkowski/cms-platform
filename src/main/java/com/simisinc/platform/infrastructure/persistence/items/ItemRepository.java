@@ -528,6 +528,11 @@ public class ItemRepository {
       if (specification.getModifiedBefore() != null) {
         select.AND("items.modified <= ?", specification.getModifiedBefore());
       }
+      if (specification.getEverModifiedByUserId() != -1L) {
+        long userId = specification.getEverModifiedByUserId();
+        select.AND("(items.created_by = ? OR items.modified_by = ? OR EXISTS (SELECT 1 FROM item_versions WHERE item_versions.item_id = items.item_id AND item_versions.version_data->>'modified_by' = ?))",
+            userId, userId, Long.toString(userId));
+      }
       if (specification.getModifiedByUserIds() != null && specification.getModifiedByUserIds().length > 0) {
         StringBuilder userCondition = new StringBuilder("items.modified_by IN (");
         Long[] userIdsBoxed = new Long[specification.getModifiedByUserIds().length];

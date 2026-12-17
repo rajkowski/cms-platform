@@ -63,6 +63,7 @@ public class ItemSpecification {
   private Timestamp modifiedAfter = null;
   private Timestamp modifiedBefore = null;
   private long[] modifiedByUserIds = null;
+  private long everModifiedByUserId = -1L;
 
   public ItemSpecification() {
   }
@@ -332,6 +333,14 @@ public class ItemSpecification {
 
   public void setModifiedByUserIds(long[] modifiedByUserIds) {
     this.modifiedByUserIds = modifiedByUserIds;
+  }
+
+  public long getEverModifiedByUserId() {
+    return everModifiedByUserId;
+  }
+
+  public void setEverModifiedByUserId(long everModifiedByUserId) {
+    this.everModifiedByUserId = everModifiedByUserId;
   }
 
 }

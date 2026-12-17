@@ -43,6 +43,17 @@
   </c:if>
   <%@include file="../page_messages.jspf" %>
   <%-- Form Content --%>
+  <c:if test="${showItemFilter eq 'true' && userSession.loggedIn}">
+    <label>Show
+      <select name="selectedItemFilter">
+        <option value="all">All items</option>
+        <option value="modified"<c:if test="${itemFilter eq 'modified'}"> selected</c:if>>Modified by me</option>
+        <c:if test="${canFilterPending}">
+          <option value="pending"<c:if test="${itemFilter eq 'pending'}"> selected</c:if>>Waiting for approval / hidden</option>
+        </c:if>
+      </select>
+    </label>
+  </c:if>
   <c:if test="${useSearch eq 'true'}">
     <label>Keyword
       <input type="text" placeholder="Search by keyword..." id="name" name="name" value="<c:if test="${!empty searchName}"><c:out value="${searchName}" /></c:if>" autocomplete="off">

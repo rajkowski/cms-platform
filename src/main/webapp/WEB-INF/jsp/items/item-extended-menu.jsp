@@ -36,6 +36,7 @@
         margin-right: 15px;
     }
 </style>
+<%@ include file="item-status-warning.jspf" %>
 <div class="item-menu extended-bar">
   <div class="text-center padding-20">
     <h1>

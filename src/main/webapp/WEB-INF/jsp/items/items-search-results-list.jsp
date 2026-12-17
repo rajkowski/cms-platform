@@ -95,6 +95,7 @@
           <c:set var="recordPagingParams" scope="request">${searchCriteria.uri}</c:set>
         </c:when>
       </c:choose>
+      <c:if test="${itemFilter eq 'modified' || itemFilter eq 'pending'}"><c:set var="recordPagingParams" scope="request">${recordPagingParams}&itemFilter=${itemFilter}</c:set></c:if>
       <%@include file="../paging_control.jspf" %>
     </c:if>
   </c:when>

@@ -93,6 +93,7 @@
     <c:if test="${category.id gt 0}">
       <c:set var="recordPagingParams" scope="request" value="categoryId=${category.id}"/>
     </c:if>
+    <c:if test="${itemFilter eq 'modified' || itemFilter eq 'pending'}"><c:set var="recordPagingParams" scope="request">${recordPagingParams}&itemFilter=${itemFilter}</c:set></c:if>
     <%@include file="../paging_control.jspf" %>
   </c:when>
   <c:otherwise>

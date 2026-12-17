@@ -96,6 +96,7 @@
       }
   }
 </style>
+<%@ include file="item-status-warning.jspf" %>
 <%-- Small Menu --%>
 <div class="item-menu title-bar" data-responsive-toggle="responsive-item-menu" data-hide-for="medium">
   <button class="menu-icon" type="button" data-toggle="responsive-item-menu"></button>
