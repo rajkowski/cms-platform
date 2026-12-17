@@ -23,6 +23,7 @@ import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
@@ -52,6 +53,23 @@ public class WorkspaceCoordinatorCommand {
   private static Log LOG = LogFactory.getLog(WorkspaceCoordinatorCommand.class);
 
   private WorkspaceCoordinatorCommand() {
+  }
+
+  public static String getMainSiteLoginUrl() {
+    if (WorkspaceContextManager.getCurrentContext() == null) {
+      return null;
+    }
+    String siteUrl = StringUtils.trimToNull(WorkspaceResolutionCommand.getDefaultWorkspaceUrl());
+    if (siteUrl == null) {
+      return null;
+    }
+    long workspaceId = WorkspaceContextManager.getCurrentContext().workspaceId();
+    Workspace workspace = WorkspaceContextManager.withoutWorkspace(() -> WorkspaceRepository.findById(workspaceId));
+    if (workspace == null || !workspace.isActive() || StringUtils.isBlank(workspace.getUniqueId())) {
+      return null;
+    }
+    return StringUtils.removeEnd(siteUrl, "/") + PageServlet.WORKSPACE_LAUNCH_RESOURCE + "?workspace="
+        + UrlCommand.encodeUri(workspace.getUniqueId());
   }
 
   /** Default tenant can prepare for launch */

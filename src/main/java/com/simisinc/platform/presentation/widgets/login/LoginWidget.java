@@ -28,6 +28,7 @@ import org.apache.commons.lang3.StringUtils;
 
 import com.simisinc.platform.application.DataException;
 import com.simisinc.platform.application.admin.LoadSitePropertyCommand;
+import com.simisinc.platform.application.cms.UrlCommand;
 import com.simisinc.platform.application.login.AuthenticateLoginCommand;
 import com.simisinc.platform.application.oauth.OAuthConfigurationCommand;
 import com.simisinc.platform.domain.model.User;
@@ -40,6 +41,8 @@ import com.simisinc.platform.presentation.controller.SessionConstants;
 import com.simisinc.platform.presentation.controller.UserSession;
 import com.simisinc.platform.presentation.controller.WidgetContext;
 import com.simisinc.platform.presentation.widgets.GenericWidget;
+import com.zeroio.platform.application.login.WorkspaceCoordinatorCommand;
+import com.zeroio.platform.infrastructure.database.WorkspaceContextManager;
 
 /**
  * Description
@@ -57,8 +60,17 @@ public class LoginWidget extends GenericWidget {
     // Standard request items
     context.getRequest().setAttribute("icon", context.getPreferences().get("icon"));
     context.getRequest().setAttribute("title", context.getPreferences().get("title"));
-    if (OAuthConfigurationCommand.isEnabled()) {
-      context.getRequest().setAttribute("oAuthProvider", LoadSitePropertyCommand.loadByName("oauth.provider"));
+    String returnPage = UrlCommand.getValidReturnPage(context.getParameter("returnPage"));
+    if (returnPage != null) {
+      context.getRequest().setAttribute("returnPage", returnPage);
+    }
+    if (WorkspaceContextManager.getCurrentContext() != null) {
+      String mainSiteLoginUrl = WorkspaceCoordinatorCommand.getMainSiteLoginUrl();
+      if (StringUtils.isNotBlank(mainSiteLoginUrl)) {
+        context.getRequest().setAttribute("mainSiteLoginUrl", mainSiteLoginUrl);
+      }
+    } else if (OAuthConfigurationCommand.isEnabled()) {
+        context.getRequest().setAttribute("oAuthProvider", LoadSitePropertyCommand.loadByName("oauth.provider"));
     }
     context.setJsp(JSP);
     return context;
@@ -127,8 +139,10 @@ public class LoginWidget extends GenericWidget {
     context.getResponse().addCookie(cookie);
 
     // Redirect to the success page
-    boolean siteIsOnline = LoadSitePropertyCommand.loadByNameAsBoolean("site.online");
-    if (siteIsOnline) {
+    String returnPage = UrlCommand.getValidReturnPage(context.getParameter("returnPage"));
+    if (returnPage != null) {
+      context.setRedirect(returnPage);
+    } else if (LoadSitePropertyCommand.loadByNameAsBoolean("site.online")) {
       // Site is open, so go to the user's page
       context.setRedirect("/my-page");
     } else {

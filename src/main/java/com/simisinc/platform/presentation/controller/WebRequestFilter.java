@@ -54,6 +54,7 @@ import com.simisinc.platform.application.SaveVisitorCommand;
 import com.simisinc.platform.application.admin.LoadSitePropertyCommand;
 import com.simisinc.platform.application.cms.BlockedIPListCommand;
 import com.simisinc.platform.application.cms.HostnameCommand;
+import com.simisinc.platform.application.cms.UrlCommand;
 import com.simisinc.platform.application.cms.LoadBlockedIPListCommand;
 import com.simisinc.platform.application.cms.LoadRedirectsCommand;
 import com.simisinc.platform.application.cms.LoadWebPageCommand;
@@ -198,11 +199,6 @@ public class WebRequestFilter implements Filter {
             return;
           }
 
-          // Make sure there is a user session, otherwise redirect to default tenant
-          if (httpServletRequest.getSession().getAttribute(SessionConstants.USER) == null) {
-            do302(servletResponse, WorkspaceResolutionCommand.getDefaultWorkspaceUrl());
-            return;
-          }
         }
       }
 
@@ -283,27 +279,15 @@ public class WebRequestFilter implements Filter {
         return;
       }
 
+      boolean allowsGuestAccess = allowsGuestAccess(httpServletRequest.getMethod(), resource, isDefaultTenant);
+
       // Users on the default tenant are authenticated via the standard login mechanism
       if (isDefaultTenant) {
         // Unless the user is visiting a page with guest access that's allowed, require OAuth authentication
-        boolean allowsGuestAccess = false;
-        if (OAuthConfigurationCommand.allowsPublicAccess()) {
-          if (resource.equals("/") || isPublicAssetGetRequest(httpServletRequest.getMethod(), resource)) {
-            allowsGuestAccess = true;
-          } else {
-            WebPage webPage = LoadWebPageCommand.loadByLink(resource);
-            if (webPage != null
-                && webPage.getRoles() != null
-                && Strings.CI.equalsAny(RoleConstants.GUEST, webPage.getRoles())
-                && (webPage.getGroups() == null || webPage.getGroups().length == 0)) {
-              allowsGuestAccess = true;
-            }
-          }
-        }
         if (!allowsGuestAccess) {
           // If OAuth is required, and the user is not verified, redirect to provider
           String oauthRedirect = OAuthRequestCommand.handleRequest((HttpServletRequest) request, (HttpServletResponse) servletResponse,
-              resource);
+              oauthResource(httpServletRequest, resource));
           if (OAuthConfigurationCommand.hasInvalidConfiguration()) {
             LOG.error("OAUTH: OAUTH is enabled but configuration is incomplete");
             do500(servletResponse);
@@ -565,6 +549,12 @@ public class WebRequestFilter implements Filter {
         userSession.setGroupList(user.getGroupList());
       }
 
+      // Tenant sessions are restored from the host-specific user token after the servlet session expires.
+      if (tenantRoutingEnabled && !isDefaultTenant && !userSession.isLoggedIn() && !allowsGuestAccess) {
+        do302(servletResponse, WorkspaceResolutionCommand.getDefaultWorkspaceUrl());
+        return;
+      }
+
       // The home page can show an overlay (a couple of different kinds)
       if ("get".equalsIgnoreCase(httpServletRequest.getMethod())) {
         // See if this request has an instant promo code
@@ -609,6 +599,12 @@ public class WebRequestFilter implements Filter {
         // Handle workspace launch specific logic here (create handoff token, and redirect)
         LOG.debug("Handling workspace launch for user: " + userSession.getUserId());
         String targetWorkspaceUniqueId = request.getParameter("workspace");
+        if (!userSession.isLoggedIn()) {
+          String returnPage = PageServlet.WORKSPACE_LAUNCH_RESOURCE + "?workspace="
+              + UrlCommand.encodeUri(targetWorkspaceUniqueId);
+          do302(servletResponse, "/login?returnPage=" + UrlCommand.encodeUri(returnPage));
+          return;
+        }
         String redirect = WorkspaceCoordinatorCommand.prepareForLaunch(userSession, targetWorkspaceUniqueId);
         if (StringUtils.isNotBlank(redirect)) {
           do302(servletResponse, redirect);
@@ -628,6 +624,38 @@ public class WebRequestFilter implements Filter {
 
   static boolean isPublicAssetGetRequest(String method, String resource) {
     return ("GET".equalsIgnoreCase(method) || "HEAD".equalsIgnoreCase(method)) && resource.startsWith("/assets/");
+  }
+
+  static String oauthResource(HttpServletRequest request, String resource) {
+    if (!PageServlet.WORKSPACE_LAUNCH_RESOURCE.equals(resource)) {
+      return resource;
+    }
+    String targetWorkspaceUniqueId = StringUtils.trimToNull(request.getParameter("workspace"));
+    if (targetWorkspaceUniqueId == null) {
+      return resource;
+    }
+    return resource + "?workspace=" + UrlCommand.encodeUri(targetWorkspaceUniqueId);
+  }
+
+  static boolean allowsGuestAccess(String method, String resource, boolean isDefaultTenant) {
+    if (!OAuthConfigurationCommand.isEnabled()) {
+      return true;
+    }
+    boolean allowsPublicAccess = OAuthConfigurationCommand.allowsPublicAccess();
+    if (!isDefaultTenant && LoadSitePropertyCommand.loadByNameAsBoolean("site.online")) {
+      allowsPublicAccess = true;
+    }
+    if (!allowsPublicAccess) {
+      return false;
+    }
+    if (resource.equals("/") || isPublicAssetGetRequest(method, resource)) {
+      return true;
+    }
+    WebPage webPage = LoadWebPageCommand.loadByLink(resource);
+    return webPage != null
+        && webPage.getRoles() != null
+        && Strings.CI.equalsAny(RoleConstants.GUEST, webPage.getRoles())
+        && (webPage.getGroups() == null || webPage.getGroups().length == 0);
   }
 
   static boolean isStaticResource(String resource) {

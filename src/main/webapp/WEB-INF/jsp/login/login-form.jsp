@@ -17,10 +17,14 @@
 <jsp:useBean id="userSession" class="com.simisinc.platform.presentation.controller.UserSession" scope="session"/>
 <jsp:useBean id="widgetContext" class="com.simisinc.platform.presentation.controller.WidgetContext" scope="request"/>
 <jsp:useBean id="oAuthProvider" class="java.lang.String" scope="request"/>
+<jsp:useBean id="mainSiteLoginUrl" class="java.lang.String" scope="request"/>
 <form method="post">
   <%-- Required by controller --%>
   <input type="hidden" name="widget" value="${widgetContext.uniqueId}" />
   <input type="hidden" name="token" value="${userSession.formToken}" />
+  <c:if test="${!empty returnPage}">
+    <input type="hidden" name="returnPage" value="<c:out value="${returnPage}" />" />
+  </c:if>
   <%-- Form Content --%>
   <div class="dialog-header">
     <c:if test="${!empty title}">
@@ -43,8 +47,15 @@
         <a href="${ctx}/forgot-password">Forgot password</a>
       </p>
       <p><input type="submit" class="button primary radius expanded" value="Sign In"></input></p>
-      <c:if test="${!empty oAuthProvider}">
-        <p><a href="${ctx}/" class="button secondary radius expanded">Login with <c:out value="${oAuthProvider}" /></a></p>
+      <c:if test="${!empty oAuthProvider or !empty mainSiteLoginUrl}">
+        <c:choose>
+          <c:when test="${!empty mainSiteLoginUrl}">
+            <p><a href="<c:out value="${mainSiteLoginUrl}" />" class="button secondary radius expanded">Login with SSO</a></p>
+          </c:when>
+          <c:otherwise>
+            <p><a href="${ctx}/" class="button secondary radius expanded">Login with <c:out value="${oAuthProvider}" /></a></p>
+          </c:otherwise>
+        </c:choose>
       </c:if>
       <input id="stay-logged-in" name="stayLoggedIn" value="on" type="checkbox" checked><label for="stay-logged-in">Stay logged in</label>
     </div>
