@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.simisinc.platform.presentation.widgets.cms;
+package com.zeroio.platform.presentation.widgets.analytics;
 
 import java.util.List;
 
@@ -47,7 +47,7 @@ public class AnalyticsLiveLoadAjax extends GenericWidget {
       ObjectNode response = MAPPER.createObjectNode();
       response.put("success", true);
       response.put("generatedAt", System.currentTimeMillis());
-      
+
       // Get active sessions array
       var sessionsArray = response.putArray("activeSessions");
       List<ActiveSessionData> activeSessions = SessionRepository.findActiveSessions(20, 10);
@@ -62,7 +62,7 @@ public class AnalyticsLiveLoadAjax extends GenericWidget {
           sessionObj.put("duration", session.getDuration());
         }
       }
-      
+
       // @todo event types - String[] eventTypes = {"pageview", "download", "video-play", "form-submit"};
       // Get top pages from last 1 hour for recent events
       var eventsArray = response.putArray("recentEvents");
@@ -79,7 +79,7 @@ public class AnalyticsLiveLoadAjax extends GenericWidget {
           idx++;
         }
       }
-      
+
       context.setJson(response.toString());
     } catch (Exception e) {
       LOG.error("Error loading live analytics", e);

@@ -164,11 +164,14 @@
   <!-- Dashboards -->
   <service endpoint="/json/supersetGuestToken" class="com.simisinc.platform.presentation.widgets.dashboard.SupersetGuestTokenAjax" />
   <!-- Analytics Dashboard -->
-  <service endpoint="/json/analyticsFiltersOptions" class="com.simisinc.platform.presentation.widgets.cms.AnalyticsFiltersOptionsAjax" />
-  <service endpoint="/json/analyticsOverviewLoad" class="com.simisinc.platform.presentation.widgets.cms.AnalyticsOverviewLoadAjax" />
-  <service endpoint="/json/analyticsLiveLoad" class="com.simisinc.platform.presentation.widgets.cms.AnalyticsLiveLoadAjax" />
-  <service endpoint="/json/analyticsContentLoad" class="com.simisinc.platform.presentation.widgets.cms.AnalyticsContentLoadAjax" />
-  <service endpoint="/json/analyticsAudienceLoad" class="com.simisinc.platform.presentation.widgets.cms.AnalyticsAudienceLoadAjax" />
-  <service endpoint="/json/analyticsTechnicalLoad" class="com.simisinc.platform.presentation.widgets.cms.AnalyticsTechnicalLoadAjax" />
-  <service endpoint="/json/analyticsActivityLoad" class="com.simisinc.platform.presentation.widgets.cms.AnalyticsActivityLoadAjax" />
+  <service endpoint="/json/analyticsFiltersOptions" class="com.zeroio.platform.presentation.widgets.analytics.AnalyticsFiltersOptionsAjax" />
+  <service endpoint="/json/analyticsOverviewLoad" class="com.zeroio.platform.presentation.widgets.analytics.AnalyticsOverviewLoadAjax" />
+  <service endpoint="/json/analyticsLiveLoad" class="com.zeroio.platform.presentation.widgets.analytics.AnalyticsLiveLoadAjax" />
+  <service endpoint="/json/analyticsContentLoad" class="com.zeroio.platform.presentation.widgets.analytics.AnalyticsContentLoadAjax" />
+  <service endpoint="/json/analyticsAudienceLoad" class="com.zeroio.platform.presentation.widgets.analytics.AnalyticsAudienceLoadAjax" />
+  <service endpoint="/json/analyticsTechnicalLoad" class="com.zeroio.platform.presentation.widgets.analytics.AnalyticsTechnicalLoadAjax" />
+  <service endpoint="/json/analyticsActivityLoad" class="com.zeroio.platform.presentation.widgets.analytics.AnalyticsActivityLoadAjax" />
+  <service endpoint="/json/analyticsSearchLoad" class="com.zeroio.platform.presentation.widgets.analytics.AnalyticsSearchLoadAjax" />
+  <service endpoint="/json/analyticsApiLoad" class="com.zeroio.platform.presentation.widgets.analytics.AnalyticsApiLoadAjax" />
+
 </services>

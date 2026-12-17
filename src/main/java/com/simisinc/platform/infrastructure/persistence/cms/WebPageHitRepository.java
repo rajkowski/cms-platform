@@ -23,6 +23,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.text.SimpleDateFormat;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -149,6 +150,50 @@ public class WebPageHitRepository {
       }
     } catch (SQLException se) {
       LOG.error("SQLException: " + se.getMessage());
+    }
+    return records;
+  }
+
+  /**
+   * Find API request usage grouped by date, endpoint, and HTTP method.
+   */
+  public static List<ObjectNode> findApiUsage(LocalDate startDate, LocalDate endDate) {
+    String sqlQuery = "SELECT " +
+        "  TO_CHAR(hit_date::date, 'YYYY-MM-DD') AS usage_date, " +
+        "  page_path, " +
+        "  method, " +
+        "  COUNT(*) AS request_count, " +
+        "  COUNT(DISTINCT NULLIF(session_id, '')) AS session_count, " +
+        "  COUNT(DISTINCT NULLIF(ip_address, '')) AS client_count, " +
+        "  COUNT(*) FILTER (WHERE is_logged_in = TRUE) AS authenticated_count " +
+        "FROM web_page_hits wph " +
+        "WHERE hit_date >= ? " +
+        "  AND hit_date < ? " +
+        "  AND page_path LIKE '/api/%' " +
+        "  AND NOT EXISTS (SELECT 1 FROM sessions s WHERE s.session_id = wph.session_id AND s.is_bot = TRUE) " +
+        "GROUP BY hit_date::date, page_path, method " +
+        "ORDER BY hit_date::date DESC, request_count DESC, page_path, method";
+    List<ObjectNode> records = new ArrayList<>();
+    try (Connection connection = DB.getConnection();
+        PreparedStatement pst = connection.prepareStatement(sqlQuery)) {
+      pst.setTimestamp(1, Timestamp.valueOf(startDate.atStartOfDay()));
+      pst.setTimestamp(2, Timestamp.valueOf(endDate.plusDays(1).atStartOfDay()));
+      try (ResultSet rs = pst.executeQuery()) {
+        while (rs.next()) {
+          ObjectNode node = com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.objectNode();
+          node.put("date", rs.getString("usage_date"));
+          node.put("endpoint", rs.getString("page_path"));
+          String method = rs.getString("method");
+          node.put("method", method != null ? method : "UNKNOWN");
+          node.put("requests", rs.getLong("request_count"));
+          node.put("sessions", rs.getLong("session_count"));
+          node.put("clients", rs.getLong("client_count"));
+          node.put("authenticatedRequests", rs.getLong("authenticated_count"));
+          records.add(node);
+        }
+      }
+    } catch (SQLException se) {
+      LOG.error("SQLException: " + se.getMessage(), se);
     }
     return records;
   }

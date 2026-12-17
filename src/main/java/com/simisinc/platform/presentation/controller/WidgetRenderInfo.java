@@ -22,7 +22,7 @@ import java.io.Serializable;
 import org.apache.commons.lang3.StringUtils;
 
 /**
- * Description
+ * Contains rendering information for a widget, including its layout properties, visibility, and content.
  *
  * @author matt rajkowski
  * @created 4/8/18 2:15 PM

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.simisinc.platform.domain.model.analytics;
+package com.zeroio.platform.domain.model.analytics;
 
 import java.sql.Timestamp;
 

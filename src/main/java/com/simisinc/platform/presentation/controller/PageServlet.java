@@ -58,7 +58,6 @@ import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
 import com.simisinc.platform.application.admin.LoadSitePropertyCommand;
-import com.simisinc.platform.application.analytics.SavePerformanceMetricCommand;
 import com.simisinc.platform.application.cms.LoadStylesheetCommand;
 import com.simisinc.platform.application.cms.LoadTableOfContentsCommand;
 import com.simisinc.platform.application.cms.LoadWebPageCommand;
@@ -78,6 +77,7 @@ import com.simisinc.platform.domain.model.items.Category;
 import com.simisinc.platform.domain.model.items.Collection;
 import com.simisinc.platform.domain.model.items.Item;
 import com.simisinc.platform.presentation.widgets.cms.WebContainerContext;
+import com.zeroio.platform.application.analytics.SavePerformanceMetricCommand;
 import com.zeroio.platform.application.cms.RenderMainMenuCommand;
 import com.zeroio.platform.domain.model.Region;
 import com.zeroio.platform.infrastructure.persistence.RegionRepository;

@@ -18,7 +18,7 @@
 package com.simisinc.platform.presentation.controller;
 
 /**
- * Description
+ * Contains constants for request attributes used within the platform.
  *
  * @author matt rajkowski
  * @created 4/16/18 8:47 AM

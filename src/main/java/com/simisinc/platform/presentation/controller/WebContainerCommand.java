@@ -54,7 +54,6 @@ import com.simisinc.platform.domain.model.items.Collection;
 import com.simisinc.platform.domain.model.items.Item;
 import com.simisinc.platform.presentation.widgets.cms.WebContainerContext;
 import com.zeroio.platform.ApplicationInfo;
-import com.zeroio.platform.infrastructure.database.WorkspaceContextManager;
 
 /**
  * Process for executing the widgets on a web page

@@ -41,13 +41,13 @@ import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
 import com.simisinc.platform.application.admin.LoadSitePropertyCommand;
-import com.simisinc.platform.application.analytics.SavePerformanceMetricCommand;
 import com.simisinc.platform.application.cms.SaveWebPageHitCommand;
 import com.simisinc.platform.application.json.JsonCommand;
 import com.simisinc.platform.domain.model.App;
 import com.simisinc.platform.domain.model.User;
 import com.simisinc.platform.presentation.controller.ContextConstants;
 import com.simisinc.platform.presentation.controller.RequestConstants;
+import com.zeroio.platform.application.analytics.SavePerformanceMetricCommand;
 
 /**
  * Handles all web api requests

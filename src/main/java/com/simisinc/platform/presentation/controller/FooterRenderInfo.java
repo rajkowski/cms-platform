@@ -21,7 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Description
+ * Contains rendering information for a footer, including its sections and layout properties.
  *
  * @author matt rajkowski
  * @created 1/17/21 10:24 AM
@@ -90,6 +90,10 @@ public class FooterRenderInfo implements ContainerRenderInfo, Serializable {
 
   public String getCssClass() {
     return cssClass;
+  }
+
+  public void setCssClass(String cssClass) {
+    this.cssClass = cssClass;
   }
 
 }

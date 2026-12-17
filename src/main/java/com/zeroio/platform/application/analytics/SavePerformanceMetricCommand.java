@@ -14,12 +14,12 @@
  * limitations under the License.
  */
 
-package com.simisinc.platform.application.analytics;
+package com.zeroio.platform.application.analytics;
 
 import java.sql.Timestamp;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
-import com.simisinc.platform.domain.model.analytics.PerformanceMetric;
+import com.zeroio.platform.domain.model.analytics.PerformanceMetric;
 
 /**
  * Queues performance metric records for async persistence

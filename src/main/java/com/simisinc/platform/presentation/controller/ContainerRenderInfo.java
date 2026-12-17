@@ -19,7 +19,7 @@ package com.simisinc.platform.presentation.controller;
 import java.util.List;
 
 /**
- * Description
+ * Contains rendering information for a container, including its sections and layout properties.
  *
  * @author matt rajkowski
  * @created 1/18/21 8:32 AM

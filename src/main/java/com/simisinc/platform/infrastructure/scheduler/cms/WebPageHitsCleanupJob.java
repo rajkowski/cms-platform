@@ -24,9 +24,9 @@ import org.apache.commons.logging.LogFactory;
 import org.jobrunr.jobs.annotations.Job;
 
 import com.simisinc.platform.infrastructure.distributedlock.LockManager;
-import com.simisinc.platform.infrastructure.persistence.analytics.PerformanceMetricRepository;
 import com.simisinc.platform.infrastructure.persistence.cms.WebPageHitRepository;
 import com.simisinc.platform.infrastructure.scheduler.SchedulerManager;
+import com.zeroio.platform.infrastructure.persistence.analytics.PerformanceMetricRepository;
 import com.zeroio.platform.infrastructure.scheduler.TenantAwareJobRunner;
 
 /**

@@ -41,7 +41,6 @@ import com.simisinc.platform.domain.events.Event;
 import com.simisinc.platform.infrastructure.database.ConnectionPool;
 import com.simisinc.platform.infrastructure.instance.InstanceManager;
 import com.simisinc.platform.infrastructure.scheduler.admin.DatasetsDownloadAndSyncJob;
-import com.simisinc.platform.infrastructure.scheduler.analytics.RecordPerformanceMetricJob;
 import com.simisinc.platform.infrastructure.scheduler.cms.LoadSystemFilesJob;
 import com.simisinc.platform.infrastructure.scheduler.cms.RecordWebPageHitJob;
 import com.simisinc.platform.infrastructure.scheduler.cms.WebPageHitSnapshotJob;
@@ -52,6 +51,7 @@ import com.simisinc.platform.infrastructure.scheduler.login.OAuthStateCleanupJob
 import com.simisinc.platform.infrastructure.scheduler.login.UserTokensCleanupJob;
 import com.simisinc.platform.infrastructure.scheduler.medicine.ProcessMedicineSchedulesJob;
 import com.simisinc.platform.infrastructure.scheduler.socialmedia.InstagramMediaSnapshotJob;
+import com.zeroio.platform.infrastructure.scheduler.analytics.RecordPerformanceMetricJob;
 import com.zeroio.platform.infrastructure.scheduler.cms.RefreshAllDocumentTextIndexesJob;
 import com.zeroio.platform.infrastructure.scheduler.cms.RefreshAllWebPageTextIndexesJob;
 import com.zeroio.platform.infrastructure.scheduler.cms.RefreshSearchVectorJob;

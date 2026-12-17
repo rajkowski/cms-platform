@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.simisinc.platform.infrastructure.persistence.analytics;
+package com.zeroio.platform.infrastructure.persistence.analytics;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -29,7 +29,7 @@ import org.apache.commons.logging.LogFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.github.rajkowski.database.DB;
 import com.github.rajkowski.database.Insert;
-import com.simisinc.platform.domain.model.analytics.PerformanceMetric;
+import com.zeroio.platform.domain.model.analytics.PerformanceMetric;
 
 /**
  * Persists and retrieves performance metric records

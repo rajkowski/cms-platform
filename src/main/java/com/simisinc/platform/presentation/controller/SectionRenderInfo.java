@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Description
+ * Contains rendering information for a section, including its columns, layout properties, and visibility settings.
  *
  * @author matt rajkowski
  * @created 4/8/18 2:15 PM

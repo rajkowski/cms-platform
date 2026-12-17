@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.simisinc.platform.presentation.widgets.cms;
+package com.zeroio.platform.presentation.widgets.analytics;
 
 import java.time.LocalDate;
 
@@ -22,27 +22,29 @@ import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.simisinc.platform.application.analytics.AnalyticsDataService;
 import com.simisinc.platform.presentation.controller.WidgetContext;
 import com.simisinc.platform.presentation.widgets.GenericWidget;
+import com.zeroio.platform.application.analytics.AnalyticsDataService;
 
 /**
- * AJAX endpoint for analytics audience data
+ * Returns analytics overview data including KPIs and trends
  *
  * @author matt rajkowski
  * @created 01/31/26 02:00 PM
  */
-public class AnalyticsAudienceLoadAjax extends GenericWidget {
-  static final long serialVersionUID = -8484048371911908895L;
-  private static Log LOG = LogFactory.getLog(AnalyticsAudienceLoadAjax.class);
+public class AnalyticsOverviewLoadAjax extends GenericWidget {
+
+  static final long serialVersionUID = -8484048371911908893L;
+  private static Log LOG = LogFactory.getLog(AnalyticsOverviewLoadAjax.class);
 
   @Override
   public WidgetContext execute(WidgetContext context) {
-    String range = context.getParameter("range");
+
     String rangeStart = null;
     String rangeEnd = null;
 
     // Range can be "1d", "7d", "30d", "12m", or "2025-11-01,2025-12-01"
+    String range = context.getParameter("range");
     if (range != null && range.contains(",")) {
       String[] parts = range.split(",");
       if (parts.length == 2) {
@@ -66,15 +68,25 @@ public class AnalyticsAudienceLoadAjax extends GenericWidget {
       }
     }
 
+    // Validate dates
+    if (rangeStart == null || rangeEnd == null) {
+      LOG.error("Invalid date range for analytics overview: " + range);
+      context.setJson("{\"success\": false, \"error\": \"Invalid date range\"}");
+      context.setSuccess(false);
+      return context;
+    }
+
+    // Load data
     try {
       // Get data from service
-      ObjectNode response = AnalyticsDataService.loadAudience(rangeStart, rangeEnd);
+      ObjectNode response = AnalyticsDataService.loadOverview(rangeStart, rangeEnd);
       context.setJson(response.toString());
     } catch (Exception e) {
-      LOG.error("Error loading audience analytics", e);
-      context.setJson("{\"success\": false, \"error\": \"Failed to load audience analytics\"}");
+      LOG.error("Error loading overview analytics", e);
+      context.setJson("{\"success\": false, \"error\": \"Failed to load analytics\"}");
       context.setSuccess(false);
     }
+
     return context;
   }
 }

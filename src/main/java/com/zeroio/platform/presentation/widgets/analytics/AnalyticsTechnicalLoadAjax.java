@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.simisinc.platform.presentation.widgets.cms;
+package com.zeroio.platform.presentation.widgets.analytics;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -24,9 +24,9 @@ import org.apache.commons.logging.LogFactory;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.simisinc.platform.application.analytics.AnalyticsDataService;
 import com.simisinc.platform.presentation.controller.WidgetContext;
 import com.simisinc.platform.presentation.widgets.GenericWidget;
+import com.zeroio.platform.application.analytics.AnalyticsDataService;
 
 /**
  * AJAX endpoint for analytics technical data: system info and performance metrics
@@ -83,4 +83,3 @@ public class AnalyticsTechnicalLoadAjax extends GenericWidget {
     return context;
   }
 }
-

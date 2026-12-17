@@ -20,7 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Description
+ * Represents a footer within a page layout, including its sections, roles, and groups.
  *
  * @author matt rajkowski
  * @created 1/17/21 10:30 AM

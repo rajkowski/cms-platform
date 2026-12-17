@@ -24,10 +24,8 @@ import java.io.InputStream;
 import java.io.Serializable;
 import java.io.StringWriter;
 import java.net.URL;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -257,7 +255,6 @@ public class XMLHeaderLoader implements Serializable {
       throw new IllegalArgumentException("Header IDs must be unique and contain no whitespace: " + identity);
     }
   }
-
 
   private static boolean readBoolean(Element element, String attribute, boolean defaultValue) {
     String value = element.getAttribute(attribute).trim();

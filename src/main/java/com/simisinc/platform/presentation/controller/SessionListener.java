@@ -23,7 +23,7 @@ import javax.servlet.http.HttpSessionEvent;
 import javax.servlet.http.HttpSessionListener;
 
 /**
- * Description
+ * Listens for HTTP session creation and destruction events within the platform.
  *
  * @author matt rajkowski
  * @created 4/9/18 8:40 AM

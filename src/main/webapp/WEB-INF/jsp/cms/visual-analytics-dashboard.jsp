@@ -96,6 +96,8 @@
         <li><a href="javascript:void(0)" class="nav-item" data-tab="activity"><i class="${font:far()} fa-list"></i> Activity</a></li>
         <li><a href="javascript:void(0)" class="nav-item" data-tab="content"><i class="${font:far()} fa-file-lines"></i> Content</a></li>
         <li><a href="javascript:void(0)" class="nav-item" data-tab="audience"><i class="${font:far()} fa-users"></i> Audience</a></li>
+        <li><a href="javascript:void(0)" class="nav-item" data-tab="search"><i class="${font:far()} fa-magnifying-glass"></i> Search</a></li>
+        <li><a href="javascript:void(0)" class="nav-item" data-tab="api"><i class="${font:far()} fa-plug"></i> API</a></li>
         <c:if test="${technicalMetricsEnabled}">
           <li><a href="javascript:void(0)" class="nav-item" data-tab="technical"><i class="${font:far()} fa-sliders"></i> Technical</a></li>
         </c:if>
@@ -329,6 +331,104 @@
           <div id="audience-empty-state" class="empty-state" style="display: none;">
             <i class="${font:far()} fa-inbox"></i>
             <p>No audience data available for the selected time range.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Search Tab -->
+      <section id="search-tab" class="dashboard-tab">
+        <div class="tab-content">
+          <div class="section-header">
+            <h3><i class="${font:far()} fa-magnifying-glass"></i> Search Usage</h3>
+          </div>
+          <div id="search-summary" class="metrics-grid skeleton">
+            <div class="metric-card">
+              <div class="metric-value"></div>
+              <div class="metric-label"></div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-value"></div>
+              <div class="metric-label"></div>
+            </div>
+          </div>
+
+          <div class="chart-container skeleton" style="height: 300px;">
+            <canvas id="search-usage-chart"></canvas>
+          </div>
+
+          <div class="section-header" style="margin-top: 30px;">
+            <h3><i class="${font:far()} fa-clock-rotate-left"></i> Recently Searched</h3>
+          </div>
+          <div id="search-terms-table" class="data-table skeleton">
+            <table>
+              <thead>
+                <tr>
+                  <th>Search Term</th>
+                  <th>Searches</th>
+                  <th>Last Searched</th>
+                </tr>
+              </thead>
+              <tbody id="search-terms-tbody">
+              </tbody>
+            </table>
+          </div>
+
+          <div id="search-empty-state" class="empty-state" style="display: none;">
+            <i class="${font:far()} fa-inbox"></i>
+            <p>No searches found for the selected time range.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- API Tab -->
+      <section id="api-tab" class="dashboard-tab">
+        <div class="tab-content">
+          <div class="section-header">
+            <h3><i class="${font:far()} fa-chart-line"></i> API Usage</h3>
+          </div>
+          <div id="api-summary" class="metrics-grid skeleton">
+            <div class="metric-card">
+              <div class="metric-value"></div>
+              <div class="metric-label"></div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-value"></div>
+              <div class="metric-label"></div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-value"></div>
+              <div class="metric-label"></div>
+            </div>
+          </div>
+
+          <div class="chart-container skeleton" style="height: 300px;">
+            <canvas id="api-usage-chart"></canvas>
+          </div>
+
+          <div class="section-header" style="margin-top: 30px;">
+            <h3><i class="${font:far()} fa-plug"></i> Requests by Date and Endpoint</h3>
+          </div>
+          <div id="api-usage-table" class="data-table skeleton">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Endpoint</th>
+                  <th>Method</th>
+                  <th>Requests</th>
+                  <th>Sessions</th>
+                  <th>Clients</th>
+                  <th>Authenticated</th>
+                </tr>
+              </thead>
+              <tbody id="api-usage-tbody">
+              </tbody>
+            </table>
+          </div>
+
+          <div id="api-empty-state" class="empty-state" style="display: none;">
+            <i class="${font:far()} fa-inbox"></i>
+            <p>No API requests found for the selected time range.</p>
           </div>
         </div>
       </section>

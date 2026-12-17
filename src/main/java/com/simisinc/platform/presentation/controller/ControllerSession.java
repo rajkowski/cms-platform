@@ -21,7 +21,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Description
+ * Contains session information for the controller, including widget-specific data.
  *
  * @author matt rajkowski
  * @created 4/9/18 8:32 AM

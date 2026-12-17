@@ -30,7 +30,7 @@ import javax.servlet.http.HttpServletResponse;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
-import com.simisinc.platform.application.analytics.SavePerformanceMetricCommand;
+import com.zeroio.platform.application.analytics.SavePerformanceMetricCommand;
 
 /**
  * Handles /json/* AJAX service requests.

@@ -286,6 +286,12 @@ const AnalyticsDashboard = (function() {
       case 'audience':
         endpoint = '/json/analyticsAudienceLoad';
         break;
+      case 'search':
+        endpoint = '/json/analyticsSearchLoad';
+        break;
+      case 'api':
+        endpoint = '/json/analyticsApiLoad';
+        break;
       case 'technical':
         endpoint = '/json/analyticsTechnicalLoad';
         break;
@@ -344,6 +350,12 @@ const AnalyticsDashboard = (function() {
         break;
       case 'audience':
         renderAudienceTab(data);
+        break;
+      case 'search':
+        renderSearchTab(data);
+        break;
+      case 'api':
+        renderApiTab(data);
         break;
       case 'technical':
         renderTechnicalTab(data);
@@ -813,6 +825,112 @@ const AnalyticsDashboard = (function() {
       };
       AnalyticsCharts.renderPieChart('browser-chart', browserData, 'Browsers');
     }
+  }
+
+  /**
+   * Render API Tab
+   */
+  function renderApiTab(data) {
+    const summaryContainer = document.getElementById('api-summary');
+    if (summaryContainer) {
+      summaryContainer.classList.remove('skeleton');
+      summaryContainer.innerHTML = '';
+      summaryContainer.appendChild(createMetricCard('Requests', formatNumber(data.totalRequests || 0)));
+      summaryContainer.appendChild(createMetricCard('Endpoints', formatNumber(data.endpointCount || 0)));
+      summaryContainer.appendChild(createMetricCard('Authenticated', formatNumber(data.authenticatedRequests || 0)));
+    }
+
+    const chart = document.getElementById('api-usage-chart');
+    if (chart) {
+      chart.closest('.chart-container')?.classList.remove('skeleton');
+    }
+    const dailyUsage = Array.isArray(data.dailyUsage) ? data.dailyUsage : [];
+    AnalyticsCharts.renderTrendChart('api-usage-chart', {
+      label: 'API Requests',
+      dates: dailyUsage.map(item => item.date),
+      values: dailyUsage.map(item => Number.parseInt(item.requests, 10) || 0)
+    });
+
+    const usageContainer = document.getElementById('api-usage-tbody');
+    const usageTable = document.getElementById('api-usage-table');
+    if (usageTable) {
+      usageTable.classList.remove('skeleton');
+    }
+    if (!usageContainer) return;
+
+    const usage = Array.isArray(data.usage) ? data.usage : [];
+    if (usage.length === 0) {
+      usageContainer.innerHTML = '<tr><td colspan="7" class="text-muted text-center">No API requests available</td></tr>';
+      showEmptyState('api');
+      return;
+    }
+
+    usageContainer.innerHTML = '';
+    usage.forEach(item => {
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td>${escapeHtml(item.date || '')}</td>
+        <td><code>${escapeHtml(item.endpoint || '')}</code></td>
+        <td>${escapeHtml(item.method || '')}</td>
+        <td>${formatNumber(item.requests)}</td>
+        <td>${formatNumber(item.sessions)}</td>
+        <td>${formatNumber(item.clients)}</td>
+        <td>${formatNumber(item.authenticatedRequests)}</td>
+      `;
+      usageContainer.appendChild(row);
+    });
+    hideEmptyState('api');
+  }
+
+  /**
+   * Render Search Tab
+   */
+  function renderSearchTab(data) {
+    const summaryContainer = document.getElementById('search-summary');
+    if (summaryContainer) {
+      summaryContainer.classList.remove('skeleton');
+      summaryContainer.innerHTML = '';
+      summaryContainer.appendChild(createMetricCard('Searches', formatNumber(data.totalSearches || 0)));
+      summaryContainer.appendChild(createMetricCard('Unique Terms', formatNumber(data.uniqueTerms || 0)));
+    }
+
+    const chart = document.getElementById('search-usage-chart');
+    if (chart) {
+      chart.closest('.chart-container')?.classList.remove('skeleton');
+    }
+    const dailyUsage = Array.isArray(data.dailyUsage) ? data.dailyUsage : [];
+    AnalyticsCharts.renderTrendChart('search-usage-chart', {
+      label: 'Searches',
+      dates: dailyUsage.map(item => item.date),
+      values: dailyUsage.map(item => Number.parseInt(item.searches, 10) || 0)
+    });
+
+    const termsContainer = document.getElementById('search-terms-tbody');
+    const termsTable = document.getElementById('search-terms-table');
+    if (termsTable) {
+      termsTable.classList.remove('skeleton');
+    }
+    if (!termsContainer) return;
+
+    const recentTerms = Array.isArray(data.recentTerms) ? data.recentTerms : [];
+    if (recentTerms.length === 0) {
+      termsContainer.innerHTML = '<tr><td colspan="3" class="text-muted text-center">No recent search terms available</td></tr>';
+      showEmptyState('search');
+      return;
+    }
+
+    termsContainer.innerHTML = '';
+    recentTerms.forEach(item => {
+      const row = document.createElement('tr');
+      const lastSearch = item.lastSearch ? new Date(item.lastSearch).toLocaleString() : '-';
+      row.innerHTML = `
+        <td>${escapeHtml(item.query || '')}</td>
+        <td>${formatNumber(item.searches)}</td>
+        <td>${escapeHtml(lastSearch)}</td>
+      `;
+      termsContainer.appendChild(row);
+    });
+    hideEmptyState('search');
   }
 
   /**

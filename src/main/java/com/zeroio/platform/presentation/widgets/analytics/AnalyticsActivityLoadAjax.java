@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.simisinc.platform.presentation.widgets.cms;
+package com.zeroio.platform.presentation.widgets.analytics;
 
 import java.time.LocalDate;
 import java.time.ZoneId;

@@ -16,13 +16,14 @@
 
 package com.simisinc.platform.infrastructure.scheduler.cms;
 
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
+import org.jobrunr.jobs.annotations.Job;
+
 import com.simisinc.platform.application.SessionCommand;
 import com.simisinc.platform.application.cms.BlockedIPListCommand;
 import com.simisinc.platform.application.cms.FormCommand;
 import com.simisinc.platform.application.cms.HostnameCommand;
-import org.apache.commons.logging.Log;
-import org.apache.commons.logging.LogFactory;
-import org.jobrunr.jobs.annotations.Job;
 
 /**
  * Loads external configuration files

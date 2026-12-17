@@ -18,7 +18,7 @@
 package com.simisinc.platform.presentation.controller;
 
 /**
- * Description
+ * Contains constants for cookie names used within the platform.
  *
  * @author matt rajkowski
  * @created 4/10/18 6:31 PM

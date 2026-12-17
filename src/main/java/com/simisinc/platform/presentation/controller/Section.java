@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Description
+ * Represents a section within a page layout, including its columns, nested sections, roles, and groups.
  *
  * @author matt rajkowski
  * @created 4/6/18 2:19 PM

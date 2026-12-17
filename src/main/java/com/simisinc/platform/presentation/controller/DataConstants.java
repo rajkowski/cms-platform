@@ -17,7 +17,7 @@
 package com.simisinc.platform.presentation.controller;
 
 /**
- * Description
+ * Contains constants for commonly used data values within the platform.
  *
  * @author matt rajkowski
  * @created 7/11/18 3:00 PM

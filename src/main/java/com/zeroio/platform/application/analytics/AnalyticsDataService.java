@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.simisinc.platform.application.analytics;
+package com.zeroio.platform.application.analytics;
 
 import java.io.File;
 import java.lang.management.ManagementFactory;
@@ -24,25 +24,28 @@ import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.simisinc.platform.domain.model.analytics.PerformanceMetric;
 import com.simisinc.platform.domain.model.dashboard.ActiveSessionData;
 import com.simisinc.platform.domain.model.dashboard.StatisticsData;
 import com.simisinc.platform.infrastructure.persistence.SessionRepository;
 import com.simisinc.platform.infrastructure.persistence.UserRepository;
-import com.simisinc.platform.infrastructure.persistence.analytics.PerformanceMetricRepository;
 import com.simisinc.platform.infrastructure.persistence.cms.FileItemRepository;
 import com.simisinc.platform.infrastructure.persistence.cms.FileVersionRepository;
 import com.simisinc.platform.infrastructure.persistence.cms.ImageRepository;
 import com.simisinc.platform.infrastructure.persistence.cms.WebPageHitRepository;
+import com.simisinc.platform.infrastructure.persistence.cms.WebSearchRepository;
 import com.simisinc.platform.infrastructure.persistence.datasets.DatasetRepository;
 import com.simisinc.platform.infrastructure.persistence.items.ItemFileItemRepository;
 import com.simisinc.platform.infrastructure.persistence.login.UserLoginRepository;
+import com.zeroio.platform.domain.model.analytics.PerformanceMetric;
+import com.zeroio.platform.infrastructure.persistence.analytics.PerformanceMetricRepository;
 
 /**
  * Service for aggregating and providing analytics data
@@ -287,6 +290,88 @@ public class AnalyticsDataService {
     // Average session duration (in seconds)
     response.put("avgSessionDuration", Math.round(avgSessionDuration));
 
+    return response;
+  }
+
+  /**
+   * Load API usage grouped by date and endpoint.
+   */
+  public static ObjectNode loadApiUsage(LocalDate startDate, LocalDate endDate) {
+    List<ObjectNode> usage = WebPageHitRepository.findApiUsage(startDate, endDate);
+    Map<String, Long> dailyRequests = new LinkedHashMap<>();
+    Map<String, Long> endpointRequests = new LinkedHashMap<>();
+    long totalRequests = 0;
+    long authenticatedRequests = 0;
+
+    for (ObjectNode row : usage) {
+      String date = row.path("date").asText();
+      String endpoint = row.path("endpoint").asText();
+      long requests = row.path("requests").asLong(0);
+      totalRequests += requests;
+      authenticatedRequests += row.path("authenticatedRequests").asLong(0);
+      dailyRequests.merge(date, requests, Long::sum);
+      endpointRequests.merge(endpoint, requests, Long::sum);
+    }
+
+    ObjectNode response = MAPPER.createObjectNode();
+    response.put("success", true);
+    response.put("rangeStart", startDate.toString());
+    response.put("rangeEnd", endDate.toString());
+    response.put("generatedAt", System.currentTimeMillis());
+    response.put("totalRequests", totalRequests);
+    response.put("endpointCount", endpointRequests.size());
+    response.put("authenticatedRequests", authenticatedRequests);
+
+    ArrayNode dailyUsage = response.putArray("dailyUsage");
+    for (LocalDate date = startDate; !date.isAfter(endDate); date = date.plusDays(1)) {
+      ObjectNode item = dailyUsage.addObject();
+      item.put("date", date.toString());
+      item.put("requests", dailyRequests.getOrDefault(date.toString(), 0L));
+    }
+
+    ArrayNode topEndpoints = response.putArray("topEndpoints");
+    endpointRequests.entrySet().stream()
+        .sorted((left, right) -> Long.compare(right.getValue(), left.getValue()))
+        .limit(10)
+        .forEach(entry -> {
+          ObjectNode item = topEndpoints.addObject();
+          item.put("endpoint", entry.getKey());
+          item.put("requests", entry.getValue());
+        });
+
+    response.set("usage", MAPPER.valueToTree(usage));
+    return response;
+  }
+
+  /**
+   * Load search volume and anonymous-by-design recent search terms.
+   */
+  public static ObjectNode loadSearchAnalytics(LocalDate startDate, LocalDate endDate) {
+    List<ObjectNode> dailyResults = WebSearchRepository.findDailySearchUsage(startDate, endDate);
+    Map<String, Long> searchesByDate = new LinkedHashMap<>();
+    long totalSearches = 0;
+    for (ObjectNode result : dailyResults) {
+      long searches = result.path("searches").asLong(0);
+      searchesByDate.put(result.path("date").asText(), searches);
+      totalSearches += searches;
+    }
+
+    ObjectNode response = MAPPER.createObjectNode();
+    response.put("success", true);
+    response.put("rangeStart", startDate.toString());
+    response.put("rangeEnd", endDate.toString());
+    response.put("generatedAt", System.currentTimeMillis());
+    response.put("totalSearches", totalSearches);
+    response.put("uniqueTerms", WebSearchRepository.countUniqueSearchTerms(startDate, endDate));
+
+    ArrayNode dailyUsage = response.putArray("dailyUsage");
+    for (LocalDate date = startDate; !date.isAfter(endDate); date = date.plusDays(1)) {
+      ObjectNode item = dailyUsage.addObject();
+      item.put("date", date.toString());
+      item.put("searches", searchesByDate.getOrDefault(date.toString(), 0L));
+    }
+
+    response.set("recentTerms", MAPPER.valueToTree(WebSearchRepository.findRecentSearchTerms(startDate, endDate, 20)));
     return response;
   }
 

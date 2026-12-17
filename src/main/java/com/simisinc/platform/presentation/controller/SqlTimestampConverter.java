@@ -26,7 +26,7 @@ import java.util.Locale;
 import java.util.TimeZone;
 
 /**
- * Description
+ * Converts between java.sql.Timestamp and other date/time representations, handling locale and time zone settings.
  *
  * @author matt rajkowski
  * @created 1/22/19 12:12 PM

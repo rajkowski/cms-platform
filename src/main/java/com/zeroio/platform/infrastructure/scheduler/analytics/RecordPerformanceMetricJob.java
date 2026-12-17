@@ -14,15 +14,15 @@
  * limitations under the License.
  */
 
-package com.simisinc.platform.infrastructure.scheduler.analytics;
+package com.zeroio.platform.infrastructure.scheduler.analytics;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.jobrunr.jobs.annotations.Job;
 
-import com.simisinc.platform.application.analytics.SavePerformanceMetricCommand;
-import com.simisinc.platform.domain.model.analytics.PerformanceMetric;
-import com.simisinc.platform.infrastructure.persistence.analytics.PerformanceMetricRepository;
+import com.zeroio.platform.application.analytics.SavePerformanceMetricCommand;
+import com.zeroio.platform.domain.model.analytics.PerformanceMetric;
+import com.zeroio.platform.infrastructure.persistence.analytics.PerformanceMetricRepository;
 
 /**
  * Drains the performance metric queue and persists records to the database
