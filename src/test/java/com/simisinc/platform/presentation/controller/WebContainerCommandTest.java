@@ -102,6 +102,35 @@ class WebContainerCommandTest {
   }
 
   @Test
+  void resolveRedirectRetainsRequestOrigin() {
+    PageRequest request = mock(PageRequest.class);
+    when(request.getContextPath()).thenReturn("");
+
+    Assertions.assertEquals("/directory/businesses?categoryId=1",
+        WebContainerCommand.resolveRedirect(request, "/directory/businesses?categoryId=1"));
+  }
+
+  @Test
+  void resolveRedirectAddsContextPathOnce() {
+    PageRequest request = mock(PageRequest.class);
+    when(request.getContextPath()).thenReturn("/cms");
+
+    Assertions.assertEquals("/cms/directory/businesses",
+        WebContainerCommand.resolveRedirect(request, "/directory/businesses"));
+    Assertions.assertEquals("/cms/directory/businesses",
+        WebContainerCommand.resolveRedirect(request, "/cms/directory/businesses"));
+  }
+
+  @Test
+  void resolveRedirectPreservesExternalUrl() {
+    PageRequest request = mock(PageRequest.class);
+    when(request.getContextPath()).thenReturn("/cms");
+
+    Assertions.assertEquals("https://example.com/catalog",
+        WebContainerCommand.resolveRedirect(request, "https://example.com/catalog"));
+  }
+
+  @Test
   void replaceVariable() {
     // User information
     User user = new User();

@@ -45,7 +45,6 @@ import org.apache.commons.text.StringEscapeUtils;
 import org.thymeleaf.context.Context;
 
 import com.simisinc.platform.application.LoadUserCommand;
-import com.simisinc.platform.application.admin.LoadSitePropertyCommand;
 import com.simisinc.platform.application.cms.HtmlCommand;
 import com.simisinc.platform.application.items.LoadCollectionCommand;
 import com.simisinc.platform.application.items.LoadItemCommand;
@@ -187,8 +186,7 @@ public class WebContainerCommand implements Serializable {
               controllerSession.clearAllWidgetData();
               controllerSession.addWidgetData(thisWidgetUniqueId, MESSAGE,
                   "Your session may have expired before submitting the form, please try again");
-              String siteUrl = LoadSitePropertyCommand.loadByName("site.url");
-              response.sendRedirect(siteUrl + pageRequest.getContextPath() + containerRenderInfo.getName());
+              response.sendRedirect(resolveRedirect(pageRequest, containerRenderInfo.getName()));
               pageResponse.setHandled(true);
               return pageResponse;
             }
@@ -421,9 +419,8 @@ public class WebContainerCommand implements Serializable {
                 pageResponse.setHandled(true);
                 return pageResponse;
               }
-              // Internal redirect
-              String siteUrl = LoadSitePropertyCommand.loadByName("site.url");
-              response.sendRedirect(siteUrl + pageRequest.getContextPath() + widgetContext.getRedirect());
+              // Internal redirect relative to the current request origin
+              response.sendRedirect(resolveRedirect(pageRequest, widgetContext.getRedirect()));
               pageResponse.setHandled(true);
               return pageResponse;
             }
@@ -496,8 +493,7 @@ public class WebContainerCommand implements Serializable {
               sharedWidgetValueMap = widgetContext.getSharedRequestValueMap();
               controllerSession.addWidgetData(REQUEST_SHARED_VALUE_MAP, sharedWidgetValueMap);
             }
-            String siteUrl = LoadSitePropertyCommand.loadByName("site.url");
-            response.sendRedirect(siteUrl + pageRequest.getContextPath() + actionRedirect);
+            response.sendRedirect(resolveRedirect(pageRequest, actionRedirect));
             LOG.debug("-----------------------------------------------------------------------");
             pageResponse.setHandled(true);
             return pageResponse;
@@ -596,6 +592,18 @@ public class WebContainerCommand implements Serializable {
       }
     }
     return pageResponse;
+  }
+
+  static String resolveRedirect(PageRequest pageRequest, String redirect) {
+    if (redirect.startsWith("http://") || redirect.startsWith("https://")) {
+      return redirect;
+    }
+    String contextPath = StringUtils.defaultString(pageRequest.getContextPath());
+    if (StringUtils.isNotBlank(contextPath)
+        && (redirect.equals(contextPath) || redirect.startsWith(contextPath + "/"))) {
+      return redirect;
+    }
+    return contextPath + redirect;
   }
 
   // replaceVariable("collection.uniqueId", value, collection, "uniqueId")
