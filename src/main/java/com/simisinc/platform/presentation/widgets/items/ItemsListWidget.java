@@ -161,6 +161,27 @@ public class ItemsListWidget extends GenericWidget {
     if (!context.hasRole("admin") && !context.hasRole("data-manager")) {
       specification.setApprovedOnly(true);
     }
+    String itemFilter = context.getSharedRequestValue("itemFilter");
+    if (itemFilter == null) {
+      itemFilter = context.getParameter("itemFilter");
+    }
+    if ("modified".equals(itemFilter)) {
+      if (!context.getUserSession().isLoggedIn()) {
+        LOG.warn("An anonymous user cannot filter items by modification");
+        return context;
+      }
+      specification.setEverModifiedByUserId(context.getUserId());
+    } else if ("pending".equals(itemFilter)) {
+      if (specification.getApprovedOnly()) {
+        LOG.warn("User is not authorized to view unapproved items");
+        return context;
+      }
+      specification.setUnapprovedOnly(true);
+    } else if (StringUtils.isNotBlank(itemFilter) && !"all".equals(itemFilter)) {
+      LOG.warn("Invalid item filter: " + itemFilter);
+      return context;
+    }
+    context.getRequest().setAttribute("itemFilter", itemFilter);
     if (useUserRegionPref) {
       String userRegionCode = context.getUserSession().getSelectedRegionCode();
       if (StringUtils.isNotBlank(userRegionCode)) {

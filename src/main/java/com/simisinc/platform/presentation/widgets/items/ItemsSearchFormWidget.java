@@ -61,6 +61,13 @@ public class ItemsSearchFormWidget extends GenericWidget {
         context.getPreferences().getOrDefault("showCategories", "true"));
     boolean basedOnItems = "true".equals(context.getPreferences().getOrDefault("basedOnItems", "false"));
     context.getRequest().setAttribute("showTags", context.getPreferences().getOrDefault("showTags", "false"));
+    context.getRequest().setAttribute("showItemFilter", context.getPreferences().getOrDefault("showItemFilter", "true"));
+    context.getRequest().setAttribute("canFilterPending", context.hasRole("admin") || context.hasRole("data-manager"));
+    String itemFilter = context.getSharedRequestValue("itemFilter");
+    if (itemFilter == null) {
+      itemFilter = context.getParameter("itemFilter");
+    }
+    context.getRequest().setAttribute("itemFilter", itemFilter);
 
     // Search values
     context.getRequest().setAttribute("searchName", context.getRequest().getParameter("searchName"));
@@ -124,6 +131,19 @@ public class ItemsSearchFormWidget extends GenericWidget {
     }
     context.addSharedRequestValue("searchLocation", location);
 
+    String itemFilter = context.getParameter("selectedItemFilter");
+    if (itemFilter == null) {
+      itemFilter = context.getParameter("itemFilter");
+    }
+    if (StringUtils.isNotBlank(itemFilter) && !"all".equals(itemFilter)
+        && !"modified".equals(itemFilter) && !"pending".equals(itemFilter)) {
+      LOG.warn("Invalid item filter: " + itemFilter);
+      return context;
+    }
+    if (StringUtils.isNotBlank(itemFilter)) {
+      context.addSharedRequestValue("itemFilter", itemFilter);
+    }
+
     String categoryId = context.getParameter("categoryId" + context.getUniqueId());
     //    if (StringUtils.isNumeric(categoryId) && !"-1".equals(categoryId)) {
     //      context.addSharedRequestValue("categoryId", categoryId);
@@ -183,12 +203,16 @@ public class ItemsSearchFormWidget extends GenericWidget {
       }
       if (StringUtils.isNotBlank(searchTags)) {
         if (!hasFirst) {
-          // hasFirst = true;
+          hasFirst = true;
           redirectTo += "?";
         } else {
           redirectTo += "&";
         }
         redirectTo += "searchTags=" + UrlCommand.encodeUri(searchTags);
+      }
+      if (StringUtils.isNotBlank(itemFilter) && !"all".equals(itemFilter)) {
+        redirectTo += hasFirst ? "&" : "?";
+        redirectTo += "itemFilter=" + UrlCommand.encodeUri(itemFilter);
       }
 
       context.setRedirect(redirectTo);
