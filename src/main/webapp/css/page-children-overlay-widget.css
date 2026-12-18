@@ -8,7 +8,7 @@
 }
 
 :root {
-  --children-pages-panel-width: clamp(18rem, 40vw, 25rem);
+  --children-pages-panel-width: clamp(17rem, 30vw, 21rem);
 }
 
 .web-content.child-pages-panel-open {
@@ -273,7 +273,7 @@
 }
 
 .children-pages-panel .overlay-tree-item {
-  margin: 0.18rem 0;
+  margin: 0.12rem 0;
   padding: 0;
   position: relative;
 }
@@ -281,8 +281,8 @@
 .children-pages-panel .overlay-tree-content {
   display: flex;
   align-items: center;
-  gap: 0.2rem;
-  min-height: 2.5rem;
+  gap: 0.1rem;
+  min-height: 2.3rem;
   border: 1px solid transparent;
   border-radius: 10px;
   padding: 0.15rem 0.35rem;
@@ -299,8 +299,8 @@
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 2rem;
-  height: 2rem;
+  width: 1.65rem;
+  height: 1.9rem;
   padding: 0;
   border: 0;
   border-radius: 7px;
@@ -334,11 +334,11 @@
   justify-content: space-between;
   gap: 0.5rem;
   min-width: 0;
-  min-height: 2.1rem;
+  min-height: 1.9rem;
   flex: 1 1 auto;
   padding: 0.38rem 0.45rem;
   color: #1e3a5f;
-  font-size: 0.9rem;
+  font-size: 0.82rem;
   font-weight: 500;
   line-height: 1.3;
   text-decoration: none;
@@ -367,7 +367,7 @@
   border-radius: 999px;
   background: #ffffff;
   color: #1d4ed8;
-  font-size: 0.62rem;
+  font-size: 0.58rem;
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -375,8 +375,8 @@
 
 .children-pages-panel .overlay-tree-children {
   list-style: none;
-  margin: 0 0 0 1rem;
-  padding: 0 0 0 0.85rem;
+  margin: 0 0 0 0.2rem;
+  padding: 0 0 0 0.15rem;
   border-left: 1px solid #cbd5e1;
 }
 
@@ -419,9 +419,17 @@
   background: #a5adba;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 999px) {
   :root {
-    --children-pages-panel-width: min(20rem, 80vw);
+    --children-pages-panel-width: min(22rem, calc(100vw - 1rem));
+  }
+
+  .web-content.child-pages-panel-open {
+    display: block;
+  }
+
+  .web-content.child-pages-panel-open > article {
+    width: 100%;
   }
 
   .children-pages-trigger {
@@ -430,7 +438,13 @@
   }
 
   .children-pages-panel {
+    position: fixed;
+    top: 0;
+    left: 0;
+    flex: 0 0 auto;
     width: 0;
+    z-index: 1200;
+    box-shadow: 8px 0 24px rgba(15, 23, 42, 0.2);
   }
 
   .children-pages-panel.is-open {
