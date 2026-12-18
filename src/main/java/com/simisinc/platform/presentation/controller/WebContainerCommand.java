@@ -45,6 +45,7 @@ import org.apache.commons.text.StringEscapeUtils;
 import org.thymeleaf.context.Context;
 
 import com.simisinc.platform.application.LoadUserCommand;
+import com.simisinc.platform.application.admin.LoadSitePropertyCommand;
 import com.simisinc.platform.application.cms.HtmlCommand;
 import com.simisinc.platform.application.items.LoadCollectionCommand;
 import com.simisinc.platform.application.items.LoadItemCommand;
@@ -53,6 +54,7 @@ import com.simisinc.platform.domain.model.items.Collection;
 import com.simisinc.platform.domain.model.items.Item;
 import com.simisinc.platform.presentation.widgets.cms.WebContainerContext;
 import com.zeroio.platform.ApplicationInfo;
+import com.zeroio.platform.infrastructure.database.WorkspaceContextManager;
 
 /**
  * Process for executing the widgets on a web page
@@ -186,7 +188,7 @@ public class WebContainerCommand implements Serializable {
               controllerSession.clearAllWidgetData();
               controllerSession.addWidgetData(thisWidgetUniqueId, MESSAGE,
                   "Your session may have expired before submitting the form, please try again");
-              response.sendRedirect(resolveRedirect(pageRequest, containerRenderInfo.getName()));
+              response.sendRedirect(resolveRedirect(pageRequest, containerRenderInfo.getName(), httpRequest));
               pageResponse.setHandled(true);
               return pageResponse;
             }
@@ -420,7 +422,7 @@ public class WebContainerCommand implements Serializable {
                 return pageResponse;
               }
               // Internal redirect relative to the current request origin
-              response.sendRedirect(resolveRedirect(pageRequest, widgetContext.getRedirect()));
+              response.sendRedirect(resolveRedirect(pageRequest, widgetContext.getRedirect(), httpRequest));
               pageResponse.setHandled(true);
               return pageResponse;
             }
@@ -493,7 +495,7 @@ public class WebContainerCommand implements Serializable {
               sharedWidgetValueMap = widgetContext.getSharedRequestValueMap();
               controllerSession.addWidgetData(REQUEST_SHARED_VALUE_MAP, sharedWidgetValueMap);
             }
-            response.sendRedirect(resolveRedirect(pageRequest, actionRedirect));
+            response.sendRedirect(resolveRedirect(pageRequest, actionRedirect, httpRequest));
             LOG.debug("-----------------------------------------------------------------------");
             pageResponse.setHandled(true);
             return pageResponse;
@@ -594,18 +596,6 @@ public class WebContainerCommand implements Serializable {
     return pageResponse;
   }
 
-  static String resolveRedirect(PageRequest pageRequest, String redirect) {
-    if (redirect.startsWith("http://") || redirect.startsWith("https://")) {
-      return redirect;
-    }
-    String contextPath = StringUtils.defaultString(pageRequest.getContextPath());
-    if (StringUtils.isNotBlank(contextPath)
-        && (redirect.equals(contextPath) || redirect.startsWith(contextPath + "/"))) {
-      return redirect;
-    }
-    return contextPath + redirect;
-  }
-
   // replaceVariable("collection.uniqueId", value, collection, "uniqueId")
   public static String replaceVariable(String content, String term, Object bean, String property) {
 
@@ -695,5 +685,41 @@ public class WebContainerCommand implements Serializable {
       replacementValue = Strings.CS.replace(replacementValue, "'", "''");
     }
     return Strings.CS.replace(content, searchString, replacementValue);
+  }
+
+  /**
+   * Builds the redirect base URL that preserves the tenant domain during form submissions.
+   * 
+   * Uses the active request details (scheme, host, port) when workspace context is active,
+   * ensuring form redirects stay on the correct tenant hostname. Falls back to database
+   * site.url property if workspace context is unavailable.
+   * 
+   * This avoids broken redirects to localhost when a workspace is served from a custom tenant host.
+   * 
+   * @param pageRequest the current page request (contains servlet context path)
+   * @param redirectPath relative path ("/admin/users", "/workspace-selector")
+   * @param httpRequest the current HTTP request
+   * @return redirect base URL (e.g., "http://pal-doc.localhost:8080/admin/users")
+   */
+  static String resolveRedirect(PageRequest pageRequest, String redirectPath, HttpServletRequest httpRequest) {
+    // Use request details when workspace context is active (reliable, contains actual tenant domain)
+    String contextPath = pageRequest.getContextPath();
+    if (httpRequest != null && WorkspaceContextManager.getCurrentContext() != null) {
+      String scheme = httpRequest.getScheme();
+      int port = httpRequest.getServerPort();
+      boolean defaultPort = port <= 0 || ("http".equalsIgnoreCase(scheme) && port == 80)
+          || ("https".equalsIgnoreCase(scheme) && port == 443);
+      String redirectBase = scheme + "://" + httpRequest.getServerName() + (defaultPort ? "" : ":" + port);
+      return redirectBase + contextPath + redirectPath;
+    }
+    
+    // Fallback: use database site.url property (workspace-aware)
+    String siteUrl = LoadSitePropertyCommand.loadByName("site.url");
+    if (StringUtils.isNotBlank(siteUrl)) {
+      return siteUrl + contextPath + redirectPath;
+    }
+    
+    // Last resort: relative path (same domain)
+    return contextPath + redirectPath;
   }
 }
