@@ -365,6 +365,16 @@
   </c:if>
   <%-- Page Children Overlay Widget --%>
   <c:if test="${isPreviewMode ne 'true' && sitePropertyMap['site.pageChildren.overlay.enabled'] eq 'true' && !fn:startsWith(pageRenderInfo.name, '/admin') && !fn:startsWith(pageRenderInfo.name, '/content-editor')}">
+      <script>
+        (function() {
+          try {
+            if (sessionStorage.getItem('cms-page-navigation-restore') === window.location.pathname + window.location.search) {
+              document.documentElement.classList.add('children-pages-panel-restoring');
+            }
+          } catch (error) {
+          }
+        })();
+      </script>
       <g:compress>
           <link rel="stylesheet" type="text/css" href="${ctx}/css/page-children-overlay-widget.css" />
       </g:compress>

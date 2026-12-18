@@ -20,13 +20,13 @@
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="g" uri="http://granule.com/tags" %>
 <%@ taglib prefix="js" uri="/WEB-INF/tlds/javascript-escape.tld" %>
-<%-- Floating trigger button --%>
+<%-- Page navigation trigger button --%>
 <button id="global-children-pages-trigger" class="children-pages-trigger hide-for-print" type="button" aria-expanded="false" aria-controls="global-child-pages-panel" aria-label="Open child pages">
   <span class="children-pages-trigger-icon" aria-hidden="true"><i class="fa fa-sitemap"></i></span>
 </button>
 
-<%-- Slide-out panel --%>
-<aside id="global-child-pages-panel" class="children-pages-panel hide-for-print" aria-label="Child Pages" aria-hidden="true" hidden>
+<%-- Page navigation panel, mounted inside .web-content --%>
+<div id="global-child-pages-panel" class="children-pages-panel hide-for-print" role="complementary" aria-label="Child Pages" aria-hidden="true" hidden>
   <div class="children-pages-panel-header">
     <div>
       <p class="children-pages-eyebrow">Site navigation</p>
@@ -53,10 +53,7 @@
     <input id="global-child-pages-filter" type="search" placeholder="Filter pages..." autocomplete="off">
   </div>
   <ul id="global-child-pages-list" class="overlay-page-tree" role="tree" aria-label="Pages in this area"></ul>
-</aside>
-
-<%-- Backdrop --%>
-<div id="global-children-pages-backdrop" class="children-pages-backdrop hide-for-print" hidden></div>
+</div>
 
 <%-- Overlay JavaScript --%>
 <script>
@@ -64,8 +61,8 @@
     (function() {
       var trigger = document.getElementById('global-children-pages-trigger');
       var panel = document.getElementById('global-child-pages-panel');
+      var webContent = document.querySelector('.web-content');
       var closeButton = panel ? panel.querySelector('.children-pages-close') : null;
-      var backdrop = document.getElementById('global-children-pages-backdrop');
       var listElement = document.getElementById('global-child-pages-list');
       var upButton = document.getElementById('global-child-pages-up');
       var contextTitle = document.getElementById('global-child-pages-context-title');
@@ -77,47 +74,91 @@
       var currentPayload = null;
       var childCache = {};
       var fullHierarchy = [];
-      var openStateKey = 'cms-page-navigation-open';
+      var restoreStateKey = 'cms-page-navigation-restore';
+      var scrollToTopKey = 'cms-page-navigation-scroll-top';
+      var restoringClass = 'children-pages-panel-restoring';
+      var panelAnimationFrame = 0;
+      var panelAnimationTimer = 0;
 
-      if (!trigger || !panel || !closeButton || !backdrop || !listElement || !upButton || !contextTitle || !breadcrumb || !filterInput || !pageId || pageId < 1) {
+      if (!trigger || !panel || !webContent || !closeButton || !listElement || !upButton || !contextTitle || !breadcrumb || !filterInput || !pageId || pageId < 1) {
+        document.documentElement.classList.remove(restoringClass);
         if (trigger) {
           trigger.style.display = 'none';
         }
         return;
       }
 
-      function setOpenState(isOpen, persistState) {
+      webContent.insertBefore(panel, webContent.firstChild);
+
+      function finishClosingPanel() {
+        if (trigger.getAttribute('aria-expanded') === 'true') {
+          return;
+        }
+        panel.hidden = true;
+        webContent.classList.remove('child-pages-panel-open');
+        trigger.classList.remove('is-panel-open');
+      }
+
+      function setOpenState(isOpen, moveFocus, animate) {
         var wasOpen = trigger.getAttribute('aria-expanded') === 'true';
+        window.clearTimeout(panelAnimationTimer);
+        window.cancelAnimationFrame(panelAnimationFrame);
         trigger.setAttribute('aria-expanded', String(isOpen));
         panel.setAttribute('aria-hidden', String(!isOpen));
-        panel.hidden = !isOpen;
-        panel.classList.toggle('is-open', isOpen);
-        backdrop.hidden = !isOpen;
-        document.body.classList.toggle('child-pages-panel-open', isOpen);
+        panel.inert = !isOpen;
         if (isOpen) {
-          closeButton.focus();
-        } else if (wasOpen) {
-          trigger.focus();
-        }
-        if (persistState !== false) {
-          try {
-            if (isOpen) {
-              sessionStorage.setItem(openStateKey, 'true');
-            } else {
-              sessionStorage.removeItem(openStateKey);
-            }
-          } catch (error) {
-            if (window.console && console.warn) {
-              console.warn('Unable to persist page navigation state.', error);
-            }
+          panel.hidden = false;
+          trigger.classList.add('is-panel-open');
+          webContent.classList.add('child-pages-panel-open');
+          if (animate) {
+            panel.getBoundingClientRect();
+            panelAnimationFrame = window.requestAnimationFrame(function() {
+              panel.classList.add('is-open');
+              document.documentElement.classList.remove(restoringClass);
+            });
+          } else {
+            panel.classList.add('is-open');
+            document.documentElement.classList.remove(restoringClass);
           }
+          if (moveFocus !== false) {
+            closeButton.focus({ preventScroll: true });
+          }
+        } else if (wasOpen) {
+          panel.classList.remove('is-open');
+          trigger.focus({ preventScroll: true });
+          if (!animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            finishClosingPanel();
+          } else {
+            panelAnimationTimer = window.setTimeout(finishClosingPanel, 400);
+          }
+        } else {
+          finishClosingPanel();
         }
       }
 
+      panel.addEventListener('transitionend', function(event) {
+        if (event.target === panel && event.propertyName === 'flex-basis' && trigger.getAttribute('aria-expanded') === 'false') {
+          window.clearTimeout(panelAnimationTimer);
+          finishClosingPanel();
+        }
+      });
+
       function shouldRestoreOpenState() {
         try {
-          return sessionStorage.getItem(openStateKey) === 'true';
+          var destination = sessionStorage.getItem(restoreStateKey);
+          sessionStorage.removeItem(restoreStateKey);
+          var shouldRestore = destination === window.location.pathname + window.location.search;
+          if (!shouldRestore) {
+            sessionStorage.removeItem(scrollToTopKey);
+            document.documentElement.classList.remove(restoringClass);
+          }
+          return shouldRestore;
         } catch (error) {
+          try {
+            sessionStorage.removeItem(scrollToTopKey);
+          } catch (storageError) {
+          }
+          document.documentElement.classList.remove(restoringClass);
           if (window.console && console.warn) {
             console.warn('Unable to restore page navigation state.', error);
           }
@@ -125,14 +166,41 @@
         }
       }
 
-      function preserveOpenStateForNavigation() {
+      function preserveOpenStateForNavigation(destination) {
+        var link = document.createElement('a');
+        link.href = destination;
+        if (link.origin !== window.location.origin) {
+          return;
+        }
         try {
-          sessionStorage.setItem(openStateKey, 'true');
+          sessionStorage.setItem(restoreStateKey, link.pathname + link.search);
+          sessionStorage.setItem(scrollToTopKey, 'true');
         } catch (error) {
           if (window.console && console.warn) {
             console.warn('Unable to persist page navigation state.', error);
           }
         }
+      }
+
+      function resetScrollAfterPanelNavigation() {
+        var shouldScrollToTop = false;
+        try {
+          shouldScrollToTop = sessionStorage.getItem(scrollToTopKey) === 'true';
+          sessionStorage.removeItem(scrollToTopKey);
+        } catch (error) {
+          if (window.console && console.warn) {
+            console.warn('Unable to restore page navigation scroll state.', error);
+          }
+        }
+        if (!shouldScrollToTop) {
+          return;
+        }
+        window.addEventListener('pageshow', function() {
+          window.scrollTo(0, 0);
+          window.requestAnimationFrame(function() {
+            window.scrollTo(0, 0);
+          });
+        }, { once: true });
       }
 
       function createLoadingItem(message) {
@@ -175,18 +243,13 @@
 
         var link = document.createElement('a');
         link.className = 'overlay-tree-link';
-        link.textContent = node.title || 'Untitled';
+        link.textContent = node.title || (node.link === '/' ? 'Home' : 'Untitled');
         link.href = node.link || '#';
-        link.addEventListener('click', function(event) {
-          if (!event.defaultPrevented && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && !event.button) {
-            preserveOpenStateForNavigation();
-          }
-        });
         if (node.id === pageId) {
           link.setAttribute('aria-current', 'page');
           var badge = document.createElement('span');
           badge.className = 'overlay-tree-current-badge';
-          badge.textContent = 'You are here';
+          badge.textContent = 'Current page';
           link.appendChild(badge);
         }
 
@@ -393,7 +456,9 @@
         var currentItem = listElement.querySelector('[data-page-id="' + viewedPage.id + '"]');
         if (currentItem) {
           setTimeout(function() {
-            currentItem.scrollIntoView({ block: 'center' });
+            var listRect = listElement.getBoundingClientRect();
+            var itemRect = currentItem.getBoundingClientRect();
+            listElement.scrollTop += itemRect.top - listRect.top - ((listElement.clientHeight - itemRect.height) / 2);
           }, 0);
         }
       }
@@ -496,38 +561,44 @@
           });
       }
 
-      setOpenState(false, false);
+      setOpenState(false);
 
       trigger.addEventListener('click', function() {
         var isOpen = trigger.getAttribute('aria-expanded') === 'true';
         if (isOpen) {
-          setOpenState(false);
+          setOpenState(false, true, true);
           return;
         }
         initialLoad().then(function() {
-          setOpenState(true);
+          setOpenState(true, true, true);
         });
       });
 
-      closeButton.addEventListener('click', function() { setOpenState(false); });
-      backdrop.addEventListener('click', function() { setOpenState(false); });
+      closeButton.addEventListener('click', function() { setOpenState(false, true, true); });
+      panel.addEventListener('click', function(event) {
+        var link = event.target.closest ? event.target.closest('a[href]') : null;
+        if (link && panel.contains(link) && !link.hasAttribute('download') && !event.defaultPrevented && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && !event.button && (!link.target || link.target === '_self')) {
+          preserveOpenStateForNavigation(link.href);
+        }
+      });
       upButton.addEventListener('click', function() {
         if (upButton.dataset.pageLink) {
-          preserveOpenStateForNavigation();
+          preserveOpenStateForNavigation(upButton.dataset.pageLink);
           window.location.href = upButton.dataset.pageLink;
         }
       });
       filterInput.addEventListener('input', applyFilter);
       document.addEventListener('keydown', function(event) {
         if (event.key === 'Escape' && panel.classList.contains('is-open')) {
-          setOpenState(false);
+          setOpenState(false, true, true);
         }
       });
 
       if (shouldRestoreOpenState()) {
-        initialLoad().then(function() {
-          setOpenState(true);
-        });
+        resetScrollAfterPanelNavigation();
+        renderMessage('Loading pages...');
+        setOpenState(true, false, false);
+        initialLoad();
       }
     })();
   });
