@@ -73,6 +73,24 @@ describe('WidgetRegistry featured widgets', () => {
     expect(hero.properties.overlayOpacity).toMatchObject({ type: 'range', min: 0, max: 100, unit: '%' });
   });
 
+  test('provides classic and modern content slider controls and Swiper options', () => {
+    const slider = new WidgetRegistry().get('contentSlider');
+
+    expect(slider.properties.view).toMatchObject({ type: 'select', default: 'classic' });
+    expect(slider.properties.view.options.map(option => option.value)).toEqual(['classic', 'modern']);
+    expect(slider.properties.slidesPerGroup).toMatchObject({ type: 'number', min: 1, default: 1 });
+    expect(slider.properties.rows).toMatchObject({ type: 'number', min: 1, max: 20, default: 1 });
+    expect(slider.properties.direction.options).toEqual(['horizontal', 'vertical']);
+    expect(slider.properties.centerSlidesHorizontally).toMatchObject({ type: 'checkbox', default: false });
+    expect(slider.properties.centerSlidesVertically).toMatchObject({ type: 'checkbox', default: false });
+    expect(slider.properties.paginationType.options.map(option => option.value)).toEqual(['bullets', 'fraction']);
+    expect(slider.properties.paginationType.default).toBe('bullets');
+    expect(slider.properties.grabCursor).toMatchObject({ type: 'checkbox', default: false });
+    expect(slider.properties.spaceBetween).toMatchObject({ type: 'number', min: 0, default: 15 });
+    expect(slider.properties.loop).toMatchObject({ type: 'checkbox', default: true });
+    expect(slider.properties.speed).toMatchObject({ type: 'number', min: 0, default: 300 });
+  });
+
   test('organizes item list properties by view and provides an ordered column selector', () => {
     const itemsList = new WidgetRegistry().get('itemsList');
 
