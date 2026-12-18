@@ -164,10 +164,23 @@
 <widget name="contentSlider">
   <uniqueId>content-unique-id</uniqueId>
   <html>&lt;![CDATA[ Any HTML content ]]&gt;</html>
+  <!-- <view>modern</view> -->
+  <!-- <smallCardCount>1</smallCardCount> -->
+  <!-- <mediumCardCount>2</mediumCardCount> -->
+  <!-- <largeCardCount>3</largeCardCount> -->
+  <!-- <slidesPerGroup>1</slidesPerGroup> -->
+  <!-- <rows>1</rows> -->
+  <!-- <direction>horizontal</direction> -->
+  <!-- <centerSlidesHorizontally>true</centerSlidesHorizontally> -->
+  <!-- <centerSlidesVertically>true</centerSlidesVertically> -->
+  <!-- <grabCursor>true</grabCursor> -->
+  <!-- <spaceBetween>15</spaceBetween> -->
   <showControls>true</showControls>
   <showPagination>true</showPagination>
+  <!-- <paginationType>fraction</paginationType> -->
   <loop>false</loop>
   <autoplayDelay>5000</autoplayDelay>
+  <!-- <speed>300</speed> -->
 </widget>
 </textarea>
   </div>

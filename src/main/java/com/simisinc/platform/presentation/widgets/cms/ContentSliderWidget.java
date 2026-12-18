@@ -20,6 +20,7 @@ package com.simisinc.platform.presentation.widgets.cms;
 import java.util.List;
 
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.math.NumberUtils;
 
 import com.simisinc.platform.application.cms.ContentHtmlCommand;
 import com.simisinc.platform.presentation.controller.WidgetContext;
@@ -73,8 +74,35 @@ public class ContentSliderWidget extends GenericWidget {
         context.getPreferences().getOrDefault("showRightControl", "true"));
     context.getRequest().setAttribute("showPagination",
         context.getPreferences().getOrDefault("showPagination", "true"));
-    context.getRequest().setAttribute("loop", context.getPreferences().getOrDefault("loop", "true"));
-    context.getRequest().setAttribute("autoplayDelay", context.getPreferences().getOrDefault("autoplayDelay", "-1"));
+    context.getRequest().setAttribute("paginationType",
+        "fraction".equalsIgnoreCase(context.getPreference("paginationType")) ? "fraction" : "bullets");
+    context.getRequest().setAttribute("centerSlidesHorizontally",
+        getBooleanPreference(context, "centerSlidesHorizontally", "false"));
+    context.getRequest().setAttribute("centerSlidesVertically",
+        getBooleanPreference(context, "centerSlidesVertically", "false"));
+    context.getRequest().setAttribute("loop",
+        getBooleanPreference(context, "loop", "true"));
+    context.getRequest().setAttribute("autoplayDelay",
+        getIntegerPreference(context, "autoplayDelay", -1, -1, 86400000));
+    context.getRequest().setAttribute("sliderView",
+        "modern".equalsIgnoreCase(context.getPreference("view")) ? "modern" : "classic");
+    context.getRequest().setAttribute("slidesPerGroup",
+        getIntegerPreference(context, "slidesPerGroup", 1, 1, 100));
+    context.getRequest().setAttribute("slideRows",
+        getIntegerPreference(context, "rows",
+            NumberUtils.toInt(context.getPreference("slideRows"), 1), 1, 20));
+    context.getRequest().setAttribute("direction",
+        "vertical".equalsIgnoreCase(context.getPreference("direction")) ? "vertical" : "horizontal");
+    context.getRequest().setAttribute("grabCursor",
+        getBooleanPreference(context,
+            StringUtils.isNotBlank(context.getPreference("grabCursor")) ? "grabCursor" : "showGrabCursor",
+            "false"));
+    context.getRequest().setAttribute("spaceBetween",
+        getIntegerPreference(context, "spaceBetween", 15, 0, 500));
+    context.getRequest().setAttribute("transitionDuration",
+        getIntegerPreference(context,
+            StringUtils.isNotBlank(context.getPreference("transitionDuration")) ? "transitionDuration" : "speed",
+            300, 0, 10000));
 
     // Split the content into arrays, based mostly on <hr>
     List<String> cardList = ContentHtmlCommand.extractCardsFromHtml(context, html, null);
@@ -89,5 +117,14 @@ public class ContentSliderWidget extends GenericWidget {
   public WidgetContext action(WidgetContext context) {
     // Publish or Delete content based on the browser action
     return ContentHtmlCommand.performWebAction(context);
+  }
+
+  private static String getBooleanPreference(WidgetContext context, String name, String defaultValue) {
+    return "false".equalsIgnoreCase(context.getPreferences().getOrDefault(name, defaultValue)) ? "false" : "true";
+  }
+
+  private static String getIntegerPreference(WidgetContext context, String name, int defaultValue, int min, int max) {
+    int value = NumberUtils.toInt(context.getPreferences().get(name), defaultValue);
+    return String.valueOf(Math.max(min, Math.min(max, value)));
   }
 }

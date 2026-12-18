@@ -27,7 +27,17 @@
 <jsp:useBean id="largeCardCount" class="java.lang.String" scope="request"/>
 <jsp:useBean id="loop" class="java.lang.String" scope="request"/>
 <jsp:useBean id="autoplayDelay" class="java.lang.String" scope="request"/>
-<c:if test="${showControls eq 'true' && fn:length(cardList) gt 1}">
+<jsp:useBean id="sliderView" class="java.lang.String" scope="request"/>
+<jsp:useBean id="slidesPerGroup" class="java.lang.String" scope="request"/>
+<jsp:useBean id="slideRows" class="java.lang.String" scope="request"/>
+<jsp:useBean id="direction" class="java.lang.String" scope="request"/>
+<jsp:useBean id="grabCursor" class="java.lang.String" scope="request"/>
+<jsp:useBean id="spaceBetween" class="java.lang.String" scope="request"/>
+<jsp:useBean id="transitionDuration" class="java.lang.String" scope="request"/>
+<jsp:useBean id="paginationType" class="java.lang.String" scope="request"/>
+<jsp:useBean id="centerSlidesHorizontally" class="java.lang.String" scope="request"/>
+<jsp:useBean id="centerSlidesVertically" class="java.lang.String" scope="request"/>
+<c:if test="${sliderView ne 'modern' && showControls eq 'true' && fn:length(cardList) gt 1}">
 <style>
   #swiper${widgetContext.uniqueId} { width: calc(100% - 80px); }
 </style>
@@ -44,7 +54,7 @@
       <a class="hollow button small secondary" href="${ctx}/content-editor?uniqueId=${uniqueId}&returnPage=${returnPage}"><i class="${font:fas()} fa-edit"></i></a>
     </div>
   </c:if>
-  <div class="swiper-outer-container<c:if test="${!empty carouselClass}"> <c:out value="${carouselClass}" /></c:if>">
+  <div class="swiper-outer-container content-slider content-slider-${sliderView} content-slider-${direction}<c:if test="${centerSlidesHorizontally eq 'true'}"> content-slider-center-horizontal</c:if><c:if test="${centerSlidesVertically eq 'true'}"> content-slider-center-vertical</c:if><c:if test="${!empty carouselClass}"> <c:out value="${carouselClass}" /></c:if>">
     <div id="swiper${widgetContext.uniqueId}" class="swiper">
       <div class="swiper-wrapper">
         <c:forEach items="${cardList}" var="card" varStatus="cardStatus">
@@ -56,13 +66,19 @@
         </c:forEach>
       </div>
     </div>
-    <div id="swiper-pagination${widgetContext.uniqueId}" class="swiper-pagination"></div>
+    <c:if test="${showPagination eq 'true'}"><div id="swiper-pagination${widgetContext.uniqueId}" class="swiper-pagination"></div></c:if>
 <c:if test="${showControls eq 'true' && fn:length(cardList) gt 1}">
   <c:if test="${showLeftControl eq 'true'}">
-    <div id="swiper-button-prev${widgetContext.uniqueId}" class="swiper-button-prev"></div>
+    <c:choose>
+      <c:when test="${sliderView eq 'modern'}"><button type="button" id="swiper-button-prev${widgetContext.uniqueId}" class="swiper-button-prev" aria-label="Previous slides"></button></c:when>
+      <c:otherwise><div id="swiper-button-prev${widgetContext.uniqueId}" class="swiper-button-prev"></div></c:otherwise>
+    </c:choose>
   </c:if>
   <c:if test="${showRightControl eq 'true'}">
-    <div id="swiper-button-next${widgetContext.uniqueId}" class="swiper-button-next"></div>
+    <c:choose>
+      <c:when test="${sliderView eq 'modern'}"><button type="button" id="swiper-button-next${widgetContext.uniqueId}" class="swiper-button-next" aria-label="Next slides"></button></c:when>
+      <c:otherwise><div id="swiper-button-next${widgetContext.uniqueId}" class="swiper-button-next"></div></c:otherwise>
+    </c:choose>
   </c:if>
 </c:if>
   </div>
@@ -70,16 +86,24 @@
 <script>
     var swiper${widgetContext.uniqueId} = new Swiper("#swiper${widgetContext.uniqueId}", {
         slidesPerView: <c:out value="${smallCardCount}" />,
+        slidesPerGroup: <c:out value="${slidesPerGroup}" />,
+        direction: "<c:out value="${direction}" />",
+        grabCursor: <c:out value="${grabCursor}" />,
+        speed: <c:out value="${transitionDuration}" />,
+        grid: {
+            rows: <c:out value="${slideRows}" />,
+            fill: "row"
+        },
         centerInsufficientSlides: true,
-        spaceBetween: 15,
+        spaceBetween: <c:out value="${spaceBetween}" />,
         breakpoints: {
             640: {
                 slidesPerView: <c:out value="${mediumCardCount}" />,
-                spaceBetween: 15
+                spaceBetween: <c:out value="${spaceBetween}" />
             },
             1024: {
                 slidesPerView: <c:out value="${largeCardCount}" />,
-                spaceBetween: 15
+                spaceBetween: <c:out value="${spaceBetween}" />
             }
         }
         <c:if test="${loop eq 'true'}">
@@ -91,16 +115,18 @@
         <c:if test="${showPagination eq 'true'}">
           ,pagination: {
             el: '#swiper-pagination${widgetContext.uniqueId}',
+            type: "<c:out value="${paginationType}" />",
+            clickable: <c:out value="${paginationType eq 'bullets'}" />
           }
         </c:if>
         <c:if test="${showControls eq 'true' && fn:length(cardList) gt 1}">
           ,navigation: {
             <c:if test="${showLeftControl eq 'true'}">
-            nextEl: '#swiper-button-next${widgetContext.uniqueId}'
+            prevEl: '#swiper-button-prev${widgetContext.uniqueId}'
             </c:if>
             <c:if test="${showLeftControl eq 'true' && showRightControl eq 'true'}">,</c:if>
             <c:if test="${showRightControl eq 'true'}">
-            prevEl: '#swiper-button-prev${widgetContext.uniqueId}'
+            nextEl: '#swiper-button-next${widgetContext.uniqueId}'
             </c:if>
           }
         </c:if>

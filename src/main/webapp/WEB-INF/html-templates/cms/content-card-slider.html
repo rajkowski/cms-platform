@@ -1,5 +1,5 @@
 <!--/* CMS Platform Template, 2024 */-->
-<style th:if="${#strings.equals(showControls, 'true') and #arrays.length(cardList) gt 1}">
+<style th:if="${not #strings.equals(sliderView, 'modern') and #strings.equals(showControls, 'true') and #arrays.length(cardList) gt 1}">
   #swiper[(${widgetContext.uniqueId})] { width: calc(100% - 80px); }
 </style>
 <h4 th:if="${not #strings.isEmpty(title)}">
@@ -7,7 +7,7 @@
   [[${title}]]
 </h4>
 <div class="platform-content-container">
-  <div class="swiper-outer-container" th:classappend="${carouselClass}">
+  <div class="swiper-outer-container content-slider" th:classappend="${#strings.concat('content-slider-', sliderView, ' content-slider-', direction, (#strings.equals(centerSlidesHorizontally, 'true') ? ' content-slider-center-horizontal' : ''), (#strings.equals(centerSlidesVertically, 'true') ? ' content-slider-center-vertical' : ''), ' ', carouselClass)}">
     <div th:id="${#strings.concat('swiper', widgetContext.uniqueId)}" class="swiper">
       <div class="swiper-wrapper">
         <div th:each="card, cardStatus: ${cardList}" class="swiper-slide">
@@ -17,8 +17,14 @@
     </div>
     <div th:if="${#strings.equals(showPagination, 'true')}" th:id="${#strings.concat('swiper-pagination', widgetContext.uniqueId)}" class="swiper-pagination"></div>
     <th:block th:if="${#strings.equals(showControls, 'true') and #arrays.length(cardList) gt 1}">
-      <div th:if="${#strings.equals(showLeftControl, 'true')}" th:id="${#strings.concat('swiper-button-prev', widgetContext.uniqueId)}" class="swiper-button-prev"></div>
-      <div th:if="${#strings.equals(showRightControl, 'true')}" th:id="${#strings.concat('swiper-button-next', widgetContext.uniqueId)}" class="swiper-button-next"></div>
+      <th:block th:if="${#strings.equals(sliderView, 'modern')}">
+        <button th:if="${#strings.equals(showLeftControl, 'true')}" type="button" th:id="${#strings.concat('swiper-button-prev', widgetContext.uniqueId)}" class="swiper-button-prev" aria-label="Previous slides"></button>
+        <button th:if="${#strings.equals(showRightControl, 'true')}" type="button" th:id="${#strings.concat('swiper-button-next', widgetContext.uniqueId)}" class="swiper-button-next" aria-label="Next slides"></button>
+      </th:block>
+      <th:block th:unless="${#strings.equals(sliderView, 'modern')}">
+        <div th:if="${#strings.equals(showLeftControl, 'true')}" th:id="${#strings.concat('swiper-button-prev', widgetContext.uniqueId)}" class="swiper-button-prev"></div>
+        <div th:if="${#strings.equals(showRightControl, 'true')}" th:id="${#strings.concat('swiper-button-next', widgetContext.uniqueId)}" class="swiper-button-next"></div>
+      </th:block>
     </th:block>
   </div>
 </div>
@@ -32,37 +38,47 @@
 
   let swiperOptions = {
     slidesPerView: [(${smallCardCount})],
+    slidesPerGroup: [(${slidesPerGroup})],
+    direction: [[${direction}]],
+    grabCursor: [(${grabCursor})],
+    speed: [(${transitionDuration})],
+    grid: {
+      rows: [(${slideRows})],
+      fill: 'row'
+    },
     centerInsufficientSlides: true,
-    spaceBetween: 15,
+    spaceBetween: [(${spaceBetween})],
     breakpoints: {
         640: {
             slidesPerView: [(${mediumCardCount})],
-            spaceBetween: 15
+            spaceBetween: [(${spaceBetween})]
         },
         1024: {
             slidesPerView: [(${largeCardCount})],
-            spaceBetween: 15
+            spaceBetween: [(${spaceBetween})]
         }
     }
   };
   /*[# th:if="${#strings.equals(loop, 'true')}" ]*/
-  swiperOptions.loop = 'true';
+  swiperOptions.loop = true;
   /*[/]*/
   /*[# th:if="${not #strings.isEmpty(autoplayDelay) and not #strings.equals(autoplayDelay, '-1')}" ]*/
   swiperOptions.autoplay = { delay: [[${autoplayDelay}]], stopOnLastSlide: true, disableOnInteraction: true };
   /*[/]*/
   /*[# th:if="${#strings.equals(showPagination, 'true')}"> ]*/
   swiperOptions.pagination = {
-    el: swiperPaginationId
+    el: swiperPaginationId,
+    type: [[${paginationType}]],
+    clickable: [[${#strings.equals(paginationType, 'bullets')}]]
   }
   /*[/]*/
   /*[# th:if="${#strings.equals(showControls, 'true') && #arrays.length(cardList) gt 1}" ]*/
   swiperOptions.navigation = {};
     /*[# th:if="${#strings.equals(showLeftControl, 'true')}" ]*/
-    swiperOptions.navigation.nextEl = swiperButtonNextId;
+    swiperOptions.navigation.prevEl = swiperButtonPreviousId;
     /*[/]*/
     /*[# th:if="${#strings.equals(showRightControl, 'true')}" ]*/
-    swiperOptions.navigation.prevEl = swiperButtonPreviousId;
+    swiperOptions.navigation.nextEl = swiperButtonNextId;
     /*[/]*/
   /*[/]*/
   this[swiperId] = new Swiper("#" + swiperId, swiperOptions);

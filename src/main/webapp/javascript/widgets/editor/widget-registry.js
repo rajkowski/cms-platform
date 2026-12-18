@@ -159,12 +159,46 @@ class WidgetRegistry {
         title: { type: 'text', label: 'Widget Title', required: false },
         uniqueId: { type: 'contentUniqueId', label: 'Content Repository ID', required: true, default: 'GENERATE' },
         html: { type: 'html', label: 'Fallback HTML Content (optional)', required: false, default: '<p>Multiple slide content separated by HR</p>' },
+        view: {
+          type: 'select',
+          label: 'Control View',
+          options: [
+            { value: 'classic', label: 'Classic' },
+            { value: 'modern', label: 'Modern' }
+          ],
+          default: 'modern'
+        },
+        smallCardCount: { type: 'number', label: 'Small Screen Slides', min: 1, default: 1 },
+        mediumCardCount: { type: 'number', label: 'Medium Screen Slides', min: 1 },
+        largeCardCount: { type: 'number', label: 'Large Screen Slides', min: 1 },
+        slidesPerGroup: { type: 'number', label: 'Slides Per Group', min: 1, default: 1 },
+        rows: { type: 'number', label: 'Slide Rows', min: 1, max: 20, default: 1 },
+        direction: {
+          type: 'select',
+          label: 'Slide Direction',
+          options: ['horizontal', 'vertical'],
+          default: 'horizontal'
+        },
+        centerSlidesHorizontally: { type: 'checkbox', label: 'Center Slides Horizontally', default: false },
+        centerSlidesVertically: { type: 'checkbox', label: 'Center Slides Vertically', default: false },
         showControls: { type: 'checkbox', label: 'Show Controls', default: false },
-        showLeftControl: { type: 'checkbox', label: 'Show Left Control', default: true },
-        showRightControl: { type: 'checkbox', label: 'Show Right Control', default: true },
+        showLeftControl: { type: 'checkbox', label: 'Show Left/Up Control', default: true },
+        showRightControl: { type: 'checkbox', label: 'Show Right/Down Control', default: true },
         showPagination: { type: 'checkbox', label: 'Show Pagination', default: true },
+        paginationType: {
+          type: 'select',
+          label: 'Pagination Style',
+          options: [
+            { value: 'bullets', label: 'Dots' },
+            { value: 'fraction', label: 'Counter (1/4)' }
+          ],
+          default: 'bullets'
+        },
         loop: { type: 'checkbox', label: 'Loop', default: true },
+        grabCursor: { type: 'checkbox', label: 'Show Grab Cursor', default: false },
+        spaceBetween: { type: 'number', label: 'Space Between Slides (px)', min: 0, default: 15 },
         autoplayDelay: { type: 'number', label: 'Autoplay Delay (ms)', default: '5000' },
+        speed: { type: 'number', label: 'Transition Duration (ms)', min: 0, default: 300 },
         carouselClass: { type: 'text', label: 'Carousel CSS Class', required: false },
         cardClass: { type: 'text', label: 'Card CSS Class', required: false },
       }
