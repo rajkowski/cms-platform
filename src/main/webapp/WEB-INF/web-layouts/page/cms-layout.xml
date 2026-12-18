@@ -75,14 +75,14 @@
   <page name="/login" role="guest,admin,content-manager" title="Login" class="platform-dialog" noindex="true">
     <section id="platform-login" class="align-center margin-top-40 align-middle">
       <column class="small-12 medium-8 large-5 small-order-2 medium-order-1 cell">
-        <widget name="login" style="background: white; border-radius: 12px; padding: 2.5rem; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07), 0 10px 20px rgba(0, 0, 0, 0.06); border: 1px solid #e2e8f0;">
+        <widget name="login" class="platform-login-panel" style="border-radius: 12px; padding: 2.5rem;">
           <title>Sign in to continue</title>
           <!--<redirect-success>/profile</redirect-success>-->
         </widget>
         <widget name="content" class="text-center margin-top-20">
           <html><![CDATA[
-          <p style="font-size: 0.875rem; color: #718096;">
-            Don't have an account? <a href="${ctx}/register" style="color: #667eea; font-weight: 600; text-decoration: none;">Sign up</a>
+          <p style="font-size: 0.875rem; color: color-mix(in srgb, var(--theme-body-text-color) 70%, transparent);">
+            Don't have an account? <a href="${ctx}/register" style="color: var(--theme-body-link-color); font-weight: 600; text-decoration: none;">Sign up</a>
           </p>
           ]]></html>
         </widget>
@@ -98,8 +98,8 @@
         <widget name="content" class="text-center">
           <uniqueId>login-hello</uniqueId>
           <html><![CDATA[
-            <h2 style="font-size: 2rem; font-weight: 600; color: #1a202c; margin-bottom: 0.5rem; letter-spacing: -0.5px;">Welcome Back</h2>
-            <p style="font-size: 1rem; color: #718096; font-weight: 400;">Enter your credentials to access your account</p>
+            <h2 style="font-size: 2rem; font-weight: 600; color: var(--theme-body-text-color); margin-bottom: 0.5rem; letter-spacing: -0.5px;">Welcome Back</h2>
+            <p style="font-size: 1rem; color: color-mix(in srgb, var(--theme-body-text-color) 70%, transparent); font-weight: 400;">Enter your credentials to access your account</p>
           ]]></html>
         </widget>
       </column>

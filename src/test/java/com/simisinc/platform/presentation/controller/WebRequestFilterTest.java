@@ -32,6 +32,7 @@ import static org.mockito.Mockito.when;
 import java.lang.reflect.Field;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import javax.servlet.FilterChain;
@@ -42,6 +43,8 @@ import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import com.github.rajkowski.database.DB;
 import com.github.rajkowski.database.TenantRegistry;
@@ -53,6 +56,7 @@ import com.simisinc.platform.application.cms.BlockedIPListCommand;
 import com.simisinc.platform.application.cms.HostnameCommand;
 import com.simisinc.platform.application.cms.LoadWebPageCommand;
 import com.simisinc.platform.application.cms.LoadBlockedIPListCommand;
+import com.simisinc.platform.application.cms.WebPageXmlLayoutCommand;
 import com.simisinc.platform.application.login.AuthenticateLoginCommand;
 import com.simisinc.platform.domain.model.User;
 import com.simisinc.platform.domain.model.Visitor;
@@ -244,8 +248,15 @@ class WebRequestFilterTest {
     }
   }
 
-  @Test
-  void workspaceGuestCanOpenPublicPageWithoutMainTenantSession() throws Exception {
+  @ParameterizedTest
+  @CsvSource({
+      ", , , true",
+      RoleConstants.GUEST + ", , , true",
+      "admin, , , false",
+      ", members, , false",
+      ", , admin, false"
+  })
+  void workspaceGuestNavigationHonorsPageAndLayoutPermissions(String role, String group, String layoutRole, boolean publicPage) throws Exception {
     HikariDataSource appDataSource = mock(HikariDataSource.class);
     javax.sql.DataSource tenantDataSource = mock(javax.sql.DataSource.class);
     setApplicationDataSource(appDataSource);
@@ -259,9 +270,18 @@ class WebRequestFilterTest {
 
     Workspace workspace = mock(Workspace.class);
     when(workspace.getId()).thenReturn(1L);
-    WebPage webPage = mock(WebPage.class);
-    when(webPage.getRoles()).thenReturn(new String[] { RoleConstants.GUEST });
-    when(webPage.getGroups()).thenReturn(new String[0]);
+    WebPage webPage = new WebPage();
+    webPage.setEnabled(true);
+    if (role != null) {
+      webPage.setRoles(new String[] { role });
+    }
+    if (group != null) {
+      webPage.setGroups(new String[] { group });
+    }
+    Page layout = new Page();
+    if (layoutRole != null) {
+      layout.setRoles(List.of(layoutRole));
+    }
     Visitor visitor = mock(Visitor.class);
     when(visitor.getToken()).thenReturn("visitor-token");
     UserSession guestSession = new UserSession();
@@ -295,6 +315,7 @@ class WebRequestFilterTest {
         var saveVisitorCommand = mockStatic(SaveVisitorCommand.class);
         var loadSitePropertyCommand = mockStatic(LoadSitePropertyCommand.class);
         var loadWebPageCommand = mockStatic(LoadWebPageCommand.class);
+        var webPageXmlLayoutCommand = mockStatic(WebPageXmlLayoutCommand.class);
         var oAuthConfigurationCommand = mockStatic(OAuthConfigurationCommand.class)) {
       loadBlockedIPListCommand.when(LoadBlockedIPListCommand::retrieveCachedIpAddressList).thenReturn(Collections.emptyList());
       workspaceResolutionCommand.when(WorkspaceResolutionCommand::isTenantRoutingEnabled).thenReturn(true);
@@ -307,14 +328,20 @@ class WebRequestFilterTest {
       loadSitePropertyCommand.when(() -> LoadSitePropertyCommand.loadByName("site.cart")).thenReturn("false");
       loadSitePropertyCommand.when(() -> LoadSitePropertyCommand.loadByNameAsBoolean("site.online")).thenReturn(true);
       loadWebPageCommand.when(() -> LoadWebPageCommand.loadByLink("/public")).thenReturn(webPage);
+      webPageXmlLayoutCommand.when(() -> WebPageXmlLayoutCommand.retrievePageForRequest(webPage, "/public")).thenReturn(layout);
       oAuthConfigurationCommand.when(OAuthConfigurationCommand::isEnabled).thenReturn(true);
       oAuthConfigurationCommand.when(OAuthConfigurationCommand::allowsPublicAccess).thenReturn(false);
 
       new WebRequestFilter().doFilter(request, response, chain);
 
-      assertTrue(chained[0]);
-      verify(response, never()).setHeader(anyString(), anyString());
-      verify(response, never()).setStatus(any(Integer.class));
+      assertEquals(publicPage, chained[0]);
+      if (publicPage) {
+        verify(response, never()).setHeader(anyString(), anyString());
+        verify(response, never()).setStatus(any(Integer.class));
+      } else {
+        verify(response).setHeader("Location", "https://main.example.com");
+        verify(response).setStatus(HttpServletResponse.SC_MOVED_TEMPORARILY);
+      }
     } finally {
       WorkspaceContextManager.clear();
       DB.setTenantRegistry(new TenantRegistry());

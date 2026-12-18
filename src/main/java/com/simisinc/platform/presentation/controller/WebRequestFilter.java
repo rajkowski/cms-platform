@@ -54,10 +54,12 @@ import com.simisinc.platform.application.SaveVisitorCommand;
 import com.simisinc.platform.application.admin.LoadSitePropertyCommand;
 import com.simisinc.platform.application.cms.BlockedIPListCommand;
 import com.simisinc.platform.application.cms.HostnameCommand;
-import com.simisinc.platform.application.cms.UrlCommand;
 import com.simisinc.platform.application.cms.LoadBlockedIPListCommand;
 import com.simisinc.platform.application.cms.LoadRedirectsCommand;
 import com.simisinc.platform.application.cms.LoadWebPageCommand;
+import com.simisinc.platform.application.cms.UrlCommand;
+import com.simisinc.platform.application.cms.ValidateUserAccessToWebPageCommand;
+import com.simisinc.platform.application.cms.WebPageXmlLayoutCommand;
 import com.simisinc.platform.application.ecommerce.CartCommand;
 import com.simisinc.platform.application.ecommerce.LoadCartCommand;
 import com.simisinc.platform.application.ecommerce.PricingRuleCommand;
@@ -230,8 +232,15 @@ public class WebRequestFilter implements Filter {
         LogoutCommand.logout(httpServletRequest.getSession(), ((HttpServletResponse) servletResponse), httpServletRequest.isSecure());
         // Redirect to OAuth Provider via the home page
         if (OAuthConfigurationCommand.isEnabled()) {
-          do401(servletResponse);
-          return;
+          // If the site allows public access, redirect to the home page
+          if (OAuthConfigurationCommand.allowsPublicAccess()) {
+            do302(servletResponse, httpServletRequest.getContextPath() + "/");
+            return;
+          } else {
+            // When a user has logged out, if this is a private site then gate them at a logged out page.
+            do401(request, servletResponse);
+            return;
+          }
         }
       }
 
@@ -279,12 +288,10 @@ public class WebRequestFilter implements Filter {
         return;
       }
 
-      boolean allowsGuestAccess = allowsGuestAccess(httpServletRequest.getMethod(), resource, isDefaultTenant);
-
       // Users on the default tenant are authenticated via the standard login mechanism
       if (isDefaultTenant) {
         // Unless the user is visiting a page with guest access that's allowed, require OAuth authentication
-        if (!allowsGuestAccess) {
+        if (!allowsGuestAccess(httpServletRequest.getMethod(), resource)) {
           // If OAuth is required, and the user is not verified, redirect to provider
           String oauthRedirect = OAuthRequestCommand.handleRequest((HttpServletRequest) request, (HttpServletResponse) servletResponse,
               oauthResource(httpServletRequest, resource));
@@ -550,7 +557,8 @@ public class WebRequestFilter implements Filter {
       }
 
       // Tenant sessions are restored from the host-specific user token after the servlet session expires.
-      if (tenantRoutingEnabled && !isDefaultTenant && !userSession.isLoggedIn() && !allowsGuestAccess) {
+      if (!isDefaultTenant && !userSession.isLoggedIn()
+          && !allowsTenantGuestAccess(httpServletRequest.getMethod(), resource, userSession)) {
         do302(servletResponse, WorkspaceResolutionCommand.getDefaultWorkspaceUrl());
         return;
       }
@@ -637,15 +645,11 @@ public class WebRequestFilter implements Filter {
     return resource + "?workspace=" + UrlCommand.encodeUri(targetWorkspaceUniqueId);
   }
 
-  static boolean allowsGuestAccess(String method, String resource, boolean isDefaultTenant) {
+  private static boolean allowsGuestAccess(String method, String resource) {
     if (!OAuthConfigurationCommand.isEnabled()) {
       return true;
     }
-    boolean allowsPublicAccess = OAuthConfigurationCommand.allowsPublicAccess();
-    if (!isDefaultTenant && LoadSitePropertyCommand.loadByNameAsBoolean("site.online")) {
-      allowsPublicAccess = true;
-    }
-    if (!allowsPublicAccess) {
+    if (!OAuthConfigurationCommand.allowsPublicAccess()) {
       return false;
     }
     if (resource.equals("/") || isPublicAssetGetRequest(method, resource)) {
@@ -656,6 +660,29 @@ public class WebRequestFilter implements Filter {
         && webPage.getRoles() != null
         && Strings.CI.equalsAny(RoleConstants.GUEST, webPage.getRoles())
         && (webPage.getGroups() == null || webPage.getGroups().length == 0);
+  }
+
+  private static boolean allowsTenantGuestAccess(String method, String resource, UserSession guestSession) {
+    if (!OAuthConfigurationCommand.isEnabled()) {
+      return true;
+    }
+    if (!OAuthConfigurationCommand.allowsPublicAccess() && !LoadSitePropertyCommand.loadByNameAsBoolean("site.online")) {
+      return false;
+    }
+    if (resource.equals("/") || isPublicAssetGetRequest(method, resource)) {
+      return true;
+    }
+    WebPage webPage = LoadWebPageCommand.loadByLink(resource);
+    if (webPage != null) {
+      if (!webPage.isEnabled() || !ValidateUserAccessToWebPageCommand.passesWebPageChecks(webPage, guestSession)) {
+        return false;
+      }
+      if (StringUtils.isNotBlank(webPage.getRedirectUrl())) {
+        return true;
+      }
+    }
+    Page page = WebPageXmlLayoutCommand.retrievePageForRequest(webPage, resource);
+    return page != null && WebComponentCommand.allowsUser(page, guestSession);
   }
 
   static boolean isStaticResource(String resource) {
@@ -700,7 +727,10 @@ public class WebRequestFilter implements Filter {
     response.setStatus(SC_MOVED_TEMPORARILY);
   }
 
-  private void do401(ServletResponse servletResponse) throws IOException {
+  private void do401(ServletRequest servletRequest, ServletResponse servletResponse) throws IOException {
+    servletRequest.setAttribute("systemPropertyMap", LoadSitePropertyCommand.loadAsMap("system"));
+    servletRequest.setAttribute("sitePropertyMap", LoadSitePropertyCommand.loadAsMap("site"));
+    servletRequest.setAttribute("themePropertyMap", LoadSitePropertyCommand.loadAsMap("theme"));
     HttpServletResponse response = (HttpServletResponse) servletResponse;
     response.sendError(SC_UNAUTHORIZED);
   }

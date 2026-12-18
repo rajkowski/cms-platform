@@ -18,7 +18,52 @@
 <jsp:useBean id="widgetContext" class="com.simisinc.platform.presentation.controller.WidgetContext" scope="request"/>
 <jsp:useBean id="oAuthProvider" class="java.lang.String" scope="request"/>
 <jsp:useBean id="mainSiteLoginUrl" class="java.lang.String" scope="request"/>
-<form method="post">
+<style>
+  .platform-login-panel {
+    --login-panel-background: var(--theme-surface-background-color);
+    --login-panel-text: var(--theme-surface-text-color);
+    --login-control-background: color-mix(in srgb, var(--login-panel-background) 92%, var(--login-panel-text));
+    background-color: var(--login-panel-background);
+    color: var(--login-panel-text);
+    border: 1px solid color-mix(in srgb, var(--login-panel-text) 18%, transparent);
+    box-shadow: 0 4px 6px color-mix(in srgb, CanvasText 12%, transparent), 0 10px 20px color-mix(in srgb, CanvasText 10%, transparent);
+  }
+
+  html[data-theme="dark"] .platform-login-panel {
+    --login-panel-background: var(--theme-secondary-background-color);
+    --login-panel-text: var(--theme-secondary-text-color);
+    --login-control-background: var(--theme-body-background-color);
+  }
+
+  .platform-login-form input[type="text"],
+  .platform-login-form input[type="password"] {
+    color: var(--login-panel-text);
+    background-color: var(--login-control-background);
+    border-color: color-mix(in srgb, var(--login-panel-text) 25%, transparent);
+  }
+
+  .platform-login-form input[type="text"]::placeholder,
+  .platform-login-form input[type="password"]::placeholder {
+    color: color-mix(in srgb, var(--login-panel-text) 55%, transparent);
+  }
+
+  .platform-login-form input[type="text"]:focus,
+  .platform-login-form input[type="password"]:focus {
+    background-color: var(--login-control-background);
+    border-color: var(--theme-body-link-color);
+    box-shadow: 0 0 0 1px var(--theme-body-link-color);
+  }
+
+  .platform-login-form input[type="checkbox"] {
+    accent-color: var(--theme-body-link-color);
+  }
+
+  .platform-login-form .help-text,
+  .platform-login-form small {
+    color: color-mix(in srgb, var(--login-panel-text) 70%, transparent);
+  }
+</style>
+<form class="platform-login-form" method="post">
   <%-- Required by controller --%>
   <input type="hidden" name="widget" value="${widgetContext.uniqueId}" />
   <input type="hidden" name="token" value="${userSession.formToken}" />
