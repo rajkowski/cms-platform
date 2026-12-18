@@ -123,7 +123,7 @@ public class LoadPageTreeCommand {
    * Loads a page subtree in one SQL query using a recursive CTE.
    *
    * @param parentId root parent page ID
-   * @param maxDepth maximum depth to retrieve (1 = direct children)
+   * @param maxDepth maximum depth to retrieve (1 = direct children, 0 = unlimited)
    * @param filterPublished true to include only enabled, non-draft pages
    * @return ordered list of page tree nodes with relative level starting at 1
    */
@@ -151,7 +151,9 @@ public class LoadPageTreeCommand {
     sql.append(SQL_FROM_WEB_PAGES);
     sql.append(SQL_JOIN_HIERARCHY);
     sql.append("INNER JOIN page_tree pt ON h.parent_page_id = pt.web_page_id ");
-    sql.append("WHERE pt.tree_level < ? ");
+    if (maxDepth > 0) {
+      sql.append("WHERE pt.tree_level < ? ");
+    }
     sql.append(") ");
     sql.append("SELECT pt.web_page_id, pt.page_title, pt.page_description, pt.link, pt.tree_level, ");
     sql.append("(SELECT COUNT(*) FROM web_page_hierarchy h2 WHERE h2.parent_page_id = pt.web_page_id) AS child_count ");
@@ -165,7 +167,9 @@ public class LoadPageTreeCommand {
       if (parentId > -1) {
         pst.setLong(++paramIndex, parentId);
       }
-      pst.setInt(++paramIndex, Math.max(1, maxDepth));
+      if (maxDepth > 0) {
+        pst.setInt(++paramIndex, Math.max(1, maxDepth));
+      }
       pst.setBoolean(++paramIndex, filterPublished);
 
       try (ResultSet rs = pst.executeQuery()) {

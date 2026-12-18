@@ -67,15 +67,20 @@ public class PageChildrenJsonService extends GenericJsonService {
       }
       long parentId = parentIdValue != null ? parentIdValue : -1;
       boolean includeParents = "true".equalsIgnoreCase(context.getParameter("includeParents"));
+      boolean directChildrenOnly = "true".equalsIgnoreCase(context.getParameter("directChildrenOnly"));
+      boolean fullHierarchy = "true".equalsIgnoreCase(context.getParameter("fullHierarchy"));
 
       // Load child pages using LoadPageTreeCommand, based on user permissions
       List<PageTreeNode> children;
-      if (Permission.check("cms.page.children", context.getUserSession())) {
+      boolean canViewAllPages = Permission.check("cms.page.children", context.getUserSession());
+      if (fullHierarchy) {
+        children = LoadPageTreeCommand.loadPageTree(parentId, 0, !canViewAllPages);
+      } else if (canViewAllPages) {
         // Full permission - load all child pages
         children = LoadPageTreeCommand.loadPageTree(parentId);
       } else {
         // Limited permission - filter out unpublished pages
-        children = LoadPageTreeCommand.loadPageTree(parentId, 5, true);
+        children = LoadPageTreeCommand.loadPageTree(parentId, directChildrenOnly ? 1 : 5, true);
       }
 
       if (!includeParents) {

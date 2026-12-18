@@ -28,10 +28,31 @@
 <%-- Slide-out panel --%>
 <aside id="global-child-pages-panel" class="children-pages-panel hide-for-print" aria-label="Child Pages" aria-hidden="true" hidden>
   <div class="children-pages-panel-header">
-    <h3 class="children-pages-title">Child Pages</h3>
-    <button class="children-pages-close" type="button" aria-label="Close child pages">&times;</button>
+    <div>
+      <p class="children-pages-eyebrow">Site navigation</p>
+      <h3 class="children-pages-title">Explore pages</h3>
+    </div>
+    <button class="children-pages-close" type="button" aria-label="Close page navigation">
+      <i class="fa fa-times" aria-hidden="true"></i>
+    </button>
   </div>
-  <ul id="global-child-pages-list" class="overlay-page-tree" role="tree"></ul>
+  <div class="children-pages-location">
+    <button id="global-child-pages-up" class="children-pages-up" type="button" aria-label="Go up one level">
+      <i class="fa fa-arrow-up" aria-hidden="true"></i>
+      <span>Up</span>
+    </button>
+    <div class="children-pages-location-copy">
+      <span class="children-pages-location-label">Viewing</span>
+      <strong id="global-child-pages-context-title"></strong>
+    </div>
+  </div>
+  <nav id="global-child-pages-breadcrumb" class="children-pages-breadcrumb" aria-label="Page hierarchy"></nav>
+  <div class="children-pages-search">
+    <i class="fa fa-search" aria-hidden="true"></i>
+    <label class="show-for-sr" for="global-child-pages-filter">Filter loaded pages</label>
+    <input id="global-child-pages-filter" type="search" placeholder="Filter pages..." autocomplete="off">
+  </div>
+  <ul id="global-child-pages-list" class="overlay-page-tree" role="tree" aria-label="Pages in this area"></ul>
 </aside>
 
 <%-- Backdrop --%>
@@ -46,148 +67,436 @@
       var closeButton = panel ? panel.querySelector('.children-pages-close') : null;
       var backdrop = document.getElementById('global-children-pages-backdrop');
       var listElement = document.getElementById('global-child-pages-list');
+      var upButton = document.getElementById('global-child-pages-up');
+      var contextTitle = document.getElementById('global-child-pages-context-title');
+      var breadcrumb = document.getElementById('global-child-pages-breadcrumb');
+      var filterInput = document.getElementById('global-child-pages-filter');
       var pageId = Number('${masterWebPage.id}');
       var isLoaded = false;
+      var contextPageId = pageId;
+      var currentPayload = null;
+      var childCache = {};
+      var fullHierarchy = [];
+      var openStateKey = 'cms-page-navigation-open';
 
-      if (!trigger || !panel || !closeButton || !backdrop || !listElement || !pageId || pageId < 1) {
+      if (!trigger || !panel || !closeButton || !backdrop || !listElement || !upButton || !contextTitle || !breadcrumb || !filterInput || !pageId || pageId < 1) {
         if (trigger) {
           trigger.style.display = 'none';
         }
         return;
       }
 
-      function setOpenState(isOpen) {
+      function setOpenState(isOpen, persistState) {
+        var wasOpen = trigger.getAttribute('aria-expanded') === 'true';
         trigger.setAttribute('aria-expanded', String(isOpen));
         panel.setAttribute('aria-hidden', String(!isOpen));
         panel.hidden = !isOpen;
         panel.classList.toggle('is-open', isOpen);
         backdrop.hidden = !isOpen;
         document.body.classList.toggle('child-pages-panel-open', isOpen);
+        if (isOpen) {
+          closeButton.focus();
+        } else if (wasOpen) {
+          trigger.focus();
+        }
+        if (persistState !== false) {
+          try {
+            if (isOpen) {
+              sessionStorage.setItem(openStateKey, 'true');
+            } else {
+              sessionStorage.removeItem(openStateKey);
+            }
+          } catch (error) {
+            if (window.console && console.warn) {
+              console.warn('Unable to persist page navigation state.', error);
+            }
+          }
+        }
       }
 
-      function createTreeItem(node) {
+      function shouldRestoreOpenState() {
+        try {
+          return sessionStorage.getItem(openStateKey) === 'true';
+        } catch (error) {
+          if (window.console && console.warn) {
+            console.warn('Unable to restore page navigation state.', error);
+          }
+          return false;
+        }
+      }
+
+      function preserveOpenStateForNavigation() {
+        try {
+          sessionStorage.setItem(openStateKey, 'true');
+        } catch (error) {
+          if (window.console && console.warn) {
+            console.warn('Unable to persist page navigation state.', error);
+          }
+        }
+      }
+
+      function createLoadingItem(message) {
         var listItem = document.createElement('li');
-        var level = Number(node.level || 1);
-        if (level < 1) {
-          level = 1;
-        }
-        listItem.className = 'overlay-tree-item level-' + level;
-        if (node.isParent) {
-          listItem.classList.add('overlay-tree-item-parent');
-        }
-        if (node.isCurrent) {
+        listItem.className = 'overlay-tree-message';
+        listItem.textContent = message || 'Loading...';
+        return listItem;
+      }
+
+      function renderMessage(message) {
+        listElement.innerHTML = '';
+        listElement.appendChild(createLoadingItem(message));
+      }
+
+      function createTreeItem(node, children, isExpanded) {
+        var listItem = document.createElement('li');
+        listItem.className = 'overlay-tree-item';
+        listItem.setAttribute('role', 'treeitem');
+        listItem.dataset.pageId = String(node.id);
+        if (node.id === pageId) {
           listItem.classList.add('overlay-tree-item-current');
         }
-        listItem.setAttribute('role', 'treeitem');
-        listItem.setAttribute('aria-level', String(level));
-        // Keep top-level items flush-left and only indent deeper levels.
-        var levelOffset = Math.max(level - 1, 0);
-        listItem.style.setProperty('--indent', (levelOffset * 18) + 'px');
 
         var content = document.createElement('div');
         content.className = 'overlay-tree-content';
+
+        var toggle = document.createElement('button');
+        toggle.className = 'overlay-tree-toggle';
+        toggle.type = 'button';
+        if (node.hasChildren || (children && children.length > 0)) {
+          toggle.setAttribute('aria-label', (isExpanded ? 'Collapse ' : 'Expand ') + (node.title || 'page'));
+          toggle.setAttribute('aria-expanded', String(!!isExpanded));
+          toggle.innerHTML = '<i class="fa fa-angle-right" aria-hidden="true"></i>';
+          listItem.setAttribute('aria-expanded', String(!!isExpanded));
+        } else {
+          toggle.disabled = true;
+          toggle.setAttribute('aria-hidden', 'true');
+          toggle.innerHTML = '<span aria-hidden="true"></span>';
+        }
 
         var link = document.createElement('a');
         link.className = 'overlay-tree-link';
         link.textContent = node.title || 'Untitled';
         link.href = node.link || '#';
-        if (node.isCurrent) {
+        link.addEventListener('click', function(event) {
+          if (!event.defaultPrevented && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && !event.button) {
+            preserveOpenStateForNavigation();
+          }
+        });
+        if (node.id === pageId) {
           link.setAttribute('aria-current', 'page');
+          var badge = document.createElement('span');
+          badge.className = 'overlay-tree-current-badge';
+          badge.textContent = 'You are here';
+          link.appendChild(badge);
         }
 
+        content.appendChild(toggle);
         content.appendChild(link);
         listItem.appendChild(content);
+
+        if (children) {
+          var childList = document.createElement('ul');
+          childList.className = 'overlay-tree-children';
+          childList.setAttribute('role', 'group');
+          for (var c = 0; c < children.length; c++) {
+            var child = children[c];
+            childList.appendChild(createTreeItem(child, child.children || null, child.isExpanded === true));
+          }
+          if (!isExpanded) {
+            childList.hidden = true;
+          }
+          listItem.appendChild(childList);
+        }
+
+        toggle.addEventListener('click', function() {
+          toggleTreeItem(listItem, node);
+        });
         return listItem;
       }
 
-      function renderFallbackMessage() {
-        listElement.innerHTML = '<li class="overlay-tree-item level-1" role="treeitem" aria-level="1">' +
-                '<div class="overlay-tree-content"><span class="overlay-tree-link">No child pages available</span></div></li>';
+      function toggleTreeItem(listItem, node) {
+        var childList = listItem.querySelector(':scope > .overlay-tree-children');
+        var toggle = listItem.querySelector(':scope > .overlay-tree-content > .overlay-tree-toggle');
+        if (childList) {
+          var willExpand = childList.hidden;
+          childList.hidden = !willExpand;
+          toggle.setAttribute('aria-expanded', String(willExpand));
+          toggle.setAttribute('aria-label', (willExpand ? 'Collapse ' : 'Expand ') + (node.title || 'page'));
+          listItem.setAttribute('aria-expanded', String(willExpand));
+          applyFilter();
+          return;
+        }
+
+        toggle.disabled = true;
+        toggle.setAttribute('aria-busy', 'true');
+        loadDirectChildren(node.id)
+          .then(function(children) {
+            var nestedList = document.createElement('ul');
+            nestedList.className = 'overlay-tree-children';
+            nestedList.setAttribute('role', 'group');
+            if (children.length === 0) {
+              nestedList.appendChild(createLoadingItem('No child pages'));
+            } else {
+              for (var i = 0; i < children.length; i++) {
+                nestedList.appendChild(createTreeItem(children[i], null, false));
+              }
+            }
+            listItem.appendChild(nestedList);
+            listItem.setAttribute('aria-expanded', 'true');
+            toggle.setAttribute('aria-expanded', 'true');
+            toggle.setAttribute('aria-label', 'Collapse ' + (node.title || 'page'));
+            toggle.removeAttribute('aria-busy');
+            toggle.disabled = false;
+            applyFilter();
+          })
+          .catch(function() {
+            toggle.removeAttribute('aria-busy');
+            toggle.disabled = false;
+            showInlineError(listItem, 'Could not load these pages. Try again.');
+          });
       }
 
-      function renderLoadErrorMessage() {
-        listElement.innerHTML = '<li class="overlay-tree-item level-1" role="treeitem" aria-level="1">' +
-                '<div class="overlay-tree-content"><span class="overlay-tree-link">Unable to load child pages. Please try again.</span></div></li>';
+      function showInlineError(listItem, message) {
+        var existing = listItem.querySelector(':scope > .overlay-tree-error');
+        if (existing) {
+          existing.remove();
+        }
+        var error = document.createElement('div');
+        error.className = 'overlay-tree-error';
+        error.setAttribute('role', 'alert');
+        error.textContent = message;
+        listItem.appendChild(error);
+      }
+
+      function renderBreadcrumb(parents) {
+        breadcrumb.innerHTML = '';
+        if (!parents || parents.length === 0) {
+          breadcrumb.hidden = true;
+          return;
+        }
+        breadcrumb.hidden = false;
+        for (var i = 0; i < parents.length; i++) {
+          var page = parents[i];
+          var crumb = document.createElement('button');
+          crumb.type = 'button';
+          crumb.className = 'children-pages-breadcrumb-link';
+          crumb.textContent = page.title || 'Untitled';
+          crumb.dataset.pageId = String(page.id);
+          crumb.addEventListener('click', function() {
+            loadContext(Number(this.dataset.pageId));
+          });
+          breadcrumb.appendChild(crumb);
+          if (i < parents.length - 1) {
+            var separator = document.createElement('i');
+            separator.className = 'fa fa-angle-right';
+            separator.setAttribute('aria-hidden', 'true');
+            breadcrumb.appendChild(separator);
+          }
+        }
       }
 
       function renderChildren(payload) {
         listElement.innerHTML = '';
-
-        var parents = [];
-        var currentPage = null;
-        var children = [];
-
-        if (Array.isArray(payload)) {
-          children = payload;
-        } else if (payload && typeof payload === 'object') {
-          parents = Array.isArray(payload.parents) ? payload.parents : [];
-          currentPage = payload.currentPage || null;
-          children = Array.isArray(payload.children) ? payload.children : [];
-        }
-
-        var hasHierarchy = parents.length > 0 || !!currentPage;
-        if (!hasHierarchy && children.length === 0) {
-          renderFallbackMessage();
-          isLoaded = true;
+        filterInput.value = '';
+        if (Array.isArray(payload) || !payload || typeof payload !== 'object') {
+          renderMessage('No child pages available');
           return;
         }
 
-        for (var p = 0; p < parents.length; p++) {
-          var parentNode = Object.assign({}, parents[p], { level: p + 1, isParent: true });
-          listElement.appendChild(createTreeItem(parentNode));
-        }
+        currentPayload = payload;
+        var parents = Array.isArray(payload.parents) ? payload.parents : [];
+        var viewedPage = payload.currentPage;
+        var children = Array.isArray(payload.children) ? payload.children : [];
+        childCache[contextPageId] = children;
 
-        var hierarchyDepth = parents.length;
-        if (currentPage && currentPage.id) {
-          hierarchyDepth += 1;
-          listElement.appendChild(createTreeItem(Object.assign({}, currentPage, {
-            level: hierarchyDepth,
-            isParent: true,
-            isCurrent: true
-          })));
-        }
-
-        if (children.length === 0) {
-          isLoaded = true;
+        if (!viewedPage) {
+          renderMessage('This page is not available in the hierarchy.');
           return;
         }
 
-        var baseLevel = Number(children[0].level || 1);
-        if (baseLevel < 1) {
-          baseLevel = 1;
-        }
-
-        for (var i = 0; i < children.length; i++) {
-          var child = children[i];
-          var normalizedChild = Object.assign({}, child, {
-            level: Math.max(Number(child.level || 1) - baseLevel + 1, 1) + hierarchyDepth
-          });
-          listElement.appendChild(createTreeItem(normalizedChild));
+        var viewedNode = Object.assign({ hasChildren: children.length > 0 }, viewedPage);
+        listElement.appendChild(createTreeItem(viewedNode, children, true));
+        contextTitle.textContent = viewedPage.title || 'Untitled';
+        renderBreadcrumb(parents);
+        upButton.disabled = parents.length === 0;
+        upButton.setAttribute('aria-label', parents.length > 0 ? 'Go up to ' + (parents[parents.length - 1].title || 'parent page') : 'Already at the top level');
+        if (parents.length > 0) {
+          upButton.dataset.pageId = String(parents[parents.length - 1].id);
+          upButton.dataset.pageLink = parents[parents.length - 1].link || '';
+        } else {
+          delete upButton.dataset.pageId;
+          delete upButton.dataset.pageLink;
         }
         isLoaded = true;
+        applyFilter();
       }
 
-      function loadChildren() {
-        if (isLoaded) {
-          return Promise.resolve();
+      function buildHierarchy(nodes) {
+        var roots = [];
+        var stack = [];
+        for (var i = 0; i < nodes.length; i++) {
+          var node = Object.assign({}, nodes[i], { children: [] });
+          var level = Math.max(Number(node.level || 1), 1);
+          stack.length = level;
+          if (level === 1) {
+            roots.push(node);
+          } else if (stack[level - 1]) {
+            stack[level - 1].children.push(node);
+          }
+          stack[level] = node;
         }
-        listElement.innerHTML = '<li class="overlay-tree-item level-1"><div class="overlay-tree-content"><span class="overlay-tree-link">Loading...</span></div></li>';
-        return fetch('${ctx}/json/pages/children?parentId=' + encodeURIComponent(String(pageId)) + '&includeParents=true', {
+        return roots;
+      }
+
+      function renderFullHierarchy(context) {
+        var parents = Array.isArray(context.parents) ? context.parents : [];
+        var viewedPage = context.currentPage;
+        if (!viewedPage) {
+          renderMessage('This page is not available in the hierarchy.');
+          return;
+        }
+
+        var expandedIds = {};
+        for (var p = 0; p < parents.length; p++) {
+          expandedIds[parents[p].id] = true;
+        }
+        expandedIds[viewedPage.id] = true;
+
+        var roots = buildHierarchy(fullHierarchy);
+        function markExpanded(nodes) {
+          for (var i = 0; i < nodes.length; i++) {
+            nodes[i].isExpanded = expandedIds[nodes[i].id] === true;
+            markExpanded(nodes[i].children);
+          }
+        }
+        markExpanded(roots);
+
+        listElement.innerHTML = '';
+        for (var r = 0; r < roots.length; r++) {
+          listElement.appendChild(createTreeItem(roots[r], roots[r].children, roots[r].isExpanded));
+        }
+        currentPayload = context;
+        contextTitle.textContent = viewedPage.title || 'Untitled';
+        renderBreadcrumb(parents);
+        upButton.disabled = parents.length === 0;
+        upButton.setAttribute('aria-label', parents.length > 0 ? 'Go up to ' + (parents[parents.length - 1].title || 'parent page') : 'Already at the top level');
+        if (parents.length > 0) {
+          upButton.dataset.pageId = String(parents[parents.length - 1].id);
+          upButton.dataset.pageLink = parents[parents.length - 1].link || '';
+        } else {
+          delete upButton.dataset.pageId;
+          delete upButton.dataset.pageLink;
+        }
+        isLoaded = true;
+        applyFilter();
+
+        var currentItem = listElement.querySelector('[data-page-id="' + viewedPage.id + '"]');
+        if (currentItem) {
+          setTimeout(function() {
+            currentItem.scrollIntoView({ block: 'center' });
+          }, 0);
+        }
+      }
+
+      function applyFilter() {
+        var query = filterInput.value.trim().toLowerCase();
+        var items = listElement.querySelectorAll('.overlay-tree-item');
+        for (var i = items.length - 1; i >= 0; i--) {
+          var item = items[i];
+          var ownLink = item.querySelector(':scope > .overlay-tree-content > .overlay-tree-link');
+          var ownText = ownLink ? ownLink.childNodes[0].nodeValue.toLowerCase() : '';
+          var descendantMatches = item.querySelector('.overlay-tree-item:not([hidden])');
+          item.hidden = !!query && ownText.indexOf(query) === -1 && !descendantMatches;
+          if (!item.hidden && query) {
+            var group = item.querySelector(':scope > .overlay-tree-children');
+            if (group) {
+              group.hidden = false;
+            }
+          }
+        }
+        if (!query) {
+          for (var j = 0; j < items.length; j++) {
+            var toggle = items[j].querySelector(':scope > .overlay-tree-content > .overlay-tree-toggle');
+            var group = items[j].querySelector(':scope > .overlay-tree-children');
+            if (toggle && group) {
+              group.hidden = toggle.getAttribute('aria-expanded') !== 'true';
+            }
+          }
+        }
+      }
+
+      function loadDirectChildren(parentPageId) {
+        if (Object.prototype.hasOwnProperty.call(childCache, parentPageId)) {
+          return Promise.resolve(childCache[parentPageId]);
+        }
+        return requestPageChildren(parentPageId)
+          .then(function(data) {
+            var children = Array.isArray(data) ? data : (data.children || []);
+            childCache[parentPageId] = children;
+            return children;
+          });
+      }
+
+      function requestPageChildren(parentPageId, fullHierarchy) {
+        var query = parentPageId > 0 ? 'parentId=' + encodeURIComponent(String(parentPageId)) : 'parentId=0';
+        query += '&includeParents=true';
+        if (fullHierarchy) {
+          query += '&fullHierarchy=true';
+        } else {
+          query += '&directChildrenOnly=true';
+        }
+        return fetch('${ctx}/json/pages/children?' + query, {
           method: 'GET',
           headers: { 'Accept': 'application/json' }
         })
-          .then(function(response) { return response.json(); })
+          .then(function(response) {
+            if (!response.ok) {
+              throw new Error('Request failed');
+            }
+            return response.json();
+          })
           .then(function(data) {
             if (!data || data.status !== 'ok' || data.data == null) {
-              renderLoadErrorMessage();
-              return;
+              throw new Error('Invalid response');
             }
-            renderChildren(data.data);
-          })
-          .catch(function() { renderLoadErrorMessage(); });
+            return data.data;
+          });
       }
 
-      setOpenState(false);
+      function loadContext(parentPageId) {
+        contextPageId = parentPageId;
+        renderMessage('Loading pages...');
+        return requestPageChildren(contextPageId)
+          .then(function(data) {
+            if (fullHierarchy.length > 0) {
+              renderFullHierarchy(data);
+            } else {
+              renderChildren(data);
+            }
+          })
+          .catch(function() {
+            renderMessage('Unable to load pages. Please try again.');
+          });
+      }
+
+      function initialLoad() {
+        if (isLoaded && currentPayload) {
+          return Promise.resolve();
+        }
+        return Promise.all([
+          requestPageChildren(pageId, false),
+          requestPageChildren(-1, true)
+        ])
+          .then(function(results) {
+            fullHierarchy = Array.isArray(results[1].children) ? results[1].children : [];
+            renderFullHierarchy(results[0]);
+          })
+          .catch(function() {
+            renderMessage('Unable to load pages. Please try again.');
+          });
+      }
+
+      setOpenState(false, false);
 
       trigger.addEventListener('click', function() {
         var isOpen = trigger.getAttribute('aria-expanded') === 'true';
@@ -195,16 +504,31 @@
           setOpenState(false);
           return;
         }
-        loadChildren().then(function() {
+        initialLoad().then(function() {
           setOpenState(true);
         });
       });
 
       closeButton.addEventListener('click', function() { setOpenState(false); });
       backdrop.addEventListener('click', function() { setOpenState(false); });
-      document.addEventListener('keydown', function(event) {
-        if (event.key === 'Escape') { setOpenState(false); }
+      upButton.addEventListener('click', function() {
+        if (upButton.dataset.pageLink) {
+          preserveOpenStateForNavigation();
+          window.location.href = upButton.dataset.pageLink;
+        }
       });
+      filterInput.addEventListener('input', applyFilter);
+      document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape' && panel.classList.contains('is-open')) {
+          setOpenState(false);
+        }
+      });
+
+      if (shouldRestoreOpenState()) {
+        initialLoad().then(function() {
+          setOpenState(true);
+        });
+      }
     })();
   });
 </script>
