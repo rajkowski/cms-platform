@@ -1268,6 +1268,57 @@ describe('Visual page editor selection controls', () => {
     );
   });
 
+  test('column properties keep only one size class per breakpoint', () => {
+    document.body.innerHTML = `
+      <div id="properties-content"></div>
+      <div data-row-id="row-1">
+        <div data-column-id="col-1"></div>
+      </div>
+    `;
+    const column = {
+      id: 'col-1',
+      cssClass: 'small-12 medium-2 medium-5 large-auto large-4 cell',
+      hr: false,
+      sticky: false
+    };
+    const row = { id: 'row-1', columns: [column] };
+    const updateColumnClass = jest.fn();
+    const editor = {
+      getLayoutManager: () => ({
+        getRow: () => row,
+        updateColumnClass
+      }),
+      getCanvasController: () => ({
+        renderRow: jest.fn()
+      }),
+      saveToHistory: jest.fn()
+    };
+    const panel = new PropertiesPanel(editor);
+    panel.content = document.getElementById('properties-content');
+    document.querySelector('[data-column-id="col-1"]').scrollIntoView = jest.fn();
+
+    panel.showColumnProperties('row-1', 'col-1');
+
+    expect(updateColumnClass).toHaveBeenCalledWith(
+      'row-1',
+      'col-1',
+      'small-12 medium-2 large-auto cell'
+    );
+    expect(document.getElementById('column-size-medium').value).toBe('medium-2');
+    expect(document.getElementById('column-size-large').value).toBe('large-auto');
+    expect(document.getElementById('column-css-custom').value).toBe('cell');
+
+    const custom = document.getElementById('column-css-custom');
+    custom.value = 'cell small-3 medium-auto large-6 rounded';
+    custom.dispatchEvent(new Event('input', { bubbles: true }));
+
+    expect(updateColumnClass).toHaveBeenLastCalledWith(
+      'row-1',
+      'col-1',
+      'small-12 medium-2 large-auto cell rounded'
+    );
+  });
+
   test('opening row properties does not rewrite the layout or history', () => {
     document.body.innerHTML = `
       <div id="properties-content"></div>

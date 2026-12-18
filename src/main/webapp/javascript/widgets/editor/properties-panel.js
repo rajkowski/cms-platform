@@ -543,6 +543,7 @@ class PropertiesPanel {
     
     // Parse current CSS classes
     const cssClasses = (column.cssClass || '').split(' ').filter(c => c.trim());
+    const isColumnSizeClass = cssClass => /^(?:small|medium|large)-(?:\d+|auto|shrink)$/.test(cssClass);
     
     // Size options (small, medium, large)
     const sizeOptions = [
@@ -642,7 +643,21 @@ class PropertiesPanel {
     const handledClasses = [smallClass, mediumClass, largeClass, smallOrderClass, mediumOrderClass, largeOrderClass, paddingTopClass, paddingBottomClass, calloutClass, calloutBorderClass, alignment]
       .filter(c => c)
       .flatMap(c => c.split(' '));
-    const unhandledClasses = cssClasses.filter(c => !handledClasses.includes(c)).join(' ');
+    const unhandledClasses = cssClasses
+      .filter(c => !handledClasses.includes(c) && !isColumnSizeClass(c))
+      .join(' ');
+    const hasDuplicateColumnSize = ['small', 'medium', 'large'].some(size =>
+      cssClasses.filter(cssClass => cssClass.startsWith(`${size}-`) && isColumnSizeClass(cssClass)).length > 1
+    );
+    if (hasDuplicateColumnSize && this.editor?.getLayoutManager) {
+      const canonicalClasses = [
+        smallClass,
+        mediumClass,
+        largeClass,
+        ...cssClasses.filter(cssClass => !isColumnSizeClass(cssClass))
+      ].filter(Boolean).join(' ');
+      this.editor.getLayoutManager().updateColumnClass(rowId, columnId, canonicalClasses);
+    }
 
     const getSizeLabel = (size, fallback) => {
       if (!size) return fallback;
@@ -802,7 +817,13 @@ class PropertiesPanel {
       const callout = document.getElementById('column-callout')?.value || '';
       const calloutBorder = document.getElementById('column-callout-border')?.value || '';
       const alignment = document.getElementById('column-alignment')?.value || '';
-      const custom = document.getElementById('column-css-custom')?.value.trim() || '';
+      const customInput = document.getElementById('column-css-custom');
+      const rawCustom = customInput?.value || '';
+      const customClasses = rawCustom.split(/\s+/).filter(Boolean);
+      const custom = customClasses.filter(cssClass => !isColumnSizeClass(cssClass)).join(' ');
+      if (customInput && customClasses.some(isColumnSizeClass)) {
+        customInput.value = custom;
+      }
       
       const classes = [
         small,
@@ -3211,7 +3232,10 @@ class PropertiesPanel {
     const paddingBottom = document.getElementById('column-padding-bottom')?.value || '';
     const callout = document.getElementById('column-callout')?.value || '';
     const calloutBorder = document.getElementById('column-callout-border')?.value || '';
-    const custom = document.getElementById('column-css-custom')?.value.trim() || '';
+    const custom = (document.getElementById('column-css-custom')?.value || '')
+      .split(/\s+/)
+      .filter(cssClass => cssClass && !/^(?:small|medium|large)-(?:\d+|auto|shrink)$/.test(cssClass))
+      .join(' ');
     const hrCheckbox = document.getElementById('column-hr');
     const stickyCheckbox = document.getElementById('column-sticky');
     
