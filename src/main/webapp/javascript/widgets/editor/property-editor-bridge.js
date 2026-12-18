@@ -235,19 +235,30 @@ class PropertyEditorBridge {
         this._showUserError('Editor canvas is not available. Please refresh the page.');
         return false;
       }
-      
+
+      const layoutManager = editor.getLayoutManager ? editor.getLayoutManager() : null;
+      const structure = layoutManager && layoutManager.getStructure ? layoutManager.getStructure() : null;
+      const layoutRow = structure && Array.isArray(structure.rows)
+        ? structure.rows.find(item =>
+            Array.isArray(item.columns) && item.columns.some(column => column.id === canvasColumnId))
+        : null;
+      const actualRowId = layoutRow ? layoutRow.id : canvasRowId;
+
       // Find the column element in the main canvas
       // Main canvas uses data-column-id attribute
       const canvas = canvasController.canvas || document;
-      let columnElement = canvasRowId
-        ? canvas.querySelector(`[data-row-id="${canvasRowId}"] [data-column-id="${canvasColumnId}"]`)
+      let columnElement = actualRowId
+        ? canvas.querySelector(`[data-row-id="${actualRowId}"] [data-column-id="${canvasColumnId}"]`)
         : canvas.querySelector(`[data-column-id="${canvasColumnId}"]`);
-      if (!columnElement && editor.getLayoutManager) {
-        const row = editor.getLayoutManager().getRow(canvasRowId);
+      columnElement = columnElement || canvas.querySelector(`[data-column-id="${canvasColumnId}"]`);
+      if (!columnElement && layoutManager) {
+        const row = layoutManager.getRow ? layoutManager.getRow(actualRowId) : layoutRow;
         const columnInLayout = row && row.columns.find(item => item.id === canvasColumnId);
         if (columnInLayout && canvasController.renderLayout) {
-          canvasController.renderLayout(editor.getLayoutManager().getStructure());
-          columnElement = canvasController.canvas.querySelector(`[data-row-id="${canvasRowId}"] [data-column-id="${canvasColumnId}"]`);
+          canvasController.renderLayout(layoutManager.getStructure());
+          columnElement = actualRowId
+            ? canvasController.canvas.querySelector(`[data-row-id="${actualRowId}"] [data-column-id="${canvasColumnId}"]`)
+            : canvasController.canvas.querySelector(`[data-column-id="${canvasColumnId}"]`);
         }
       }
       if (!columnElement) {
@@ -257,17 +268,10 @@ class PropertyEditorBridge {
         return false;
       }
       
-      // If canvasRowId is not provided, find it from the column element
-      let actualRowId = canvasRowId;
-      if (!actualRowId) {
-        // Try to find parent row element (using data-row-id)
-        const rowElement = columnElement.closest('[data-row-id]');
-        if (rowElement) {
-          actualRowId = rowElement.getAttribute('data-row-id');
-        }
-      }
-      
-      if (!actualRowId) {
+      const rowElement = columnElement.closest('[data-row-id]');
+      const resolvedRowId = rowElement ? rowElement.getAttribute('data-row-id') : actualRowId;
+
+      if (!resolvedRowId) {
         console.error('PropertyEditorBridge: Could not determine row ID for column:', canvasColumnId);
         this._handleError('Could not find row for column', new Error(`Row not found for column ${canvasColumnId}`));
         this._showUserError('Could not locate the parent row for this column.');
@@ -277,7 +281,7 @@ class PropertyEditorBridge {
       // Use the canvas controller to select the element
       const context = {
         type: 'column',
-        rowId: actualRowId,
+        rowId: resolvedRowId,
         columnId: canvasColumnId
       };
       

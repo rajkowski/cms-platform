@@ -16,6 +16,8 @@ const HoverOverlay = new Function(`${hoverOverlaySource}\nreturn HoverOverlay;`)
 const previewHoverManagerSource = readFileSync(join(editorRoot, 'javascript/widgets/editor/preview-hover-manager.js'), 'utf8');
 const propertiesPanelSource = readFileSync(join(editorRoot, 'javascript/widgets/editor/properties-panel.js'), 'utf8');
 const PropertiesPanel = new Function(`${propertiesPanelSource}\nreturn PropertiesPanel;`)();
+const propertyEditorBridgeSource = readFileSync(join(editorRoot, 'javascript/widgets/editor/property-editor-bridge.js'), 'utf8');
+const PropertyEditorBridge = new Function(`${propertyEditorBridgeSource}\nreturn PropertyEditorBridge;`)();
 const pageEditorSource = readFileSync(join(editorRoot, 'javascript/widgets/editor/editor-main.js'), 'utf8');
 const PageEditor = new Function(`${pageEditorSource}\nreturn PageEditor;`)();
 const inlineContentEditorSource = readFileSync(join(editorRoot, 'javascript/widgets/editor/inline-preview-content-editor.js'), 'utf8');
@@ -25,6 +27,7 @@ const iframeBridgeSource = readFileSync(join(editorRoot, 'javascript/widgets/edi
 describe('Visual page editor selection controls', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
+    delete window.pageEditor;
   });
 
   test('edits the page full-page class from Page Properties', () => {
@@ -310,6 +313,42 @@ describe('Visual page editor selection controls', () => {
     expect(propertiesPanel.show).toHaveBeenCalledWith(
       expect.objectContaining({ widgetId: 'widget-1' }),
       true
+    );
+  });
+
+  test('selects an empty preview column when its preview row ID is stale', () => {
+    document.body.innerHTML = `
+      <div id="editor-canvas">
+        <div class="canvas-row" data-row-id="row-1">
+          <div class="canvas-column" data-column-id="col-2" data-row-id="row-1"></div>
+        </div>
+      </div>
+    `;
+    const column = document.querySelector('[data-column-id="col-2"]');
+    const canvasController = {
+      canvas: document.getElementById('editor-canvas'),
+      selectElement: jest.fn()
+    };
+    const structure = {
+      rows: [{
+        id: 'row-1',
+        columns: [{ id: 'col-1', widgets: [] }, { id: 'col-2', widgets: [] }]
+      }]
+    };
+    window.pageEditor = {
+      getCanvasController: () => canvasController,
+      getLayoutManager: () => ({
+        getStructure: () => structure,
+        getRow: rowId => structure.rows.find(row => row.id === rowId)
+      })
+    };
+
+    const bridge = new PropertyEditorBridge({});
+    expect(bridge.openColumnProperties('col-2', 'row-stale')).toBe(true);
+    expect(canvasController.selectElement).toHaveBeenCalledWith(
+      column,
+      { type: 'column', rowId: 'row-1', columnId: 'col-2' },
+      { skipPreviewRefresh: true, showControls: false }
     );
   });
 
