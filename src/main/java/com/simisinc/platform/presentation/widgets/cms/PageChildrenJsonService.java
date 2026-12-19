@@ -24,6 +24,7 @@ import org.apache.commons.lang3.math.NumberUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
+import com.simisinc.platform.application.cms.ValidateUserAccessToWebPageCommand;
 import com.simisinc.platform.application.json.JsonCommand;
 import com.simisinc.platform.domain.model.cms.PageTreeNode;
 import com.simisinc.platform.domain.model.cms.WebPage;
@@ -31,9 +32,9 @@ import com.simisinc.platform.domain.model.cms.WebPageHierarchy;
 import com.simisinc.platform.infrastructure.persistence.cms.WebPageHierarchyRepository;
 import com.simisinc.platform.infrastructure.persistence.cms.WebPageRepository;
 import com.simisinc.platform.presentation.controller.JsonServiceContext;
+import com.simisinc.platform.presentation.controller.UserSession;
 import com.simisinc.platform.presentation.services.GenericJsonService;
 import com.zeroio.platform.application.cms.LoadPageTreeCommand;
-import com.zeroio.platform.infrastructure.permission.Permission;
 
 /**
  * Handles JSON/AJAX GET requests for /json/pages/children endpoint
@@ -69,18 +70,23 @@ public class PageChildrenJsonService extends GenericJsonService {
       boolean includeParents = "true".equalsIgnoreCase(context.getParameter("includeParents"));
       boolean directChildrenOnly = "true".equalsIgnoreCase(context.getParameter("directChildrenOnly"));
       boolean fullHierarchy = "true".equalsIgnoreCase(context.getParameter("fullHierarchy"));
+      UserSession userSession = context.getUserSession();
 
-      // Load child pages using LoadPageTreeCommand, based on user permissions
-      List<PageTreeNode> children;
-      boolean canViewAllPages = Permission.check("cms.page.children", context.getUserSession());
-      if (fullHierarchy) {
-        children = LoadPageTreeCommand.loadPageTree(parentId, 0, !canViewAllPages);
-      } else if (canViewAllPages) {
-        // Full permission - load all child pages
-        children = LoadPageTreeCommand.loadPageTree(parentId);
+      WebPage currentPage = parentId > 0 ? WebPageRepository.findById(parentId) : null;
+      boolean parentIsAvailable = parentId < 1 || isPublishedAndAccessible(currentPage, userSession);
+      List<PageTreeNode> children = new ArrayList<>();
+      if (parentIsAvailable) {
+        if (fullHierarchy) {
+          children = LoadPageTreeCommand.loadPageTree(parentId, 0, true);
+        } else {
+          children = LoadPageTreeCommand.loadPageTree(parentId, directChildrenOnly ? 1 : 5, true);
+        }
+        children = filterPublishedAndAccessibleNodes(children, userSession);
+        if (fullHierarchy) {
+          updateHasChildren(children);
+        }
       } else {
-        // Limited permission - filter out unpublished pages
-        children = LoadPageTreeCommand.loadPageTree(parentId, directChildrenOnly ? 1 : 5, true);
+        currentPage = null;
       }
 
       if (!includeParents) {
@@ -88,12 +94,8 @@ public class PageChildrenJsonService extends GenericJsonService {
       }
 
       List<WebPage> parentChain = new ArrayList<>();
-      WebPage currentPage = null;
-      if (parentId > 0) {
-        currentPage = WebPageRepository.findById(parentId);
-      }
       if (currentPage != null) {
-        parentChain = getAncestorsFromHierarchyPath(currentPage.getId());
+        parentChain = filterPublishedAndAccessiblePages(getAncestorsFromHierarchyPath(currentPage.getId()), userSession);
       }
 
       StringBuilder json = new StringBuilder();
@@ -108,6 +110,49 @@ public class PageChildrenJsonService extends GenericJsonService {
     } catch (Exception e) {
       LOG.error("Error loading page children: " + e.getMessage(), e);
       return context.writeError(e.getMessage());
+    }
+  }
+
+  private List<PageTreeNode> filterPublishedAndAccessibleNodes(List<PageTreeNode> nodes, UserSession userSession) {
+    List<PageTreeNode> availableNodes = new ArrayList<>();
+    int excludedSubtreeLevel = -1;
+    for (PageTreeNode node : nodes) {
+      if (excludedSubtreeLevel > -1 && node.getLevel() <= excludedSubtreeLevel) {
+        excludedSubtreeLevel = -1;
+      }
+      if (excludedSubtreeLevel > -1) {
+        continue;
+      }
+
+      WebPage page = WebPageRepository.findById(node.getId());
+      if (!isPublishedAndAccessible(page, userSession)) {
+        excludedSubtreeLevel = node.getLevel();
+        continue;
+      }
+      availableNodes.add(node);
+    }
+    return availableNodes;
+  }
+
+  private List<WebPage> filterPublishedAndAccessiblePages(List<WebPage> pages, UserSession userSession) {
+    List<WebPage> availablePages = new ArrayList<>();
+    for (WebPage page : pages) {
+      if (isPublishedAndAccessible(page, userSession)) {
+        availablePages.add(page);
+      }
+    }
+    return availablePages;
+  }
+
+  private boolean isPublishedAndAccessible(WebPage page, UserSession userSession) {
+    return page != null && page.isEnabled() && !page.getDraft()
+        && ValidateUserAccessToWebPageCommand.hasAccess(page.getLink(), userSession);
+  }
+
+  private void updateHasChildren(List<PageTreeNode> nodes) {
+    for (int i = 0; i < nodes.size(); i++) {
+      PageTreeNode node = nodes.get(i);
+      node.setHasChildren(i + 1 < nodes.size() && nodes.get(i + 1).getLevel() > node.getLevel());
     }
   }
 

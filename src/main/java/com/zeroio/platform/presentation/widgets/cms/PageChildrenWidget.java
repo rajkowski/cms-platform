@@ -21,8 +21,11 @@ import java.util.List;
 import org.apache.commons.lang3.StringUtils;
 
 import com.simisinc.platform.application.cms.LoadWebPageCommand;
+import com.simisinc.platform.application.cms.ValidateUserAccessToWebPageCommand;
 import com.simisinc.platform.domain.model.cms.PageTreeNode;
 import com.simisinc.platform.domain.model.cms.WebPage;
+import com.simisinc.platform.infrastructure.persistence.cms.WebPageRepository;
+import com.simisinc.platform.presentation.controller.UserSession;
 import com.simisinc.platform.presentation.controller.WidgetContext;
 import com.simisinc.platform.presentation.widgets.GenericWidget;
 import com.zeroio.platform.application.cms.LoadPageTreeCommand;
@@ -105,20 +108,16 @@ public class PageChildrenWidget extends GenericWidget {
    */
   private boolean prepareChildrenData(WidgetContext context, boolean useRootParent) {
     Integer maxDepth = (Integer) context.getRequest().getAttribute(PARAM_MAX_DEPTH);
-    Boolean filterPublished = (Boolean) context.getRequest().getAttribute(PARAM_FILTER_PUBLISHED);
 
     if (maxDepth == null || maxDepth < 1) {
       maxDepth = 1;
     }
 
-    if (filterPublished == null) {
-      filterPublished = true;
-    }
-
     List<PageTreeNode> nodes = null;
+    UserSession userSession = context.getUserSession();
     if (useRootParent) {
       // useRootParent uses parentId = -1
-      nodes = LoadPageTreeCommand.loadPageTree(-1, maxDepth, filterPublished);
+      nodes = LoadPageTreeCommand.loadPageTree(-1, maxDepth, true);
     } else {
       // Based on the current page
       String effectivePageLink = context.getRequest().getPagePath();
@@ -131,15 +130,19 @@ public class PageChildrenWidget extends GenericWidget {
 
       // Verify the page
       WebPage page = LoadWebPageCommand.loadByLink(effectivePageLink);
-      long pageId = page != null ? page.getId() : -1;
-      if (pageId == -1) {
+      if (page == null) {
         LOG.debug("No page found for link: " + effectivePageLink);
+        return false;
+      }
+      if (!isPublishedAndAccessible(page, userSession)) {
+        LOG.debug("Page is unavailable for this user: " + effectivePageLink);
         return false;
       }
 
       // Load the tree
-      nodes = LoadPageTreeCommand.loadPageTree(pageId, maxDepth, filterPublished);
+      nodes = LoadPageTreeCommand.loadPageTree(page.getId(), maxDepth, true);
     }
+    nodes = filterPublishedAndAccessibleNodes(nodes, userSession);
 
     List<PageHierarchyItem> hierarchyItems = new ArrayList<>();
     for (int i = 0; i < nodes.size(); i++) {
@@ -168,6 +171,32 @@ public class PageChildrenWidget extends GenericWidget {
     // Set the prepared children list as a request attribute
     context.getRequest().setAttribute("childPages", hierarchyItems);
     return true;
+  }
+
+  private List<PageTreeNode> filterPublishedAndAccessibleNodes(List<PageTreeNode> nodes, UserSession userSession) {
+    List<PageTreeNode> availableNodes = new ArrayList<>();
+    int excludedSubtreeLevel = -1;
+    for (PageTreeNode node : nodes) {
+      if (excludedSubtreeLevel > -1 && node.getLevel() <= excludedSubtreeLevel) {
+        excludedSubtreeLevel = -1;
+      }
+      if (excludedSubtreeLevel > -1) {
+        continue;
+      }
+
+      WebPage page = WebPageRepository.findById(node.getId());
+      if (!isPublishedAndAccessible(page, userSession)) {
+        excludedSubtreeLevel = node.getLevel();
+        continue;
+      }
+      availableNodes.add(node);
+    }
+    return availableNodes;
+  }
+
+  private boolean isPublishedAndAccessible(WebPage page, UserSession userSession) {
+    return page != null && page.isEnabled() && !page.getDraft()
+        && ValidateUserAccessToWebPageCommand.hasAccess(page.getLink(), userSession);
   }
 
   private boolean isLastSibling(List<PageTreeNode> nodes, int currentIndex) {
