@@ -260,10 +260,10 @@
         link.href = node.link || '#';
         if (node.id === pageId) {
           link.setAttribute('aria-current', 'page');
-          var badge = document.createElement('span');
+          <%-- var badge = document.createElement('span');
           badge.className = 'overlay-tree-current-badge';
           badge.textContent = 'Current page';
-          link.appendChild(badge);
+          link.appendChild(badge); --%>
         }
 
         content.appendChild(toggle);
