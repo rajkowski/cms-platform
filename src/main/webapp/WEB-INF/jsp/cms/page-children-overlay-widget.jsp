@@ -70,6 +70,7 @@
       var filterInput = document.getElementById('global-child-pages-filter');
       var pageId = Number('${masterWebPage.id}');
       var isLoaded = false;
+      var loadingPromise = null;
       var contextPageId = pageId;
       var currentPayload = null;
       var childCache = {};
@@ -561,17 +562,33 @@
         if (isLoaded && currentPayload) {
           return Promise.resolve();
         }
-        return Promise.all([
-          requestPageChildren(pageId, false),
-          requestPageChildren(-1, true)
-        ])
+        if (loadingPromise) {
+          return loadingPromise;
+        }
+        renderMessage('Loading pages...');
+        var contextRequest = requestPageChildren(pageId, false)
+          .then(function(data) {
+            renderChildren(data);
+            return data;
+          });
+        var hierarchyRequest = requestPageChildren(-1, true)
+          .then(function(data) {
+            fullHierarchy = Array.isArray(data.children) ? data.children : [];
+            return data;
+          });
+        loadingPromise = Promise.all([contextRequest, hierarchyRequest])
           .then(function(results) {
-            fullHierarchy = Array.isArray(results[1].children) ? results[1].children : [];
             renderFullHierarchy(results[0]);
           })
           .catch(function() {
-            renderMessage('Unable to load pages. Please try again.');
+            if (!isLoaded || !currentPayload) {
+              renderMessage('Unable to load pages. Please try again.');
+            }
+          })
+          .then(function() {
+            loadingPromise = null;
           });
+        return loadingPromise;
       }
 
       setOpenState(false);
@@ -582,9 +599,8 @@
           setOpenState(false, true, true);
           return;
         }
-        initialLoad().then(function() {
-          setOpenState(true, true, true);
-        });
+        setOpenState(true, true, true);
+        initialLoad();
       });
 
       closeButton.addEventListener('click', function() { setOpenState(false, true, true); });
@@ -616,7 +632,6 @@
 
       if (shouldRestoreOpenState()) {
         resetScrollAfterPanelNavigation();
-        renderMessage('Loading pages...');
         setOpenState(true, false, false);
         initialLoad();
       }
