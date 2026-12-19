@@ -14,7 +14,7 @@
   ~ limitations under the License.
   ~
   ~ Page Children Overlay - body include (HTML + JS)
-  ~ Included by main.jsp before </body> when site.pageChildren.overlay.enabled is true
+  ~ Included by main.jsp before </body> for logged-in users when site.pageChildren.overlay.enabled is true
   --%>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
@@ -29,7 +29,7 @@
 <div id="global-child-pages-panel" class="children-pages-panel hide-for-print" role="complementary" aria-label="Child Pages" aria-hidden="true" hidden>
   <div class="children-pages-panel-header">
     <div>
-      <p class="children-pages-eyebrow">Site navigation</p>
+      <p class="children-pages-eyebrow">Site index</p>
       <h3 class="children-pages-title">Explore pages</h3>
     </div>
     <button class="children-pages-close" type="button" aria-label="Close page navigation">

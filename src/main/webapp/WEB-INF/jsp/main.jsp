@@ -364,7 +364,7 @@
     </g:compress>
   </c:if>
   <%-- Page Children Overlay Widget --%>
-  <c:if test="${isPreviewMode ne 'true' && sitePropertyMap['site.pageChildren.overlay.enabled'] eq 'true' && !fn:startsWith(pageRenderInfo.name, '/admin') && !fn:startsWith(pageRenderInfo.name, '/content-editor')}">
+  <c:if test="${userSession.loggedIn && isPreviewMode ne 'true' && sitePropertyMap['site.pageChildren.overlay.enabled'] eq 'true' && !fn:startsWith(pageRenderInfo.name, '/admin') && !fn:startsWith(pageRenderInfo.name, '/content-editor')}">
       <script>
         (function() {
           try {
@@ -446,7 +446,7 @@
   </c:if>
   <%-- Render the page --%>
   <jsp:include page="${PageBody}" flush="true"/>
-  <c:if test="${sitePropertyMap['site.pageChildren.overlay.enabled'] eq 'true' && !fn:startsWith(pageRenderInfo.name, '/admin') && !fn:startsWith(pageRenderInfo.name, '/content-editor')}">
+  <c:if test="${userSession.loggedIn && isPreviewMode ne 'true' && sitePropertyMap['site.pageChildren.overlay.enabled'] eq 'true' && !fn:startsWith(pageRenderInfo.name, '/admin') && !fn:startsWith(pageRenderInfo.name, '/content-editor')}">
     <%@ include file="/WEB-INF/jsp/cms/page-children-overlay-widget.jsp" %>
   </c:if>
   <%-- Site Confirmation Modal --%>
