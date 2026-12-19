@@ -1694,6 +1694,88 @@ a.read-more {
   box-shadow: 0 10px 24px rgba(20, 33, 61, 0.06);
 }
 
+.page-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  left: 50%;
+  max-width: 75rem;
+  padding: 0 1rem;
+  pointer-events: none;
+  position: fixed;
+  top: 1rem;
+  transform: translateX(-50%);
+  width: 100%;
+  z-index: 1005;
+}
+
+.callout.page-message {
+  --page-message-accent: var(--theme-primary-background-color);
+  align-items: center;
+  background-color: color-mix(in srgb, var(--page-message-accent) 12%, var(--theme-surface-background-color));
+  border: 1px solid color-mix(in srgb, var(--page-message-accent) 38%, var(--theme-surface-background-color));
+  border-radius: 12px;
+  color: var(--theme-body-text-color);
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  min-height: 3.25rem;
+  opacity: 1;
+  padding: 0.75rem 3.5rem;
+  pointer-events: auto;
+  position: relative;
+  transform: translateY(0);
+  transition: opacity 200ms ease, transform 200ms ease;
+  width: 100%;
+}
+
+.callout.page-message.is-dismissing {
+  opacity: 0;
+  transform: translateY(-0.75rem);
+}
+
+.callout.page-message.success {
+  --page-message-accent: var(--theme-success-background-color);
+}
+
+.callout.page-message.warning {
+  --page-message-accent: var(--theme-warning-background-color);
+}
+
+.callout.page-message.alert {
+  --page-message-accent: var(--theme-alert-background-color);
+}
+
+.callout.page-message .page-message-text {
+  font-size: 1.05rem;
+  line-height: 1.4;
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.callout.page-message .page-message-close {
+  align-items: center;
+  border-radius: 50%;
+  color: color-mix(in srgb, var(--theme-body-text-color) 58%, transparent);
+  display: inline-flex;
+  font-size: 1.65rem;
+  height: 2rem;
+  justify-content: center;
+  line-height: 1;
+  padding: 0;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2rem;
+}
+
+.callout.page-message .page-message-close:hover,
+.callout.page-message .page-message-close:focus {
+  background-color: color-mix(in srgb, var(--page-message-accent) 12%, transparent);
+  color: var(--theme-body-text-color);
+}
+
 .callout.box {
   --border: rgba(23, 43, 77, 0.12);
   border: 1px solid var(--border);
