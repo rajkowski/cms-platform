@@ -73,6 +73,7 @@
       var loadingPromise = null;
       var contextPageId = pageId;
       var currentPayload = null;
+      var breadcrumbContextKey = null;
       var childCache = {};
       var fullHierarchy = [];
       var restoreStateKey = 'cms-page-navigation-restore';
@@ -346,6 +347,13 @@
       }
 
       function renderBreadcrumb(parents) {
+        var contextKey = JSON.stringify((parents || []).map(function(page) {
+          return [page.id, page.title, page.link];
+        }));
+        if (contextKey === breadcrumbContextKey) {
+          return;
+        }
+        breadcrumbContextKey = contextKey;
         breadcrumb.innerHTML = '';
         if (!parents || parents.length === 0) {
           breadcrumb.hidden = true;
@@ -426,6 +434,7 @@
       }
 
       function renderFullHierarchy(context) {
+        var contextAlreadyRendered = currentPayload === context;
         var parents = Array.isArray(context.parents) ? context.parents : [];
         var viewedPage = context.currentPage;
         if (!viewedPage) {
@@ -453,16 +462,18 @@
           listElement.appendChild(createTreeItem(roots[r], roots[r].children, roots[r].isExpanded));
         }
         currentPayload = context;
-        contextTitle.textContent = viewedPage.title || 'Untitled';
-        renderBreadcrumb(parents);
-        upButton.disabled = parents.length === 0;
-        upButton.setAttribute('aria-label', parents.length > 0 ? 'Go up to ' + (parents[parents.length - 1].title || 'parent page') : 'Already at the top level');
-        if (parents.length > 0) {
-          upButton.dataset.pageId = String(parents[parents.length - 1].id);
-          upButton.dataset.pageLink = parents[parents.length - 1].link || '';
-        } else {
-          delete upButton.dataset.pageId;
-          delete upButton.dataset.pageLink;
+        if (!contextAlreadyRendered) {
+          contextTitle.textContent = viewedPage.title || 'Untitled';
+          renderBreadcrumb(parents);
+          upButton.disabled = parents.length === 0;
+          upButton.setAttribute('aria-label', parents.length > 0 ? 'Go up to ' + (parents[parents.length - 1].title || 'parent page') : 'Already at the top level');
+          if (parents.length > 0) {
+            upButton.dataset.pageId = String(parents[parents.length - 1].id);
+            upButton.dataset.pageLink = parents[parents.length - 1].link || '';
+          } else {
+            delete upButton.dataset.pageId;
+            delete upButton.dataset.pageLink;
+          }
         }
         isLoaded = true;
         applyFilter();
