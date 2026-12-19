@@ -288,9 +288,12 @@ public class PageServlet extends HttpServlet {
       } else {
         LOG.debug("No global stylesheet.");
       }
-      // Determine if the current webPage has an additional custom stylesheet (or if one was posted with the page)
-      if (false) {
-        // @todo Prepare the temporary css
+      // A posted preview stylesheet is transient and deliberately replaces the persisted page stylesheet.
+      String previewCss = request.getParameter("previewCss");
+      if (previewCss != null) {
+        previewCss = StringUtils.substring(previewCss, 0, 100000)
+            .replaceAll("(?i)</\\s*style\\b", "<\\\\/style");
+        request.setAttribute("previewCss", previewCss);
       } else if (currentWebPage != null && currentWebPage.getId() > -1) {
         // For submitted XML... do we know the page???
         Stylesheet pageStylesheet = LoadStylesheetCommand.loadStylesheetByWebPageId(currentWebPage.getId());

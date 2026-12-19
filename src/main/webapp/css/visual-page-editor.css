@@ -2806,12 +2806,55 @@ input[type="range"].property-input:focus::-moz-range-thumb {
   resize: vertical;
 }
 
+.ai-generation-mode {
+  margin: 0 0 12px;
+  padding: 10px;
+  border: 1px solid var(--editor-border);
+  border-radius: 6px;
+}
+
+.ai-generation-mode legend {
+  padding: 0 4px;
+  color: var(--editor-text-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ai-generation-mode label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 8px 0;
+  color: var(--editor-text);
+  font-size: 12px;
+}
+
+.ai-generation-mode input {
+  margin: 3px 0 0;
+}
+
+.ai-generation-mode strong,
+.ai-generation-mode small {
+  display: block;
+}
+
+.ai-generation-mode small {
+  margin-top: 2px;
+  color: var(--editor-text-muted);
+  font-weight: 400;
+  line-height: 1.35;
+}
+
 .ai-panel-note {
   margin-top: 10px;
   color: var(--editor-text-muted);
   font-size: 11px;
   line-height: 1.4;
   text-align: center;
+}
+
+.ai-panel-note.error {
+  color: #c92a2a;
 }
 
 .tabs-nav {

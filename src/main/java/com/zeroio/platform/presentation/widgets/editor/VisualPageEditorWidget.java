@@ -31,6 +31,7 @@ import com.simisinc.platform.infrastructure.persistence.cms.WebPageRepository;
 import com.simisinc.platform.presentation.controller.WidgetContext;
 import com.simisinc.platform.presentation.widgets.GenericWidget;
 import com.zeroio.platform.infrastructure.permission.Permission;
+import com.zeroio.platform.presentation.services.AIPageJsonService;
 
 /**
  * Visual Editor Widget for web page design with drag-and-drop interface
@@ -54,6 +55,7 @@ public class VisualPageEditorWidget extends GenericWidget {
 
     // Set the JSP
     context.setJsp(EDITOR_JSP);
+    context.getRequest().setAttribute("aiPageGenerationEnabled", AIPageJsonService.isEnabled());
 
     // Specify the return page
     String returnPage = UrlCommand.getValidReturnPage(context.getParameter("returnPage"));

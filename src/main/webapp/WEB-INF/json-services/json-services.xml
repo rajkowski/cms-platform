@@ -32,7 +32,7 @@
   <service endpoint="/json/askAI" class="com.zeroio.platform.presentation.services.AskAIJsonService" />
   <service endpoint="/json/tags" class="com.zeroio.platform.presentation.services.TagsJsonService" />
   <!-- <service endpoint="/json/users" class="com.zeroio.platform.presentation.services.UsersJsonService" /> -->
-  <!-- CMS Editing -->
+  <!-- Visual CMS Editing -->
   <service endpoint="/json/webPageList" class="com.simisinc.platform.presentation.widgets.cms.WebPageListAjax" />
   <service endpoint="/json/webPageContent" class="com.simisinc.platform.presentation.widgets.cms.WebPageContentAjax" />
   <service endpoint="/json/webPageVersions" class="com.zeroio.platform.presentation.services.WebPageVersionJsonService" />
@@ -46,6 +46,7 @@
   <service endpoint="/json/itemVersions" class="com.zeroio.platform.presentation.services.ItemVersionsAjax" />
   <service endpoint="/json/itemVersionRestore" class="com.zeroio.platform.presentation.services.ItemVersionRestoreAjax" />
   <service endpoint="/json/itemFileVersionUpload" class="com.zeroio.platform.presentation.services.ItemFileVersionUploadAjax" />
+  <service endpoint="/json/aiPage" class="com.zeroio.platform.presentation.services.AIPageJsonService" />
   <!-- Visual Content Editor - Content Endpoints -->
   <service endpoint="/json/content/list" class="com.simisinc.platform.presentation.widgets.cms.ContentListJsonService" />
   <service endpoint="/json/content/get" class="com.simisinc.platform.presentation.widgets.cms.ContentGetJsonService" />

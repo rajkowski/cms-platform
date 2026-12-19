@@ -386,6 +386,9 @@
   <c:if test="${!empty includeStylesheet}">
     <link rel="stylesheet" type="text/css" href="${ctx}/css/custom/stylesheet${includeStylesheet}.css?v=${includeStylesheetLastModified}" />
   </c:if>
+  <c:if test="${!empty previewCss}">
+    <style><c:out value="${previewCss}" escapeXml="false" /></style>
+  </c:if>
   <c:if test="${!empty pageCollection}">
     <style>
         <c:choose>

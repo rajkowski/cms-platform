@@ -47,6 +47,11 @@ public class WebPageXmlCommand {
     String widgetName = widgetNode.get("type").asText();
     xml.append(indent).append("<widget name=\"").append(escapeXml(widgetName)).append("\"");
 
+    String elementId = widgetNode.path("elementId").asText("");
+    if (StringUtils.isNotBlank(elementId)) {
+      xml.append(" id=\"").append(escapeXml(elementId)).append("\"");
+    }
+
     // Add class attribute if present
     if (widgetNode.has("cssClass")) {
       String cssClass = widgetNode.get("cssClass").asText();

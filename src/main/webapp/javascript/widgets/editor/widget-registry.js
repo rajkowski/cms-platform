@@ -1643,6 +1643,25 @@ class WidgetRegistry {
   getAll() {
     return Array.from(this.widgets.values());
   }
+
+  /**
+   * Return a compact widget catalog for constrained AI generation.
+   */
+  getAICatalog() {
+    return Array.from(this.widgets.entries()).map(([type, definition]) => ({
+      type,
+      description: definition.description || definition.name || type,
+      properties: Object.entries(definition.properties || {}).map(([name, property]) => ({
+        name,
+        type: property.type,
+        required: Boolean(property.required),
+        default: property.default,
+        options: Array.isArray(property.options)
+          ? property.options.map(option => typeof option === 'string' ? option : option.value).filter(Boolean)
+          : undefined
+      }))
+    }));
+  }
   
   /**
    * Get widgets by category

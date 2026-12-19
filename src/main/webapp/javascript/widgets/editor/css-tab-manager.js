@@ -303,6 +303,34 @@ class CSSTabManager {
     }
     return this.aceEditor.getValue();
   }
+
+  /**
+   * Get CSS only after it has been loaded for the current preview page.
+   * @returns {string|undefined} Current CSS or undefined to use the persisted stylesheet
+   */
+  getCSSForPreview() {
+    if (this.isLoading || !this.currentPageLink || !this.aceEditor) {
+      return undefined;
+    }
+    return this.aceEditor.getValue();
+  }
+
+  /**
+   * Replace the current in-memory CSS without saving it.
+   * @param {string} css - The generated or imported CSS
+   */
+  setCSS(css) {
+    if (!this.aceEditor) {
+      return;
+    }
+    this.isLoading = true;
+    this.aceEditor.setValue(css || '', -1);
+    this.aceEditor.setReadOnly(false);
+    this.aceEditor.clearSelection();
+    this.isLoading = false;
+    this.rightPanelTabs.markDirty('css');
+    this.updateStatusText('AI draft - not saved');
+  }
   
   /**
    * Save stylesheet to the API

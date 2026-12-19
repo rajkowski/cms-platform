@@ -283,15 +283,31 @@
         <div id="ai-tab" class="tab-content" role="tabpanel">
           <div class="ai-panel-intro">
             <span class="ai-panel-icon"><i class="${font:far()} fa-wand-magic-sparkles" aria-hidden="true"></i></span>
-            <h6>AI Assistant</h6>
-            <p>Describe a section or composition you want to create.</p>
+            <h6>Generate Page with AI</h6>
+            <p>Describe the page you want. The generated layout and CSS will be previewed without saving.</p>
           </div>
+          <fieldset class="ai-generation-mode">
+            <legend>Content mode</legend>
+            <label>
+              <input type="radio" name="ai-generation-mode" value="mockup" checked />
+              <span><strong>Mockup</strong><small>Use sample, self-contained content.</small></span>
+            </label>
+            <label>
+              <input type="radio" name="ai-generation-mode" value="live" />
+              <span><strong>Wire live data</strong><small>Connect supported widgets to matching CMS data.</small></span>
+            </label>
+          </fieldset>
           <label for="ai-page-prompt" class="show-for-sr">Describe what to create</label>
-          <textarea id="ai-page-prompt" class="property-input ai-page-prompt" placeholder="Create a two-column hero with a heading, supporting text, and a call to action..." rows="7"></textarea>
-          <button type="button" class="button expanded secondary radius" disabled>
+          <textarea id="ai-page-prompt" class="property-input ai-page-prompt" placeholder="Create a modern landing page with a hero, three feature cards, and a call to action..." rows="7" maxlength="4000"></textarea>
+          <button type="button" id="ai-page-generate-btn" class="button expanded secondary radius" <c:if test="${!aiPageGenerationEnabled}">disabled</c:if>>
             <i class="${font:far()} fa-sparkles" aria-hidden="true"></i> Generate
           </button>
-          <p class="ai-panel-note">AI generation is ready for an AI service integration.</p>
+          <p id="ai-page-status" class="ai-panel-note" role="status" aria-live="polite">
+            <c:choose>
+              <c:when test="${aiPageGenerationEnabled}">Generate a draft in memory, then Publish only when you are ready.</c:when>
+              <c:otherwise>AI page generation is unavailable because an LLM provider is not configured.</c:otherwise>
+            </c:choose>
+          </p>
         </div>
 
       </div>
@@ -494,6 +510,7 @@
   <script src="${ctx}/javascript/widgets/editor/inline-preview-content-editor.js"></script>
   <script src="${ctx}/javascript/widgets/editor/pages-tab-manager.js"></script>
   <script src="${ctx}/javascript/widgets/editor/patterns-tab-manager.js"></script>
+  <script src="${ctx}/javascript/widgets/editor/ai-page-tab-manager.js"></script>
   <script src="${ctx}/javascript/widgets/editor/right-panel-tabs.js"></script>
   <script src="${ctx}/javascript/widgets/editor/info-tab-manager.js"></script>
   <script src="${ctx}/javascript/widgets/editor/css-tab-manager.js"></script>
@@ -515,6 +532,7 @@
       webPageLink: '<c:out value="${webPage.link}" />',
       webPageTitle: '${js:escape(webPage.title)}',
       webPageId: <c:out value="${webPage.id}" default="-1"/>,
+      aiPageGenerationEnabled: <c:out value="${aiPageGenerationEnabled ? 'true' : 'false'}" default="false"/>,
       existingXml: document.getElementById('existing-xml-data').textContent
         .replace(/&lt;/g, '<')
         .replace(/&gt;/g, '>')
@@ -694,6 +712,7 @@
           editorContainer.classList.add('layout-only');
         }
       }
+      window.setPreviewState = applyPreviewState;
 
       if (state !== 'preview' && window.pageEditor) {
         const canvasController = window.pageEditor.getCanvasController();
@@ -837,6 +856,10 @@
       formData.append('token', '<c:out value="${userSession.formToken}" />');
       formData.append('webPageLink', webPageLink);
       formData.append('designerData', designerData);
+      const previewCss = window.pageEditor.getCSSTabManager().getCSSForPreview();
+      if (previewCss !== undefined) {
+        formData.append('previewCss', previewCss);
+      }
       formData.append('containerPreview', 'true');
       formData.append('viewport', currentViewport); // Add viewport info
       
@@ -1416,6 +1439,10 @@
       formData.append('token', '<c:out value="${userSession.formToken}" />');
       formData.append('webPageLink', webPageLink);
       formData.append('designerData', layoutManager.toXML(true));
+      const previewCss = window.pageEditor.getCSSTabManager().getCSSForPreview();
+      if (previewCss !== undefined) {
+        formData.append('previewCss', previewCss);
+      }
       formData.append('containerPreview', 'true');
       formData.append('viewport', window.pageEditor.getViewportManager().getCurrentViewport());
 

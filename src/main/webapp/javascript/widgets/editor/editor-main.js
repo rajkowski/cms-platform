@@ -20,6 +20,7 @@ class PageEditor {
     this.canvasController = new CanvasController(this);
     this.propertiesPanel = new PropertiesPanel(this);
     this.pagesTabManager = new PagesTabManager(this);
+    this.aiPageTabManager = new AIPageTabManager(this);
     this.viewportManager = new ViewportManager(this);
     this.rightPanelTabs = new RightPanelTabs(this);
     this.infoTabManager = new InfoTabManager(this, this.rightPanelTabs);
@@ -55,6 +56,7 @@ class PageEditor {
     this.canvasController.init();
     this.propertiesPanel.init();
     this.pagesTabManager.init();
+    this.aiPageTabManager.init();
     this.viewportManager.init();
     this.rightPanelTabs.init();
     this.infoTabManager.init();

@@ -304,6 +304,7 @@ INSERT INTO site_properties (property_order, property_label, property_name, prop
 -- AI
 
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (1, 'Enable AI?', 'ai.enabled', 'false', 'boolean');
+INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (4, 'Enable AI Editing?', 'ai.editing.enabled', 'false', 'boolean');
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (8, 'Enable Reranking?', 'ai.reranking.enabled', 'false', 'boolean');
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (10, 'Enable Ask AI?', 'ai.askai.enabled', 'false', 'boolean');
 INSERT INTO site_properties (property_order, property_label, property_name, property_value, property_type) VALUES (12, 'Ask AI Control Type', 'ai.askai.control', 'drawer', 'text');
