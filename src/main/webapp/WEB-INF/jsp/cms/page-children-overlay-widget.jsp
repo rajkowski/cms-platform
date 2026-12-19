@@ -79,6 +79,8 @@
       var restoringClass = 'children-pages-panel-restoring';
       var panelAnimationFrame = 0;
       var panelAnimationTimer = 0;
+      var headerOffsetAnimationFrame = 0;
+      var header = document.querySelector('[data-header-modern]') || document.getElementById('platform-menu');
 
       if (!trigger || !panel || !webContent || !closeButton || !listElement || !upButton || !contextTitle || !breadcrumb || !filterInput || !pageId || pageId < 1) {
         document.documentElement.classList.remove(restoringClass);
@@ -89,6 +91,17 @@
       }
 
       webContent.insertBefore(panel, webContent.firstChild);
+
+      function updateStickyHeaderOffset() {
+        window.cancelAnimationFrame(headerOffsetAnimationFrame);
+        headerOffsetAnimationFrame = window.requestAnimationFrame(function() {
+          var isWideMode = window.matchMedia('(min-width: 1000px)').matches;
+          var isStickyHeader = header && header.dataset.headerSticky !== 'false';
+          var isHeaderHidden = header && header.style.transform === 'translateY(-100%)';
+          var headerHeight = isWideMode && isStickyHeader && !isHeaderHidden ? header.getBoundingClientRect().height : 0;
+          panel.style.setProperty('--children-pages-panel-top', headerHeight + 'px');
+        });
+      }
 
       function finishClosingPanel() {
         if (trigger.getAttribute('aria-expanded') === 'true') {
@@ -588,6 +601,13 @@
         }
       });
       filterInput.addEventListener('input', applyFilter);
+      window.addEventListener('scroll', updateStickyHeaderOffset, { passive: true });
+      window.addEventListener('resize', updateStickyHeaderOffset);
+      if (header && typeof ResizeObserver !== 'undefined') {
+        var headerObserver = new ResizeObserver(updateStickyHeaderOffset);
+        headerObserver.observe(header);
+      }
+      updateStickyHeaderOffset();
       document.addEventListener('keydown', function(event) {
         if (event.key === 'Escape' && panel.classList.contains('is-open')) {
           setOpenState(false, true, true);
