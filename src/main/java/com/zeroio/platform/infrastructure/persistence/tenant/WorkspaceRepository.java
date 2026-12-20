@@ -29,7 +29,10 @@ import com.github.rajkowski.database.AutoRollback;
 import com.github.rajkowski.database.AutoStartTransaction;
 import com.github.rajkowski.database.CastType;
 import com.github.rajkowski.database.DB;
+import com.github.rajkowski.database.Select;
 import com.simisinc.platform.application.json.JsonCommand;
+import com.simisinc.platform.infrastructure.persistence.SitePropertyRepository;
+import com.simisinc.platform.presentation.controller.DataConstants;
 import com.zeroio.platform.domain.model.tenant.Workspace;
 import com.zeroio.platform.infrastructure.database.WorkspaceContextManager;
 
@@ -49,9 +52,47 @@ public class WorkspaceRepository {
   private static final String TABLE_NAME = "workspaces";
 
   private static final String SELECT_COLUMNS = "w.*, ou.first_name AS owner_first_name, ou.last_name AS owner_last_name, "
-      + "ou.email AS owner_email, wds.pool_database_id";
+      + "ou.email AS owner_email, wds.pool_database_id, "
+      + "(SELECT COUNT(*) FROM workspace_access_grants wc "
+      + "WHERE wc.workspace_id = w.workspace_id AND wc.active = TRUE) AS user_count";
 
   private WorkspaceRepository() {
+  }
+
+  private static Select query(WorkspaceSpecification specification) {
+    Select select = DB.SELECT(SELECT_COLUMNS)
+        .FROM(TABLE_NAME).AS("w")
+        .LEFT_JOIN("workspace_data_sources wds").ON("w.workspace_id = wds.workspace_id")
+        .LEFT_JOIN("users ou").ON("w.owner = ou.user_id")
+        .WHERE();
+    if (specification != null) {
+      if (specification.getId() > -1) {
+        select.AND("w.workspace_id = ?", specification.getId());
+      }
+      if (StringUtils.isNotBlank(specification.getCanonicalDomain())) {
+        select.AND("w.canonical_domain = ?", specification.getCanonicalDomain());
+      }
+      if (specification.getActiveOnly() != DataConstants.UNDEFINED) {
+        select.AND("w.active = ?", specification.isActiveOnly());
+      }
+      if (specification.getShowInCatalog() != DataConstants.UNDEFINED) {
+        select.AND("w.show_in_catalog = ?",
+            specification.getShowInCatalog() == DataConstants.TRUE);
+      }
+      if (specification.getMainTenantUserId() > -1) {
+        select.AND("EXISTS (SELECT 1 FROM workspace_access_grants g "
+            + "WHERE g.workspace_id = w.workspace_id AND g.user_id = ? AND g.active = TRUE)",
+            specification.getMainTenantUserId());
+      }
+    }
+    return select;
+  }
+
+  public static List<Workspace> findAll(WorkspaceSpecification specification) {
+    return WorkspaceContextManager.withoutWorkspace(
+        () -> query(specification)
+            .ORDER_BY("w.workspace_id")
+            .returnDataResult(WorkspaceRepository::buildRecord).getRecords());
   }
 
   public static Workspace findById(long workspaceId) {
@@ -106,29 +147,16 @@ public class WorkspaceRepository {
   }
 
   public static List<Workspace> findAllActive() {
-    return WorkspaceContextManager.withoutWorkspace(
-        () -> DB.SELECT(SELECT_COLUMNS)
-            .FROM(TABLE_NAME).AS("w")
-            .LEFT_JOIN("workspace_data_sources wds").ON("w.workspace_id = wds.workspace_id")
-            .LEFT_JOIN("users ou").ON("w.owner = ou.user_id")
-            .WHERE("w.active = ?", true)
-            .ORDER_BY("w.workspace_id")
-            .returnDataResult(WorkspaceRepository::buildRecord).getRecords());
+    WorkspaceSpecification specification = new WorkspaceSpecification();
+    specification.setActiveOnly(true);
+    return findAll(specification);
   }
 
   public static List<Workspace> findActiveWorkspacesByUserId(long mainTenantUserId) {
-    return WorkspaceContextManager.withoutWorkspace(
-        () -> DB.SELECT(SELECT_COLUMNS)
-            .FROM(TABLE_NAME).AS("w")
-            .JOIN("workspace_access_grants g")
-            .ON("w.workspace_id = g.workspace_id")
-            .LEFT_JOIN("workspace_data_sources wds").ON("w.workspace_id = wds.workspace_id")
-            .LEFT_JOIN("users ou").ON("w.owner = ou.user_id")
-            .WHERE("g.user_id = ?", mainTenantUserId)
-            .AND("g.active = ?", true)
-            .AND("w.active = ?", true)
-            .ORDER_BY("w.name")
-            .returnDataResult(WorkspaceRepository::buildRecord).getRecords());
+    WorkspaceSpecification specification = new WorkspaceSpecification();
+    specification.setActiveOnly(true);
+    specification.setMainTenantUserId(mainTenantUserId);
+    return findAll(specification);
   }
 
   private static Workspace buildRecord(ResultSet resultSet) {
@@ -159,6 +187,7 @@ public class WorkspaceRepository {
         workspace.setOwnerName(fullName);
       }
       workspace.setOwnerEmail(resultSet.getString("owner_email"));
+      workspace.setUserCount(resultSet.getLong("user_count"));
       workspace.setShowInCatalog(resultSet.getBoolean("show_in_catalog"));
       workspace.setCreated(resultSet.getTimestamp("created"));
       workspace.setModified(resultSet.getTimestamp("modified"));
@@ -173,9 +202,10 @@ public class WorkspaceRepository {
     if (record == null) {
       return null;
     }
-    return WorkspaceContextManager.withoutWorkspace(
+    boolean existing = record.getId() > 0;
+    Workspace saved = WorkspaceContextManager.withoutWorkspace(
         () -> {
-          if (record.getId() > 0) {
+          if (existing) {
             LOG.debug("Updating workspace: " + record.getId());
             boolean updated = DB.UPDATE(TABLE_NAME)
                 .SET("workspace_unique_id = ?", record.getUniqueId())
@@ -220,6 +250,25 @@ public class WorkspaceRepository {
             return record;
           }
         });
+    if (saved == null || !existing) {
+      return saved;
+    }
+    if (!DB.getTenantRegistry().contains(String.valueOf(record.getId()))) {
+      LOG.error("Unable to update site properties because the tenant data source is not registered for workspace: "
+          + record.getId());
+      return null;
+    }
+    boolean[] sitePropertiesSaved = { true };
+    WorkspaceContextManager.withWorkspace(record.getId(), record.getCanonicalDomain(), record.getFileRoot(), () -> {
+      boolean nameSaved = SitePropertyRepository.saveValue("site.name", record.getName());
+      boolean descriptionSaved = SitePropertyRepository.saveValue("site.description", record.getDescription());
+      sitePropertiesSaved[0] = nameSaved && descriptionSaved;
+    });
+    if (!sitePropertiesSaved[0]) {
+      LOG.error("Unable to update site properties for workspace: " + record.getId());
+      return null;
+    }
+    return saved;
   }
 
   /**

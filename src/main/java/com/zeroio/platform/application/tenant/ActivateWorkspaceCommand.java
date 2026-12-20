@@ -131,6 +131,7 @@ public class ActivateWorkspaceCommand {
                         new File(workspaceRootDir, "customization").getPath());
                 SitePropertyRepository.saveValue("system.staticsite.filepath", new File(workspaceRootDir, "static-site").getPath());
                 SitePropertyRepository.saveValue("site.online", "true");
+                SitePropertyRepository.saveValue("site.public", "true");
 
                 // Load the seed data for the tenant database
                 try {

@@ -15,9 +15,9 @@
  */
 package com.simisinc.platform.presentation.controller;
 
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -54,15 +54,15 @@ import com.simisinc.platform.application.SaveVisitorCommand;
 import com.simisinc.platform.application.admin.LoadSitePropertyCommand;
 import com.simisinc.platform.application.cms.BlockedIPListCommand;
 import com.simisinc.platform.application.cms.HostnameCommand;
-import com.simisinc.platform.application.cms.LoadWebPageCommand;
 import com.simisinc.platform.application.cms.LoadBlockedIPListCommand;
+import com.simisinc.platform.application.cms.LoadWebPageCommand;
 import com.simisinc.platform.application.cms.WebPageXmlLayoutCommand;
 import com.simisinc.platform.application.login.AuthenticateLoginCommand;
+import com.simisinc.platform.application.oauth.OAuthConfigurationCommand;
 import com.simisinc.platform.domain.model.User;
 import com.simisinc.platform.domain.model.Visitor;
 import com.simisinc.platform.domain.model.cms.WebPage;
 import com.simisinc.platform.infrastructure.persistence.login.UserLoginRepository;
-import com.simisinc.platform.application.oauth.OAuthConfigurationCommand;
 import com.zaxxer.hikari.HikariDataSource;
 import com.zeroio.platform.application.cms.WorkspaceResolutionCommand;
 import com.zeroio.platform.domain.model.tenant.Workspace;
@@ -90,25 +90,25 @@ class WebRequestFilterTest {
       loadBlockedIPListCommand.when(LoadBlockedIPListCommand::retrieveCachedIpAddressList).thenReturn(Collections.emptyList());
 
       HttpServletRequest request = mock(HttpServletRequest.class);
-    HttpServletResponse response = mock(HttpServletResponse.class);
-    HttpSession session = mock(HttpSession.class);
-    ServletContext servletContext = mock(ServletContext.class);
-    when(request.getServletContext()).thenReturn(servletContext);
-    when(request.getContextPath()).thenReturn("");
-    when(request.getScheme()).thenReturn("http");
-    when(request.getServerName()).thenReturn("localhost");
-    when(request.getRemoteAddr()).thenReturn("127.0.0.1");
-    when(request.getRequestURI()).thenReturn("/favicon.ico");
-    when(request.getHeader("Referer")).thenReturn(null);
-    when(request.getHeader("USER-AGENT")).thenReturn("test-agent");
-    when(request.getHeaderNames()).thenReturn(Collections.emptyEnumeration());
-    when(request.getCookies()).thenReturn(new Cookie[0]);
-    when(request.getSession()).thenReturn(session);
-    when(request.getMethod()).thenReturn("GET");
-    when(request.getHeader(SessionConstants.X_VIEW_MODE)).thenReturn(null);
-    when(session.getAttribute(SessionConstants.CONTROLLER)).thenReturn(null);
-    when(session.getAttribute(SessionConstants.USER)).thenReturn(null);
-    when(session.getId()).thenReturn("session-1");
+      HttpServletResponse response = mock(HttpServletResponse.class);
+      HttpSession session = mock(HttpSession.class);
+      ServletContext servletContext = mock(ServletContext.class);
+      when(request.getServletContext()).thenReturn(servletContext);
+      when(request.getContextPath()).thenReturn("");
+      when(request.getScheme()).thenReturn("http");
+      when(request.getServerName()).thenReturn("localhost");
+      when(request.getRemoteAddr()).thenReturn("127.0.0.1");
+      when(request.getRequestURI()).thenReturn("/favicon.ico");
+      when(request.getHeader("Referer")).thenReturn(null);
+      when(request.getHeader("USER-AGENT")).thenReturn("test-agent");
+      when(request.getHeaderNames()).thenReturn(Collections.emptyEnumeration());
+      when(request.getCookies()).thenReturn(new Cookie[0]);
+      when(request.getSession()).thenReturn(session);
+      when(request.getMethod()).thenReturn("GET");
+      when(request.getHeader(SessionConstants.X_VIEW_MODE)).thenReturn(null);
+      when(session.getAttribute(SessionConstants.CONTROLLER)).thenReturn(null);
+      when(session.getAttribute(SessionConstants.USER)).thenReturn(null);
+      when(session.getId()).thenReturn("session-1");
 
       FilterChain chain = (servletRequest, servletResponse) -> {
         assertSame(appDataSource, DB.getDataSource());
@@ -229,7 +229,8 @@ class WebRequestFilterTest {
       loadBlockedIPListCommand.when(LoadBlockedIPListCommand::retrieveCachedIpAddressList).thenReturn(Collections.emptyList());
       workspaceResolutionCommand.when(WorkspaceResolutionCommand::isTenantRoutingEnabled).thenReturn(true);
       workspaceResolutionCommand.when(() -> WorkspaceResolutionCommand.isDefaultWorkspace("workspace.example.com")).thenReturn(false);
-      workspaceResolutionCommand.when(() -> WorkspaceResolutionCommand.resolveWorkspace("workspace.example.com")).thenReturn(workspace);
+      workspaceResolutionCommand.when(() -> WorkspaceResolutionCommand.resolveWorkspace("workspace.example.com"))
+          .thenReturn(workspace);
       workspaceResolutionCommand.when(WorkspaceResolutionCommand::getDefaultWorkspaceUrl).thenReturn("https://main.example.com");
       createSessionCommand.when(() -> CreateSessionCommand.createSession(UserSession.WEB_SOURCE, "new-session", "127.0.0.1",
           null, "test-agent")).thenReturn(restoredSession);
@@ -256,7 +257,8 @@ class WebRequestFilterTest {
       ", members, , false",
       ", , admin, false"
   })
-  void workspaceGuestNavigationHonorsPageAndLayoutPermissions(String role, String group, String layoutRole, boolean publicPage) throws Exception {
+  void workspaceGuestNavigationHonorsPageAndLayoutPermissions(String role, String group, String layoutRole, boolean publicPage)
+      throws Exception {
     HikariDataSource appDataSource = mock(HikariDataSource.class);
     javax.sql.DataSource tenantDataSource = mock(javax.sql.DataSource.class);
     setApplicationDataSource(appDataSource);
@@ -320,7 +322,8 @@ class WebRequestFilterTest {
       loadBlockedIPListCommand.when(LoadBlockedIPListCommand::retrieveCachedIpAddressList).thenReturn(Collections.emptyList());
       workspaceResolutionCommand.when(WorkspaceResolutionCommand::isTenantRoutingEnabled).thenReturn(true);
       workspaceResolutionCommand.when(() -> WorkspaceResolutionCommand.isDefaultWorkspace("workspace.example.com")).thenReturn(false);
-      workspaceResolutionCommand.when(() -> WorkspaceResolutionCommand.resolveWorkspace("workspace.example.com")).thenReturn(workspace);
+      workspaceResolutionCommand.when(() -> WorkspaceResolutionCommand.resolveWorkspace("workspace.example.com"))
+          .thenReturn(workspace);
       workspaceResolutionCommand.when(WorkspaceResolutionCommand::getDefaultWorkspaceUrl).thenReturn("https://main.example.com");
       createSessionCommand.when(() -> CreateSessionCommand.createSession(UserSession.WEB_SOURCE, "guest-session", "127.0.0.1",
           null, "test-agent")).thenReturn(guestSession);
@@ -355,6 +358,29 @@ class WebRequestFilterTest {
 
     assertEquals("/workspace-launch?workspace=tenant%20one",
         WebRequestFilter.oauthResource(request, PageServlet.WORKSPACE_LAUNCH_RESOURCE));
+  }
+
+  @Test
+  void privateWorkspaceDoesNotAllowGuestAccess() {
+    try (var loadSitePropertyCommand = mockStatic(LoadSitePropertyCommand.class);
+        var oAuthConfigurationCommand = mockStatic(OAuthConfigurationCommand.class)) {
+      loadSitePropertyCommand.when(() -> LoadSitePropertyCommand.loadByName("site.public")).thenReturn("false");
+      oAuthConfigurationCommand.when(OAuthConfigurationCommand::isEnabled).thenReturn(false);
+
+      assertFalse(WebRequestFilter.allowsTenantGuestAccess("GET", "/", new UserSession()));
+      oAuthConfigurationCommand.verify(OAuthConfigurationCommand::isEnabled, never());
+    }
+  }
+
+  @Test
+  void workspaceDefaultsToPublicWhenSitePropertyIsMissing() {
+    try (var loadSitePropertyCommand = mockStatic(LoadSitePropertyCommand.class);
+        var oAuthConfigurationCommand = mockStatic(OAuthConfigurationCommand.class)) {
+      loadSitePropertyCommand.when(() -> LoadSitePropertyCommand.loadByName("site.public")).thenReturn(null);
+      oAuthConfigurationCommand.when(OAuthConfigurationCommand::isEnabled).thenReturn(false);
+
+      assertTrue(WebRequestFilter.allowsTenantGuestAccess("GET", "/", new UserSession()));
+    }
   }
 
   private static HttpSession mockSession(Map<String, Object> attributes) {

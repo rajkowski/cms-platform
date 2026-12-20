@@ -662,7 +662,11 @@ public class WebRequestFilter implements Filter {
         && (webPage.getGroups() == null || webPage.getGroups().length == 0);
   }
 
-  private static boolean allowsTenantGuestAccess(String method, String resource, UserSession guestSession) {
+  static boolean allowsTenantGuestAccess(String method, String resource, UserSession guestSession) {
+    String publicAccess = LoadSitePropertyCommand.loadByName("site.public");
+    if (publicAccess != null && !"true".equalsIgnoreCase(publicAccess)) {
+      return false;
+    }
     if (!OAuthConfigurationCommand.isEnabled()) {
       return true;
     }

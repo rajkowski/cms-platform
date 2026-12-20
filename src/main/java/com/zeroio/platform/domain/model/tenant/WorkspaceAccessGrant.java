@@ -25,6 +25,10 @@ public class WorkspaceAccessGrant extends Entity {
   private String[] roles = null;
   private String[] groups = null;
 
+  // Helper fields
+  private String userName;
+  private String userEmail;
+
   public long getMainTenantUserId() {
     return mainTenantUserId;
   }
@@ -63,5 +67,21 @@ public class WorkspaceAccessGrant extends Entity {
 
   public void setGroups(String[] groups) {
     this.groups = groups;
+  }
+
+  public String getUserName() {
+    return userName;
+  }
+
+  public void setUserName(String userName) {
+    this.userName = userName;
+  }
+
+  public String getUserEmail() {
+    return userEmail;
+  }
+
+  public void setUserEmail(String userEmail) {
+    this.userEmail = userEmail;
   }
 }

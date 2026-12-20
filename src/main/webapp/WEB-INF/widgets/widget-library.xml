@@ -288,6 +288,8 @@
   <widget name="salesTaxNexusAddressForm" class="com.simisinc.platform.presentation.widgets.admin.ecommerce.SalesTaxNexusAddressFormWidget" />
   <widget name="xapiStatementList" class="com.simisinc.platform.presentation.widgets.admin.xapi.XapiStatementListWidget" />
   <widget name="workspacesList" class="com.zeroio.platform.presentation.widgets.admin.WorkspacesListWidget" />
+  <widget name="workspaceCatalog" class="com.zeroio.platform.presentation.widgets.main.WorkspaceCatalogWidget" />
+  <widget name="workspaceProvisioningRequests" class="com.zeroio.platform.presentation.widgets.main.WorkspaceProvisioningRequestWidget" />
   <!-- Not implemented -->
   <widget name="profilePhoto" class="com.simisinc.platform.presentation.widgets.GenericWidget" />
   <widget name="profileDetails" class="com.simisinc.platform.presentation.widgets.GenericWidget" />

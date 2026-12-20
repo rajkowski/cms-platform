@@ -110,13 +110,15 @@ public class SitePropertyRepository {
    * @return {@code true} if the update was successful, {@code false} otherwise
    */
   public static boolean saveValue(String propertyName, String propertyValue) {
-    DB.UPDATE(TABLE_NAME)
+    boolean updated = DB.UPDATE(TABLE_NAME)
         .SET("property_value", StringUtils.trimToEmpty(propertyValue))
         .WHERE("property_name = ?", propertyName)
-        .execute();
-    // @todo consider invalidating the cache for the property prefix in the caller
-    // (if necessary)
-    return true;
+        .execute().booleanValue();
+    if (updated) {
+      String prefix = propertyName.contains(".") ? propertyName.substring(0, propertyName.indexOf('.')) : propertyName;
+      CacheManager.invalidateCurrentWorkspaceKey(CacheManager.SYSTEM_PROPERTY_PREFIX_CACHE, prefix, true);
+    }
+    return updated;
   }
 
   public static boolean saveAll(String prefix, List<SiteProperty> sitePropertyList) {

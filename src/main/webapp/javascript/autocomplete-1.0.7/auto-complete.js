@@ -11,17 +11,18 @@ var requestId = 0;
 var autoComplete = (function(){
     // "use strict";
 
-    var POSITION_RELATIVE_VALUES = ['absolute', 'fixed', 'relative'];
+    var POSITION_RELATIVE_VALUES = ['absolute', 'fixed', 'relative', 'sticky'];
     function getPositionStyle(element){
-        return element ? window.getComputedStyle(element).position : null;
+        return element && element.nodeType === 1 ? window.getComputedStyle(element).position : null;
     }
 
     function getParentPositionDeterminant(element){
+        if (!element) return null;
         var parent = element.parentNode;
-        return (
-            POSITION_RELATIVE_VALUES.indexOf(getPositionStyle(parent)) > -1
-            && parent
-        ) || getParentPositionDeterminant(parent);
+        if (!parent || parent.nodeType !== 1) return null;
+        return POSITION_RELATIVE_VALUES.indexOf(getPositionStyle(parent)) > -1
+            ? parent
+            : getParentPositionDeterminant(parent);
     }
 
     function autoComplete(options){

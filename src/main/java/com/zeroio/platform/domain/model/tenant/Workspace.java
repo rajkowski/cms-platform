@@ -52,6 +52,7 @@ public class Workspace extends Entity {
 
   // helper
   private long poolDatabaseId = -1;
+  private long userCount = 0;
 
   public long getId() {
     return id;
@@ -155,6 +156,14 @@ public class Workspace extends Entity {
 
   public void setOwnerEmail(String ownerEmail) {
     this.ownerEmail = ownerEmail;
+  }
+
+  public long getUserCount() {
+    return userCount;
+  }
+
+  public void setUserCount(long userCount) {
+    this.userCount = userCount;
   }
 
   public Timestamp getCreated() {

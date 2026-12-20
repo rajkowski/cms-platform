@@ -33,6 +33,7 @@ import org.junit.jupiter.api.Test;
 
 import com.github.rajkowski.database.DB;
 import com.github.rajkowski.database.TenantRegistry;
+import com.simisinc.platform.infrastructure.persistence.SitePropertyRepository;
 import com.zeroio.platform.application.cms.WorkspaceResolutionCommand;
 import com.zeroio.platform.application.login.WorkspaceAccessCommand;
 import com.zeroio.platform.domain.model.tenant.Workspace;
@@ -52,7 +53,9 @@ class WorkspaceTenantRepositoryTest {
     DB.setTenantRegistry(new TenantRegistry());
     try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
       statement.execute(
-          "CREATE TABLE workspaces (workspace_id BIGINT PRIMARY KEY, workspace_unique_id VARCHAR(255) UNIQUE NOT NULL, name VARCHAR(255), site_url VARCHAR(512), canonical_domain VARCHAR(255), file_root VARCHAR(1024), active BOOLEAN, owner BIGINT, description VARCHAR(255), department VARCHAR(255), show_in_catalog BOOLEAN, created TIMESTAMP, modified TIMESTAMP)");
+          "CREATE TABLE workspaces (workspace_id BIGINT PRIMARY KEY, workspace_unique_id VARCHAR(255) UNIQUE NOT NULL, name VARCHAR(255), site_url VARCHAR(512), canonical_domain VARCHAR(255), file_root VARCHAR(1024), active BOOLEAN, owner BIGINT, description VARCHAR(255), department VARCHAR(255), show_in_catalog BOOLEAN, created_by BIGINT, modified_by BIGINT, created TIMESTAMP, modified TIMESTAMP)");
+      statement.execute(
+          "CREATE TABLE site_properties (property_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, property_order INT, property_label VARCHAR(255), property_name VARCHAR(255) UNIQUE, property_value VARCHAR(1024), property_type VARCHAR(255))");
       statement.execute("CREATE TABLE users (user_id BIGINT PRIMARY KEY, first_name VARCHAR(255), last_name VARCHAR(255), email VARCHAR(255))");
       statement.execute(
           "CREATE TABLE workspace_domains (workspace_domain_id BIGINT PRIMARY KEY, workspace_id BIGINT, host_pattern VARCHAR(255), wildcard BOOLEAN, active BOOLEAN)");
@@ -61,10 +64,12 @@ class WorkspaceTenantRepositoryTest {
       statement.execute("CREATE TABLE workspace_data_sources (workspace_id BIGINT PRIMARY KEY REFERENCES workspaces(workspace_id), pool_database_id BIGINT REFERENCES pool_databases(pool_database_id))");
       statement.execute("INSERT INTO pool_databases VALUES (10), (20)");
       statement.execute(
-          "INSERT INTO workspaces (workspace_id, workspace_unique_id, name, site_url, canonical_domain, file_root, active) VALUES (1, 'exact-workspace', 'Exact', 'https://exact.example.com', 'exact.example.com', '/var/cms/exact', TRUE), (2, 'wildcard-workspace', 'Wildcard', 'https://wild.example.com', 'wild.example.com', '/var/cms/wildcard', TRUE), (3, 'inactive-workspace', 'Inactive', 'https://inactive.example.com', 'inactive.example.com', '/var/cms/inactive', FALSE)");
+          "INSERT INTO workspaces (workspace_id, workspace_unique_id, name, site_url, canonical_domain, file_root, active, show_in_catalog) VALUES (1, 'exact-workspace', 'Exact', 'https://exact.example.com', 'exact.example.com', '/var/cms/exact', TRUE, TRUE), (2, 'wildcard-workspace', 'Wildcard', 'https://wild.example.com', 'wild.example.com', '/var/cms/wildcard', TRUE, FALSE), (3, 'inactive-workspace', 'Inactive', 'https://inactive.example.com', 'inactive.example.com', '/var/cms/inactive', FALSE, TRUE)");
       statement.execute(
           "INSERT INTO workspace_domains VALUES (1, 1, 'exact.example.com', FALSE, TRUE), (2, 2, '*.example.com', TRUE, TRUE), (3, 3, 'inactive.example.com', FALSE, TRUE)");
       statement.execute("INSERT INTO workspace_access_grants VALUES (1, 10, TRUE), (2, 10, TRUE)");
+      statement.execute(
+          "INSERT INTO site_properties (property_order, property_name, property_value) VALUES (1, 'site.name', 'Exact'), (2, 'site.description', 'Original')");
     }
   }
 
@@ -105,6 +110,19 @@ class WorkspaceTenantRepositoryTest {
   }
 
   @Test
+  void activeCatalogLookupFiltersAtDatabase() {
+    WorkspaceSpecification activeSpecification = new WorkspaceSpecification();
+    activeSpecification.setActiveOnly(true);
+    WorkspaceSpecification catalogSpecification = new WorkspaceSpecification();
+    catalogSpecification.setActiveOnly(true);
+    catalogSpecification.setShowInCatalog(true);
+
+    assertEquals(2, WorkspaceRepository.findAll(activeSpecification).size());
+    assertEquals(1, WorkspaceRepository.findAll(catalogSpecification).size());
+    assertEquals(1, WorkspaceRepository.findAll(catalogSpecification).get(0).getId());
+  }
+
+  @Test
   void workspaceDatasourceMappingCanBeAssignedAndReplaced() {
     assertEquals(-1, WorkspaceRepository.findById(1).getPoolDatabaseId());
     assertTrue(WorkspaceRepository.saveDataSourceMapping(1, 10));
@@ -116,6 +134,22 @@ class WorkspaceTenantRepositoryTest {
     assertEquals(20, WorkspaceRepository.findAllActive().get(0).getPoolDatabaseId());
     assertEquals(20, WorkspaceRepository.findActiveWorkspacesByUserId(10).get(0).getPoolDatabaseId());
     assertEquals(-1, WorkspaceRepository.findById(2).getPoolDatabaseId());
+  }
+
+  @Test
+  void workspaceDetailsAreSavedToTenantSiteProperties() {
+    DB.getTenantRegistry().register("1", dataSource);
+    Workspace workspace = WorkspaceRepository.findById(1);
+    workspace.setName("Updated workspace");
+    workspace.setDescription("Updated description");
+
+    assertSame(workspace, WorkspaceRepository.save(workspace));
+
+    assertEquals("Updated workspace", WorkspaceRepository.findById(1).getName());
+    WorkspaceContextManager.withWorkspace(1, workspace.getCanonicalDomain(), workspace.getFileRoot(), () -> {
+      assertEquals("Updated workspace", SitePropertyRepository.findByName("site.name").getValue());
+      assertEquals("Updated description", SitePropertyRepository.findByName("site.description").getValue());
+    });
   }
 
   @Test

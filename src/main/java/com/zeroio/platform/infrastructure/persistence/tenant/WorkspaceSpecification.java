@@ -15,11 +15,15 @@
  */
 package com.zeroio.platform.infrastructure.persistence.tenant;
 
+import com.simisinc.platform.presentation.controller.DataConstants;
+
 public class WorkspaceSpecification {
 
   private long id = -1;
   private String canonicalDomain;
-  private boolean activeOnly = true;
+  private int activeOnly = DataConstants.UNDEFINED;
+  private int showInCatalog = DataConstants.UNDEFINED;
+  private long mainTenantUserId = -1;
 
   public long getId() {
     return id;
@@ -38,10 +42,30 @@ public class WorkspaceSpecification {
   }
 
   public boolean isActiveOnly() {
+    return activeOnly == DataConstants.TRUE;
+  }
+
+  public int getActiveOnly() {
     return activeOnly;
   }
 
   public void setActiveOnly(boolean activeOnly) {
-    this.activeOnly = activeOnly;
+    this.activeOnly = activeOnly ? DataConstants.TRUE : DataConstants.FALSE;
+  }
+
+  public int getShowInCatalog() {
+    return showInCatalog;
+  }
+
+  public void setShowInCatalog(boolean showInCatalog) {
+    this.showInCatalog = showInCatalog ? DataConstants.TRUE : DataConstants.FALSE;
+  }
+
+  public long getMainTenantUserId() {
+    return mainTenantUserId;
+  }
+
+  public void setMainTenantUserId(long mainTenantUserId) {
+    this.mainTenantUserId = mainTenantUserId;
   }
 }

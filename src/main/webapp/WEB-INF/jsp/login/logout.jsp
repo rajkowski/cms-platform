@@ -1,5 +1,5 @@
 <%--
-  ~ Copyright 2022 SimIS Inc.
+  ~ Copyright 2026 Matt Rajkowski (https://github.com/rajkowski)
   ~
   ~ Licensed under the Apache License, Version 2.0 (the "License");
   ~ you may not use this file except in compliance with the License.
@@ -13,7 +13,7 @@
   ~ See the License for the specific language governing permissions and
   ~ limitations under the License.
   --%>
-<meta http-equiv="refresh" content="7; url=${ctx}/">
+<meta http-equiv="refresh" content="10; url=${ctx}/">
   <style>
     .platform-logout {
       --logout-surface: var(--theme-surface-background-color, #fff);

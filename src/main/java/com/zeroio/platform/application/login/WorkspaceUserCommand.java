@@ -33,6 +33,7 @@ import com.simisinc.platform.domain.model.User;
 import com.simisinc.platform.infrastructure.persistence.GroupRepository;
 import com.simisinc.platform.infrastructure.persistence.RoleRepository;
 import com.simisinc.platform.infrastructure.persistence.UserRepository;
+import com.simisinc.platform.infrastructure.persistence.login.UserTokenRepository;
 import com.zeroio.platform.domain.model.tenant.WorkspaceAccessGrant;
 
 public class WorkspaceUserCommand {
@@ -51,7 +52,21 @@ public class WorkspaceUserCommand {
     }
     applyUserValues(existingUser, defaultUser);
     existingUser.setRoleList(loadRoles(accessGrant));
+    existingUser.setGroupList(loadGroups(accessGrant));
     return saveUser(existingUser);
+  }
+
+  public static boolean removeUserFromTenant(User defaultUser) {
+    User existingUser = loadUser(defaultUser);
+    if (existingUser == null) {
+      return true;
+    }
+    if (UserRepository.suspendAccount(existingUser) == null) {
+      LOG.error("Workspace user could not be suspended: " + defaultUser.getEmail());
+      return false;
+    }
+    UserTokenRepository.removeAll(existingUser.getId());
+    return true;
   }
 
   private static User createAndSaveNewUser(User defaultUser, WorkspaceAccessGrant accessGrant) {
@@ -83,10 +98,12 @@ public class WorkspaceUserCommand {
 
   private static List<Role> loadRoles(WorkspaceAccessGrant accessGrant) {
     List<Role> roles = new ArrayList<>();
-    for (String roleValue : accessGrant.getRoles()) {
-      Role role = RoleRepository.findByCode(roleValue);
-      if (role != null) {
-        roles.add(role);
+    if (accessGrant.getRoles() != null) {
+      for (String roleValue : accessGrant.getRoles()) {
+        Role role = RoleRepository.findByCode(roleValue);
+        if (role != null) {
+          roles.add(role);
+        }
       }
     }
     return roles;
@@ -94,10 +111,12 @@ public class WorkspaceUserCommand {
 
   private static List<Group> loadGroups(WorkspaceAccessGrant accessGrant) {
     List<Group> groups = new ArrayList<>();
-    for (String groupValue : accessGrant.getGroups()) {
-      Group group = GroupRepository.findByUniqueId(groupValue);
-      if (group != null) {
-        groups.add(group);
+    if (accessGrant.getGroups() != null) {
+      for (String groupValue : accessGrant.getGroups()) {
+        Group group = GroupRepository.findByUniqueId(groupValue);
+        if (group != null) {
+          groups.add(group);
+        }
       }
     }
     Group defaultGroup = GroupRepository.findByUniqueId("users");
@@ -117,6 +136,11 @@ public class WorkspaceUserCommand {
         throw new DataException("Save user error");
       }
       UserRepository.updateValidated(savedUser);
+      if (UserRepository.restoreAccount(savedUser) == null) {
+        LOG.error("User could not be restored");
+        throw new DataException("Restore user error");
+      }
+      savedUser.setEnabled(true);
       return savedUser;
     } catch (DataException | AccountException de) {
       LOG.error("User could not be saved: " + de.getMessage(), de);

@@ -1,0 +1,67 @@
+<?xml version="1.0" ?>
+<!--
+  ~ Copyright 2026 Matt Rajkowski (https://github.com/rajkowski)
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~     http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  -->
+<pages>
+  <page name="/workspaces" title="Workspaces" noindex="true">
+    <section class="margin-bottom-50">
+      <column class="small-12 cell">
+        <widget name="workspaceCatalog">
+          <mode>catalog</mode>
+        </widget>
+      </column>
+    </section>
+  </page>
+
+  <page name="/workspaces/manage" title="Manage Workspace" noindex="true">
+    <section class="margin-bottom-50">
+      <column class="small-12 cell">
+        <widget name="workspaceCatalog">
+          <mode>manage</mode>
+        </widget>
+      </column>
+    </section>
+  </page>
+
+  <page name="/workspaces/users" title="Workspace Users" noindex="true">
+    <section class="margin-bottom-50">
+      <column class="small-12 cell">
+        <widget name="workspaceCatalog">
+          <mode>users</mode>
+        </widget>
+      </column>
+    </section>
+  </page>
+
+  <page name="/workspaces/requests" title="Workspace Requests" noindex="true">
+    <section class="align-center margin-top-30 margin-bottom-50">
+      <column class="small-12 medium-10 large-9 cell">
+        <widget name="workspaceProvisioningRequests">
+          <mode>member</mode>
+        </widget>
+      </column>
+    </section>
+  </page>
+
+  <page name="/admin/workspace-requests" role="admin" title="Workspace Requests" noindex="true">
+    <section class="margin-bottom-50">
+      <column class="small-12 cell">
+        <widget name="workspaceProvisioningRequests">
+          <mode>admin</mode>
+        </widget>
+      </column>
+    </section>
+  </page>
+</pages>
