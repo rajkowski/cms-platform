@@ -45,13 +45,7 @@ public class RenderMainMenuCommand {
     List<MenuTab> menuTabList = LoadMenuTabsCommand.loadActiveIncludeMenuItemList();
     List<MenuTab> menuTabListToUse = new ArrayList<>();
 
-    int menuTabCounter = 0;
     for (MenuTab menuTab : menuTabList) {
-      ++menuTabCounter;
-      // Remove redundant Home (the first one)
-      if (menuTabCounter == 1 && menuTab.getLink().equals("/")) {
-        continue;
-      }
       // Verify the content manager, or that the page has content for other users, based on content, roles and groups
       if (userSession.hasRole("admin") || userSession.hasRole("content-manager") || !checkUser ||
           ValidateUserAccessToWebPageCommand.hasAccess(menuTab.getLink(), userSession)) {
