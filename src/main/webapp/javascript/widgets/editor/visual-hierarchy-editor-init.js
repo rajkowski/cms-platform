@@ -22,6 +22,7 @@
   let hierarchyEditor;
   let contentEditorBridge;
   let previewManager;
+  let pagePropertiesManager;
 
   /**
    * Initialize the visual content editor
@@ -31,9 +32,10 @@
     contentEditorBridge = new ContentEditorBridge();
 
     // Create other managers
-    pageTreeManager = new PageTreeManager(contentEditorBridge);
-    pageLibraryManager = new PageLibraryManager(contentEditorBridge, pageTreeManager);
-    navigationTreeManager = new NavigationTreeManager(contentEditorBridge);
+    pagePropertiesManager = new PagePropertiesManager(contentEditorBridge);
+    pageTreeManager = new PageTreeManager(contentEditorBridge, pagePropertiesManager);
+    pageLibraryManager = new PageLibraryManager(contentEditorBridge, pageTreeManager, pagePropertiesManager);
+    navigationTreeManager = new NavigationTreeManager(contentEditorBridge, pagePropertiesManager);
     hierarchyEditor = new VisualHierarchyEditor(contentEditorBridge, pageTreeManager, pageLibraryManager, navigationTreeManager);
     previewManager = new PreviewManager(contentEditorBridge);
 

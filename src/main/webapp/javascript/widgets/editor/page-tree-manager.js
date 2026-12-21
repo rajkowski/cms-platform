@@ -10,8 +10,9 @@
  */
 
 class PageTreeManager {
-  constructor(editorBridge) {
+  constructor(editorBridge, pagePropertiesManager = null) {
     this.editorBridge = editorBridge;
+    this.pagePropertiesManager = pagePropertiesManager;
     this.pages = [];
     this.expandedNodes = new Set();
     this.selectedPageId = null;
@@ -123,7 +124,7 @@ class PageTreeManager {
     const normalizedParentId = this.normalizeParentId(parentId);
     const parentIdParam = normalizedParentId === null ? 'null' : normalizedParentId;
 
-    return fetch(`/json/pages/children?parentId=${parentIdParam}&directChildrenOnly=true`, {
+    return fetch(`/json/pages/children?parentId=${parentIdParam}&directChildrenOnly=true${this.pagePropertiesManager ? '&editor=true' : ''}`, {
       method: 'GET',
       headers: {
         'Accept': 'application/json'
@@ -371,7 +372,7 @@ class PageTreeManager {
     const parentKey = this.normalizeParentId(parentId);
     const parentIdParam = parentKey === null ? 'null' : parentKey;
 
-    return fetch(`/json/pages/children?parentId=${parentIdParam}&directChildrenOnly=true`, {
+    return fetch(`/json/pages/children?parentId=${parentIdParam}&directChildrenOnly=true${this.pagePropertiesManager ? '&editor=true' : ''}`, {
       method: 'GET',
       headers: {
         'Accept': 'application/json'
@@ -413,6 +414,12 @@ class PageTreeManager {
       if (!e.target.closest('.context-menu')) {
         this.hideContextMenu();
       }
+    });
+    document.addEventListener('page-properties-saved', () => {
+      this.refreshChildren(null);
+      this.expandedNodes.forEach(pageId => {
+        if (pageId !== 'root') this.refreshChildren(pageId, { render: false });
+      });
     });
   }
 
@@ -471,7 +478,7 @@ class PageTreeManager {
 
     console.log('[PageTreeManager] Loading root pages...');
 
-    fetch('/json/pages/children?parentId=null&directChildrenOnly=true', {
+    fetch(`/json/pages/children?parentId=null&directChildrenOnly=true${this.pagePropertiesManager ? '&editor=true' : ''}`, {
       method: 'GET',
       headers: {
         'Accept': 'application/json'
@@ -611,13 +618,10 @@ class PageTreeManager {
 
     html += `
           <span class="page-icon"><i class="fas fa-file-lines"></i></span>
-          <span class="page-title">${this.escapeHtml(page.title)}</span>
+          <span class="page-title">${this.escapeHtml(page.title || page.link || 'Untitled Page')}</span>
+          <span class="page-badges">${this.renderPageBadges(page)}</span>
           <span class="page-link">${this.escapeHtml(page.link)}</span>
     `;
-
-    if (page.draft_content) {
-      html += `<span class="draft-badge">Draft</span>`;
-    }
 
     html += `
         </div>
@@ -641,12 +645,19 @@ class PageTreeManager {
       } else if (expanded) {
         icon = 'fa-chevron-down';
       }
+
       return `<span class="tree-toggle ${expanded} ${loading}" data-page-id="${page.id}">
         <i class="fa ${icon}"></i>
       </span>`;
     }
 
     return `<span class="tree-toggle empty" data-page-id=""><i class="fa fa-circle" style="font-size: 6px; opacity:0;"></i></span>`;
+  }
+
+  renderPageBadges(page) {
+    return typeof PagePropertiesManager !== 'undefined'
+      ? PagePropertiesManager.renderPageBadges(page, true)
+      : '';
   }
 
   renderTreeChildren(page) {
@@ -734,7 +745,9 @@ class PageTreeManager {
     const link = node.querySelector('.page-link')?.textContent || '';
     const pageId = node.dataset.pageId;
 
-    if (this.editorBridge && typeof this.editorBridge.showProperties === 'function') {
+    if (this.pagePropertiesManager && link) {
+      this.pagePropertiesManager.show(link);
+    } else if (this.editorBridge && typeof this.editorBridge.showProperties === 'function') {
       this.editorBridge.showProperties({
         type: 'Page',
         title,

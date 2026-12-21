@@ -21,6 +21,8 @@ import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
 import com.simisinc.platform.application.cms.UrlCommand;
+import com.simisinc.platform.infrastructure.persistence.GroupRepository;
+import com.simisinc.platform.infrastructure.persistence.RoleRepository;
 import com.simisinc.platform.presentation.controller.WidgetContext;
 import com.simisinc.platform.presentation.widgets.GenericWidget;
 import com.zeroio.platform.infrastructure.permission.Permission;
@@ -55,6 +57,8 @@ public class VisualHierarchyEditorWidget extends GenericWidget {
     // Load initial context data for the editor
     // User permissions will be checked by the JSP and JavaScript modules
     context.getRequest().setAttribute("userId", context.getUserId());
+    context.getRequest().setAttribute("roleList", RoleRepository.findAll());
+    context.getRequest().setAttribute("groupList", GroupRepository.findAll());
 
     // Theme settings (for dark mode support)
     String theme = context.getPreferences().get("theme");

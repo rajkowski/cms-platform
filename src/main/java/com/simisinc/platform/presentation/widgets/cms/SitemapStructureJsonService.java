@@ -16,12 +16,15 @@
 
 package com.simisinc.platform.presentation.widgets.cms;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
+import com.simisinc.platform.application.cms.WebPageXmlLayoutCommand;
 import com.simisinc.platform.application.json.JsonCommand;
 import com.simisinc.platform.domain.model.cms.MenuItem;
 import com.simisinc.platform.domain.model.cms.MenuTab;
@@ -62,6 +65,13 @@ public class SitemapStructureJsonService extends GenericJsonService {
     try {
       // Load all site menus (tabs)
       List<MenuTab> menus = MenuTabRepository.findAll();
+      List<WebPage> pages = WebPageRepository.findAll();
+      Map<String, WebPage> pagesByLink = new HashMap<>();
+      if (pages != null) {
+        for (WebPage page : pages) {
+          pagesByLink.put(page.getLink(), page);
+        }
+      }
 
       // Build JSON response
       StringBuilder json = new StringBuilder();
@@ -93,7 +103,8 @@ public class SitemapStructureJsonService extends GenericJsonService {
           json.append("\"comments\": \"").append(JsonCommand.toJson(menu.getComments())).append("\",");
           json.append("\"roles\": ").append(jsonArray(menu.getRoles())).append(",");
           json.append("\"groups\": ").append(jsonArray(menu.getGroups())).append(",");
-          json.append("\"order\": ").append(menu.getTabOrder()).append(",");
+          appendPageState(json, menu.getLink(), pagesByLink.get(menu.getLink()));
+          json.append(",\"order\": ").append(menu.getTabOrder()).append(",");
           if (isHomeTab) {
             json.append("\"home\": true,");
           }
@@ -123,7 +134,8 @@ public class SitemapStructureJsonService extends GenericJsonService {
               json.append("\"comments\": \"").append(JsonCommand.toJson(item.getComments())).append("\",");
               json.append("\"roles\": ").append(jsonArray(item.getRoles())).append(",");
               json.append("\"groups\": ").append(jsonArray(item.getGroups())).append(",");
-              json.append("\"order\": ").append(item.getItemOrder());
+              appendPageState(json, item.getLink(), pagesByLink.get(item.getLink()));
+              json.append(",\"order\": ").append(item.getItemOrder());
               json.append("}");
             }
           }
@@ -137,7 +149,6 @@ public class SitemapStructureJsonService extends GenericJsonService {
 
       // Include page library listing
       json.append(",\"pageLibrary\":[");
-      List<WebPage> pages = WebPageRepository.findAll();
       if (pages != null && !pages.isEmpty()) {
         boolean firstPage = true;
         for (WebPage page : pages) {
@@ -149,7 +160,8 @@ public class SitemapStructureJsonService extends GenericJsonService {
           json.append("{");
           json.append("\"id\": ").append(page.getId()).append(",");
           json.append("\"title\": \"").append(JsonCommand.toJson(title)).append("\",");
-          json.append("\"link\": \"").append(JsonCommand.toJson(page.getLink())).append("\"");
+          json.append("\"link\": \"").append(JsonCommand.toJson(page.getLink())).append("\",");
+          appendPageState(json, page.getLink(), page);
           json.append("}");
         }
       }
@@ -167,6 +179,18 @@ public class SitemapStructureJsonService extends GenericJsonService {
   private static String jsonArray(String[] values) {
     String json = JsonCommand.toJsonArray(values);
     return StringUtils.isBlank(json) ? "[]" : json;
+  }
+
+  private static void appendPageState(StringBuilder json, String link, WebPage page) {
+    boolean filePageExists = WebPageXmlLayoutCommand.containsPage(link);
+    boolean pageExists = page != null || filePageExists;
+    boolean hasPageLayout = pageExists && (filePageExists
+        || (page != null && (StringUtils.isNotBlank(page.getPageXml()) || StringUtils.isNotBlank(page.getTemplate()))));
+    json.append("\"pageExists\": ").append(pageExists).append(",");
+    json.append("\"pageDraft\": ").append(page != null && page.getDraft()).append(",");
+    json.append("\"pageRedirectUrl\": \"").append(JsonCommand.toJson(page == null ? "" : StringUtils.defaultString(page.getRedirectUrl()))).append("\",");
+    json.append("\"pageHasPageXml\": ").append(hasPageLayout).append(",");
+    json.append("\"pageSeoIncomplete\": ").append(page != null && StringUtils.isBlank(page.getTitle()));
   }
 
 }

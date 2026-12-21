@@ -22,6 +22,8 @@
 <%@ taglib prefix="property" uri="/WEB-INF/tlds/property-tags.tld" %>
 <jsp:useBean id="userSession" class="com.simisinc.platform.presentation.controller.UserSession" scope="session"/>
 <jsp:useBean id="widgetContext" class="com.simisinc.platform.presentation.controller.WidgetContext" scope="request"/>
+<jsp:useBean id="roleList" class="java.util.ArrayList" scope="request"/>
+<jsp:useBean id="groupList" class="java.util.ArrayList" scope="request"/>
 <web:script package="jquery" file="jquery.min.js" />
 <g:compress>
   <link rel="stylesheet" type="text/css" href="${ctx}/css/visual-hierarchy-editor.css" />
@@ -74,8 +76,8 @@
           <div class="page-library-controls">
             <div class="hierarchy-toolbar-row">
               <fieldset class="button-group hierarchy-filter-toggle" id="page-library-filter-toggle" aria-label="Page library filter">
-                <button type="button" id="page-library-filter-available" class="button tiny secondary no-gap active" data-filter="available">Available</button>
-                <button type="button" id="page-library-filter-all" class="button tiny secondary no-gap" data-filter="all">All Pages</button>
+                <button type="button" id="page-library-filter-all" class="button tiny secondary no-gap active" data-filter="all">All Pages</button>
+                <button type="button" id="page-library-filter-available" class="button tiny secondary no-gap" data-filter="available">Not Indexed</button>
               </fieldset>
             </div>
             <div class="search-input-wrapper">
@@ -179,10 +181,25 @@
 <!-- JavaScript Modules -->
 <g:compress>
   <script src="${ctx}/javascript/widgets/editor/page-tree-manager.js"></script>
+  <script src="${ctx}/javascript/widgets/editor/page-properties-manager.js"></script>
   <script src="${ctx}/javascript/widgets/editor/page-library.js"></script>
   <script src="${ctx}/javascript/widgets/editor/navigation-tree-manager.js"></script>
   <script src="${ctx}/javascript/widgets/editor/visual-hierarchy-editor.js"></script>
   <script src="${ctx}/javascript/widgets/editor/content-editor-bridge.js"></script>
   <script src="${ctx}/javascript/widgets/editor/preview-manager.js"></script>
+  <script src="${ctx}/javascript/icon-picker-modal.js"></script>
+  <script src="${ctx}/javascript/page-link-picker-modal.js"></script>
   <script src="${ctx}/javascript/widgets/editor/visual-hierarchy-editor-init.js"></script>
 </g:compress>
+<script>
+  window.HIERARCHY_EDITOR_OPTIONS = {
+    roles: [
+      { value: 'guest', label: 'Logged Out Users' },
+      { value: 'users', label: 'Logged In Users' }<c:forEach items="${roleList}" var="role">,
+      { value: '${js:escape(role.code)}', label: '${js:escape(role.title)}' }</c:forEach>
+    ],
+    groups: [<c:forEach items="${groupList}" var="group" varStatus="status">
+      <c:if test="${!status.first}">,</c:if>{ value: '${js:escape(group.uniqueId)}', label: '${js:escape(group.name)}' }
+    </c:forEach>]
+  };
+</script>

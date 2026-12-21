@@ -7,8 +7,9 @@
  */
 
 class NavigationTreeManager {
-  constructor(editorBridge) {
+  constructor(editorBridge, pagePropertiesManager = null) {
     this.editorBridge = editorBridge;
+    this.pagePropertiesManager = pagePropertiesManager;
     this.tabs = [];
     this.selected = null;
     this.dragged = null;
@@ -94,10 +95,16 @@ class NavigationTreeManager {
         .some(value => String(value || '').toLowerCase().includes(query));
     });
 
-    tree.innerHTML = visibleTabs.map(tab => this.renderTab(tab, query)).join('');
+    tree.innerHTML = `${visibleTabs.map(tab => this.renderTab(tab, query)).join('')}${this.renderNewTabDrop()}`;
     if (!visibleTabs.length) {
-      tree.innerHTML = '<li class="navigation-empty">No navigation entries found.</li>';
+      tree.innerHTML = `${query ? '<li class="navigation-empty">No navigation entries found.</li>' : ''}${this.renderNewTabDrop()}`;
     }
+  }
+
+  renderNewTabDrop() {
+    return `<li class="navigation-new-tab-drop" data-node-type="new-tab">
+      <i class="fas fa-plus"></i> Drop a page here or click to add a Menu
+    </li>`;
   }
 
   renderTab(tab, query) {
@@ -111,9 +118,11 @@ class NavigationTreeManager {
         <div class="navigation-row navigation-tab-row ${tab.home ? 'home-node' : ''}">
           <span class="navigation-drag-handle"><i class="fas ${tab.home ? 'fa-house' : 'fa-grip-vertical'}"></i></span>
           <span class="navigation-name">${this.escapeHtml(tab.title)}</span>
+          <span class="page-badges">${PagePropertiesManager.renderPageBadges(tab)}</span>
           <span class="navigation-link">${this.escapeHtml(tab.link || '')}</span>
-          <span class="navigation-status ${tab.enabled && !tab.draft ? 'is-active' : ''}">${tab.draft ? 'Draft' : (tab.enabled ? 'Live' : 'Hidden')}</span>
+          <span class="navigation-status ${tab.draft ? 'is-draft' : (tab.enabled ? 'is-active' : '')}">${tab.draft ? 'Draft' : (tab.enabled ? 'Live' : 'Hidden')}</span>
           ${tab.home ? '' : '<button type="button" class="navigation-action" data-action="add-item" title="Add menu item"><i class="fas fa-plus"></i></button>'}
+          ${tab.home ? '' : '<button type="button" class="navigation-action" data-action="delete-tab" title="Delete menu tab"><i class="fas fa-trash"></i></button>'}
         </div>
         <ul class="navigation-items">
           ${items.map(item => this.renderItem(tab, item)).join('')}
@@ -132,8 +141,9 @@ class NavigationTreeManager {
         <div class="navigation-row navigation-item-row">
           <span class="navigation-drag-handle"><i class="fas fa-grip-vertical"></i></span>
           <span class="navigation-name">${this.escapeHtml(item.title)}</span>
+          <span class="page-badges">${PagePropertiesManager.renderPageBadges(item)}</span>
           <span class="navigation-link">${this.escapeHtml(item.link || '')}</span>
-          <span class="navigation-status ${item.enabled && !item.draft ? 'is-active' : ''}">${item.draft ? 'Draft' : (item.enabled ? 'Live' : 'Hidden')}</span>
+          <span class="navigation-status ${item.draft ? 'is-draft' : (item.enabled ? 'is-active' : '')}">${item.draft ? 'Draft' : (item.enabled ? 'Live' : 'Hidden')}</span>
           <button type="button" class="navigation-action" data-action="delete-item" title="Delete menu item"><i class="fas fa-trash"></i></button>
         </div>
       </li>`;
@@ -141,6 +151,15 @@ class NavigationTreeManager {
 
   handleClick(event) {
     const action = event.target.closest('[data-action]')?.dataset.action;
+    const addDrop = event.target.closest('.navigation-new-tab-drop, .navigation-add-drop');
+    if (!action && addDrop) {
+      if (addDrop.dataset.nodeType === 'new-tab') {
+        this.createTab();
+      } else {
+        this.createItem(this.tabs.find(tab => String(tab.id) === addDrop.dataset.tabId));
+      }
+      return;
+    }
     const node = event.target.closest('.navigation-node');
     if (!node) return;
     const tab = this.tabs.find(entry => String(entry.id) === node.dataset.tabId);
@@ -154,6 +173,11 @@ class NavigationTreeManager {
     if (action === 'delete-item') {
       event.stopPropagation();
       this.deleteItem(item);
+      return;
+    }
+    if (action === 'delete-tab') {
+      event.stopPropagation();
+      this.deleteTab(tab);
       return;
     }
 
@@ -183,7 +207,7 @@ class NavigationTreeManager {
   }
 
   handleDragOver(event) {
-    const node = event.target.closest('.navigation-node, .navigation-add-drop');
+    const node = event.target.closest('.navigation-node, .navigation-add-drop, .navigation-new-tab-drop');
     if (!node || !this.hasPageOrNavigationDrag(event)) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = Array.from(event.dataTransfer.types).includes('application/x-page-data') ? 'copy' : 'move';
@@ -201,7 +225,7 @@ class NavigationTreeManager {
   }
 
   handleDragLeave(event) {
-    const node = event.target.closest('.navigation-node, .navigation-add-drop');
+    const node = event.target.closest('.navigation-node, .navigation-add-drop, .navigation-new-tab-drop');
     if (node && !node.contains(event.relatedTarget)) {
       node.classList.remove('navigation-drop-before', 'navigation-drop-after', 'navigation-drop-inside');
     }
@@ -217,6 +241,11 @@ class NavigationTreeManager {
 
     if (pageData) {
       const page = JSON.parse(pageData);
+      if (targetNode.dataset.nodeType === 'new-tab') {
+        await this.createTab({ title: page.title, link: page.link });
+        this.clearDropState();
+        return;
+      }
       const targetTab = this.tabs.find(tab => String(tab.id) === String(tabId));
       if (targetNode.dataset.nodeType === 'tab' && target.position !== 'inside') {
         await this.createTab({ title: page.title, link: page.link, targetTabId: tabId, position: target.position });
@@ -292,11 +321,11 @@ class NavigationTreeManager {
   }
 
   async createTab(values = {}) {
-    const title = values.title || prompt('Menu tab title');
-    if (!title) return;
-    const link = values.link ?? prompt('Menu tab link', '/');
-    if (!link) return;
-    const result = await this.post('/json/sitemap/create-tab', { title, link });
+    if (!values.title) {
+      this.showCreateModal('tab', null, values);
+      return;
+    }
+    const result = await this.post('/json/sitemap/create-tab', values);
     if (!result) return;
     if (values.targetTabId) {
       await this.post('/json/sitemap/reorder-tab', {
@@ -313,12 +342,62 @@ class NavigationTreeManager {
       this.showError('Choose a menu tab other than Home.');
       return;
     }
-    const title = values.title || prompt('Menu item title');
-    if (!title) return;
-    const link = values.link ?? prompt('Menu item link', '/');
-    if (!link) return;
-    await this.post('/json/sitemap/create-item', { tabId: tab.id, title, link });
+    if (!values.title) {
+      this.showCreateModal('item', tab, values);
+      return;
+    }
+    await this.post('/json/sitemap/create-item', { ...values, tabId: tab.id });
     await this.load();
+  }
+
+  showCreateModal(type, tab = null, initial = {}) {
+    document.getElementById('navigation-create-modal')?.remove();
+    const isTab = type === 'tab';
+    const title = isTab ? 'Add Menu' : 'Add a Menu Item';
+    const modal = document.createElement('div');
+    modal.id = 'navigation-create-modal';
+    modal.className = 'modal-overlay active';
+    modal.innerHTML = `
+      <div class="modal-content hierarchy-modal hierarchy-navigation-modal" role="dialog" aria-modal="true" aria-labelledby="navigation-create-title">
+        <h4 id="navigation-create-title">${title}</h4>
+        <form id="navigation-create-form" class="navigation-properties-form">
+          ${this.propertyInput('Title', 'title', initial.title, true)}
+          ${this.browseableInput('Link', 'link', initial.link, 'link', false, '/page-link', true)}
+          ${this.browseableInput('Icon', 'icon', initial.icon, 'icon', false, 'fa-icon')}
+          ${this.choiceInput('Roles', 'roles', initial.roles, 'role')}
+          ${this.choiceInput('Groups', 'groups', initial.groups, 'group')}
+          ${this.propertyTextarea('Comments', 'comments', initial.comments)}
+          <div class="navigation-property-checks">
+            ${this.propertyCheckbox('Enabled', 'enabled', initial.enabled !== false)}
+            ${this.propertyCheckbox('Draft', 'draft', Boolean(initial.draft))}
+          </div>
+          <div class="hierarchy-modal-actions">
+            <button type="button" class="button small secondary" data-cancel>Cancel</button>
+            <button type="submit" class="button small primary"><i class="fas fa-plus"></i> ${isTab ? 'Add Menu' : 'Add Menu Item'}</button>
+          </div>
+        </form>
+      </div>`;
+    document.body.appendChild(modal);
+    this.bindBrowseControls(modal);
+    modal.querySelector('[name="title"]').focus();
+    modal.addEventListener('click', event => {
+      if (event.target === modal || event.target.closest('[data-cancel]')) modal.remove();
+    });
+    modal.querySelector('form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const values = new FormData(form);
+      const submitValues = {};
+      for (const [name, value] of values.entries()) submitValues[name] = value;
+      submitValues.enabled = form.elements.enabled.checked;
+      submitValues.draft = form.elements.draft.checked;
+      const endpoint = isTab ? '/json/sitemap/create-tab' : '/json/sitemap/create-item';
+      if (!isTab) submitValues.tabId = tab.id;
+      const result = await this.post(endpoint, submitValues);
+      if (!result) return;
+      modal.remove();
+      await this.load();
+    });
   }
 
   async deleteItem(item, confirmDeletion = true) {
@@ -345,17 +424,14 @@ class NavigationTreeManager {
           ${this.selected.type === 'tab' && !isHome ? '<button type="button" class="button tiny alert no-gap" data-delete-tab><i class="fas fa-trash"></i></button>' : ''}
         </div>
         ${this.propertyInput('Title', 'title', record.title, true)}
-        ${this.propertyInput('Link', 'link', record.link, true, isHome)}
-        ${this.propertyInput('Icon', 'icon', record.icon)}
-        ${this.propertyInput('Page title', 'pageTitle', record.pageTitle)}
-        ${this.propertyInput('Keywords', 'pageKeywords', record.pageKeywords)}
-        ${this.propertyTextarea('Page description', 'pageDescription', record.pageDescription)}
-        ${this.propertyInput('Roles', 'roles', (record.roles || []).join(', '), false, false, 'Comma-separated roles')}
-        ${this.propertyInput('Groups', 'groups', (record.groups || []).join(', '), false, false, 'Comma-separated groups')}
+        ${this.browseableInput('Link', 'link', record.link, 'link', isHome, '/', true)}
+        ${this.browseableInput('Icon', 'icon', record.icon, 'icon')}
+        ${this.choiceInput('Roles', 'roles', record.roles, 'role')}
+        ${this.choiceInput('Groups', 'groups', record.groups, 'group')}
         ${this.propertyTextarea('Comments', 'comments', record.comments)}
         <div class="navigation-property-checks">
-          <label><input type="checkbox" name="enabled" ${record.enabled ? 'checked' : ''}> Enabled</label>
-          <label><input type="checkbox" name="draft" ${record.draft ? 'checked' : ''}> Draft</label>
+          ${this.propertyCheckbox('Enabled', 'enabled', record.enabled)}
+          ${this.propertyCheckbox('Draft', 'draft', record.draft)}
         </div>
         <button type="submit" class="button small primary expanded"><i class="fas fa-save"></i> Save Properties</button>
       </form>`;
@@ -364,12 +440,13 @@ class NavigationTreeManager {
       event.preventDefault();
       await this.saveProperties(event.currentTarget);
     });
+    this.bindBrowseControls(properties);
     properties.querySelector('[data-delete-tab]')?.addEventListener('click', () => this.deleteTab(record));
   }
 
   propertyInput(label, name, value, required = false, disabled = false, help = '') {
     return `<label class="navigation-property-label">${this.escapeHtml(label)}
-      <input class="property-input" type="text" name="${name}" value="${this.escapeHtml(value || '')}" ${required ? 'required' : ''} ${disabled ? 'readonly' : ''}>
+      <input class="property-input" type="text" name="${name}" value="${this.escapeHtmlAttribute(value || '')}" ${required ? 'required' : ''} ${disabled ? 'readonly' : ''}>
       ${help ? `<small>${this.escapeHtml(help)}</small>` : ''}
     </label>`;
   }
@@ -378,6 +455,88 @@ class NavigationTreeManager {
     return `<label class="navigation-property-label">${this.escapeHtml(label)}
       <textarea class="property-input" name="${name}" rows="3">${this.escapeHtml(value || '')}</textarea>
     </label>`;
+  }
+
+  browseableInput(label, name, value, browseType, readonly = false, placeholder = '', required = false) {
+    const current = value || '';
+    const id = `navigation-${name}-${Math.random().toString(36).slice(2)}`;
+    const preview = browseType === 'icon'
+      ? `<span class="navigation-icon-preview">${current ? `<i class="${this.iconClass(current)}"></i>` : ''}</span>`
+      : '';
+    return `<div class="navigation-property-picker">
+      <label class="navigation-property-label" for="${id}">${this.escapeHtml(label)}
+        <span class="navigation-browse-field">
+          <input id="${id}" class="property-input" type="text" name="${name}" value="${this.escapeHtmlAttribute(current)}" placeholder="${this.escapeHtmlAttribute(placeholder)}" ${readonly ? 'readonly' : ''} ${required ? 'required' : ''}>
+          ${readonly ? '' : `<button type="button" class="button tiny secondary no-gap" data-browse="${browseType}" title="Browse ${this.escapeHtml(label.toLowerCase())}"><i class="fas ${browseType === 'icon' ? 'fa-icons' : 'fa-search'}"></i></button>`}
+          ${preview}
+        </span>
+      </label>
+    </div>`;
+  }
+
+  choiceInput(label, name, selectedValues, type) {
+    const values = Array.isArray(selectedValues) ? selectedValues : [];
+    const labels = this.optionsFor(type).filter(option => values.includes(option.value)).map(option => option.label);
+    return `<div class="navigation-property-picker">
+      <span class="navigation-property-label">${this.escapeHtml(label)}</span>
+      <input type="hidden" name="${name}" value="${this.escapeHtmlAttribute(values.join(', '))}">
+      <div class="navigation-property-picker-summary" data-choice-summary>${this.escapeHtml(labels.join(', ') || `No ${label.toLowerCase()} selected`)}</div>
+      <button type="button" class="button tiny secondary no-gap" data-choice-browser data-choice-name="${name}" data-choice-type="${type}">
+        <i class="fas fa-list-check"></i> Browse
+      </button>
+    </div>`;
+  }
+
+  propertyCheckbox(label, name, checked) {
+    const id = `navigation-${name}-${Math.random().toString(36).slice(2)}`;
+    return `<div class="hierarchy-property-check">
+      <input id="${id}" type="checkbox" name="${name}" value="true" ${checked ? 'checked' : ''}>
+      <label for="${id}">${this.escapeHtml(label)}</label>
+    </div>`;
+  }
+
+  bindBrowseControls(root) {
+    root.querySelectorAll('[data-browse="link"]').forEach(button => {
+      button.addEventListener('click', () => {
+        const input = button.parentElement.querySelector('input[name="link"]');
+        window.pageLinkPickerModal?.show(link => {
+          input.value = link;
+        }, input.value);
+      });
+    });
+    root.querySelectorAll('[data-browse="icon"]').forEach(button => {
+      button.addEventListener('click', () => {
+        const input = button.parentElement.querySelector('input[name="icon"]');
+        window.iconPickerModal?.show(icon => {
+          input.value = icon;
+          const preview = button.parentElement.querySelector('.navigation-icon-preview');
+          if (preview) preview.innerHTML = icon ? `<i class="${this.iconClass(icon)}"></i>` : '';
+        }, input.value);
+      });
+    });
+    root.querySelectorAll('[data-choice-browser]').forEach(button => {
+      button.addEventListener('click', () => {
+        const input = button.parentElement.querySelector('input[type="hidden"]');
+        const selected = new Set((input.value || '').split(',').map(value => value.trim()).filter(Boolean));
+        this.pagePropertiesManager?.showChoiceModal(button.dataset.choiceType, selected, values => {
+          input.value = values.join(', ');
+          const labels = this.optionsFor(button.dataset.choiceType).filter(option => values.includes(option.value)).map(option => option.label);
+          button.parentElement.querySelector('[data-choice-summary]').textContent = labels.join(', ') || `No ${button.dataset.choiceName} selected`;
+        });
+      });
+    });
+  }
+
+  optionsFor(type) {
+    return type === 'role'
+      ? (window.HIERARCHY_EDITOR_OPTIONS?.roles || [])
+      : (window.HIERARCHY_EDITOR_OPTIONS?.groups || []);
+  }
+
+  iconClass(icon) {
+    const value = String(icon || '').trim();
+    if (!value) return '';
+    return value.includes(' ') ? value : `fas ${value}`;
   }
 
   async saveProperties(form) {
@@ -390,9 +549,6 @@ class NavigationTreeManager {
       title: values.get('title'),
       link: values.get('link'),
       icon: values.get('icon'),
-      pageTitle: values.get('pageTitle'),
-      pageKeywords: values.get('pageKeywords'),
-      pageDescription: values.get('pageDescription'),
       roles: values.get('roles'),
       groups: values.get('groups'),
       comments: values.get('comments'),
@@ -420,12 +576,12 @@ class NavigationTreeManager {
           <div class="horizontal-menu-tab">
             ${tab.home
               ? '<i class="fas fa-house" role="img" aria-label="Home" title="Home"></i>'
-              : `${tab.icon ? `<i class="${this.escapeHtml(tab.icon)}"></i>` : ''}<span>${this.escapeHtml(tab.title)}</span>`}
+              : `${tab.icon ? `<i class="${this.escapeHtml(this.iconClass(tab.icon))}"></i>` : ''}<span>${this.escapeHtml(tab.title)}</span>`}
             ${(tab.items || []).some(item => item.enabled && !item.draft) ? '<i class="fas fa-caret-down"></i>' : ''}
             ${(tab.items || []).some(item => item.enabled && !item.draft) ? `
               <div class="horizontal-menu-items">
                 ${(tab.items || []).filter(item => item.enabled && !item.draft).map(item => `
-                  <div>${item.icon ? `<i class="${this.escapeHtml(item.icon)}"></i>` : ''}${this.escapeHtml(item.title)}</div>
+                  <div>${item.icon ? `<i class="${this.escapeHtml(this.iconClass(item.icon))}"></i>` : ''}${this.escapeHtml(item.title)}</div>
                 `).join('')}
               </div>` : ''}
           </div>
@@ -468,5 +624,9 @@ class NavigationTreeManager {
     const div = document.createElement('div');
     div.textContent = text ?? '';
     return div.innerHTML;
+  }
+
+  escapeHtmlAttribute(text) {
+    return this.escapeHtml(text).replaceAll('"', '&quot;').replaceAll("'", '&#39;');
   }
 }

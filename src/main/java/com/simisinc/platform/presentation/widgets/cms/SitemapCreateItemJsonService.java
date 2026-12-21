@@ -88,6 +88,16 @@ public class SitemapCreateItemJsonService extends GenericJsonService {
 
       // Create the new menu item
       MenuItem savedItem = SaveMenuTabCommand.appendNewMenuItem(menuTab, title, link);
+      savedItem.setIcon(StringUtils.trimToNull(context.getParameter("icon")));
+      savedItem.setPageTitle(StringUtils.trimToNull(context.getParameter("pageTitle")));
+      savedItem.setPageKeywords(StringUtils.trimToNull(context.getParameter("pageKeywords")));
+      savedItem.setPageDescription(StringUtils.trimToNull(context.getParameter("pageDescription")));
+      savedItem.setComments(StringUtils.trimToNull(context.getParameter("comments")));
+      savedItem.setRoles(splitValues(context.getParameter("roles")));
+      savedItem.setGroups(splitValues(context.getParameter("groups")));
+      savedItem.setDraft(context.getParameter("draft") != null && context.getParameterAsBoolean("draft"));
+      savedItem.setEnabled(context.getParameter("enabled") == null || context.getParameterAsBoolean("enabled"));
+      savedItem = SaveMenuTabCommand.renameMenuItem(savedItem);
 
       // Trigger cache refresh
       CacheManager.invalidateObjectCacheKey(CacheManager.MENU_TAB_LIST);
@@ -107,5 +117,15 @@ public class SitemapCreateItemJsonService extends GenericJsonService {
       LOG.error("Error creating menu item: " + e.getMessage(), e);
       return context.writeError(e.getMessage());
     }
+  }
+
+  private static String[] splitValues(String value) {
+    if (StringUtils.isBlank(value)) {
+      return null;
+    }
+    return java.util.Arrays.stream(value.split(","))
+        .map(String::trim)
+        .filter(StringUtils::isNotBlank)
+        .toArray(String[]::new);
   }
 }

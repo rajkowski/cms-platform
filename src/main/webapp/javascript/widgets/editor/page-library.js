@@ -7,12 +7,13 @@
  */
 
 class PageLibraryManager {
-  constructor(editorBridge, pageTreeManager = null) {
+  constructor(editorBridge, pageTreeManager = null, pagePropertiesManager = null) {
     this.editorBridge = editorBridge;
     this.pageTreeManager = pageTreeManager;
+    this.pagePropertiesManager = pagePropertiesManager;
     this.pages = [];
     this.isLoading = false;
-    this.activeFilter = 'available';
+    this.activeFilter = 'all';
     this.hierarchyPageIds = new Set();
   }
 
@@ -55,6 +56,7 @@ class PageLibraryManager {
     document.addEventListener('hierarchy-tree-updated', () => {
       this.refreshHierarchyMembership();
     });
+    document.addEventListener('page-properties-saved', () => this.loadPages());
   }
 
   setupFilterListener() {
@@ -114,7 +116,9 @@ class PageLibraryManager {
     this.hideError();
 
     // Show properties and preview
-    if (this.editorBridge && typeof this.editorBridge.showProperties === 'function') {
+    if (this.pagePropertiesManager && link) {
+      this.pagePropertiesManager.show(link);
+    } else if (this.editorBridge && typeof this.editorBridge.showProperties === 'function') {
       this.editorBridge.showProperties({
         type: 'Page',
         title,
@@ -172,14 +176,23 @@ class PageLibraryManager {
 
   normalizePage(page) {
     if (!page) {
-      return { id: null, title: '', link: '' };
+      return { id: null, title: '', link: '', pageExists: true };
     }
 
     const id = page.id ?? page.pageId ?? page.webPageId ?? page.web_page_id ?? null;
     const title = page.title || page.name || page.link || 'Untitled Page';
     const link = this.resolvePageLink(page);
 
-    return { id, title, link };
+    return {
+      id,
+      title,
+      link,
+      pageExists: true,
+      draft: Boolean(page.draft),
+      redirectUrl: page.redirectUrl || '',
+      hasPageXml: page.hasPageXml !== false,
+      seoIncomplete: Boolean(page.seoIncomplete)
+    };
   }
 
   resolvePageLink(page) {
@@ -257,6 +270,7 @@ class PageLibraryManager {
         <div style="flex: 1;">
           <div class="page-box-header">
             <span>${this.escapeHtml(page.title)}</span>
+            <span class="page-badges">${this.renderPageBadges(page)}</span>
           </div>
           <div class="page-box-link">${this.escapeHtml(page.link)}</div>
         </div>
@@ -272,7 +286,12 @@ class PageLibraryManager {
         e.dataTransfer.setData('application/x-page-data', JSON.stringify({
           id: page.id,
           title: page.title,
-          link: page.link
+          link: page.link,
+          draft: page.draft,
+          redirectUrl: page.redirectUrl,
+          hasPageXml: page.hasPageXml,
+          seoIncomplete: page.seoIncomplete,
+          pageExists: page.pageExists
         }));
         pageEl.classList.add('dragging');
         pageEl.style.opacity = '0.6';
@@ -305,6 +324,12 @@ class PageLibraryManager {
     dragImage.append(icon, title);
     document.body.appendChild(dragImage);
     return dragImage;
+  }
+
+  renderPageBadges(page) {
+    return typeof PagePropertiesManager !== 'undefined'
+      ? PagePropertiesManager.renderPageBadges(page, true)
+      : '';
   }
 
   refreshHierarchyMembership() {
