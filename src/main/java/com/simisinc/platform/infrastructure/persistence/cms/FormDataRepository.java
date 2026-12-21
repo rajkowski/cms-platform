@@ -17,10 +17,14 @@
 
 package com.simisinc.platform.infrastructure.persistence.cms;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
@@ -116,6 +120,24 @@ public class FormDataRepository {
     }
     constraints.setDefaultColumnToSortBy("form_data_id desc");
     return query(specification, constraints).getRecords();
+  }
+
+  public static Map<String, Long> countByFormUniqueId() {
+    Map<String, Long> counts = new LinkedHashMap<>();
+    String sql = "SELECT form_unique_id, COUNT(*) AS record_count " +
+        "FROM " + TABLE_NAME + " " +
+        "WHERE form_unique_id IS NOT NULL " +
+        "GROUP BY form_unique_id";
+    try (Connection connection = DB.getConnection();
+        PreparedStatement pst = connection.prepareStatement(sql);
+        ResultSet rs = pst.executeQuery()) {
+      while (rs.next()) {
+        counts.put(rs.getString("form_unique_id"), rs.getLong("record_count"));
+      }
+    } catch (SQLException se) {
+      LOG.error("countByFormUniqueId", se);
+    }
+    return counts;
   }
 
   public static FormData save(FormData record) {

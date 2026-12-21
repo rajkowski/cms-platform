@@ -25,7 +25,10 @@ import com.simisinc.platform.WidgetBase;
 import com.simisinc.platform.application.cms.SaveFormDefinitionCommand;
 import com.simisinc.platform.application.cms.SaveFormFieldCommand;
 import com.simisinc.platform.domain.model.cms.FormDefinition;
+import com.simisinc.platform.domain.model.cms.FormField;
+import com.simisinc.platform.infrastructure.persistence.cms.FormDataRepository;
 import com.simisinc.platform.infrastructure.persistence.cms.FormDefinitionRepository;
+import com.simisinc.platform.infrastructure.persistence.cms.FormFieldRepository;
 import com.zeroio.platform.infrastructure.permission.Permission;
 
 class VisualFormsEditorWidgetTest extends WidgetBase {
@@ -45,12 +48,17 @@ class VisualFormsEditorWidgetTest extends WidgetBase {
     setRoles(widgetContext, CONTENT_MANAGER);
     addQueryParameter(widgetContext, "returnPage", "/tenant-home");
     try (MockedStatic<Permission> permissions = mockStatic(Permission.class);
-        MockedStatic<FormDefinitionRepository> forms = mockStatic(FormDefinitionRepository.class)) {
+        MockedStatic<FormDefinitionRepository> forms = mockStatic(FormDefinitionRepository.class);
+        MockedStatic<FormDataRepository> formData = mockStatic(FormDataRepository.class)) {
       permissions.when(() -> Permission.check("cms.visual-forms-editor.access", widgetContext.getUserSession())).thenReturn(true);
+      formData.when(FormDataRepository::countByFormUniqueId).thenReturn(java.util.Map.of("contact-us", 3L));
       new VisualFormsEditorWidget().execute(widgetContext);
       Assertions.assertEquals("/cms/visual-forms-editor.jsp", widgetContext.getJsp());
       Assertions.assertEquals("/tenant-home", widgetContext.getRequest().getAttribute("returnPage"));
+      Assertions.assertEquals(3L, ((java.util.Map<?, ?>) widgetContext.getRequest().getAttribute("formRecordCounts"))
+          .get("contact-us"));
       forms.verify(FormDefinitionRepository::findAll);
+      formData.verify(FormDataRepository::countByFormUniqueId);
     }
   }
 
@@ -59,7 +67,8 @@ class VisualFormsEditorWidgetTest extends WidgetBase {
     setRoles(widgetContext, CONTENT_MANAGER);
     addQueryParameter(widgetContext, "returnPage", "https://example.com/");
     try (MockedStatic<Permission> permissions = mockStatic(Permission.class);
-        MockedStatic<FormDefinitionRepository> forms = mockStatic(FormDefinitionRepository.class)) {
+        MockedStatic<FormDefinitionRepository> forms = mockStatic(FormDefinitionRepository.class);
+        MockedStatic<FormDataRepository> formData = mockStatic(FormDataRepository.class)) {
       permissions.when(() -> Permission.check("cms.visual-forms-editor.access", widgetContext.getUserSession())).thenReturn(true);
       new VisualFormsEditorWidget().execute(widgetContext);
       Assertions.assertNull(widgetContext.getRequest().getAttribute("returnPage"));
@@ -121,6 +130,108 @@ class VisualFormsEditorWidgetTest extends WidgetBase {
       Assertions.assertEquals("/admin/visual-forms-editor?formId=42", widgetContext.getRedirect());
       save.verify(() -> SaveFormFieldCommand.saveField(org.mockito.ArgumentMatchers
           .argThat(field -> field.getFormDefinitionId() == 42 && "Help".equals(field.getListOfOptions().get("help")))));
+    }
+  }
+
+  @Test
+  void contentManagerCanReorderFields() {
+    setRoles(widgetContext, CONTENT_MANAGER);
+    addQueryParameter(widgetContext, "action", "reorderFields");
+    addQueryParameter(widgetContext, "formId", "42");
+    addQueryParameter(widgetContext, "fieldOrder", "8, 7");
+    FormField first = new FormField();
+    first.setId(7L);
+    first.setFormDefinitionId(42L);
+    FormField second = new FormField();
+    second.setId(8L);
+    second.setFormDefinitionId(42L);
+    try (MockedStatic<Permission> permissions = mockStatic(Permission.class);
+        MockedStatic<FormFieldRepository> fields = mockStatic(FormFieldRepository.class)) {
+      permissions.when(() -> Permission.check("cms.visual-forms-editor.access", widgetContext.getUserSession())).thenReturn(true);
+      fields.when(() -> FormFieldRepository.findAllByFormDefinitionId(42)).thenReturn(java.util.List.of(first, second));
+      fields.when(() -> FormFieldRepository.reorderFields(org.mockito.ArgumentMatchers.eq(42L), org.mockito.ArgumentMatchers.any()))
+          .thenReturn(true);
+      new VisualFormsEditorWidget().post(widgetContext);
+      fields.verify(() -> FormFieldRepository.reorderFields(org.mockito.ArgumentMatchers.eq(42L),
+          org.mockito.ArgumentMatchers.argThat(ids -> ids.equals(java.util.List.of(8L, 7L)))));
+      Assertions.assertEquals("/admin/visual-forms-editor?formId=42", widgetContext.getRedirect());
+      Assertions.assertNull(widgetContext.getErrorMessage());
+    }
+  }
+
+  @Test
+  void savingFormPersistsTheFieldDraft() {
+    setRoles(widgetContext, CONTENT_MANAGER);
+    addQueryParameter(widgetContext, "action", "saveForm");
+    addQueryParameter(widgetContext, "formId", "42");
+    addQueryParameter(widgetContext, "name", "Contact Us");
+    addQueryParameter(widgetContext, "fieldsPresent", "true");
+    widgetContext.getParameterMap().put("fieldId", new String[] { "7", "-1" });
+    widgetContext.getParameterMap().put("fieldLabel", new String[] { "Email", "Message" });
+    widgetContext.getParameterMap().put("fieldName", new String[] { "email-address", "message" });
+    widgetContext.getParameterMap().put("fieldType", new String[] { "email", "textarea" });
+    widgetContext.getParameterMap().put("fieldPlaceholder", new String[] { "you@example.com", "" });
+    widgetContext.getParameterMap().put("fieldDefaultValue", new String[] { "", "" });
+    widgetContext.getParameterMap().put("fieldRequired", new String[] { "true", "false" });
+    widgetContext.getParameterMap().put("fieldOptions", new String[] { "", "" });
+    FormDefinition saved = new FormDefinition();
+    saved.setId(42L);
+    FormField retained = new FormField();
+    retained.setId(7L);
+    retained.setFormDefinitionId(42L);
+    FormField removed = new FormField();
+    removed.setId(8L);
+    removed.setFormDefinitionId(42L);
+    try (MockedStatic<Permission> permissions = mockStatic(Permission.class);
+        MockedStatic<FormDefinitionRepository> forms = mockStatic(FormDefinitionRepository.class);
+        MockedStatic<SaveFormDefinitionCommand> saveForm = mockStatic(SaveFormDefinitionCommand.class);
+        MockedStatic<SaveFormFieldCommand> saveField = mockStatic(SaveFormFieldCommand.class);
+        MockedStatic<FormFieldRepository> fields = mockStatic(FormFieldRepository.class)) {
+      permissions.when(() -> Permission.check("cms.visual-forms-editor.access", widgetContext.getUserSession())).thenReturn(true);
+      forms.when(() -> FormDefinitionRepository.findById(42)).thenReturn(saved);
+      saveForm.when(() -> SaveFormDefinitionCommand.saveFormDefinition(org.mockito.ArgumentMatchers.any())).thenReturn(saved);
+      fields.when(() -> FormFieldRepository.findAllByFormDefinitionId(42)).thenReturn(java.util.List.of(retained, removed));
+      fields.when(() -> FormFieldRepository.remove(removed)).thenReturn(true);
+      fields.when(() -> FormFieldRepository.reorderFields(org.mockito.ArgumentMatchers.eq(42L), org.mockito.ArgumentMatchers.any()))
+          .thenReturn(true);
+      saveField.when(() -> SaveFormFieldCommand.saveField(org.mockito.ArgumentMatchers.any())).thenAnswer(invocation -> {
+        FormField field = invocation.getArgument(0);
+        if (field.getId() == -1) {
+          field.setId(9L);
+        }
+        return field;
+      });
+      new VisualFormsEditorWidget().post(widgetContext);
+      saveField.verify(() -> SaveFormFieldCommand.saveField(org.mockito.ArgumentMatchers
+          .argThat(field -> field.getId() == 7 && field.isRequired() && "email-address".equals(field.getName()))));
+      saveField.verify(() -> SaveFormFieldCommand.saveField(org.mockito.ArgumentMatchers
+          .argThat(field -> field.getId() == 9 && "textarea".equals(field.getType()))));
+      fields.verify(() -> FormFieldRepository.remove(removed));
+      fields.verify(() -> FormFieldRepository.reorderFields(org.mockito.ArgumentMatchers.eq(42L),
+          org.mockito.ArgumentMatchers.argThat(ids -> ids.equals(java.util.List.of(7L, 9L)))));
+      Assertions.assertEquals("/admin/visual-forms-editor?formId=42", widgetContext.getRedirect());
+      Assertions.assertNull(widgetContext.getErrorMessage());
+    }
+  }
+
+  @Test
+  void incompleteFieldOrderIsRejected() {
+    setRoles(widgetContext, CONTENT_MANAGER);
+    addQueryParameter(widgetContext, "action", "reorderFields");
+    addQueryParameter(widgetContext, "formId", "42");
+    addQueryParameter(widgetContext, "fieldOrder", "7");
+    FormField first = new FormField();
+    first.setId(7L);
+    FormField second = new FormField();
+    second.setId(8L);
+    try (MockedStatic<Permission> permissions = mockStatic(Permission.class);
+        MockedStatic<FormFieldRepository> fields = mockStatic(FormFieldRepository.class)) {
+      permissions.when(() -> Permission.check("cms.visual-forms-editor.access", widgetContext.getUserSession())).thenReturn(true);
+      fields.when(() -> FormFieldRepository.findAllByFormDefinitionId(42)).thenReturn(java.util.List.of(first, second));
+      new VisualFormsEditorWidget().post(widgetContext);
+      fields.verify(() -> FormFieldRepository.reorderFields(org.mockito.ArgumentMatchers.anyLong(),
+          org.mockito.ArgumentMatchers.any()), org.mockito.Mockito.never());
+      Assertions.assertNotNull(widgetContext.getErrorMessage());
     }
   }
 
