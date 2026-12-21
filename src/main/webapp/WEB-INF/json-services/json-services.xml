@@ -33,16 +33,17 @@
   <service endpoint="/json/tags" class="com.zeroio.platform.presentation.services.TagsJsonService" />
   <!-- <service endpoint="/json/users" class="com.zeroio.platform.presentation.services.UsersJsonService" /> -->
   <!-- Visual CMS Editing -->
-  <service endpoint="/json/webPageList" class="com.simisinc.platform.presentation.widgets.cms.WebPageListAjax" />
-  <service endpoint="/json/webPageContent" class="com.simisinc.platform.presentation.widgets.cms.WebPageContentAjax" />
+  <service endpoint="/json/webPageList" class="com.zeroio.platform.presentation.services.WebPageListAjax" />
+  <service endpoint="/json/webPageContent" class="com.zeroio.platform.presentation.services.WebPageContentAjax" />
   <service endpoint="/json/webPageVersions" class="com.zeroio.platform.presentation.services.WebPageVersionJsonService" />
   <service endpoint="/json/webPageVersionRevert" class="com.zeroio.platform.presentation.services.WebPageVersionRevertAjax" />
   <service endpoint="/json/webPageFileVersionUpload" class="com.zeroio.platform.presentation.services.WebPageFileVersionUploadJson" />
-  <service endpoint="/json/webPageInfo" class="com.simisinc.platform.presentation.widgets.cms.WebPageInfoAjax" />
-  <service endpoint="/json/saveWebPageInfo" class="com.simisinc.platform.presentation.widgets.cms.SaveWebPageInfoAjax" />
-  <service endpoint="/json/saveWebPage" class="com.simisinc.platform.presentation.widgets.cms.SaveWebPageAjax" />
-  <service endpoint="/json/stylesheet" class="com.simisinc.platform.presentation.widgets.cms.StylesheetAjax" />
-  <service endpoint="/json/saveStylesheet" class="com.simisinc.platform.presentation.widgets.cms.SaveStylesheetAjax" />
+  <service endpoint="/json/webPageInfo" class="com.zeroio.platform.presentation.services.WebPageInfoAjax" />
+  <service endpoint="/json/saveWebPageInfo" class="com.zeroio.platform.presentation.services.SaveWebPageInfoAjax" />
+  <service endpoint="/json/deleteWebPage" class="com.zeroio.platform.presentation.services.DeleteWebPageInfoAjax" />
+  <service endpoint="/json/saveWebPage" class="com.zeroio.platform.presentation.services.SaveWebPageAjax" />
+  <service endpoint="/json/stylesheet" class="com.zeroio.platform.presentation.services.StylesheetAjax" />
+  <service endpoint="/json/saveStylesheet" class="com.zeroio.platform.presentation.services.SaveStylesheetAjax" />
   <service endpoint="/json/itemVersions" class="com.zeroio.platform.presentation.services.ItemVersionsAjax" />
   <service endpoint="/json/itemVersionRestore" class="com.zeroio.platform.presentation.services.ItemVersionRestoreAjax" />
   <service endpoint="/json/itemFileVersionUpload" class="com.zeroio.platform.presentation.services.ItemFileVersionUploadAjax" />
@@ -58,21 +59,21 @@
   <service endpoint="/json/templateList" class="com.zeroio.platform.presentation.services.TemplateListAjax" />
   <service endpoint="/json/templateContent" class="com.zeroio.platform.presentation.services.TemplateContentAjax" />
   <!-- Visual Content Editor - Page Endpoints -->
-  <service endpoint="/json/pages/children" class="com.simisinc.platform.presentation.widgets.cms.PageChildrenJsonService" />
-  <service endpoint="/json/pages/reorder" class="com.simisinc.platform.presentation.widgets.cms.PageReorderJsonService" />
-  <service endpoint="/json/pages/add-to-hierarchy" class="com.simisinc.platform.presentation.widgets.cms.PageAddToHierarchyJsonService" />
-  <service endpoint="/json/pages/remove-from-hierarchy" class="com.simisinc.platform.presentation.widgets.cms.PageRemoveFromHierarchyJsonService" />
-  <service endpoint="/json/pages/content-blocks" class="com.simisinc.platform.presentation.widgets.cms.PageContentBlocksJsonService" />
+  <service endpoint="/json/pages/children" class="com.zeroio.platform.presentation.services.PageChildrenJsonService" />
+  <service endpoint="/json/pages/reorder" class="com.zeroio.platform.presentation.services.PageReorderJsonService" />
+  <service endpoint="/json/pages/add-to-hierarchy" class="com.zeroio.platform.presentation.services.PageAddToHierarchyJsonService" />
+  <service endpoint="/json/pages/remove-from-hierarchy" class="com.zeroio.platform.presentation.services.PageRemoveFromHierarchyJsonService" />
+  <service endpoint="/json/pages/content-blocks" class="com.zeroio.platform.presentation.services.PageContentBlocksJsonService" />
   <!-- Visual Content Editor - Sitemap Endpoints -->
-  <service endpoint="/json/sitemap/structure" class="com.simisinc.platform.presentation.widgets.cms.SitemapStructureJsonService" />
-  <service endpoint="/json/sitemap/reorder-tab" class="com.simisinc.platform.presentation.widgets.cms.SitemapReorderTabJsonService" />
-  <service endpoint="/json/sitemap/reorder-item" class="com.simisinc.platform.presentation.widgets.cms.SitemapReorderItemJsonService" />
-  <service endpoint="/json/sitemap/create-tab" class="com.simisinc.platform.presentation.widgets.cms.SitemapCreateTabJsonService" />
-  <service endpoint="/json/sitemap/create-item" class="com.simisinc.platform.presentation.widgets.cms.SitemapCreateItemJsonService" />
-  <service endpoint="/json/sitemap/update-tab" class="com.simisinc.platform.presentation.widgets.cms.SitemapUpdateTabJsonService" />
-  <service endpoint="/json/sitemap/update-item" class="com.simisinc.platform.presentation.widgets.cms.SitemapUpdateItemJsonService" />
-  <service endpoint="/json/sitemap/delete-tab" class="com.simisinc.platform.presentation.widgets.cms.SitemapDeleteTabJsonService" />
-  <service endpoint="/json/sitemap/delete-item" class="com.simisinc.platform.presentation.widgets.cms.SitemapDeleteItemJsonService" />
+  <service endpoint="/json/sitemap/structure" class="com.zeroio.platform.presentation.services.SitemapStructureJsonService" />
+  <service endpoint="/json/sitemap/reorder-tab" class="com.zeroio.platform.presentation.services.SitemapReorderTabJsonService" />
+  <service endpoint="/json/sitemap/reorder-item" class="com.zeroio.platform.presentation.services.SitemapReorderItemJsonService" />
+  <service endpoint="/json/sitemap/create-tab" class="com.zeroio.platform.presentation.services.SitemapCreateTabJsonService" />
+  <service endpoint="/json/sitemap/create-item" class="com.zeroio.platform.presentation.services.SitemapCreateItemJsonService" />
+  <service endpoint="/json/sitemap/update-tab" class="com.zeroio.platform.presentation.services.SitemapUpdateTabJsonService" />
+  <service endpoint="/json/sitemap/update-item" class="com.zeroio.platform.presentation.services.SitemapUpdateItemJsonService" />
+  <service endpoint="/json/sitemap/delete-tab" class="com.zeroio.platform.presentation.services.SitemapDeleteTabJsonService" />
+  <service endpoint="/json/sitemap/delete-item" class="com.zeroio.platform.presentation.services.SitemapDeleteItemJsonService" />
   <!-- Visual Content Editor - Blog Endpoints -->
   <service endpoint="/json/blogs/list" class="com.simisinc.platform.presentation.widgets.cms.BlogsListJsonService" />
   <service endpoint="/json/blogs/posts" class="com.simisinc.platform.presentation.widgets.cms.BlogsPostsJsonService" />

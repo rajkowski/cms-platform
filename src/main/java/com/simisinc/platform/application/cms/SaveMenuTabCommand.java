@@ -71,8 +71,14 @@ public class SaveMenuTabCommand {
         }
       }
       menuTab.setIcon(menuTabBean.getIcon());
+      menuTab.setPageTitle(menuTabBean.getPageTitle());
+      menuTab.setPageKeywords(menuTabBean.getPageKeywords());
+      menuTab.setPageDescription(menuTabBean.getPageDescription());
       menuTab.setDraft(false);
       menuTab.setEnabled(true);
+      menuTab.setComments(menuTabBean.getComments());
+      menuTab.setRoles(menuTabBean.getRoles());
+      menuTab.setGroups(menuTabBean.getGroups());
       menuTab.setTabOrder(MenuTabRepository.getNextTabOrder());
     }
     menuTab.setName(menuTabBean.getName());
@@ -158,7 +164,7 @@ public class SaveMenuTabCommand {
     menuItem.setMenuTabId(menuTab.getId());
     menuItem.setName(menuItemName);
     if (StringUtils.isNotBlank(menuItemLink)) {
-      if (!menuItemLink.startsWith("/")) {
+      if (!menuItemLink.startsWith("/") && !menuItemLink.startsWith("#")) {
         menuItemLink = "/" + menuItemLink.trim();
       }
       menuItem.setLink(menuItemLink);

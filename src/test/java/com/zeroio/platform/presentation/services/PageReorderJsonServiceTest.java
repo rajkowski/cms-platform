@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.simisinc.platform.presentation.widgets.cms;
+package com.zeroio.platform.presentation.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
@@ -39,8 +39,10 @@ class PageReorderJsonServiceTest {
   @BeforeEach
   void setUp() throws SQLException {
     RepositoryDatabaseTestSupport.configureInMemoryH2Database();
-    RepositoryDatabaseTestSupport.executeSql("CREATE TABLE web_page_hierarchy (web_page_id BIGINT PRIMARY KEY, parent_page_id BIGINT, sort_order INTEGER, depth INTEGER, path VARCHAR(255), created TIMESTAMP, modified TIMESTAMP)");
-    RepositoryDatabaseTestSupport.executeSql("INSERT INTO web_page_hierarchy VALUES (1, NULL, 1, 0, '/1/', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP), (2, 1, 1, 1, '/1/2/', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP), (3, 2, 1, 2, '/1/2/3/', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)");
+    RepositoryDatabaseTestSupport.executeSql(
+        "CREATE TABLE web_page_hierarchy (web_page_id BIGINT PRIMARY KEY, parent_page_id BIGINT, sort_order INTEGER, depth INTEGER, path VARCHAR(255), created TIMESTAMP, modified TIMESTAMP)");
+    RepositoryDatabaseTestSupport.executeSql(
+        "INSERT INTO web_page_hierarchy VALUES (1, NULL, 1, 0, '/1/', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP), (2, 1, 1, 1, '/1/2/', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP), (3, 2, 1, 2, '/1/2/3/', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)");
   }
 
   @AfterEach
@@ -60,7 +62,8 @@ class PageReorderJsonServiceTest {
       permissions.when(() -> Permission.check("cms.page.reorder", null)).thenReturn(true);
       pages.when(() -> WebPageRepository.findById(2)).thenReturn(page);
       new PageReorderJsonService().post(context);
-      verify(context).writeOk(org.mockito.ArgumentMatchers.contains("Page reordered successfully"), org.mockito.ArgumentMatchers.isNull());
+      verify(context).writeOk(org.mockito.ArgumentMatchers.contains("Page reordered successfully"),
+          org.mockito.ArgumentMatchers.isNull());
     }
     assertEquals("/2/", WebPageHierarchyRepository.findByPageId(2).getPath());
     assertEquals("/2/3/", WebPageHierarchyRepository.findByPageId(3).getPath());

@@ -10,8 +10,9 @@
  */
 
 class PageTreeManager {
-  constructor(editorBridge) {
+  constructor(editorBridge, pagePropertiesManager = null) {
     this.editorBridge = editorBridge;
+    this.pagePropertiesManager = pagePropertiesManager;
     this.pages = [];
     this.expandedNodes = new Set();
     this.selectedPageId = null;
@@ -29,6 +30,9 @@ class PageTreeManager {
     this.isDirty = false;
     this.lastChangeTime = null;
     this.maxInactivityMs = 60000;
+    this.autoScrollFrame = null;
+    this.autoScrollSpeed = 0;
+    this.lastDragOverTime = 0;
   }
 
   /**
@@ -123,7 +127,7 @@ class PageTreeManager {
     const normalizedParentId = this.normalizeParentId(parentId);
     const parentIdParam = normalizedParentId === null ? 'null' : normalizedParentId;
 
-    return fetch(`/json/pages/children?parentId=${parentIdParam}`, {
+    return fetch(`/json/pages/children?parentId=${parentIdParam}&directChildrenOnly=true${this.pagePropertiesManager ? '&editor=true' : ''}`, {
       method: 'GET',
       headers: {
         'Accept': 'application/json'
@@ -371,7 +375,7 @@ class PageTreeManager {
     const parentKey = this.normalizeParentId(parentId);
     const parentIdParam = parentKey === null ? 'null' : parentKey;
 
-    return fetch(`/json/pages/children?parentId=${parentIdParam}`, {
+    return fetch(`/json/pages/children?parentId=${parentIdParam}&directChildrenOnly=true${this.pagePropertiesManager ? '&editor=true' : ''}`, {
       method: 'GET',
       headers: {
         'Accept': 'application/json'
@@ -414,6 +418,76 @@ class PageTreeManager {
         this.hideContextMenu();
       }
     });
+    document.addEventListener('page-properties-saved', event => {
+      this.updatePageInCache(event.detail);
+    });
+    document.addEventListener('page-deleted', event => {
+      if (event.detail?.id) {
+        const { parentId } = this.removePageFromCache(event.detail.id);
+        this.updateParentHasChildren(parentId);
+        this.removePageNodes(event.detail.id, parentId);
+      }
+      this.selectedPageId = null;
+      this.updateExpandToggleLabel();
+      this.emitHierarchyUpdated();
+    });
+  }
+
+  updatePageInCache(detail) {
+    if (!detail?.page) return;
+
+    const pageId = detail.page.id ?? detail.id;
+    const lists = [this.pages, ...this.childrenCache.values()];
+    lists.forEach(list => {
+      if (!Array.isArray(list)) return;
+      list.forEach(page => {
+        if (String(page.id) !== String(pageId)
+            && page.link !== detail.previousLink
+            && page.link !== detail.link) {
+          return;
+        }
+        Object.assign(page, detail.page);
+      });
+    });
+
+    document.querySelectorAll('#page-tree .page-tree-node[data-page-id]').forEach(node => {
+      if (String(node.dataset.pageId) !== String(pageId)
+          && node.querySelector(':scope > .page-tree-item .page-link')?.textContent !== detail.previousLink) {
+        return;
+      }
+
+      const item = node.querySelector(':scope > .page-tree-item');
+      const title = item?.querySelector('.page-title');
+      const link = item?.querySelector('.page-link');
+      const badges = item?.querySelector('.page-badges');
+      if (title) title.textContent = detail.page.title || detail.page.link || 'Untitled Page';
+      if (link) link.textContent = detail.page.link || '';
+      if (badges) badges.innerHTML = this.renderPageBadges(detail.page);
+    });
+  }
+
+  removePageNodes(pageId, parentId) {
+    document.querySelectorAll('#page-tree .page-tree-node[data-page-id]').forEach(node => {
+      if (String(node.dataset.pageId) !== String(pageId)) return;
+      const insertionDrop = node.previousElementSibling;
+      node.remove();
+      if (insertionDrop?.classList.contains('page-tree-insert-drop')) {
+        insertionDrop.remove();
+      }
+    });
+
+    if (parentId === null || parentId === undefined) return;
+    const parentNode = Array.from(document.querySelectorAll('#page-tree .page-tree-node[data-page-id]'))
+      .find(node => String(node.dataset.pageId) === String(parentId));
+    const parent = this.findPageById(parentId);
+    if (!parent || !parentNode) return;
+
+    const toggle = parentNode.querySelector(':scope > .page-tree-item .tree-toggle');
+    if (toggle && !parent.hasChildren) {
+      toggle.className = 'tree-toggle empty';
+      toggle.innerHTML = '<i class="fa fa-circle" style="font-size: 6px; opacity:0;"></i>';
+      this.expandedNodes.delete(String(parentId));
+    }
   }
 
   /**
@@ -471,7 +545,7 @@ class PageTreeManager {
 
     console.log('[PageTreeManager] Loading root pages...');
 
-    fetch('/json/pages/children?parentId=null', {
+    fetch(`/json/pages/children?parentId=null&directChildrenOnly=true${this.pagePropertiesManager ? '&editor=true' : ''}`, {
       method: 'GET',
       headers: {
         'Accept': 'application/json'
@@ -563,7 +637,7 @@ class PageTreeManager {
             <span class="page-title" style="font-weight: 700;">Root</span>
           </div>
           <ul class="page-children" data-parent-id="root" style="min-height: 20px; list-style: none;">
-            <li class="page-tree-empty">Drag pages here from the Page Library to organize hierarchy</li>
+            ${this.renderDropZone('root', true)}
           </ul>
         </li>
       `;
@@ -585,7 +659,8 @@ class PageTreeManager {
           <span class="page-title" style="font-weight: 700;">Root</span>
         </div>
         <ul class="page-children" data-parent-id="root" style="list-style: none;${isRootExpanded ? '' : ' display: none;'}">
-          ${this.pages.map(page => this.renderTreeNode(page, null)).join('')}
+          ${this.renderChildren(this.pages, null)}
+          ${this.renderDropZone('root', this.pages.length === 0)}
         </ul>
       </li>
     `;
@@ -598,26 +673,22 @@ class PageTreeManager {
    */
   renderTreeNode(page, parentId) {
     const selected = this.selectedPageId === page.id ? 'selected' : '';
-    const draggable = 'draggable="true"';
     // Mark nodes as droppable to enable reordering
     const droppable = 'data-droppable="true"';
 
     let html = `
-      <li class="page-tree-node ${selected}" data-page-id="${page.id}" data-parent-id="${parentId}" ${draggable} ${droppable}>
-        <div class="page-tree-item">
+      <li class="page-tree-node ${selected}" data-page-id="${page.id}" data-parent-id="${parentId}" ${droppable}>
+        <div class="page-tree-item" draggable="true">
     `;
 
     html += this.renderTreeToggle(page);
 
     html += `
           <span class="page-icon"><i class="fas fa-file-lines"></i></span>
-          <span class="page-title">${this.escapeHtml(page.title)}</span>
+          <span class="page-title">${this.escapeHtml(page.title || page.link || 'Untitled Page')}</span>
+          <span class="page-badges">${this.renderPageBadges(page)}</span>
           <span class="page-link">${this.escapeHtml(page.link)}</span>
     `;
-
-    if (page.draft_content) {
-      html += `<span class="draft-badge">Draft</span>`;
-    }
 
     html += `
         </div>
@@ -641,6 +712,7 @@ class PageTreeManager {
       } else if (expanded) {
         icon = 'fa-chevron-down';
       }
+
       return `<span class="tree-toggle ${expanded} ${loading}" data-page-id="${page.id}">
         <i class="fa ${icon}"></i>
       </span>`;
@@ -649,28 +721,51 @@ class PageTreeManager {
     return `<span class="tree-toggle empty" data-page-id=""><i class="fa fa-circle" style="font-size: 6px; opacity:0;"></i></span>`;
   }
 
-  renderTreeChildren(page) {
-    if (!page.hasChildren) {
-      return '';
-    }
+  renderPageBadges(page) {
+    return typeof PagePropertiesManager !== 'undefined'
+      ? PagePropertiesManager.renderPageBadges(page, true)
+      : '';
+  }
 
+  renderTreeChildren(page) {
     const pageIdStr = String(page.id);
     const cachedChildren = this.childrenCache.get(pageIdStr);
     const isExpanded = this.expandedNodes.has(pageIdStr);
 
     console.log('[PageTreeManager] Rendering children for page', page.id, '- expanded:', isExpanded, 'cached:', cachedChildren?.length || 0);
 
-    if (!isExpanded) {
+    if (page.hasChildren && !isExpanded) {
       return `<ul class="page-children" data-parent-id="${page.id}" style="display: none; list-style: none;"></ul>`;
     }
 
     let html = `<ul class="page-children" data-parent-id="${page.id}" style="list-style: none;">`;
     if (cachedChildren && cachedChildren.length > 0) {
-      html += cachedChildren.map(child => this.renderTreeNode(child, page.id)).join('');
+      html += this.renderChildren(cachedChildren, page.id);
     }
+    html += this.renderDropZone(page.id, !cachedChildren || cachedChildren.length === 0);
     html += `</ul>`;
 
     return html;
+  }
+
+  renderChildren(children, parentId) {
+    return children.map((child, index) => {
+      const insertionTarget = index > 0
+        ? `<li class="page-tree-insert-drop" data-parent-id="${parentId ?? 'root'}" data-reference-id="${child.id}">
+            <span>Drop here to insert</span>
+          </li>`
+        : '';
+      return `${insertionTarget}${this.renderTreeNode(child, parentId)}`;
+    }).join('');
+  }
+
+  renderDropZone(parentId, isEmpty = false) {
+    const label = isEmpty
+      ? 'Drop a page here to add it to this level'
+      : 'Drop a page here to add it at the end of this level';
+    return `<li class="page-tree-add-drop" data-parent-id="${parentId}">
+      <i class="fas fa-plus"></i> ${label}
+    </li>`;
   }
 
   /**
@@ -734,7 +829,9 @@ class PageTreeManager {
     const link = node.querySelector('.page-link')?.textContent || '';
     const pageId = node.dataset.pageId;
 
-    if (this.editorBridge && typeof this.editorBridge.showProperties === 'function') {
+    if (this.pagePropertiesManager && link) {
+      this.pagePropertiesManager.show(link);
+    } else if (this.editorBridge && typeof this.editorBridge.showProperties === 'function') {
       this.editorBridge.showProperties({
         type: 'Page',
         title,
@@ -757,10 +854,10 @@ class PageTreeManager {
    * Handle drag start
    */
   handleDragStart(e) {
-    const node = e.target.closest('.page-tree-node');
-    if (!node) return;
+    const dragItem = e.target.closest('.page-tree-item');
+    const node = dragItem?.closest('.page-tree-node');
+    if (!dragItem || !node || node.dataset.pageId === 'root') return;
 
-    const dragItem = node.querySelector(':scope > .page-tree-item');
     if (dragItem && e.dataTransfer.setDragImage) {
       const rect = dragItem.getBoundingClientRect();
       const offsetX = Math.max(0, Math.min(e.clientX - rect.left, rect.width));
@@ -801,6 +898,7 @@ class PageTreeManager {
    */
   handleDragOver(e) {
     e.preventDefault();
+    this.updateAutoScroll(e);
     const draggedNode = this.getActiveDraggedNode();
     const isLibraryDrag = draggedNode?.classList.contains('page-hierarchy-box');
     const isTreeDrag = draggedNode?.closest('#page-tree');
@@ -815,9 +913,32 @@ class PageTreeManager {
     }
 
     // Clear previous drop zone indicators
-    document.querySelectorAll('.drop-before, .drop-after, .drop-inside').forEach(el => {
-      el.classList.remove('drop-before', 'drop-after', 'drop-inside');
+    document.querySelectorAll('.drop-before, .drop-after, .drop-inside, .drop-active').forEach(el => {
+      el.classList.remove('drop-before', 'drop-after', 'drop-inside', 'drop-active');
     });
+    this.currentDropZone = null;
+
+    const insertionDropTarget = e.target.closest('.page-tree-insert-drop');
+    if (insertionDropTarget) {
+      insertionDropTarget.classList.add('drop-active');
+      this.currentDropZone = {
+        position: 'before',
+        node: insertionDropTarget,
+        referencePageId: insertionDropTarget.dataset.referenceId,
+        parentPageId: insertionDropTarget.dataset.parentId
+      };
+      return;
+    }
+
+    const levelDropTarget = e.target.closest('.page-tree-add-drop');
+    if (levelDropTarget) {
+      const parentNode = levelDropTarget.closest('.page-tree-node');
+      if (parentNode && draggedNode !== parentNode) {
+        levelDropTarget.classList.add('drop-inside');
+        this.currentDropZone = { position: 'inside', node: parentNode, element: levelDropTarget };
+      }
+      return;
+    }
 
     const node = e.target.closest('.page-tree-node');
     if (!node) return;
@@ -852,9 +973,9 @@ class PageTreeManager {
     const itemBottom = rect.bottom;
     const itemHeight = rect.height;
 
-    // Define zones: top 25% = before, bottom 25% = after, middle 50% = inside
-    const topZone = itemTop + (itemHeight * 0.25);
-    const bottomZone = itemBottom - (itemHeight * 0.25);
+    // The outer thirds provide generous reorder targets while the center remains a nesting target.
+    const topZone = itemTop + (itemHeight / 3);
+    const bottomZone = itemBottom - (itemHeight / 3);
 
     // For root node, only allow 'inside' (as child)
     if (node.dataset.pageId === 'root') {
@@ -870,13 +991,80 @@ class PageTreeManager {
     }
   }
 
+  updateAutoScroll(e) {
+    const pageTree = document.getElementById('page-tree');
+    if (!pageTree || !this.getActiveDraggedNode()) return;
+
+    const rect = pageTree.getBoundingClientRect();
+    if (rect.height <= 0) {
+      this.stopAutoScroll();
+      return;
+    }
+    const edgeSize = Math.min(64, rect.height / 4);
+    const maxSpeed = 20;
+    let speed = 0;
+
+    if (e.clientY < rect.top + edgeSize) {
+      speed = -maxSpeed * Math.min(1, (rect.top + edgeSize - e.clientY) / edgeSize);
+    } else if (e.clientY > rect.bottom - edgeSize) {
+      speed = maxSpeed * Math.min(1, (e.clientY - (rect.bottom - edgeSize)) / edgeSize);
+    }
+
+    this.autoScrollSpeed = speed;
+    this.lastDragOverTime = Date.now();
+    if (!speed) {
+      this.stopAutoScroll();
+      return;
+    }
+    if (speed && this.autoScrollFrame === null) {
+      this.autoScrollFrame = window.requestAnimationFrame(() => this.runAutoScroll());
+    }
+  }
+
+  runAutoScroll() {
+    this.autoScrollFrame = null;
+    const pageTree = document.getElementById('page-tree');
+    const dragIsActive = Boolean(this.getActiveDraggedNode());
+    const dragOverIsRecent = Date.now() - this.lastDragOverTime < 250;
+
+    if (!pageTree || !dragIsActive || !dragOverIsRecent) {
+      this.stopAutoScroll();
+      return;
+    }
+
+    if (this.autoScrollSpeed) {
+      const previousScrollTop = pageTree.scrollTop;
+      pageTree.scrollTop += this.autoScrollSpeed;
+      if (pageTree.scrollTop === previousScrollTop) {
+        this.stopAutoScroll();
+        return;
+      }
+    }
+
+    this.autoScrollFrame = window.requestAnimationFrame(() => this.runAutoScroll());
+  }
+
+  stopAutoScroll() {
+    if (this.autoScrollFrame !== null) {
+      window.cancelAnimationFrame(this.autoScrollFrame);
+    }
+    this.autoScrollFrame = null;
+    this.autoScrollSpeed = 0;
+    this.lastDragOverTime = 0;
+  }
+
   /**
    * Handle drop
    */
   handleDrop(e) {
     e.preventDefault();
+    this.stopAutoScroll();
 
-    let targetNode = e.target.closest('.page-tree-node');
+    const levelDropZone = e.target.closest('.page-tree-add-drop');
+    const insertionDropZone = e.target.closest('.page-tree-insert-drop');
+    let targetNode = levelDropZone?.closest('.page-tree-node')
+      || insertionDropZone
+      || e.target.closest('.page-tree-node');
     let droppedOnEmptyChildren = false;
     const draggedNode = this.getActiveDraggedNode();
 
@@ -909,7 +1097,9 @@ class PageTreeManager {
     }
 
     const draggedPageId = draggedNode.dataset.pageId;
-    const targetPageId = targetNode.dataset.pageId;
+    const targetPageId = insertionDropZone
+      ? insertionDropZone.dataset.referenceId
+      : targetNode.dataset.pageId;
 
     // Don't allow dropping on self
     if (draggedPageId === targetPageId) {
@@ -919,7 +1109,14 @@ class PageTreeManager {
 
     // Get drop zone information - force 'inside' if dropped on empty children area
     let dropZone = this.currentDropZone || this.calculateDropZone(e, targetNode);
-    if (droppedOnEmptyChildren) {
+    if (insertionDropZone) {
+      dropZone = {
+        position: 'before',
+        node: insertionDropZone,
+        referencePageId: insertionDropZone.dataset.referenceId,
+        parentPageId: insertionDropZone.dataset.parentId
+      };
+    } else if (levelDropZone || droppedOnEmptyChildren) {
       dropZone = { position: 'inside', node: targetNode };
     }
 
@@ -928,8 +1125,15 @@ class PageTreeManager {
       const pageIdToAdd = draggedPageId;
 
       if (pageIdToAdd) {
-        const parentId = targetPageId === 'root' ? -1 : targetPageId;
-        this.addPageToHierarchy(pageIdToAdd, parentId);
+        const parentId = dropZone.position === 'inside'
+          ? (targetPageId === 'root' ? -1 : targetPageId)
+          : (dropZone.parentPageId === 'root' ? -1 : dropZone.parentPageId ?? targetNode.dataset.parentId ?? -1);
+        this.addPageToHierarchy(
+          pageIdToAdd,
+          parentId,
+          dropZone.position === 'inside' ? null : targetPageId,
+          dropZone.position === 'inside' ? null : dropZone.position
+        );
       }
     } else if (isTreeDrag) {
       // Reordering pages within the tree with position
@@ -943,8 +1147,8 @@ class PageTreeManager {
    * Clear all drop zone visual indicators
    */
   clearDropZones() {
-    document.querySelectorAll('.drop-before, .drop-after, .drop-inside').forEach(el => {
-      el.classList.remove('drop-before', 'drop-after', 'drop-inside');
+    document.querySelectorAll('.drop-before, .drop-after, .drop-inside, .drop-active').forEach(el => {
+      el.classList.remove('drop-before', 'drop-after', 'drop-inside', 'drop-active');
     });
     this.currentDropZone = null;
   }
@@ -953,6 +1157,7 @@ class PageTreeManager {
    * Handle drag end
    */
   handleDragEnd(e) {
+    this.stopAutoScroll();
     document.querySelectorAll('.page-tree-node, .page-hierarchy-box').forEach(node => {
       node.classList.remove('dragging', 'drag-over');
     });
@@ -993,41 +1198,211 @@ class PageTreeManager {
   }
 
   promptMovePage(pageId, title) {
-    const targets = this.getMoveTargets(pageId);
-    if (!targets.length) {
-      this.showError('No available targets for move.');
-      return;
-    }
-
-    const choices = targets.map((target, index) => `${index + 1}. ${target.label}`).join('\n');
-    const selection = prompt(`Move "${title}" to:\n\n${choices}\n\nEnter number:`);
-    if (!selection) return;
-
-    const index = Number.parseInt(selection, 10) - 1;
-    if (Number.isNaN(index) || index < 0 || index >= targets.length) {
-      this.showError('Invalid selection.');
-      return;
-    }
-
-    const target = targets[index];
-    this.reorderPage(pageId, target.id);
+    this.showMovePageDialog(pageId, title);
   }
 
   getMoveTargets(excludedPageId) {
-    const targets = [];
+    const targets = [{ id: -1, label: 'Root', title: 'Root', link: '', depth: 0, isRoot: true }];
+    const visited = new Set();
 
-    targets.push({ id: -1, label: 'Root' });
+    const appendChildren = (children, depth) => {
+      if (!Array.isArray(children)) return;
+      children.forEach(page => {
+        if (!page?.id || visited.has(String(page.id))) return;
+        visited.add(String(page.id));
+        if (this.isPageWithinBranch(page.id, excludedPageId)) return;
 
-    const nodes = document.querySelectorAll('#page-tree .page-tree-node');
-    nodes.forEach(node => {
-      const pageId = node.dataset.pageId;
-      if (!pageId || pageId === 'root' || pageId === excludedPageId) return;
+        const pageId = String(page.id);
+        targets.push({
+          id: pageId,
+          label: this.getMoveTargetPath(pageId),
+          title: page.title || page.link || `Page ${page.id}`,
+          link: page.link || '',
+          depth
+        });
+        appendChildren(this.childrenCache.get(pageId), depth + 1);
+      });
+    };
 
-      const title = node.querySelector('.page-title')?.textContent || `Page ${pageId}`;
-      targets.push({ id: pageId, label: title });
-    });
-
+    appendChildren(this.pages, 1);
     return targets;
+  }
+
+  isPageWithinBranch(pageId, ancestorId) {
+    let currentId = String(pageId);
+    const ancestorIdString = String(ancestorId);
+    const visited = new Set();
+
+    while (currentId && currentId !== 'root' && !visited.has(currentId)) {
+      if (currentId === ancestorIdString) return true;
+      visited.add(currentId);
+      const parentId = this.findParentId(currentId);
+      if (parentId === null) break;
+      currentId = String(parentId);
+    }
+    return false;
+  }
+
+  getMoveTargetPath(pageId) {
+    const titles = [];
+    let currentId = String(pageId);
+    const visited = new Set();
+
+    while (currentId && !visited.has(currentId)) {
+      visited.add(currentId);
+      const page = this.findPageById(currentId);
+      if (!page) break;
+      titles.unshift(page.title || page.link || `Page ${page.id}`);
+      const parentId = this.findParentId(currentId);
+      if (parentId === null) break;
+      currentId = String(parentId);
+    }
+    return titles.join(' / ');
+  }
+
+  async showMovePageDialog(pageId, title) {
+    document.getElementById('page-move-modal')?.remove();
+
+    const modal = document.createElement('div');
+    modal.id = 'page-move-modal';
+    modal.className = 'modal-overlay active';
+    modal.innerHTML = `
+      <div class="modal-content hierarchy-modal page-move-modal" role="dialog" aria-modal="true" aria-labelledby="page-move-title">
+        <h4 id="page-move-title">Move ${this.escapeHtml(title)}</h4>
+        <p class="page-move-help">Choose a page or the Root level to select a destination.</p>
+        <div class="search-input-wrapper page-move-search-wrapper">
+          <input type="search" id="page-move-search" class="property-input no-gap" placeholder="Search destination pages..." autocomplete="off" aria-label="Search destination pages">
+        </div>
+        <div class="page-move-results" role="listbox" aria-label="Destination pages">
+          <p class="page-move-status">Loading destinations...</p>
+        </div>
+        <p class="page-move-empty" style="display:none;">No matching destinations</p>
+        <fieldset class="page-move-position" style="display:none;">
+          <legend></legend>
+          <label data-position="before">
+            <input type="radio" name="page-move-position" value="before">
+            <span><strong>Before</strong><small>Same level, immediately above the destination</small></span>
+          </label>
+          <label data-position="inside">
+            <input type="radio" name="page-move-position" value="inside" checked>
+            <span><strong>Inside</strong><small>As the last child of the destination</small></span>
+          </label>
+          <label data-position="after">
+            <input type="radio" name="page-move-position" value="after">
+            <span><strong>After</strong><small>Same level, immediately below the destination</small></span>
+          </label>
+        </fieldset>
+        <div class="hierarchy-modal-actions">
+          <button type="button" class="button small secondary" data-cancel>Cancel</button>
+          <button type="button" class="button small primary" data-move disabled>Move Page</button>
+        </div>
+      </div>`;
+    document.body.appendChild(modal);
+
+    const searchInput = modal.querySelector('#page-move-search');
+    const results = modal.querySelector('.page-move-results');
+    const moveButton = modal.querySelector('[data-move]');
+    let targets = [];
+    let selectedId = null;
+
+    const close = () => {
+      document.removeEventListener('keydown', modalKeydown);
+      modal.remove();
+    };
+    const renderTargets = () => {
+      const query = searchInput.value.trim().toLowerCase();
+      const filteredTargets = targets.filter(target =>
+        !query || `${target.label} ${target.link}`.toLowerCase().includes(query));
+
+      results.innerHTML = '';
+      filteredTargets.forEach(target => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'page-move-destination';
+        button.dataset.targetId = String(target.id);
+        button.dataset.root = target.isRoot ? 'true' : 'false';
+        button.setAttribute('role', 'option');
+        button.setAttribute('aria-selected', String(String(target.id) === selectedId));
+        button.style.setProperty('--page-move-depth', target.depth);
+        button.innerHTML = `
+          <i class="${target.isRoot ? 'fas fa-folder' : 'fas fa-file-lines'}" aria-hidden="true"></i>
+          <span class="page-move-destination-title">${this.escapeHtml(target.isRoot ? 'Root' : target.title)}</span>
+          <span class="page-move-destination-path">${this.escapeHtml(target.isRoot ? 'Top level of the index' : target.label)}</span>`;
+        button.addEventListener('click', () => {
+          selectedId = String(target.id);
+          results.querySelectorAll('.page-move-destination').forEach(item => {
+            const isSelected = item === button;
+            item.classList.toggle('selected', isSelected);
+            item.setAttribute('aria-selected', String(isSelected));
+          });
+          this.setMovePositionForTarget(modal, target);
+          moveButton.disabled = false;
+        });
+        results.appendChild(button);
+      });
+
+      modal.querySelector('.page-move-empty').style.display = filteredTargets.length ? 'none' : 'block';
+    };
+    const modalKeydown = event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        close();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+
+      const focusable = Array.from(modal.querySelectorAll('button:not([disabled]), input:not([disabled])'))
+        .filter(element => element.offsetParent !== null);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    modal.addEventListener('click', event => {
+      if (event.target === modal || event.target.closest('[data-cancel]')) close();
+    });
+    searchInput.addEventListener('input', renderTargets);
+    moveButton.addEventListener('click', () => {
+      if (selectedId === null) return;
+      const position = modal.querySelector('[name="page-move-position"]:checked')?.value || 'inside';
+      close();
+      this.reorderPageWithPosition(pageId, Number(selectedId), position);
+    });
+    document.addEventListener('keydown', modalKeydown);
+    searchInput.focus();
+
+    try {
+      await this.traverseHierarchy(null, () => {});
+      targets = this.getMoveTargets(pageId);
+      renderTargets();
+    } catch (error) {
+      console.error('[PageTreeManager] Error loading move destinations:', error);
+      results.innerHTML = '<p class="page-move-status">Unable to load destinations.</p>';
+    }
+  }
+
+  setMovePositionForTarget(modal, target) {
+    const positionFieldset = modal.querySelector('.page-move-position');
+    const legend = positionFieldset.querySelector('legend');
+    positionFieldset.style.display = 'flex';
+    legend.textContent = target.isRoot ? 'Place at the Root level' : `Place relative to "${target.title}"`;
+
+    modal.querySelectorAll('[name="page-move-position"]').forEach(input => {
+      const shouldDisable = target.isRoot && input.value !== 'inside';
+      input.disabled = shouldDisable;
+      input.closest('label').classList.toggle('disabled', shouldDisable);
+      input.closest('label').style.display = shouldDisable ? 'none' : 'flex';
+    });
+    const insideLabel = modal.querySelector('[data-position="inside"] small');
+    insideLabel.textContent = target.isRoot ? 'As the last page at the top level' : 'As the last child of the destination';
+    modal.querySelector('[name="page-move-position"][value="inside"]').checked = true;
   }
 
   showContextMenu(x, y, items) {
@@ -1035,8 +1410,6 @@ class PageTreeManager {
 
     const menu = document.createElement('div');
     menu.className = 'context-menu';
-    menu.style.left = x + 'px';
-    menu.style.top = y + 'px';
 
     items.forEach(item => {
       const menuItem = document.createElement('div');
@@ -1053,6 +1426,12 @@ class PageTreeManager {
     });
 
     document.body.appendChild(menu);
+    const margin = 8;
+    const menuRect = menu.getBoundingClientRect();
+    const maxLeft = Math.max(margin, window.innerWidth - menuRect.width - margin);
+    const maxTop = Math.max(margin, window.innerHeight - menuRect.height - margin);
+    menu.style.left = `${Math.min(Math.max(margin, x), maxLeft)}px`;
+    menu.style.top = `${Math.min(Math.max(margin, y), maxTop)}px`;
   }
 
   hideContextMenu() {
@@ -1201,7 +1580,7 @@ class PageTreeManager {
       });
   }
 
-  addPageToHierarchy(pageId, parentPageId) {
+  addPageToHierarchy(pageId, parentPageId, targetPageId = null, position = null) {
     this.markDirty();
     const parentKey = this.normalizeParentId(parentPageId);
     if (parentKey !== null) {
@@ -1211,6 +1590,10 @@ class PageTreeManager {
     const params = new FormData();
     params.append('pageId', pageId);
     params.append('parentPageId', parentPageId);
+    if (targetPageId) {
+      params.append('targetPageId', targetPageId);
+      params.append('position', position || 'before');
+    }
     params.append('token', globalThis.getFormToken());
 
     fetch('/json/pages/add-to-hierarchy', {

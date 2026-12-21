@@ -221,7 +221,8 @@ class CmsPersistenceRepositoryTest {
                                                 + "enabled BOOLEAN DEFAULT TRUE,"
                                                 + "comments TEXT,"
                                                 + "roles JSONB,"
-                                                + "groups JSONB"
+                                                + "groups JSONB,"
+                                                + "icon VARCHAR(255)"
                                                 + ")");
                 RepositoryDatabaseTestSupport.executeSql(
                                 "CREATE TABLE themes ("
@@ -589,7 +590,7 @@ class CmsPersistenceRepositoryTest {
                 RepositoryDatabaseTestSupport.executeSql(
                                 "INSERT INTO menu_tabs (tab_order, name, link, page_title, enabled) VALUES (1, 'Main', '/main', 'Main', true)");
                 RepositoryDatabaseTestSupport.executeSql(
-                                "INSERT INTO menu_items (menu_tab_id, item_order, name, link, page_title, enabled) VALUES (1, 1, 'Home', '/', 'Home', true)");
+                                "INSERT INTO menu_items (menu_tab_id, item_order, name, link, icon, page_title, enabled) VALUES (1, 1, 'Home', '/', 'fa-house', 'Home', true)");
 
                 Folder folder = FolderRepository.findByUniqueId("docs");
                 assertNotNull(folder);
@@ -604,6 +605,7 @@ class CmsPersistenceRepositoryTest {
                 MenuItem menuItem = MenuItemRepository.findByLink("/");
                 assertNotNull(menuItem);
                 assertEquals("Home", menuItem.getName());
+                assertEquals("fa-house", menuItem.getIcon());
         }
 
         @Test

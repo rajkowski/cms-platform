@@ -34,7 +34,9 @@ import com.github.rajkowski.database.DB;
 import com.github.rajkowski.database.DataConstraints;
 import com.github.rajkowski.database.DataResult;
 import com.simisinc.platform.application.json.JsonCommand;
+import com.simisinc.platform.domain.model.cms.MenuItem;
 import com.simisinc.platform.domain.model.cms.MenuTab;
+import com.simisinc.platform.domain.model.cms.WebPage;
 
 /**
  * Persists and retrieves menu tab objects
@@ -155,6 +157,72 @@ public class MenuTabRepository {
       LOG.error("SQLException: " + se.getMessage());
     }
     return false;
+  }
+
+  public static void removeAll(Connection connection, WebPage record) throws SQLException {
+    if (record == null) {
+      return;
+    }
+    // Remove all menu items associated with the menu tabs linked to this web page
+    DB.DELETE().FROM("menu_items")
+        .WHERE("menu_tab_id IN (SELECT menu_tab_id FROM menu_tabs WHERE link = ?)", record.getLink())
+        .execute(connection);
+    // Delete all menu tabs linked to this web page
+    DB.DELETE().FROM(TABLE_NAME).WHERE("link = ?", record.getLink()).execute(connection);
+  }
+
+  public static MenuItem convertToMenuItem(MenuTab sourceTab, MenuTab targetTab) {
+    if (sourceTab == null || targetTab == null || sourceTab.getId().equals(targetTab.getId())) {
+      return null;
+    }
+
+    List<MenuItem> targetItems = MenuItemRepository.findAllByMenuTab(targetTab);
+    List<MenuItem> sourceItems = MenuItemRepository.findAllByMenuTab(sourceTab);
+    MenuItem convertedTab = new MenuItem();
+    convertedTab.setMenuTabId(targetTab.getId());
+    convertedTab.setItemOrder(targetItems.size());
+    convertedTab.setName(sourceTab.getName());
+    convertedTab.setLink(sourceTab.getLink());
+    convertedTab.setIcon(sourceTab.getIcon());
+    convertedTab.setPageTitle(sourceTab.getPageTitle());
+    convertedTab.setPageKeywords(sourceTab.getPageKeywords());
+    convertedTab.setPageDescription(sourceTab.getPageDescription());
+    convertedTab.setDraft(sourceTab.isDraft());
+    convertedTab.setEnabled(sourceTab.isEnabled());
+    convertedTab.setComments(sourceTab.getComments());
+    convertedTab.setRoles(sourceTab.getRoles());
+    convertedTab.setGroups(sourceTab.getGroups());
+
+    try (Connection connection = DB.getConnection();
+        AutoStartTransaction a = new AutoStartTransaction(connection);
+        AutoRollback transaction = new AutoRollback(connection)) {
+      int itemOrder = 0;
+      for (MenuItem targetItem : targetItems) {
+        targetItem.setItemOrder(itemOrder++);
+        if (MenuItemRepository.update(targetItem, connection) == null) {
+          throw new SQLException("Failed to reorder a target menu item");
+        }
+      }
+      if (MenuItemRepository.add(convertedTab, connection) == null) {
+        throw new SQLException("Failed to convert menu tab to menu item");
+      }
+      convertedTab.setItemOrder(itemOrder++);
+      for (MenuItem sourceItem : sourceItems) {
+        sourceItem.setMenuTabId(targetTab.getId());
+        sourceItem.setItemOrder(itemOrder++);
+        if (MenuItemRepository.update(sourceItem, connection) == null) {
+          throw new SQLException("Failed to move a source menu item");
+        }
+      }
+      if (!DB.DELETE().FROM(TABLE_NAME).WHERE("menu_tab_id = ?", sourceTab.getId()).execute(connection)) {
+        throw new SQLException("Failed to delete converted menu tab");
+      }
+      transaction.commit();
+      return convertedTab;
+    } catch (SQLException se) {
+      LOG.error("Unable to convert menu tab to menu item: " + se.getMessage(), se);
+      return null;
+    }
   }
 
   public static int getNextTabOrder() {

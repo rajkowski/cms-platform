@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.simisinc.platform.presentation.widgets.cms;
+package com.zeroio.platform.presentation.services;
 
 import java.util.Map;
 
@@ -22,6 +22,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
+import com.simisinc.platform.application.cms.WebPageXmlLayoutCommand;
 import com.simisinc.platform.application.json.JsonCommand;
 import com.simisinc.platform.domain.model.cms.SitemapChangeFrequencyOptions;
 import com.simisinc.platform.domain.model.cms.WebPage;
@@ -74,10 +75,16 @@ public class WebPageInfoAjax extends GenericJsonService {
     sb.append("{");
     sb.append("\"id\":").append(page.getId()).append(",");
     sb.append("\"link\":\"").append(JsonCommand.toJson(page.getLink())).append("\",");
+    sb.append("\"redirectUrl\":\"").append(JsonCommand.toJson(StringUtils.defaultString(page.getRedirectUrl()))).append("\",");
     sb.append("\"title\":\"").append(JsonCommand.toJson(StringUtils.defaultString(page.getTitle()))).append("\",");
     sb.append("\"keywords\":\"").append(JsonCommand.toJson(StringUtils.defaultString(page.getKeywords()))).append("\",");
     sb.append("\"description\":\"").append(JsonCommand.toJson(StringUtils.defaultString(page.getDescription()))).append("\",");
     sb.append("\"imageUrl\":\"").append(JsonCommand.toJson(StringUtils.defaultString(page.getImageUrl()))).append("\",");
+    sb.append("\"hasPageXml\":").append(hasPageLayout(page)).append(",");
+    sb.append("\"seoIncomplete\":").append(!"/".equals(page.getLink()) && StringUtils.isBlank(page.getTitle())).append(",");
+    sb.append("\"tags\":").append(jsonArray(page.getTags())).append(",");
+    sb.append("\"roles\":").append(jsonArray(page.getRoles())).append(",");
+    sb.append("\"groups\":").append(jsonArray(page.getGroups())).append(",");
     sb.append("\"draft\":").append(page.getDraft()).append(",");
     sb.append("\"searchable\":").append(page.isSearchable()).append(",");
     sb.append("\"showInSitemap\":").append(page.isShowInSitemap()).append(",");
@@ -102,5 +109,16 @@ public class WebPageInfoAjax extends GenericJsonService {
 
     context.setJson(sb.toString());
     return context;
+  }
+
+  private static String jsonArray(String[] values) {
+    String json = JsonCommand.toJsonArray(values);
+    return StringUtils.isBlank(json) ? "[]" : json;
+  }
+
+  private static boolean hasPageLayout(WebPage page) {
+    return StringUtils.isNotBlank(page.getPageXml())
+        || StringUtils.isNotBlank(page.getTemplate())
+        || WebPageXmlLayoutCommand.containsPage(page.getLink());
   }
 }

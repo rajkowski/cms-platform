@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.simisinc.platform.presentation.widgets.cms;
+package com.zeroio.platform.presentation.services;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;

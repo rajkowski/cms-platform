@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.simisinc.platform.presentation.widgets.cms;
+package com.zeroio.platform.presentation.services;
 
 import java.math.BigDecimal;
 
@@ -71,9 +71,17 @@ public class SaveWebPageInfoAjax extends GenericJsonService {
     // Update the page info fields from the request
     page.setModifiedBy(context.getUserId());
 
+    String newLink = context.getParameter("newLink");
+    if (StringUtils.isNotBlank(newLink)) {
+      page.setLink(StringUtils.trim(newLink));
+    }
+
     // Title
     String title = context.getParameter("title");
     page.setTitle(StringUtils.trimToNull(title));
+
+    String redirectUrl = context.getParameter("redirectUrl");
+    page.setRedirectUrl(StringUtils.trimToNull(redirectUrl));
 
     // Keywords
     String keywords = context.getParameter("keywords");
@@ -86,6 +94,16 @@ public class SaveWebPageInfoAjax extends GenericJsonService {
     // Image URL (Open Graph)
     String imageUrl = context.getParameter("imageUrl");
     page.setImageUrl(StringUtils.trimToNull(imageUrl));
+
+    if (context.getParameter("tags") != null) {
+      page.setTags(splitValues(context.getParameter("tags")));
+    }
+    if (context.getParameter("roles") != null) {
+      page.setRoles(splitValues(context.getParameter("roles")));
+    }
+    if (context.getParameter("groups") != null) {
+      page.setGroups(splitValues(context.getParameter("groups")));
+    }
 
     // Draft (inverse of publish)
     String publishParam = context.getParameter("publish");
@@ -146,5 +164,15 @@ public class SaveWebPageInfoAjax extends GenericJsonService {
       return context.writeError("Error saving page info: " + e.getMessage());
     }
     return context;
+  }
+
+  private static String[] splitValues(String value) {
+    if (StringUtils.isBlank(value)) {
+      return null;
+    }
+    return java.util.Arrays.stream(value.split(","))
+        .map(String::trim)
+        .filter(StringUtils::isNotBlank)
+        .toArray(String[]::new);
   }
 }

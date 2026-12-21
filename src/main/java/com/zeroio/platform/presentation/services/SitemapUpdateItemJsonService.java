@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.simisinc.platform.presentation.widgets.cms;
+package com.zeroio.platform.presentation.services;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
@@ -90,6 +90,30 @@ public class SitemapUpdateItemJsonService extends GenericJsonService {
       if (icon != null) {
         menuItem.setIcon(StringUtils.trimToNull(icon));
       }
+      if (context.getParameter("pageTitle") != null) {
+        menuItem.setPageTitle(StringUtils.trimToNull(context.getParameter("pageTitle")));
+      }
+      if (context.getParameter("pageKeywords") != null) {
+        menuItem.setPageKeywords(StringUtils.trimToNull(context.getParameter("pageKeywords")));
+      }
+      if (context.getParameter("pageDescription") != null) {
+        menuItem.setPageDescription(StringUtils.trimToNull(context.getParameter("pageDescription")));
+      }
+      if (context.getParameter("comments") != null) {
+        menuItem.setComments(StringUtils.trimToNull(context.getParameter("comments")));
+      }
+      if (context.getParameter("roles") != null) {
+        menuItem.setRoles(splitValues(context.getParameter("roles")));
+      }
+      if (context.getParameter("groups") != null) {
+        menuItem.setGroups(splitValues(context.getParameter("groups")));
+      }
+      if (context.getParameter("draft") != null) {
+        menuItem.setDraft(context.getParameterAsBoolean("draft"));
+      }
+      if (context.getParameter("enabled") != null) {
+        menuItem.setEnabled(context.getParameterAsBoolean("enabled"));
+      }
 
       // Save the updated item
       MenuItem savedItem = SaveMenuTabCommand.renameMenuItem(menuItem);
@@ -115,5 +139,15 @@ public class SitemapUpdateItemJsonService extends GenericJsonService {
       LOG.error("Error updating menu item: " + e.getMessage(), e);
       return context.writeError(e.getMessage());
     }
+  }
+
+  private static String[] splitValues(String value) {
+    if (StringUtils.isBlank(value)) {
+      return null;
+    }
+    return java.util.Arrays.stream(value.split(","))
+        .map(String::trim)
+        .filter(StringUtils::isNotBlank)
+        .toArray(String[]::new);
   }
 }

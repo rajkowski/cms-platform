@@ -22,6 +22,8 @@
 <%@ taglib prefix="property" uri="/WEB-INF/tlds/property-tags.tld" %>
 <jsp:useBean id="userSession" class="com.simisinc.platform.presentation.controller.UserSession" scope="session"/>
 <jsp:useBean id="widgetContext" class="com.simisinc.platform.presentation.controller.WidgetContext" scope="request"/>
+<jsp:useBean id="roleList" class="java.util.ArrayList" scope="request"/>
+<jsp:useBean id="groupList" class="java.util.ArrayList" scope="request"/>
 <web:script package="jquery" file="jquery.min.js" />
 <g:compress>
   <link rel="stylesheet" type="text/css" href="${ctx}/css/visual-hierarchy-editor.css" />
@@ -36,7 +38,7 @@
   <div id="editor-toolbar">
     <div class="titlebar-left">
       <a href="${ctx}/"><img src="${ctx}/images/favicon.png" alt="Logo" /></a>
-      <c:set var="editorName" value="Hierarchy" />
+      <c:set var="editorName" value="Index" />
       <c:set var="activeApp" value="hierarchy" />
       <%@include file="editor-app-switcher.jspf" %>
     </div>
@@ -64,58 +66,76 @@
   <!-- Main Editor Container -->
   <div id="visual-hierarchy-editor-container">
 
-    <!-- Left Panel: Tabs -->
+    <!-- Left Panel: Page library -->
     <div id="left-panel">
       <div class="left-panel-tabs-container">
-        <div id="middle-panel-header" class="panel-header">
-          <h3 id="middle-panel-title"><i id="middle-panel-icon" class="fas fa-folder-tree"></i> <span id="middle-panel-title-text">Hierarchy</span></h3>
+        <div class="panel-header">
+          <h3 class="panel-title"><i class="fas fa-file-lines"></i> <span>Pages</span></h3>
         </div>
-        <div id="pages-tab" class="tab-content active">
-          <div style="margin-bottom: 15px;">
+        <div id="page-library-explorer" class="active">
+          <div class="page-library-controls">
+            <div class="hierarchy-toolbar-row">
+              <fieldset class="button-group hierarchy-filter-toggle" id="page-library-filter-toggle" aria-label="Page library filter">
+                <button type="button" id="page-library-filter-all" class="button tiny secondary no-gap active" data-filter="all">All Pages</button>
+                <button type="button" id="page-library-filter-available" class="button tiny secondary no-gap" data-filter="available">Not Indexed</button>
+              </fieldset>
+            </div>
             <div class="search-input-wrapper">
-              <input type="text" id="pages-search" class="property-input no-gap" placeholder="Search pages..." style="width: 100%; padding: 10px; font-size: 14px;" />
+              <input type="text" id="page-library-search" class="property-input no-gap" placeholder="Search pages..." />
               <button type="button" class="search-reset-btn" title="Clear search" style="display:none;"><i class="${font:far()} fa-times-circle"></i></button>
             </div>
-            <div id="pages-search-indicator" style="margin-top: 6px; font-size: 12px; color: var(--editor-text-muted); display: none;"></div>
           </div>
-          <div class="hierarchy-toolbar-row">
-            <button type="button" id="page-tree-expand-toggle" class="button tiny secondary no-gap">
-              Collapse All
-            </button>
+          <div id="page-library-content">
+            <!-- Page library will be rendered here -->
           </div>
-          <div id="pages-error" style="display: none;"></div>
-          <div id="pages-empty" style="display: none;">
-            <p>No pages available</p>
-          </div>
-          <ul id="page-tree">
-            <!-- Page tree will be dynamically inserted here -->
-          </ul>
         </div>
       </div>
     </div>
     
-    <!-- Middle Panel: Context-sensitive editor -->
+    <!-- Middle Panel: Index and navigation -->
     <div id="middle-panel">
       <div class="panel-header">
-        <h3 id="middle-panel-title"><i id="middle-panel-icon" class="fas fa-folder-open"></i> <span id="middle-panel-title-text">Page Library</span></h3>
+        <h3 id="middle-panel-title"><i id="middle-panel-icon" class="fas fa-folder-tree"></i> <span id="middle-panel-title-text">Index</span></h3>
+        <div class="panel-tools">
+          <fieldset class="button-group hierarchy-mode-toggle" id="hierarchy-mode-toggle" aria-label="Hierarchy editor mode">
+            <button type="button" class="button tiny secondary no-gap active" data-mode="index">Index</button>
+            <button type="button" class="button tiny secondary no-gap" data-mode="navigation">Menu</button>
+          </fieldset>
+        </div>
       </div>
-      <div id="page-library-explorer" style="display:none; flex-direction: column;">
-        <div style="padding: 15px 20px; background: var(--editor-panel-bg); border-bottom: 1px solid var(--editor-border); flex: 0 0 auto;">
-          <div class="hierarchy-toolbar-row">
-            <fieldset class="button-group hierarchy-filter-toggle" id="page-library-filter-toggle" aria-label="Page library filter">
-              <button type="button" id="page-library-filter-available" class="button tiny secondary no-gap active" data-filter="available">Available Pages</button>
-              <button type="button" id="page-library-filter-all" class="button tiny secondary no-gap" data-filter="all">All Pages</button>
-            </fieldset>
-          </div>
+
+      <div id="index-explorer" class="hierarchy-explorer active">
+        <div class="hierarchy-controls">
           <div class="search-input-wrapper">
-            <input type="text" id="page-library-search" class="property-input no-gap" placeholder="Search pages to add to the hierarchy..." style="width: 100%; padding: 10px; font-size: 14px;" />
+            <input type="text" id="pages-search" class="property-input no-gap" placeholder="Search index..." />
             <button type="button" class="search-reset-btn" title="Clear search" style="display:none;"><i class="${font:far()} fa-times-circle"></i></button>
           </div>
+          <button type="button" id="page-tree-expand-toggle" class="button tiny secondary no-gap">Collapse All</button>
         </div>
-        <div id="page-library-content" style="padding: 20px; flex: 1 1 auto; overflow-y: auto;">
-          <!-- Page Library will be rendered here -->
+        <div id="pages-search-indicator" class="search-result-indicator" style="display: none;"></div>
+        <div id="pages-error" style="display: none;"></div>
+        <div id="pages-empty" style="display: none;"><p>No pages available</p></div>
+        <ul id="page-tree">
+          <!-- Index will be dynamically inserted here -->
+        </ul>
+      </div>
+
+      <div id="navigation-explorer" class="hierarchy-explorer">
+        <div class="hierarchy-controls">
+          <div class="search-input-wrapper">
+            <input type="text" id="navigation-search" class="property-input no-gap" placeholder="Search menu..." />
+            <button type="button" class="search-reset-btn" title="Clear search" style="display:none;"><i class="${font:far()} fa-times-circle"></i></button>
+          </div>
+          <button type="button" id="add-navigation-tab" class="button tiny primary no-gap"><i class="${font:far()} fa-plus"></i> Tab</button>
+          <button type="button" id="refresh-navigation" class="button tiny secondary no-gap" title="Refresh menu"><i class="${font:far()} fa-refresh"></i></button>
         </div>
-      </div>      
+        <div id="navigation-help" class="navigation-help">
+          Drag pages onto a tab to create menu items, or reorder tabs and items with the wide drop targets.
+        </div>
+        <ul id="navigation-tree">
+          <!-- Navigation will be dynamically inserted here -->
+        </ul>
+      </div>
     </div>
     
     <!-- Right Panel: Preview and Properties -->
@@ -131,6 +151,7 @@
         <!-- Preview Tab Content -->
         <div id="preview-tab" class="tab-content right-panel-tab-content active" data-tab="preview">
           <div id="preview-content">
+            <div id="navigation-horizontal-preview" style="display:none;"></div>
             <div id="preview-iframe-container">
               <iframe id="preview-iframe" title="Content preview"></iframe>
             </div>
@@ -160,9 +181,26 @@
 <!-- JavaScript Modules -->
 <g:compress>
   <script src="${ctx}/javascript/widgets/editor/page-tree-manager.js"></script>
+  <script src="${ctx}/javascript/widgets/editor/page-properties-manager.js"></script>
   <script src="${ctx}/javascript/widgets/editor/page-library.js"></script>
+  <script src="${ctx}/javascript/widgets/editor/navigation-tree-manager.js"></script>
   <script src="${ctx}/javascript/widgets/editor/visual-hierarchy-editor.js"></script>
   <script src="${ctx}/javascript/widgets/editor/content-editor-bridge.js"></script>
   <script src="${ctx}/javascript/widgets/editor/preview-manager.js"></script>
+  <script src="${ctx}/javascript/icon-picker-modal.js"></script>
+  <script src="${ctx}/javascript/page-link-picker-modal.js"></script>
   <script src="${ctx}/javascript/widgets/editor/visual-hierarchy-editor-init.js"></script>
 </g:compress>
+<script>
+  window.HIERARCHY_EDITOR_OPTIONS = {
+    canDeletePage: ${canDeletePage},
+    roles: [
+      { value: 'guest', label: 'Logged Out Users' },
+      { value: 'users', label: 'Logged In Users' }<c:forEach items="${roleList}" var="role">,
+      { value: '${js:escape(role.code)}', label: '${js:escape(role.title)}' }</c:forEach>
+    ],
+    groups: [<c:forEach items="${groupList}" var="group" varStatus="status">
+      <c:if test="${!status.first}">,</c:if>{ value: '${js:escape(group.uniqueId)}', label: '${js:escape(group.name)}' }
+    </c:forEach>]
+  };
+</script>

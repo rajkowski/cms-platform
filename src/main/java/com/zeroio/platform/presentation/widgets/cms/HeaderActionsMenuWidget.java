@@ -193,7 +193,9 @@ public abstract class HeaderActionsMenuWidget extends GenericWidget {
         destination = "/admin/users";
         break;
       case "announcement":
-        destination = "/admin/site-header-properties";
+        destination = "/admin/visual-workspace-editor";
+        parameter = "tab";
+        value = "announcement";
         break;
       case "theme":
         destination = "/admin/visual-theme-editor";

@@ -61,9 +61,9 @@
       </a>
     </c:if>
     <c:if test="${activeApp == 'hierarchy' || userSession.hasRole('admin') || userSession.hasRole('content-manager')}">
-      <a href="${ctx}/admin/visual-hierarchy-editor" class="editor-app-item ${activeApp == 'hierarchy' ? 'active' : ''} confirm-exit" title="Manage Hierarchy">
+      <a href="${ctx}/admin/visual-hierarchy-editor" class="editor-app-item ${activeApp == 'hierarchy' ? 'active' : ''} confirm-exit" title="Manage Site Navigation and Index">
         <i class="${font:far()} fa-folder-tree"></i>
-        <span>Hierarchy</span>
+        <span>Navigation</span>
       </a>
     </c:if>
     <a href="${ctx}/admin/visual-document-editor" class="editor-app-item ${activeApp == 'documents' ? 'active' : ''} confirm-exit" title="Manage Documents">

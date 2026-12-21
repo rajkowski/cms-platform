@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.simisinc.platform.presentation.widgets.cms;
+package com.zeroio.platform.presentation.services;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
@@ -68,14 +68,26 @@ public class SitemapCreateTabJsonService extends GenericJsonService {
       MenuTab newTab = new MenuTab();
       newTab.setName(title);
       if (StringUtils.isNotBlank(link)) {
-        if (!link.startsWith("/")) {
+        if (!link.startsWith("/") && !link.startsWith("#")) {
           newTab.setLink("/" + link);
         } else {
           newTab.setLink(link);
         }
       }
+      newTab.setIcon(StringUtils.trimToNull(context.getParameter("icon")));
+      newTab.setPageTitle(StringUtils.trimToNull(context.getParameter("pageTitle")));
+      newTab.setPageKeywords(StringUtils.trimToNull(context.getParameter("pageKeywords")));
+      newTab.setPageDescription(StringUtils.trimToNull(context.getParameter("pageDescription")));
+      newTab.setComments(StringUtils.trimToNull(context.getParameter("comments")));
+      newTab.setRoles(splitValues(context.getParameter("roles")));
+      newTab.setGroups(splitValues(context.getParameter("groups")));
+      newTab.setDraft(context.getParameter("draft") != null && context.getParameterAsBoolean("draft"));
+      newTab.setEnabled(context.getParameter("enabled") == null || context.getParameterAsBoolean("enabled"));
 
       MenuTab savedTab = SaveMenuTabCommand.appendNewTab(newTab);
+      savedTab.setDraft(newTab.isDraft());
+      savedTab.setEnabled(newTab.isEnabled());
+      savedTab = SaveMenuTabCommand.renameTab(savedTab);
 
       // Trigger cache refresh
       CacheManager.invalidateObjectCacheKey(CacheManager.MENU_TAB_LIST);
@@ -94,5 +106,15 @@ public class SitemapCreateTabJsonService extends GenericJsonService {
       LOG.error("Error creating menu tab: " + e.getMessage(), e);
       return context.writeError(e.getMessage());
     }
+  }
+
+  private static String[] splitValues(String value) {
+    if (StringUtils.isBlank(value)) {
+      return null;
+    }
+    return java.util.Arrays.stream(value.split(","))
+        .map(String::trim)
+        .filter(StringUtils::isNotBlank)
+        .toArray(String[]::new);
   }
 }

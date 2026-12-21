@@ -28,6 +28,7 @@ import com.simisinc.platform.domain.model.cms.MenuItem;
 import com.simisinc.platform.domain.model.cms.MenuTab;
 import com.simisinc.platform.domain.model.items.Collection;
 import com.simisinc.platform.presentation.controller.UserSession;
+import com.simisinc.platform.presentation.controller.WebComponentCommand;
 
 /**
  * Render the main menu
@@ -47,13 +48,16 @@ public class RenderMainMenuCommand {
 
     for (MenuTab menuTab : menuTabList) {
       // Verify the content manager, or that the page has content for other users, based on content, roles and groups
-      if (userSession.hasRole("admin") || userSession.hasRole("content-manager") || !checkUser ||
-          ValidateUserAccessToWebPageCommand.hasAccess(menuTab.getLink(), userSession)) {
+      if ((!checkUser || userSession.hasRole("admin") || userSession.hasRole("content-manager")
+          || ValidateUserAccessToWebPageCommand.hasAccess(menuTab.getLink(), userSession))
+          && WebComponentCommand.allowsUser(menuTab.getRoles(), menuTab.getGroups(), userSession)) {
         // Copy the MenuTab, since a cache was used
         MenuTab thisMenuTab = new MenuTab();
         thisMenuTab.setName(menuTab.getName());
         thisMenuTab.setLink(menuTab.getLink());
         thisMenuTab.setIcon(menuTab.getIcon());
+        thisMenuTab.setRoles(menuTab.getRoles() == null ? null : menuTab.getRoles().clone());
+        thisMenuTab.setGroups(menuTab.getGroups() == null ? null : menuTab.getGroups().clone());
         // Determine if the menuTab should be highlighted
         if (highlightActiveTab) {
           // Is active when menuTab matches the page path, or the collection name is a match
@@ -68,11 +72,16 @@ public class RenderMainMenuCommand {
         if (menuTab.getMenuItemList() != null) {
           List<MenuItem> thisMenuItemList = new ArrayList<>();
           for (MenuItem menuItem : menuTab.getMenuItemList()) {
-            if (ValidateUserAccessToWebPageCommand.hasAccess(menuItem.getLink(), userSession)) {
+            if ((!checkUser || userSession.hasRole("admin") || userSession.hasRole("content-manager")
+                || ValidateUserAccessToWebPageCommand.hasAccess(menuItem.getLink(), userSession))
+                && WebComponentCommand.allowsUser(menuItem.getRoles(), menuItem.getGroups(), userSession)) {
               // Copy the menu item, since a cache was used
               MenuItem thisMenuItem = new MenuItem();
               thisMenuItem.setName(menuItem.getName());
               thisMenuItem.setLink(menuItem.getLink());
+              thisMenuItem.setIcon(menuItem.getIcon());
+              thisMenuItem.setRoles(menuItem.getRoles() == null ? null : menuItem.getRoles().clone());
+              thisMenuItem.setGroups(menuItem.getGroups() == null ? null : menuItem.getGroups().clone());
               // Is active when menuItem matches the page path
               if (thisMenuItem.getLink().equals(pagePath)) {
                 if (highlightActiveTab) {
@@ -88,8 +97,8 @@ public class RenderMainMenuCommand {
           if (!thisMenuItemList.isEmpty()) {
             thisMenuTab.setMenuItemList(thisMenuItemList);
           }
-          menuTabListToUse.add(thisMenuTab);
         }
+        menuTabListToUse.add(thisMenuTab);
       }
     }
     return menuTabListToUse;

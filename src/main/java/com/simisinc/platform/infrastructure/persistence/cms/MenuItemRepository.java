@@ -32,9 +32,12 @@ import com.github.rajkowski.database.CastType;
 import com.github.rajkowski.database.DB;
 import com.github.rajkowski.database.DataConstraints;
 import com.github.rajkowski.database.DataResult;
+import com.github.rajkowski.database.Insert;
+import com.github.rajkowski.database.Update;
 import com.simisinc.platform.application.json.JsonCommand;
 import com.simisinc.platform.domain.model.cms.MenuItem;
 import com.simisinc.platform.domain.model.cms.MenuTab;
+import com.simisinc.platform.domain.model.cms.WebPage;
 
 /**
  * Persists and retrieves menu item objects
@@ -123,11 +126,21 @@ public class MenuItemRepository {
   }
 
   public static MenuItem add(MenuItem record) {
-    long id = DB.INSERT().INTO(TABLE_NAME)
+    try {
+      return add(record, null);
+    } catch (SQLException se) {
+      LOG.error("Unable to add menu item: " + se.getMessage(), se);
+      return null;
+    }
+  }
+
+  static MenuItem add(MenuItem record, Connection connection) throws SQLException {
+    Insert insert = DB.INSERT().INTO(TABLE_NAME)
         .FIELD("menu_tab_id", record.getMenuTabId())
         .FIELD("item_order", record.getItemOrder())
         .FIELD("name", StringUtils.trimToNull(record.getName()))
         .FIELD("link", StringUtils.trimToNull(record.getLink()))
+        .FIELD("icon", StringUtils.trimToNull(record.getIcon()))
         .FIELD("page_title", StringUtils.trimToNull(record.getPageTitle()))
         .FIELD("page_keywords", StringUtils.trimToNull(record.getPageKeywords()))
         .FIELD("page_description", StringUtils.trimToNull(record.getPageDescription()))
@@ -135,8 +148,8 @@ public class MenuItemRepository {
         .FIELD("enabled", record.isEnabled())
         .FIELD("comments", StringUtils.trimToNull(record.getComments()))
         .FIELD_UNLESS_NULL("roles", JsonCommand.toJsonArray(record.getRoles()), CastType.JSONB)
-        .FIELD_UNLESS_NULL("groups", JsonCommand.toJsonArray(record.getGroups()), CastType.JSONB)
-        .execute();
+        .FIELD_UNLESS_NULL("groups", JsonCommand.toJsonArray(record.getGroups()), CastType.JSONB);
+    long id = connection == null ? insert.execute() : insert.execute(connection);
     record.setId(id);
     if (record.getId() == -1) {
       LOG.error("An id was not set!");
@@ -146,11 +159,21 @@ public class MenuItemRepository {
   }
 
   public static MenuItem update(MenuItem record) {
-    boolean updated = DB.UPDATE(TABLE_NAME)
+    try {
+      return update(record, null);
+    } catch (SQLException se) {
+      LOG.error("Unable to update menu item: " + se.getMessage(), se);
+      return null;
+    }
+  }
+
+  static MenuItem update(MenuItem record, Connection connection) throws SQLException {
+    Update update = DB.UPDATE(TABLE_NAME)
         .SET("menu_tab_id", record.getMenuTabId())
         .SET("item_order", record.getItemOrder())
         .SET("name", StringUtils.trimToNull(record.getName()))
         .SET("link", StringUtils.trimToNull(record.getLink()))
+        .SET("icon", StringUtils.trimToNull(record.getIcon()))
         .SET("page_title", StringUtils.trimToNull(record.getPageTitle()))
         .SET("page_keywords", StringUtils.trimToNull(record.getPageKeywords()))
         .SET("page_description", StringUtils.trimToNull(record.getPageDescription()))
@@ -159,8 +182,8 @@ public class MenuItemRepository {
         .SET("comments", StringUtils.trimToNull(record.getComments()))
         .SET("roles", JsonCommand.toJsonArray(record.getRoles()), CastType.JSONB)
         .SET("groups", JsonCommand.toJsonArray(record.getGroups()), CastType.JSONB)
-        .WHERE("menu_item_id = ?", record.getId())
-        .execute();
+        .WHERE("menu_item_id = ?", record.getId());
+    boolean updated = connection == null ? update.execute() : update.execute(connection);
     if (updated) {
       return record;
     }
@@ -174,6 +197,14 @@ public class MenuItemRepository {
 
   public static void removeAll(Connection connection, MenuTab record) throws SQLException {
     DB.DELETE().FROM(TABLE_NAME).WHERE("menu_tab_id = ?", record.getId()).execute(connection);
+  }
+
+  public static void removeAll(Connection connection, WebPage record) throws SQLException {
+    if (record == null) {
+      return;
+    }
+    // Delete all menu items linked to this web page
+    DB.DELETE().FROM(TABLE_NAME).WHERE("link = ?", record.getLink()).execute(connection);
   }
 
   private static PreparedStatement createPreparedStatementNextTabOrder(Connection connection, MenuTab menuTab) throws SQLException {
@@ -207,6 +238,7 @@ public class MenuItemRepository {
       record.setItemOrder(rs.getInt("item_order"));
       record.setName(rs.getString("name"));
       record.setLink(rs.getString("link"));
+      record.setIcon(rs.getString("icon"));
       record.setPageTitle(rs.getString("page_title"));
       record.setPageKeywords(rs.getString("page_keywords"));
       record.setPageDescription(rs.getString("page_description"));

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.simisinc.platform.presentation.widgets.cms;
+package com.zeroio.platform.presentation.services;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +25,7 @@ import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
 import com.simisinc.platform.application.cms.ValidateUserAccessToWebPageCommand;
+import com.simisinc.platform.application.cms.WebPageXmlLayoutCommand;
 import com.simisinc.platform.application.json.JsonCommand;
 import com.simisinc.platform.domain.model.cms.PageTreeNode;
 import com.simisinc.platform.domain.model.cms.WebPage;
@@ -35,6 +36,7 @@ import com.simisinc.platform.presentation.controller.JsonServiceContext;
 import com.simisinc.platform.presentation.controller.UserSession;
 import com.simisinc.platform.presentation.services.GenericJsonService;
 import com.zeroio.platform.application.cms.LoadPageTreeCommand;
+import com.zeroio.platform.infrastructure.permission.Permission;
 
 /**
  * Handles JSON/AJAX GET requests for /json/pages/children endpoint
@@ -70,18 +72,25 @@ public class PageChildrenJsonService extends GenericJsonService {
       boolean includeParents = "true".equalsIgnoreCase(context.getParameter("includeParents"));
       boolean directChildrenOnly = "true".equalsIgnoreCase(context.getParameter("directChildrenOnly"));
       boolean fullHierarchy = "true".equalsIgnoreCase(context.getParameter("fullHierarchy"));
+      boolean editorMode = "true".equalsIgnoreCase(context.getParameter("editor"));
+      if (editorMode && !Permission.check("cms.visual-hierarchy-editor.access", context.getUserSession())) {
+        LOG.debug("No permission to: " + PageChildrenJsonService.class.getSimpleName());
+        return context.writeError("Permission Denied");
+      }
       UserSession userSession = context.getUserSession();
 
       WebPage currentPage = parentId > 0 ? WebPageRepository.findById(parentId) : null;
-      boolean parentIsAvailable = parentId < 1 || isPublishedAndAccessible(currentPage, userSession);
+      boolean parentIsAvailable = parentId < 1 || editorMode || isPublishedAndAccessible(currentPage, userSession);
       List<PageTreeNode> children = new ArrayList<>();
       if (parentIsAvailable) {
         if (fullHierarchy) {
-          children = LoadPageTreeCommand.loadPageTree(parentId, 0, true);
+          children = LoadPageTreeCommand.loadPageTree(parentId, 0, !editorMode);
         } else {
-          children = LoadPageTreeCommand.loadPageTree(parentId, directChildrenOnly ? 1 : 5, true);
+          children = LoadPageTreeCommand.loadPageTree(parentId, directChildrenOnly ? 1 : 5, !editorMode);
         }
-        children = filterPublishedAndAccessibleNodes(children, userSession);
+        if (!editorMode) {
+          children = filterPublishedAndAccessibleNodes(children, userSession);
+        }
         if (fullHierarchy) {
           updateHasChildren(children);
         }
@@ -95,7 +104,10 @@ public class PageChildrenJsonService extends GenericJsonService {
 
       List<WebPage> parentChain = new ArrayList<>();
       if (currentPage != null) {
-        parentChain = filterPublishedAndAccessiblePages(getAncestorsFromHierarchyPath(currentPage.getId()), userSession);
+        parentChain = getAncestorsFromHierarchyPath(currentPage.getId());
+        if (!editorMode) {
+          parentChain = filterPublishedAndAccessiblePages(parentChain, userSession);
+        }
       }
 
       StringBuilder json = new StringBuilder();
@@ -194,12 +206,14 @@ public class PageChildrenJsonService extends GenericJsonService {
           json.append(",");
         }
         first = false;
+        WebPage page = WebPageRepository.findById(node.getId());
         json.append("{");
         json.append("\"id\":").append(node.getId()).append(",");
         json.append("\"title\":\"").append(JsonCommand.toJson(node.getTitle())).append("\",");
         json.append("\"link\":\"").append(JsonCommand.toJson(node.getLink())).append("\",");
         json.append("\"level\":").append(node.getLevel()).append(",");
-        json.append("\"hasChildren\":").append(node.isHasChildren());
+        json.append("\"hasChildren\":").append(node.isHasChildren()).append(",");
+        appendPageState(json, page);
         json.append("}");
       }
     }
@@ -237,8 +251,23 @@ public class PageChildrenJsonService extends GenericJsonService {
     json.append("{");
     json.append("\"id\":").append(page.getId()).append(",");
     json.append("\"title\":\"").append(JsonCommand.toJson(pageTitle)).append("\",");
-    json.append("\"link\":\"").append(JsonCommand.toJson(page.getLink())).append("\"");
+    json.append("\"link\":\"").append(JsonCommand.toJson(page.getLink())).append("\",");
+    appendPageState(json, page);
     json.append("}");
     return json.toString();
+  }
+
+  private void appendPageState(StringBuilder json, WebPage page) {
+    json.append("\"draft\":").append(page != null && page.getDraft()).append(",");
+    json.append("\"redirectUrl\":\"").append(JsonCommand.toJson(page == null ? "" : StringUtils.defaultString(page.getRedirectUrl())))
+        .append("\",");
+    json.append("\"hasPageXml\":").append(hasPageLayout(page)).append(",");
+    json.append("\"seoIncomplete\":").append(page == null || (!"/".equals(page.getLink()) && StringUtils.isBlank(page.getTitle())));
+  }
+
+  private boolean hasPageLayout(WebPage page) {
+    return page != null && (StringUtils.isNotBlank(page.getPageXml())
+        || StringUtils.isNotBlank(page.getTemplate())
+        || WebPageXmlLayoutCommand.containsPage(page.getLink()));
   }
 }

@@ -63,6 +63,7 @@
   <component action="cms.web-page.content" group="visual-content-editor" type="SERVICE" />
   <component action="cms.web-page.info" group="visual-content-editor" type="SERVICE" />
   <component action="cms.web-page.save-info" group="visual-content-editor" type="SERVICE" />
+  <component action="cms.web-page.delete" group="visual-content-editor" type="SERVICE" />
   <component action="cms.web-page.save" group="visual-content-editor" type="SERVICE" />
   <component action="cms.stylesheet.get" group="visual-content-editor" type="SERVICE" />
   <component action="cms.stylesheet.save" group="visual-content-editor" type="SERVICE" />

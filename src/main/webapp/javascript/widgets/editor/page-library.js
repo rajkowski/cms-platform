@@ -7,12 +7,13 @@
  */
 
 class PageLibraryManager {
-  constructor(editorBridge, pageTreeManager = null) {
+  constructor(editorBridge, pageTreeManager = null, pagePropertiesManager = null) {
     this.editorBridge = editorBridge;
     this.pageTreeManager = pageTreeManager;
+    this.pagePropertiesManager = pagePropertiesManager;
     this.pages = [];
     this.isLoading = false;
-    this.activeFilter = 'available';
+    this.activeFilter = 'all';
     this.hierarchyPageIds = new Set();
   }
 
@@ -55,6 +56,8 @@ class PageLibraryManager {
     document.addEventListener('hierarchy-tree-updated', () => {
       this.refreshHierarchyMembership();
     });
+    document.addEventListener('page-properties-saved', event => this.updatePage(event.detail));
+    document.addEventListener('page-deleted', event => this.removePage(event.detail));
   }
 
   setupFilterListener() {
@@ -114,7 +117,9 @@ class PageLibraryManager {
     this.hideError();
 
     // Show properties and preview
-    if (this.editorBridge && typeof this.editorBridge.showProperties === 'function') {
+    if (this.pagePropertiesManager && link) {
+      this.pagePropertiesManager.show(link);
+    } else if (this.editorBridge && typeof this.editorBridge.showProperties === 'function') {
       this.editorBridge.showProperties({
         type: 'Page',
         title,
@@ -172,20 +177,65 @@ class PageLibraryManager {
 
   normalizePage(page) {
     if (!page) {
-      return { id: null, title: '', link: '' };
+      return { id: null, title: '', link: '', pageExists: true };
     }
 
     const id = page.id ?? page.pageId ?? page.webPageId ?? page.web_page_id ?? null;
     const title = page.title || page.name || page.link || 'Untitled Page';
     const link = this.resolvePageLink(page);
 
-    return { id, title, link };
+    return {
+      id,
+      title,
+      link,
+      pageExists: true,
+      draft: Boolean(page.draft),
+      redirectUrl: page.redirectUrl || '',
+      hasPageXml: page.hasPageXml !== false,
+      seoIncomplete: Boolean(page.seoIncomplete)
+    };
   }
 
   resolvePageLink(page) {
     if (!page) return '';
 
     return page.link || page.pageLink || page.url || page.path || '';
+  }
+
+  updatePage(detail) {
+    if (!detail?.page) return;
+
+    const normalizedPage = this.normalizePage(detail.page);
+    const pageId = normalizedPage.id ?? detail.id;
+    const existing = this.pages.find(page =>
+      String(page.id) === String(pageId) || page.link === detail.previousLink || page.link === detail.link);
+    if (!existing) return;
+
+    Object.assign(existing, normalizedPage);
+    document.querySelectorAll('.page-hierarchy-box').forEach(node => {
+      if (String(node.dataset.pageId) !== String(existing.id)) return;
+
+      const title = node.querySelector('.page-box-header > span:first-child');
+      const badges = node.querySelector('.page-badges');
+      const link = node.querySelector('.page-box-link');
+      if (title) title.textContent = existing.title;
+      if (badges) badges.innerHTML = this.renderPageBadges(existing);
+      if (link) link.textContent = existing.link;
+    });
+    this.applyActiveFilters();
+  }
+
+  removePage(detail) {
+    if (!detail?.id) return;
+
+    const pageId = String(detail.id);
+    this.pages = this.pages.filter(page => String(page.id) !== pageId);
+    document.querySelectorAll('.page-hierarchy-box').forEach(node => {
+      if (String(node.dataset.pageId) === pageId) {
+        node.closest('.page-hierarchy-node')?.remove();
+      }
+    });
+    this.applyActiveFilters();
   }
 
   showLoading(container) {
@@ -257,6 +307,7 @@ class PageLibraryManager {
         <div style="flex: 1;">
           <div class="page-box-header">
             <span>${this.escapeHtml(page.title)}</span>
+            <span class="page-badges">${this.renderPageBadges(page)}</span>
           </div>
           <div class="page-box-link">${this.escapeHtml(page.link)}</div>
         </div>
@@ -264,16 +315,20 @@ class PageLibraryManager {
 
       pageEl.addEventListener('dragstart', (e) => {
         if (e.dataTransfer.setDragImage) {
-          const rect = pageEl.getBoundingClientRect();
-          const offsetX = Math.max(0, Math.min(e.clientX - rect.left, rect.width));
-          const offsetY = Math.max(0, Math.min(e.clientY - rect.top, rect.height));
-          e.dataTransfer.setDragImage(pageEl, offsetX, offsetY);
+          const dragImage = this.createDragImage(page);
+          e.dataTransfer.setDragImage(dragImage, 18, 18);
+          setTimeout(() => dragImage.remove(), 0);
         }
         e.dataTransfer.effectAllowed = 'copy';
         e.dataTransfer.setData('application/x-page-data', JSON.stringify({
           id: page.id,
           title: page.title,
-          link: page.link
+          link: page.link,
+          draft: page.draft,
+          redirectUrl: page.redirectUrl,
+          hasPageXml: page.hasPageXml,
+          seoIncomplete: page.seoIncomplete,
+          pageExists: page.pageExists
         }));
         pageEl.classList.add('dragging');
         pageEl.style.opacity = '0.6';
@@ -290,6 +345,28 @@ class PageLibraryManager {
 
     section.appendChild(list);
     container.appendChild(section);
+  }
+
+  createDragImage(page) {
+    const dragImage = document.createElement('div');
+    dragImage.className = 'page-library-drag-image';
+    dragImage.setAttribute('aria-hidden', 'true');
+
+    const icon = document.createElement('i');
+    icon.className = 'fas fa-file-lines';
+
+    const title = document.createElement('span');
+    title.textContent = page.title;
+
+    dragImage.append(icon, title);
+    document.body.appendChild(dragImage);
+    return dragImage;
+  }
+
+  renderPageBadges(page) {
+    return typeof PagePropertiesManager !== 'undefined'
+      ? PagePropertiesManager.renderPageBadges(page, true)
+      : '';
   }
 
   refreshHierarchyMembership() {

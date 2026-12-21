@@ -32,12 +32,28 @@
     });
   }
 
+  function tabName(category) {
+    return category.replace(/^(?:site|theme):\s*/i, "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  }
+
+  function updateCategoryUrl(category) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", tabName(category));
+    window.history.replaceState(window.history.state, "", url);
+  }
+
   categoryButtons.forEach((button) => {
-    button.addEventListener("click", () => selectCategory(button.dataset.propertyCategorySelect));
+    button.addEventListener("click", () => {
+      const category = button.dataset.propertyCategorySelect;
+      selectCategory(category);
+      updateCategoryUrl(category);
+    });
   });
   if (categoryButtons.length > 0) {
     const errorButton = categoryButtons.find((button) => button.dataset.propertyCategoryError === "true");
-    selectCategory((errorButton || categoryButtons[0]).dataset.propertyCategorySelect);
+    const requestedTab = new URL(window.location.href).searchParams.get("tab");
+    const requestedButton = categoryButtons.find((button) => tabName(button.dataset.propertyCategorySelect) === requestedTab);
+    selectCategory((errorButton || requestedButton || categoryButtons[0]).dataset.propertyCategorySelect);
   }
 
   document.querySelectorAll("[data-spectrum-color-picker]").forEach((input) => {

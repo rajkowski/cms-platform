@@ -14,13 +14,14 @@
  * limitations under the License.
  */
 
-package com.simisinc.platform.presentation.widgets.cms;
+package com.zeroio.platform.presentation.services;
 
 import java.util.List;
 
 import org.apache.commons.lang3.StringUtils;
 
 import com.github.rajkowski.database.DataConstraints;
+import com.simisinc.platform.application.cms.WebPageXmlLayoutCommand;
 import com.simisinc.platform.application.json.JsonCommand;
 import com.simisinc.platform.domain.model.cms.WebPage;
 import com.simisinc.platform.infrastructure.persistence.cms.WebPageRepository;
@@ -84,11 +85,21 @@ public class WebPageListAjax extends GenericJsonService {
       sb.append("\"link\":\"").append(JsonCommand.toJson(page.getLink())).append("\",");
       String pageTitle = StringUtils.isNotBlank(page.getTitle()) ? page.getTitle() : page.getLink();
       sb.append("\"title\":\"").append(JsonCommand.toJson(pageTitle)).append("\",");
-      sb.append("\"modified\":").append(page.getModified() != null ? page.getModified().getTime() : "null");
+      sb.append("\"modified\":").append(page.getModified() != null ? page.getModified().getTime() : "null").append(",");
+      sb.append("\"draft\":").append(page.getDraft()).append(",");
+      sb.append("\"redirectUrl\":\"").append(JsonCommand.toJson(StringUtils.defaultString(page.getRedirectUrl()))).append("\",");
+      sb.append("\"hasPageXml\":").append(hasPageLayout(page)).append(",");
+      sb.append("\"seoIncomplete\":").append(!"/".equals(page.getLink()) && StringUtils.isBlank(page.getTitle()));
       sb.append("}");
     }
 
     context.setJson("[" + sb.toString() + "]");
     return context;
+  }
+
+  private static boolean hasPageLayout(WebPage page) {
+    return StringUtils.isNotBlank(page.getPageXml())
+        || StringUtils.isNotBlank(page.getTemplate())
+        || WebPageXmlLayoutCommand.containsPage(page.getLink());
   }
 }

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.simisinc.platform.presentation.widgets.cms;
+package com.zeroio.platform.presentation.services;
 
 import java.sql.Connection;
 import java.sql.Timestamp;
@@ -62,6 +62,8 @@ public class PageAddToHierarchyJsonService extends GenericJsonService {
     try {
       long pageId = context.getParameterAsLong("pageId", -1);
       long parentPageId = context.getParameterAsLong("parentPageId", -1);
+      long targetPageId = context.getParameterAsLong("targetPageId", -1);
+      String position = context.getParameter("position");
 
       if (pageId == -1) {
         return context.writeError("Page ID is required");
@@ -95,6 +97,18 @@ public class PageAddToHierarchyJsonService extends GenericJsonService {
         }
 
         int nextSortOrder = WebPageHierarchyRepository.getNextSortOrder(connection, parentId);
+        if (targetPageId > 0 && ("before".equals(position) || "after".equals(position))) {
+          WebPageHierarchy targetRecord = WebPageHierarchyRepository.findByPageId(connection, targetPageId);
+          if (targetRecord == null) {
+            return context.writeError("Target page not found in hierarchy");
+          }
+          Long targetParentId = targetRecord.getParentPageId();
+          if ((parentId == null && targetParentId != null) || (parentId != null && !parentId.equals(targetParentId))) {
+            return context.writeError("Target page must be at the requested level");
+          }
+          nextSortOrder = "before".equals(position) ? targetRecord.getSortOrder() : targetRecord.getSortOrder() + 1;
+          WebPageHierarchyRepository.shiftSortOrders(connection, parentId, nextSortOrder);
+        }
         int newDepth = parentRecord != null ? parentRecord.getDepth() + 1 : 0;
         String parentPath = parentRecord != null ? parentRecord.getPath() : "/";
         String newPath = WebPageHierarchyRepository.buildPath(parentPath, pageId);
