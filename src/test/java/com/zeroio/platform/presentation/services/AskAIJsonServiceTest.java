@@ -68,7 +68,8 @@ class AskAIJsonServiceTest {
         + "\nCurrent page context:\nPage text.\n";
     assertEquals(expected, content.text());
     assertEquals(results, content.results());
-    assertEquals(expected, AskAIJsonService.prepareContent(results, "Page text.", expected.getBytes(StandardCharsets.UTF_8).length).text());
+    assertEquals(expected,
+        AskAIJsonService.prepareContent(results, "Page text.", expected.getBytes(StandardCharsets.UTF_8).length).text());
   }
 
   @Test
@@ -367,7 +368,8 @@ class AskAIJsonServiceTest {
         pages.when(() -> LoadWebPageCommand.loadByLink("/policy")).thenReturn(currentPage);
         properties.when(() -> LoadSitePropertyCommand.loadByNameAsBoolean("ai.enabled")).thenReturn(true);
         properties.when(() -> LoadSitePropertyCommand.loadByNameAsBoolean("ai.askai.enabled")).thenReturn(true);
-        properties.when(() -> LoadSitePropertyCommand.loadByName("ai.llm.ollama.url")).thenReturn("http://127.0.0.1:" + server.getAddress().getPort());
+        properties.when(() -> LoadSitePropertyCommand.loadByName("ai.llm.ollama.url"))
+            .thenReturn("http://127.0.0.1:" + server.getAddress().getPort());
         properties.when(() -> LoadSitePropertyCommand.loadByName("ai.llm.ollama.model")).thenReturn("mistral:7b");
         repository.when(() -> UnifiedSearchRepository.findAll(any(), any())).thenAnswer(invocation -> {
           UnifiedSearchSpecification specification = invocation.getArgument(0);
@@ -423,7 +425,8 @@ class AskAIJsonServiceTest {
         pages.when(() -> LoadWebPageCommand.loadByLink("/policy")).thenReturn(currentPage);
         properties.when(() -> LoadSitePropertyCommand.loadByNameAsBoolean("ai.enabled")).thenReturn(true);
         properties.when(() -> LoadSitePropertyCommand.loadByNameAsBoolean("ai.askai.enabled")).thenReturn(true);
-        properties.when(() -> LoadSitePropertyCommand.loadByName("ai.llm.ollama.url")).thenReturn("http://127.0.0.1:" + server.getAddress().getPort());
+        properties.when(() -> LoadSitePropertyCommand.loadByName("ai.llm.ollama.url"))
+            .thenReturn("http://127.0.0.1:" + server.getAddress().getPort());
         properties.when(() -> LoadSitePropertyCommand.loadByName("ai.llm.ollama.model")).thenReturn("mistral:7b");
         repository.when(() -> UnifiedSearchRepository.findAll(any(), any())).thenReturn(List.of());
         service.post(context);

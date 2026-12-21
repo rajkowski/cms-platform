@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.simisinc.platform.presentation.widgets.cms;
+package com.zeroio.platform.presentation.services;
 
 import java.util.HashMap;
 import java.util.List;
@@ -188,7 +188,8 @@ public class SitemapStructureJsonService extends GenericJsonService {
         || (page != null && (StringUtils.isNotBlank(page.getPageXml()) || StringUtils.isNotBlank(page.getTemplate()))));
     json.append("\"pageExists\": ").append(pageExists).append(",");
     json.append("\"pageDraft\": ").append(page != null && page.getDraft()).append(",");
-    json.append("\"pageRedirectUrl\": \"").append(JsonCommand.toJson(page == null ? "" : StringUtils.defaultString(page.getRedirectUrl()))).append("\",");
+    json.append("\"pageRedirectUrl\": \"")
+        .append(JsonCommand.toJson(page == null ? "" : StringUtils.defaultString(page.getRedirectUrl()))).append("\",");
     json.append("\"pageHasPageXml\": ").append(hasPageLayout).append(",");
     json.append("\"pageSeoIncomplete\": ").append(page != null && !"/".equals(link) && StringUtils.isBlank(page.getTitle()));
   }

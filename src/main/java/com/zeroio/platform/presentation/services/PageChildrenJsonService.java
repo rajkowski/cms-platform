@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.simisinc.platform.presentation.widgets.cms;
+package com.zeroio.platform.presentation.services;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -259,7 +259,8 @@ public class PageChildrenJsonService extends GenericJsonService {
 
   private void appendPageState(StringBuilder json, WebPage page) {
     json.append("\"draft\":").append(page != null && page.getDraft()).append(",");
-    json.append("\"redirectUrl\":\"").append(JsonCommand.toJson(page == null ? "" : StringUtils.defaultString(page.getRedirectUrl()))).append("\",");
+    json.append("\"redirectUrl\":\"").append(JsonCommand.toJson(page == null ? "" : StringUtils.defaultString(page.getRedirectUrl())))
+        .append("\",");
     json.append("\"hasPageXml\":").append(hasPageLayout(page)).append(",");
     json.append("\"seoIncomplete\":").append(page == null || (!"/".equals(page.getLink()) && StringUtils.isBlank(page.getTitle())));
   }

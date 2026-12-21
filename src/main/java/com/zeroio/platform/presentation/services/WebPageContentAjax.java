@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 Matt Rajkowski (https://github.com/rajkowski)
+ * Copyright 2025 Matt Rajkowski
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,40 +14,38 @@
  * limitations under the License.
  */
 
-package com.simisinc.platform.presentation.widgets.cms;
+package com.zeroio.platform.presentation.services;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
 import com.simisinc.platform.application.json.JsonCommand;
-import com.simisinc.platform.domain.model.cms.Stylesheet;
 import com.simisinc.platform.domain.model.cms.WebPage;
-import com.simisinc.platform.infrastructure.persistence.cms.StylesheetRepository;
 import com.simisinc.platform.infrastructure.persistence.cms.WebPageRepository;
 import com.simisinc.platform.presentation.controller.JsonServiceContext;
 import com.simisinc.platform.presentation.services.GenericJsonService;
 import com.zeroio.platform.infrastructure.permission.Permission;
 
 /**
- * Returns a web page's stylesheet/CSS for the visual page editor CSS tab
- * Only returns stylesheets for pages the user has permission to edit
+ * Returns a web page's content for the visual page editor
+ * Only returns pages the user has permission to edit
  *
  * @author matt rajkowski
- * @created 1/10/26 10:00 AM
+ * @created 12/14/25 10:00 AM
  */
-public class StylesheetAjax extends GenericJsonService {
+public class WebPageContentAjax extends GenericJsonService {
 
-  static final long serialVersionUID = -8484048371911908896L;
-  private static Log LOG = LogFactory.getLog(StylesheetAjax.class);
+  static final long serialVersionUID = -8484048371911908893L;
+  private static Log LOG = LogFactory.getLog(WebPageContentAjax.class);
 
   public JsonServiceContext get(JsonServiceContext context) {
 
-    LOG.debug("StylesheetAjax...");
+    LOG.debug("WebPageContentAjax...");
 
     // Check permissions
-    if (!Permission.check("cms.stylesheet.get", context.getUserSession())) {
-      LOG.debug("No permission to: " + StylesheetAjax.class.getSimpleName());
+    if (!Permission.check("cms.web-page.content", context.getUserSession())) {
+      LOG.debug("No permission to: " + WebPageContentAjax.class.getSimpleName());
       return context.writeError("Permission Denied");
     }
 
@@ -56,33 +54,32 @@ public class StylesheetAjax extends GenericJsonService {
     LOG.debug("Requested link: " + link);
     if (StringUtils.isBlank(link)) {
       LOG.debug("Link is empty");
-      return context.writeError("Link is required");
+      context.setJson("{}");
+      return context;
     }
 
-    // Retrieve the web page to get its ID
+    // Retrieve the web page
     WebPage page = WebPageRepository.findByLink(link);
     if (page == null) {
       LOG.debug("Web page not found for link: " + link);
-      return context.writeError("Page not found");
+      context.setJson("{}");
+      return context;
     }
 
-    // Retrieve the stylesheet for this web page
-    Stylesheet stylesheet = StylesheetRepository.findByWebPageId(page.getId());
-
-    // Build JSON response with stylesheet info
+    // Build JSON response with page content
     StringBuilder sb = new StringBuilder();
     sb.append("{");
-    sb.append("\"webPageId\":").append(page.getId()).append(",");
+    sb.append("\"id\":").append(page.getId()).append(",");
     sb.append("\"link\":\"").append(JsonCommand.toJson(page.getLink())).append("\",");
+    String pageTitle = StringUtils.isNotBlank(page.getTitle()) ? page.getTitle() : page.getLink();
+    sb.append("\"title\":\"").append(JsonCommand.toJson(pageTitle)).append("\",");
 
-    if (stylesheet != null) {
-      sb.append("\"id\":").append(stylesheet.getId()).append(",");
-      sb.append("\"css\":\"").append(JsonCommand.toJson(StringUtils.defaultString(stylesheet.getCss()))).append("\",");
-      sb.append("\"hasStylesheet\":true");
+    // Include the page XML
+    String pageXml = page.getPageXml();
+    if (StringUtils.isNotBlank(pageXml)) {
+      sb.append("\"pageXml\":\"").append(JsonCommand.toJson(pageXml)).append("\"");
     } else {
-      sb.append("\"id\":-1,");
-      sb.append("\"css\":\"\",");
-      sb.append("\"hasStylesheet\":false");
+      sb.append("\"pageXml\":\"\"");
     }
 
     sb.append("}");

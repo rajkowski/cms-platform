@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.simisinc.platform.presentation.widgets.cms;
+package com.zeroio.platform.presentation.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
@@ -39,8 +39,10 @@ class PageAddToHierarchyJsonServiceTest {
   @BeforeEach
   void setUp() throws SQLException {
     RepositoryDatabaseTestSupport.configureInMemoryH2Database();
-    RepositoryDatabaseTestSupport.executeSql("CREATE TABLE web_page_hierarchy (web_page_id BIGINT PRIMARY KEY, parent_page_id BIGINT, sort_order INTEGER, depth INTEGER, path VARCHAR(255), created TIMESTAMP, modified TIMESTAMP)");
-    RepositoryDatabaseTestSupport.executeSql("INSERT INTO web_page_hierarchy VALUES (1, NULL, 1, 0, '/1/', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP), (2, NULL, 2, 0, '/2/', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)");
+    RepositoryDatabaseTestSupport.executeSql(
+        "CREATE TABLE web_page_hierarchy (web_page_id BIGINT PRIMARY KEY, parent_page_id BIGINT, sort_order INTEGER, depth INTEGER, path VARCHAR(255), created TIMESTAMP, modified TIMESTAMP)");
+    RepositoryDatabaseTestSupport.executeSql(
+        "INSERT INTO web_page_hierarchy VALUES (1, NULL, 1, 0, '/1/', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP), (2, NULL, 2, 0, '/2/', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)");
   }
 
   @AfterEach

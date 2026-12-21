@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.simisinc.platform.presentation.widgets.cms;
+package com.zeroio.platform.presentation.services;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
@@ -22,27 +22,27 @@ import org.apache.commons.logging.LogFactory;
 
 import com.simisinc.platform.application.cms.SaveMenuTabCommand;
 import com.simisinc.platform.application.json.JsonCommand;
-import com.simisinc.platform.domain.model.cms.MenuTab;
+import com.simisinc.platform.domain.model.cms.MenuItem;
 import com.simisinc.platform.infrastructure.cache.CacheManager;
-import com.simisinc.platform.infrastructure.persistence.cms.MenuTabRepository;
+import com.simisinc.platform.infrastructure.persistence.cms.MenuItemRepository;
 import com.simisinc.platform.presentation.controller.JsonServiceContext;
 import com.simisinc.platform.presentation.services.GenericJsonService;
 import com.zeroio.platform.infrastructure.permission.Permission;
 
 /**
- * Handles JSON/AJAX POST requests for /json/sitemap/update-tab endpoint
- * Updates an existing menu tab
+ * Handles JSON/AJAX POST requests for /json/sitemap/update-item endpoint
+ * Updates an existing menu item
  *
  * @author matt rajkowski
  * @created 2/12/26 9:00 PM
  */
-public class SitemapUpdateTabJsonService extends GenericJsonService {
+public class SitemapUpdateItemJsonService extends GenericJsonService {
 
-  static final long serialVersionUID = -8484048371911908897L;
-  private static Log LOG = LogFactory.getLog(SitemapUpdateTabJsonService.class);
+  static final long serialVersionUID = -8484048371911908898L;
+  private static Log LOG = LogFactory.getLog(SitemapUpdateItemJsonService.class);
 
   /**
-   * Handles POST requests to update a menu tab
+   * Handles POST requests to update a menu item
    *
    * @param context the widget context
    * @return context with JSON response
@@ -51,73 +51,72 @@ public class SitemapUpdateTabJsonService extends GenericJsonService {
   public JsonServiceContext post(JsonServiceContext context) {
 
     // Check permissions
-    if (!Permission.check("cms.sitemap.update-tab", context.getUserSession())) {
-      LOG.debug("No permission to: " + SitemapUpdateTabJsonService.class.getSimpleName());
+    if (!Permission.check("cms.sitemap.update-item", context.getUserSession())) {
+      LOG.debug("No permission to: " + SitemapUpdateItemJsonService.class.getSimpleName());
       return context.writeError("Permission Denied");
     }
 
     try {
-      // Get tab ID
-      long tabId = context.getParameterAsLong("tabId", -1);
+      // Get item ID
+      long itemId = context.getParameterAsLong("itemId", -1);
 
-      if (tabId == -1) {
-        return context.writeError("Tab ID is required");
+      if (itemId == -1) {
+        return context.writeError("Item ID is required");
       }
 
-      // Load the menu tab
-      MenuTab menuTab = MenuTabRepository.findById(tabId);
-      if (menuTab == null) {
-        return context.writeError("Menu tab not found");
+      // Load the menu item
+      MenuItem menuItem = MenuItemRepository.findById(itemId);
+      if (menuItem == null) {
+        return context.writeError("Menu item not found");
       }
 
       // Get and validate update parameters
       String title = context.getParameter("title");
       String link = context.getParameter("link");
       String icon = context.getParameter("icon");
-      boolean isHomeTab = MenuTabRepository.findAll().get(0).getId() == tabId && "/".equals(menuTab.getLink());
 
       if (StringUtils.isNotBlank(title)) {
-        menuTab.setName(title);
+        menuItem.setName(title);
       }
 
-      if (StringUtils.isNotBlank(link) && !isHomeTab) {
+      if (StringUtils.isNotBlank(link)) {
         // Ensure link starts with /
         if (!link.startsWith("/") && !link.startsWith("#")) {
           link = "/" + link;
         }
-        menuTab.setLink(link);
+        menuItem.setLink(link);
       }
 
       if (icon != null) {
-        menuTab.setIcon(StringUtils.trimToNull(icon));
+        menuItem.setIcon(StringUtils.trimToNull(icon));
       }
       if (context.getParameter("pageTitle") != null) {
-        menuTab.setPageTitle(StringUtils.trimToNull(context.getParameter("pageTitle")));
+        menuItem.setPageTitle(StringUtils.trimToNull(context.getParameter("pageTitle")));
       }
       if (context.getParameter("pageKeywords") != null) {
-        menuTab.setPageKeywords(StringUtils.trimToNull(context.getParameter("pageKeywords")));
+        menuItem.setPageKeywords(StringUtils.trimToNull(context.getParameter("pageKeywords")));
       }
       if (context.getParameter("pageDescription") != null) {
-        menuTab.setPageDescription(StringUtils.trimToNull(context.getParameter("pageDescription")));
+        menuItem.setPageDescription(StringUtils.trimToNull(context.getParameter("pageDescription")));
       }
       if (context.getParameter("comments") != null) {
-        menuTab.setComments(StringUtils.trimToNull(context.getParameter("comments")));
+        menuItem.setComments(StringUtils.trimToNull(context.getParameter("comments")));
       }
       if (context.getParameter("roles") != null) {
-        menuTab.setRoles(splitValues(context.getParameter("roles")));
+        menuItem.setRoles(splitValues(context.getParameter("roles")));
       }
       if (context.getParameter("groups") != null) {
-        menuTab.setGroups(splitValues(context.getParameter("groups")));
+        menuItem.setGroups(splitValues(context.getParameter("groups")));
       }
       if (context.getParameter("draft") != null) {
-        menuTab.setDraft(context.getParameterAsBoolean("draft"));
+        menuItem.setDraft(context.getParameterAsBoolean("draft"));
       }
       if (context.getParameter("enabled") != null) {
-        menuTab.setEnabled(context.getParameterAsBoolean("enabled"));
+        menuItem.setEnabled(context.getParameterAsBoolean("enabled"));
       }
 
-      // Save the updated tab
-      MenuTab savedTab = SaveMenuTabCommand.renameTab(menuTab);
+      // Save the updated item
+      MenuItem savedItem = SaveMenuTabCommand.renameMenuItem(menuItem);
 
       // Trigger cache refresh
       CacheManager.invalidateObjectCacheKey(CacheManager.MENU_TAB_LIST);
@@ -125,18 +124,19 @@ public class SitemapUpdateTabJsonService extends GenericJsonService {
       // Build success response
       StringBuilder json = new StringBuilder();
       json.append("{");
-      json.append("\"id\": ").append(savedTab.getId()).append(",");
-      json.append("\"title\": \"").append(JsonCommand.toJson(savedTab.getName())).append("\",");
-      json.append("\"link\": \"").append(JsonCommand.toJson(savedTab.getLink())).append("\"");
-      if (savedTab.getIcon() != null) {
-        json.append(",\"icon\": \"").append(JsonCommand.toJson(savedTab.getIcon())).append("\"");
+      json.append("\"id\": ").append(savedItem.getId()).append(",");
+      json.append("\"menuId\": ").append(savedItem.getMenuTabId()).append(",");
+      json.append("\"title\": \"").append(JsonCommand.toJson(savedItem.getName())).append("\",");
+      json.append("\"link\": \"").append(JsonCommand.toJson(savedItem.getLink())).append("\"");
+      if (savedItem.getIcon() != null) {
+        json.append(",\"icon\": \"").append(JsonCommand.toJson(savedItem.getIcon())).append("\"");
       }
       json.append("}");
 
       return context.writeOk(json.toString(), null);
 
     } catch (Exception e) {
-      LOG.error("Error updating menu tab: " + e.getMessage(), e);
+      LOG.error("Error updating menu item: " + e.getMessage(), e);
       return context.writeError(e.getMessage());
     }
   }
