@@ -30,15 +30,15 @@
             <c:if test="${workspaceRequestedCount > 0}">
               <span class="workspace-catalog-count"><strong><c:out value="${workspaceRequestedCount}"/></strong> Requested</span>
             </c:if>
-            <c:if test="${workspaceMineCount > 0}">
-              <span class="workspace-catalog-count"><strong><c:out value="${workspaceMineCount}"/></strong> Mine</span>
+            <%-- <c:if test="${workspaceMineCount > 0}">
+              <span class="workspace-catalog-count"><strong><c:out value="${workspaceMineCount}"/></strong> My Workspaces</span>
             </c:if>
             <c:if test="${workspaceAllCount > 0}">
-              <span class="workspace-catalog-count"><strong><c:out value="${workspaceAllCount}"/></strong> All</span>
-            </c:if>
+              <span class="workspace-catalog-count"><strong><c:out value="${workspaceAllCount}"/></strong> Total</span>
+            </c:if> --%>
           </div>
         </div>
-        <p class="workspace-catalog-intro">Review, discover, manage, or request a workspace.</p>
+        <p class="workspace-catalog-intro">View, discover, manage, or request a workspace.</p>
       </div>
       <a class="button primary radius" href="${ctx}/workspaces/requests"><i class="fa fa-plus"></i> Request a Workspace</a>
     </div>
@@ -190,12 +190,14 @@
                       </c:otherwise>
                     </c:choose>
                   </div>
-                  <div class="workspace-catalog-meta-item">
-                    <span class="workspace-catalog-meta-label">Owner</span>
-                    <span class="workspace-catalog-meta-value">
-                      <c:out value="${empty workspace.ownerName ? 'Workspace administrator' : workspace.ownerName}"/>
-                    </span>
-                  </div>
+                  <c:if test="${!empty workspace.ownerName}">
+                    <div class="workspace-catalog-meta-item">
+                      <span class="workspace-catalog-meta-label">Owner</span>
+                      <span class="workspace-catalog-meta-value">
+                        <c:out value="${empty workspace.ownerName ? 'Workspace administrator' : workspace.ownerName}"/>
+                      </span>
+                    </div>
+                  </c:if>
                 </div>
               </div>
             </article>
