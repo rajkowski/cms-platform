@@ -136,6 +136,20 @@ class HeaderAccountMenuWidgetTest extends WidgetBase {
   }
 
   @Test
+  void announcementActionOpensAnnouncementWorkspaceTab() {
+    admin();
+    when(pageRequest.getContextPath()).thenReturn("/cms");
+    addPreferencesFromWidgetXml(widgetContext,
+        "<widget name='headerSiteTools'><links><link action='announcement' name='Announcement'/></links></widget>");
+
+    new HeaderSiteToolsWidget().execute(widgetContext);
+
+    List<?> sections = (List<?>) pageRequest.getAttribute("headerSiteToolsSections");
+    List<?> actions = entries(record(sections.get(0)).get("actions"));
+    assertEquals("/cms/admin/visual-workspace-editor?tab=announcement", text(actions.get(0), "link"));
+  }
+
+  @Test
   void missingContextOnlySuppressesTheDependentAction() {
     admin();
     addPreferencesFromWidgetXml(widgetContext,

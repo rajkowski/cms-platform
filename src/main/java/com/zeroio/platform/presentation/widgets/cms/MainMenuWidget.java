@@ -87,10 +87,13 @@ public class MainMenuWidget extends GenericWidget {
     // Show the JSP
     Map<String, String> links = new HashMap<>();
     for (MenuTab tab : menuTabListToUse) {
+      tab.setIcon(normalizeIcon(tab.getIcon()));
       links.put(tab.getLink(), ResolveHeaderLinkCommand.resolveLink(tab.getLink(), context.getContextPath()));
       if (tab.getMenuItemList() != null) {
-        tab.getMenuItemList().forEach(
-            item -> links.put(item.getLink(), ResolveHeaderLinkCommand.resolveLink(item.getLink(), context.getContextPath())));
+        tab.getMenuItemList().forEach(item -> {
+          item.setIcon(normalizeIcon(item.getIcon()));
+          links.put(item.getLink(), ResolveHeaderLinkCommand.resolveLink(item.getLink(), context.getContextPath()));
+        });
       }
     }
     context.getRequest().setAttribute("headerMenuLinks", links);
@@ -101,5 +104,9 @@ public class MainMenuWidget extends GenericWidget {
         Boolean.parseBoolean(context.getPreferences().getOrDefault("omitFirstHomeItem", "true")));
     context.setJsp(JSP);
     return context;
+  }
+
+  private static String normalizeIcon(String icon) {
+    return icon == null || icon.isBlank() || icon.contains(" ") ? icon : FontCommand.fas() + " " + icon;
   }
 }

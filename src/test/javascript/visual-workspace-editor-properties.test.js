@@ -53,6 +53,7 @@ beforeEach(() => {
   context = vm.createContext({
     document,
     window,
+    URL,
     Event,
     CustomEvent,
     Array,
@@ -67,6 +68,25 @@ beforeEach(() => {
 
 afterEach(() => {
   document.body.innerHTML = '';
+  window.history.replaceState({}, '', '/');
+});
+
+test('opens the category selected by the tab URL parameter', () => {
+  document.body.innerHTML = `
+    <button data-property-category-select="Site: Identity" data-property-category-error="false">Identity</button>
+    <button data-property-category-select="Site: Announcement" data-property-category-error="false">Announcement</button>
+    <section data-property-category="Site: Identity"></section>
+    <section data-property-category="Site: Announcement" hidden></section>`;
+  window.history.replaceState({}, '', '/admin/visual-workspace-editor?tab=announcement');
+
+  vm.runInContext(propertiesScript, context);
+
+  const buttons = document.querySelectorAll('[data-property-category-select]');
+  const panels = document.querySelectorAll('[data-property-category]');
+  expect(buttons[0].classList.contains('active')).toBe(false);
+  expect(buttons[1].classList.contains('active')).toBe(true);
+  expect(panels[0].hidden).toBe(true);
+  expect(panels[1].hidden).toBe(false);
 });
 
 test('uploads a logo and updates the tracked image input and preview', () => {
