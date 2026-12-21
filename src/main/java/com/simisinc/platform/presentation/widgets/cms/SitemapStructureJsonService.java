@@ -190,7 +190,7 @@ public class SitemapStructureJsonService extends GenericJsonService {
     json.append("\"pageDraft\": ").append(page != null && page.getDraft()).append(",");
     json.append("\"pageRedirectUrl\": \"").append(JsonCommand.toJson(page == null ? "" : StringUtils.defaultString(page.getRedirectUrl()))).append("\",");
     json.append("\"pageHasPageXml\": ").append(hasPageLayout).append(",");
-    json.append("\"pageSeoIncomplete\": ").append(page != null && StringUtils.isBlank(page.getTitle()));
+    json.append("\"pageSeoIncomplete\": ").append(page != null && !"/".equals(link) && StringUtils.isBlank(page.getTitle()));
   }
 
 }

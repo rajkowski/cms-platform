@@ -56,7 +56,8 @@ class PageLibraryManager {
     document.addEventListener('hierarchy-tree-updated', () => {
       this.refreshHierarchyMembership();
     });
-    document.addEventListener('page-properties-saved', () => this.loadPages());
+    document.addEventListener('page-properties-saved', event => this.updatePage(event.detail));
+    document.addEventListener('page-deleted', event => this.removePage(event.detail));
   }
 
   setupFilterListener() {
@@ -199,6 +200,42 @@ class PageLibraryManager {
     if (!page) return '';
 
     return page.link || page.pageLink || page.url || page.path || '';
+  }
+
+  updatePage(detail) {
+    if (!detail?.page) return;
+
+    const normalizedPage = this.normalizePage(detail.page);
+    const pageId = normalizedPage.id ?? detail.id;
+    const existing = this.pages.find(page =>
+      String(page.id) === String(pageId) || page.link === detail.previousLink || page.link === detail.link);
+    if (!existing) return;
+
+    Object.assign(existing, normalizedPage);
+    document.querySelectorAll('.page-hierarchy-box').forEach(node => {
+      if (String(node.dataset.pageId) !== String(existing.id)) return;
+
+      const title = node.querySelector('.page-box-header > span:first-child');
+      const badges = node.querySelector('.page-badges');
+      const link = node.querySelector('.page-box-link');
+      if (title) title.textContent = existing.title;
+      if (badges) badges.innerHTML = this.renderPageBadges(existing);
+      if (link) link.textContent = existing.link;
+    });
+    this.applyActiveFilters();
+  }
+
+  removePage(detail) {
+    if (!detail?.id) return;
+
+    const pageId = String(detail.id);
+    this.pages = this.pages.filter(page => String(page.id) !== pageId);
+    document.querySelectorAll('.page-hierarchy-box').forEach(node => {
+      if (String(node.dataset.pageId) === pageId) {
+        node.closest('.page-hierarchy-node')?.remove();
+      }
+    });
+    this.applyActiveFilters();
   }
 
   showLoading(container) {

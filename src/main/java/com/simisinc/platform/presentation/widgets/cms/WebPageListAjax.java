@@ -89,7 +89,7 @@ public class WebPageListAjax extends GenericJsonService {
       sb.append("\"draft\":").append(page.getDraft()).append(",");
       sb.append("\"redirectUrl\":\"").append(JsonCommand.toJson(StringUtils.defaultString(page.getRedirectUrl()))).append("\",");
       sb.append("\"hasPageXml\":").append(hasPageLayout(page)).append(",");
-      sb.append("\"seoIncomplete\":").append(StringUtils.isBlank(page.getTitle()));
+      sb.append("\"seoIncomplete\":").append(!"/".equals(page.getLink()) && StringUtils.isBlank(page.getTitle()));
       sb.append("}");
     }
 

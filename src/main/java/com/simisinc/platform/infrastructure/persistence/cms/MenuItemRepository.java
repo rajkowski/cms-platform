@@ -37,6 +37,7 @@ import com.github.rajkowski.database.Update;
 import com.simisinc.platform.application.json.JsonCommand;
 import com.simisinc.platform.domain.model.cms.MenuItem;
 import com.simisinc.platform.domain.model.cms.MenuTab;
+import com.simisinc.platform.domain.model.cms.WebPage;
 
 /**
  * Persists and retrieves menu item objects
@@ -196,6 +197,14 @@ public class MenuItemRepository {
 
   public static void removeAll(Connection connection, MenuTab record) throws SQLException {
     DB.DELETE().FROM(TABLE_NAME).WHERE("menu_tab_id = ?", record.getId()).execute(connection);
+  }
+
+  public static void removeAll(Connection connection, WebPage record) throws SQLException {
+    if (record == null) {
+      return;
+    }
+    // Delete all menu items linked to this web page
+    DB.DELETE().FROM(TABLE_NAME).WHERE("link = ?", record.getLink()).execute(connection);
   }
 
   private static PreparedStatement createPreparedStatementNextTabOrder(Connection connection, MenuTab menuTab) throws SQLException {

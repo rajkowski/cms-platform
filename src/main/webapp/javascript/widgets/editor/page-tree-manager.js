@@ -415,12 +415,76 @@ class PageTreeManager {
         this.hideContextMenu();
       }
     });
-    document.addEventListener('page-properties-saved', () => {
-      this.refreshChildren(null);
-      this.expandedNodes.forEach(pageId => {
-        if (pageId !== 'root') this.refreshChildren(pageId, { render: false });
+    document.addEventListener('page-properties-saved', event => {
+      this.updatePageInCache(event.detail);
+    });
+    document.addEventListener('page-deleted', event => {
+      if (event.detail?.id) {
+        const { parentId } = this.removePageFromCache(event.detail.id);
+        this.updateParentHasChildren(parentId);
+        this.removePageNodes(event.detail.id, parentId);
+      }
+      this.selectedPageId = null;
+      this.updateExpandToggleLabel();
+      this.emitHierarchyUpdated();
+    });
+  }
+
+  updatePageInCache(detail) {
+    if (!detail?.page) return;
+
+    const pageId = detail.page.id ?? detail.id;
+    const lists = [this.pages, ...this.childrenCache.values()];
+    lists.forEach(list => {
+      if (!Array.isArray(list)) return;
+      list.forEach(page => {
+        if (String(page.id) !== String(pageId)
+            && page.link !== detail.previousLink
+            && page.link !== detail.link) {
+          return;
+        }
+        Object.assign(page, detail.page);
       });
     });
+
+    document.querySelectorAll('#page-tree .page-tree-node[data-page-id]').forEach(node => {
+      if (String(node.dataset.pageId) !== String(pageId)
+          && node.querySelector(':scope > .page-tree-item .page-link')?.textContent !== detail.previousLink) {
+        return;
+      }
+
+      const item = node.querySelector(':scope > .page-tree-item');
+      const title = item?.querySelector('.page-title');
+      const link = item?.querySelector('.page-link');
+      const badges = item?.querySelector('.page-badges');
+      if (title) title.textContent = detail.page.title || detail.page.link || 'Untitled Page';
+      if (link) link.textContent = detail.page.link || '';
+      if (badges) badges.innerHTML = this.renderPageBadges(detail.page);
+    });
+  }
+
+  removePageNodes(pageId, parentId) {
+    document.querySelectorAll('#page-tree .page-tree-node[data-page-id]').forEach(node => {
+      if (String(node.dataset.pageId) !== String(pageId)) return;
+      const insertionDrop = node.previousElementSibling;
+      node.remove();
+      if (insertionDrop?.classList.contains('page-tree-insert-drop')) {
+        insertionDrop.remove();
+      }
+    });
+
+    if (parentId === null || parentId === undefined) return;
+    const parentNode = Array.from(document.querySelectorAll('#page-tree .page-tree-node[data-page-id]'))
+      .find(node => String(node.dataset.pageId) === String(parentId));
+    const parent = this.findPageById(parentId);
+    if (!parent || !parentNode) return;
+
+    const toggle = parentNode.querySelector(':scope > .page-tree-item .tree-toggle');
+    if (toggle && !parent.hasChildren) {
+      toggle.className = 'tree-toggle empty';
+      toggle.innerHTML = '<i class="fa fa-circle" style="font-size: 6px; opacity:0;"></i>';
+      this.expandedNodes.delete(String(parentId));
+    }
   }
 
   /**
@@ -570,7 +634,7 @@ class PageTreeManager {
             <span class="page-title" style="font-weight: 700;">Root</span>
           </div>
           <ul class="page-children" data-parent-id="root" style="min-height: 20px; list-style: none;">
-            <li class="page-tree-empty">Drag pages here from the Page Library to organize hierarchy</li>
+            ${this.renderDropZone('root', true)}
           </ul>
         </li>
       `;
@@ -592,7 +656,8 @@ class PageTreeManager {
           <span class="page-title" style="font-weight: 700;">Root</span>
         </div>
         <ul class="page-children" data-parent-id="root" style="list-style: none;${isRootExpanded ? '' : ' display: none;'}">
-          ${this.pages.map(page => this.renderTreeNode(page, null)).join('')}
+          ${this.renderChildren(this.pages, null)}
+          ${this.renderDropZone('root', this.pages.length === 0)}
         </ul>
       </li>
     `;
@@ -605,13 +670,12 @@ class PageTreeManager {
    */
   renderTreeNode(page, parentId) {
     const selected = this.selectedPageId === page.id ? 'selected' : '';
-    const draggable = 'draggable="true"';
     // Mark nodes as droppable to enable reordering
     const droppable = 'data-droppable="true"';
 
     let html = `
-      <li class="page-tree-node ${selected}" data-page-id="${page.id}" data-parent-id="${parentId}" ${draggable} ${droppable}>
-        <div class="page-tree-item">
+      <li class="page-tree-node ${selected}" data-page-id="${page.id}" data-parent-id="${parentId}" ${droppable}>
+        <div class="page-tree-item" draggable="true">
     `;
 
     html += this.renderTreeToggle(page);
@@ -661,27 +725,44 @@ class PageTreeManager {
   }
 
   renderTreeChildren(page) {
-    if (!page.hasChildren) {
-      return '';
-    }
-
     const pageIdStr = String(page.id);
     const cachedChildren = this.childrenCache.get(pageIdStr);
     const isExpanded = this.expandedNodes.has(pageIdStr);
 
     console.log('[PageTreeManager] Rendering children for page', page.id, '- expanded:', isExpanded, 'cached:', cachedChildren?.length || 0);
 
-    if (!isExpanded) {
+    if (page.hasChildren && !isExpanded) {
       return `<ul class="page-children" data-parent-id="${page.id}" style="display: none; list-style: none;"></ul>`;
     }
 
     let html = `<ul class="page-children" data-parent-id="${page.id}" style="list-style: none;">`;
     if (cachedChildren && cachedChildren.length > 0) {
-      html += cachedChildren.map(child => this.renderTreeNode(child, page.id)).join('');
+      html += this.renderChildren(cachedChildren, page.id);
     }
+    html += this.renderDropZone(page.id, !cachedChildren || cachedChildren.length === 0);
     html += `</ul>`;
 
     return html;
+  }
+
+  renderChildren(children, parentId) {
+    return children.map((child, index) => {
+      const insertionTarget = index > 0
+        ? `<li class="page-tree-insert-drop" data-parent-id="${parentId ?? 'root'}" data-reference-id="${child.id}">
+            <span>Drop here to insert</span>
+          </li>`
+        : '';
+      return `${insertionTarget}${this.renderTreeNode(child, parentId)}`;
+    }).join('');
+  }
+
+  renderDropZone(parentId, isEmpty = false) {
+    const label = isEmpty
+      ? 'Drop a page here to add it to this level'
+      : 'Drop a page here to add it at the end of this level';
+    return `<li class="page-tree-add-drop" data-parent-id="${parentId}">
+      <i class="fas fa-plus"></i> ${label}
+    </li>`;
   }
 
   /**
@@ -770,10 +851,10 @@ class PageTreeManager {
    * Handle drag start
    */
   handleDragStart(e) {
-    const node = e.target.closest('.page-tree-node');
-    if (!node) return;
+    const dragItem = e.target.closest('.page-tree-item');
+    const node = dragItem?.closest('.page-tree-node');
+    if (!dragItem || !node || node.dataset.pageId === 'root') return;
 
-    const dragItem = node.querySelector(':scope > .page-tree-item');
     if (dragItem && e.dataTransfer.setDragImage) {
       const rect = dragItem.getBoundingClientRect();
       const offsetX = Math.max(0, Math.min(e.clientX - rect.left, rect.width));
@@ -828,9 +909,32 @@ class PageTreeManager {
     }
 
     // Clear previous drop zone indicators
-    document.querySelectorAll('.drop-before, .drop-after, .drop-inside').forEach(el => {
-      el.classList.remove('drop-before', 'drop-after', 'drop-inside');
+    document.querySelectorAll('.drop-before, .drop-after, .drop-inside, .drop-active').forEach(el => {
+      el.classList.remove('drop-before', 'drop-after', 'drop-inside', 'drop-active');
     });
+    this.currentDropZone = null;
+
+    const insertionDropTarget = e.target.closest('.page-tree-insert-drop');
+    if (insertionDropTarget) {
+      insertionDropTarget.classList.add('drop-active');
+      this.currentDropZone = {
+        position: 'before',
+        node: insertionDropTarget,
+        referencePageId: insertionDropTarget.dataset.referenceId,
+        parentPageId: insertionDropTarget.dataset.parentId
+      };
+      return;
+    }
+
+    const levelDropTarget = e.target.closest('.page-tree-add-drop');
+    if (levelDropTarget) {
+      const parentNode = levelDropTarget.closest('.page-tree-node');
+      if (parentNode && draggedNode !== parentNode) {
+        levelDropTarget.classList.add('drop-inside');
+        this.currentDropZone = { position: 'inside', node: parentNode, element: levelDropTarget };
+      }
+      return;
+    }
 
     const node = e.target.closest('.page-tree-node');
     if (!node) return;
@@ -889,7 +993,11 @@ class PageTreeManager {
   handleDrop(e) {
     e.preventDefault();
 
-    let targetNode = e.target.closest('.page-tree-node');
+    const levelDropZone = e.target.closest('.page-tree-add-drop');
+    const insertionDropZone = e.target.closest('.page-tree-insert-drop');
+    let targetNode = levelDropZone?.closest('.page-tree-node')
+      || insertionDropZone
+      || e.target.closest('.page-tree-node');
     let droppedOnEmptyChildren = false;
     const draggedNode = this.getActiveDraggedNode();
 
@@ -922,7 +1030,9 @@ class PageTreeManager {
     }
 
     const draggedPageId = draggedNode.dataset.pageId;
-    const targetPageId = targetNode.dataset.pageId;
+    const targetPageId = insertionDropZone
+      ? insertionDropZone.dataset.referenceId
+      : targetNode.dataset.pageId;
 
     // Don't allow dropping on self
     if (draggedPageId === targetPageId) {
@@ -932,7 +1042,14 @@ class PageTreeManager {
 
     // Get drop zone information - force 'inside' if dropped on empty children area
     let dropZone = this.currentDropZone || this.calculateDropZone(e, targetNode);
-    if (droppedOnEmptyChildren) {
+    if (insertionDropZone) {
+      dropZone = {
+        position: 'before',
+        node: insertionDropZone,
+        referencePageId: insertionDropZone.dataset.referenceId,
+        parentPageId: insertionDropZone.dataset.parentId
+      };
+    } else if (levelDropZone || droppedOnEmptyChildren) {
       dropZone = { position: 'inside', node: targetNode };
     }
 
@@ -941,8 +1058,15 @@ class PageTreeManager {
       const pageIdToAdd = draggedPageId;
 
       if (pageIdToAdd) {
-        const parentId = targetPageId === 'root' ? -1 : targetPageId;
-        this.addPageToHierarchy(pageIdToAdd, parentId);
+        const parentId = dropZone.position === 'inside'
+          ? (targetPageId === 'root' ? -1 : targetPageId)
+          : (dropZone.parentPageId === 'root' ? -1 : dropZone.parentPageId ?? targetNode.dataset.parentId ?? -1);
+        this.addPageToHierarchy(
+          pageIdToAdd,
+          parentId,
+          dropZone.position === 'inside' ? null : targetPageId,
+          dropZone.position === 'inside' ? null : dropZone.position
+        );
       }
     } else if (isTreeDrag) {
       // Reordering pages within the tree with position
@@ -956,8 +1080,8 @@ class PageTreeManager {
    * Clear all drop zone visual indicators
    */
   clearDropZones() {
-    document.querySelectorAll('.drop-before, .drop-after, .drop-inside').forEach(el => {
-      el.classList.remove('drop-before', 'drop-after', 'drop-inside');
+    document.querySelectorAll('.drop-before, .drop-after, .drop-inside, .drop-active').forEach(el => {
+      el.classList.remove('drop-before', 'drop-after', 'drop-inside', 'drop-active');
     });
     this.currentDropZone = null;
   }
@@ -1214,7 +1338,7 @@ class PageTreeManager {
       });
   }
 
-  addPageToHierarchy(pageId, parentPageId) {
+  addPageToHierarchy(pageId, parentPageId, targetPageId = null, position = null) {
     this.markDirty();
     const parentKey = this.normalizeParentId(parentPageId);
     if (parentKey !== null) {
@@ -1224,6 +1348,10 @@ class PageTreeManager {
     const params = new FormData();
     params.append('pageId', pageId);
     params.append('parentPageId', parentPageId);
+    if (targetPageId) {
+      params.append('targetPageId', targetPageId);
+      params.append('position', position || 'before');
+    }
     params.append('token', globalThis.getFormToken());
 
     fetch('/json/pages/add-to-hierarchy', {

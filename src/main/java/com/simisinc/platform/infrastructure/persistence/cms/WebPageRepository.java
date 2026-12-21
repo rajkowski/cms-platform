@@ -432,10 +432,15 @@ public class WebPageRepository {
         AutoRollback transaction = new AutoRollback(connection)) {
       // Delete the references
       PageFileRepository.removeAll(connection, record);
-      // Remove the page from the hierarchy if it exists
+      // Remove the page from the index if it exists
       WebPageHierarchyRepository.remove(connection, record);
       // Remove all versions of the page
       WebPageVersionRepository.removeAll(connection, record);
+      // Remove it from the Menu Navigation
+      MenuTabRepository.removeAll(connection, record);
+      MenuItemRepository.removeAll(connection, record);
+      // Remove any Stylesheets
+      StylesheetRepository.removeAll(connection, record);
       // Delete the record
       DB.DELETE()
           .FROM(TABLE_NAME)

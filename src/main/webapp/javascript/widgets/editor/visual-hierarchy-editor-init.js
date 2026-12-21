@@ -187,9 +187,10 @@
         if (tabId === 'preview') {
           if (hierarchyEditor?.mode === 'navigation') {
             navigationTreeManager.showHorizontalPreview();
-          } else if (contentEditorBridge && typeof contentEditorBridge.refreshPagePreview === 'function') {
+          }
+          if (contentEditorBridge && typeof contentEditorBridge.refreshPagePreview === 'function') {
             contentEditorBridge.refreshPagePreview();
-          } else {
+          } else if (hierarchyEditor?.mode !== 'navigation') {
             previewManager.updatePreviewFromEditor();
           }
         }

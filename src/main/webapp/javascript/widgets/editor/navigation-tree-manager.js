@@ -42,6 +42,8 @@ class NavigationTreeManager {
     document.getElementById('add-navigation-tab')?.addEventListener('click', () => this.createTab());
     document.getElementById('refresh-navigation')?.addEventListener('click', () => this.load());
     document.getElementById('page-library-explorer')?.addEventListener('drop', (event) => this.handlePagesPanelDrop(event));
+    document.addEventListener('page-properties-saved', event => this.updatePage(event.detail));
+    document.addEventListener('page-deleted', event => this.updateDeletedPage(event.detail));
 
     const search = document.getElementById('navigation-search');
     search?.addEventListener('input', () => this.render());
@@ -49,6 +51,50 @@ class NavigationTreeManager {
       search.value = '';
       this.render();
       search.focus();
+    });
+  }
+
+  updatePage(detail) {
+    if (!detail?.page) return;
+    this.updatePageRecords(detail.previousLink, record => {
+      Object.assign(record, {
+        link: detail.page.link,
+        pageDraft: Boolean(detail.page.draft),
+        pageRedirectUrl: detail.page.redirectUrl || '',
+        pageHasPageXml: detail.page.hasPageXml !== false,
+        pageSeoIncomplete: Boolean(detail.page.seoIncomplete),
+        pageExists: true
+      });
+    });
+  }
+
+  updateDeletedPage(detail) {
+    if (!detail?.link) return;
+    this.updatePageRecords(detail.link, record => {
+      record.pageExists = false;
+      record.pageDraft = false;
+      record.pageRedirectUrl = '';
+      record.pageHasPageXml = false;
+      record.pageSeoIncomplete = false;
+    });
+  }
+
+  updatePageRecords(link, update) {
+    if (!link) return;
+    this.tabs.forEach(tab => {
+      [tab, ...(tab.items || [])].forEach(record => {
+        if (record.link !== link) return;
+        update(record);
+        const node = Array.from(document.querySelectorAll('#navigation-tree .navigation-node'))
+          .find(candidate =>
+            candidate.dataset.nodeType === (record === tab ? 'tab' : 'item')
+            && String(candidate.dataset.nodeId) === String(record.id));
+        const row = node?.querySelector(':scope > .navigation-row');
+        const linkElement = row?.querySelector('.navigation-link');
+        const badges = row?.querySelector('.page-badges');
+        if (linkElement) linkElement.textContent = record.link || '';
+        if (badges) badges.innerHTML = PagePropertiesManager.renderPageBadges(record);
+      });
     });
   }
 
@@ -120,7 +166,7 @@ class NavigationTreeManager {
           <span class="navigation-name">${this.escapeHtml(tab.title)}</span>
           <span class="page-badges">${PagePropertiesManager.renderPageBadges(tab)}</span>
           <span class="navigation-link">${this.escapeHtml(tab.link || '')}</span>
-          <span class="navigation-status ${tab.draft ? 'is-draft' : (tab.enabled ? 'is-active' : '')}">${tab.draft ? 'Draft' : (tab.enabled ? 'Live' : 'Hidden')}</span>
+          ${tab.enabled ? '' : `<span class="navigation-status ${tab.draft ? 'is-draft' : ''}">${tab.draft ? 'Draft' : 'Hidden'}</span>`}
           ${tab.home ? '' : '<button type="button" class="navigation-action" data-action="add-item" title="Add menu item"><i class="fas fa-plus"></i></button>'}
           ${tab.home ? '' : '<button type="button" class="navigation-action" data-action="delete-tab" title="Delete menu tab"><i class="fas fa-trash"></i></button>'}
         </div>
@@ -143,7 +189,7 @@ class NavigationTreeManager {
           <span class="navigation-name">${this.escapeHtml(item.title)}</span>
           <span class="page-badges">${PagePropertiesManager.renderPageBadges(item)}</span>
           <span class="navigation-link">${this.escapeHtml(item.link || '')}</span>
-          <span class="navigation-status ${item.draft ? 'is-draft' : (item.enabled ? 'is-active' : '')}">${item.draft ? 'Draft' : (item.enabled ? 'Live' : 'Hidden')}</span>
+          ${item.enabled ? '' : `<span class="navigation-status ${item.draft ? 'is-draft' : ''}">${item.draft ? 'Draft' : 'Hidden'}</span>`}
           <button type="button" class="navigation-action" data-action="delete-item" title="Delete menu item"><i class="fas fa-trash"></i></button>
         </div>
       </li>`;
@@ -181,15 +227,15 @@ class NavigationTreeManager {
       return;
     }
 
+    const isFirstSelection = !this.selected;
     this.selected = node.dataset.nodeType === 'item'
       ? { type: 'item', id: item.id, record: item, tab }
       : { type: 'tab', id: tab.id, record: tab };
+    this.editorBridge?.showPagePreview?.(this.selected.record.link);
     this.render();
     this.showProperties();
     this.showHorizontalPreview();
-    document.getElementById('properties-tab')?.classList.add('active');
-    document.getElementById('preview-tab')?.classList.remove('active');
-    this.activatePropertiesTab();
+    if (isFirstSelection) this.activateRightPanelTab('preview');
   }
 
   handleDragStart(event) {
@@ -590,9 +636,11 @@ class NavigationTreeManager {
       <p class="horizontal-menu-caption">Horizontal navigation preview (enabled, non-draft entries)</p>`;
   }
 
-  activatePropertiesTab() {
+  activateRightPanelTab(tabId) {
     document.querySelectorAll('.right-panel-tabs-nav a').forEach(link =>
-      link.classList.toggle('active', link.dataset.tab === 'properties'));
+      link.classList.toggle('active', link.dataset.tab === tabId));
+    document.querySelectorAll('.right-panel-tab-content').forEach(tab =>
+      tab.classList.toggle('active', tab.dataset.tab === tabId));
   }
 
   async post(endpoint, values) {

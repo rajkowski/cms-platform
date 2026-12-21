@@ -193,6 +193,7 @@
 </g:compress>
 <script>
   window.HIERARCHY_EDITOR_OPTIONS = {
+    canDeletePage: ${canDeletePage},
     roles: [
       { value: 'guest', label: 'Logged Out Users' },
       { value: 'users', label: 'Logged In Users' }<c:forEach items="${roleList}" var="role">,

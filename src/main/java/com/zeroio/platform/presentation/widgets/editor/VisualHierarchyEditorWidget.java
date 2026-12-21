@@ -59,6 +59,8 @@ public class VisualHierarchyEditorWidget extends GenericWidget {
     context.getRequest().setAttribute("userId", context.getUserId());
     context.getRequest().setAttribute("roleList", RoleRepository.findAll());
     context.getRequest().setAttribute("groupList", GroupRepository.findAll());
+    context.getRequest().setAttribute("canDeletePage", context.hasRole("admin")
+        && Permission.check("cms.web-page.delete", context.getUserSession()));
 
     // Theme settings (for dark mode support)
     String theme = context.getPreferences().get("theme");

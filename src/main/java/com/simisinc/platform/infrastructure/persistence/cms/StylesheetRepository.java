@@ -34,6 +34,7 @@ import com.github.rajkowski.database.DataConstraints;
 import com.github.rajkowski.database.DataResult;
 import com.simisinc.platform.application.cms.LoadStylesheetCommand;
 import com.simisinc.platform.domain.model.cms.Stylesheet;
+import com.simisinc.platform.domain.model.cms.WebPage;
 import com.simisinc.platform.infrastructure.cache.CacheManager;
 
 /**
@@ -131,10 +132,6 @@ public class StylesheetRepository {
     try (Connection connection = DB.getConnection();
         AutoStartTransaction a = new AutoStartTransaction(connection);
         AutoRollback transaction = new AutoRollback(connection)) {
-      // Delete the references
-      // ItemCategoryRepository.removeAll(connection, record);
-      // CollectionRepository.updateItemCount(connection, record.getCollectionId(), -1);
-      // CategoryRepository.updateItemCount(connection, record.getCategoryId(), -1);
       // Delete the record
       DB.DELETE().FROM(TABLE_NAME).WHERE("stylesheet_id = ?", record.getId()).execute(connection);
       // Finish transaction
@@ -146,6 +143,13 @@ public class StylesheetRepository {
       LOG.error("SQLException: " + se.getMessage());
     }
     return false;
+  }
+
+  public static void removeAll(Connection connection, WebPage record) throws SQLException {
+    if (record == null) {
+      return;
+    }
+    DB.DELETE().FROM(TABLE_NAME).WHERE("web_page_id = ?", record.getId()).execute(connection);
   }
 
   private static Stylesheet buildRecord(ResultSet rs) {

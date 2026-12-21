@@ -261,7 +261,7 @@ public class PageChildrenJsonService extends GenericJsonService {
     json.append("\"draft\":").append(page != null && page.getDraft()).append(",");
     json.append("\"redirectUrl\":\"").append(JsonCommand.toJson(page == null ? "" : StringUtils.defaultString(page.getRedirectUrl()))).append("\",");
     json.append("\"hasPageXml\":").append(hasPageLayout(page)).append(",");
-    json.append("\"seoIncomplete\":").append(page == null || StringUtils.isBlank(page.getTitle()));
+    json.append("\"seoIncomplete\":").append(page == null || (!"/".equals(page.getLink()) && StringUtils.isBlank(page.getTitle())));
   }
 
   private boolean hasPageLayout(WebPage page) {

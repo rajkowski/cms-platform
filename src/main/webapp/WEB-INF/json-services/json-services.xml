@@ -40,6 +40,7 @@
   <service endpoint="/json/webPageFileVersionUpload" class="com.zeroio.platform.presentation.services.WebPageFileVersionUploadJson" />
   <service endpoint="/json/webPageInfo" class="com.simisinc.platform.presentation.widgets.cms.WebPageInfoAjax" />
   <service endpoint="/json/saveWebPageInfo" class="com.simisinc.platform.presentation.widgets.cms.SaveWebPageInfoAjax" />
+  <service endpoint="/json/deleteWebPage" class="com.simisinc.platform.presentation.widgets.cms.DeleteWebPageInfoAjax" />
   <service endpoint="/json/saveWebPage" class="com.simisinc.platform.presentation.widgets.cms.SaveWebPageAjax" />
   <service endpoint="/json/stylesheet" class="com.simisinc.platform.presentation.widgets.cms.StylesheetAjax" />
   <service endpoint="/json/saveStylesheet" class="com.simisinc.platform.presentation.widgets.cms.SaveStylesheetAjax" />

@@ -25,9 +25,11 @@ class PagePropertiesManager {
       }
       if (this.currentLink !== link) return;
       this.render(data);
+      return data;
     } catch (error) {
       if (this.currentLink !== link) return;
       container.innerHTML = `<div class="properties-error">${this.escapeHtml(error.message)}</div>`;
+      return null;
     }
   }
 
@@ -83,12 +85,17 @@ class PagePropertiesManager {
           </section>`}
 
         <button type="submit" class="button small primary expanded"><i class="fas fa-save"></i> Save Page Properties</button>
+        ${window.HIERARCHY_EDITOR_OPTIONS?.canDeletePage ? `
+          <button type="button" class="button small alert expanded" data-delete-page>
+            <i class="fas fa-trash"></i> Delete Page
+          </button>` : ''}
       </form>`;
 
     container.querySelectorAll('[data-choice-browser]').forEach(button => {
       button.addEventListener('click', () => this.openChoiceBrowser(button));
     });
     container.querySelector('form').addEventListener('submit', event => this.save(event));
+    container.querySelector('[data-delete-page]')?.addEventListener('click', event => this.deletePage(event, page));
   }
 
   input(label, name, value, type = 'text', readonly = false, required = false, placeholder = '') {
@@ -179,6 +186,7 @@ class PagePropertiesManager {
   async save(event) {
     event.preventDefault();
     const form = event.currentTarget;
+    const previousLink = form.elements.link.value;
     const values = new FormData(form);
     const payload = new FormData();
     for (const name of ['link', 'newLink', 'redirectUrl', 'title', 'description', 'keywords', 'tags', 'imageUrl', 'sitemapPriority', 'sitemapChangeFrequency', 'roles', 'groups']) {
@@ -202,13 +210,51 @@ class PagePropertiesManager {
         throw new Error(data.error || data.message || 'Failed to save page properties');
       }
       this.currentLink = data.link;
-      await this.show(data.link);
+      const page = await this.show(data.link);
       this.editorBridge?.showPagePreview(data.link);
-      document.dispatchEvent(new CustomEvent('page-properties-saved', { detail: { link: data.link } }));
+      document.dispatchEvent(new CustomEvent('page-properties-saved', {
+        detail: {
+          id: page?.id ?? data.id,
+          link: data.link,
+          previousLink,
+          page
+        }
+      }));
     } catch (error) {
       this.editorBridge?.showError(`Unable to save page properties: ${error.message}`);
     } finally {
       submit.disabled = false;
+    }
+  }
+
+  async deletePage(event, page) {
+    if (!confirm(`Are you sure you want to delete "${page.title || page.link}"? This cannot be undone.`)) {
+      return;
+    }
+
+    const button = event.currentTarget;
+    const payload = new FormData();
+    payload.append('id', page.id);
+    payload.append('token', globalThis.getFormToken());
+    button.disabled = true;
+
+    try {
+      const response = await fetch('/json/deleteWebPage', {
+        method: 'POST',
+        headers: { 'Accept': 'application/json' },
+        body: payload
+      });
+      const data = await response.json();
+      if (!response.ok || data.error || data.success === false) {
+        throw new Error(data.error || data.message || 'Failed to delete page');
+      }
+      this.currentLink = null;
+      document.getElementById('properties-content').innerHTML =
+        '<p style="color: var(--editor-text-muted); font-size: 14px;">Select content to view its properties</p>';
+      document.dispatchEvent(new CustomEvent('page-deleted', { detail: { id: page.id, link: page.link } }));
+    } catch (error) {
+      this.editorBridge?.showError(`Unable to delete page: ${error.message}`);
+      button.disabled = false;
     }
   }
 
@@ -235,7 +281,8 @@ class PagePropertiesManager {
       status = '404';
       className = 'status-404';
     }
-    const seo = seoIncomplete ? '<span class="page-status-badge status-seo" title="Page title is missing">SEO: Page Title</span>' : '';
+    const isHomePage = (page.link || page.pageLink) === '/';
+    const seo = seoIncomplete && !isHomePage ? '<span class="page-status-badge status-seo" title="Page title is missing">SEO: Page Title</span>' : '';
     return `<span class="page-status-badge ${className}">${status}</span>${seo}`;
   }
 

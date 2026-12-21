@@ -36,6 +36,7 @@ import com.github.rajkowski.database.DataResult;
 import com.simisinc.platform.application.json.JsonCommand;
 import com.simisinc.platform.domain.model.cms.MenuItem;
 import com.simisinc.platform.domain.model.cms.MenuTab;
+import com.simisinc.platform.domain.model.cms.WebPage;
 
 /**
  * Persists and retrieves menu tab objects
@@ -156,6 +157,18 @@ public class MenuTabRepository {
       LOG.error("SQLException: " + se.getMessage());
     }
     return false;
+  }
+
+  public static void removeAll(Connection connection, WebPage record) throws SQLException {
+    if (record == null) {
+      return;
+    }
+    // Remove all menu items associated with the menu tabs linked to this web page
+    DB.DELETE().FROM("menu_items")
+        .WHERE("menu_tab_id IN (SELECT menu_tab_id FROM menu_tabs WHERE link = ?)", record.getLink())
+        .execute(connection);
+    // Delete all menu tabs linked to this web page
+    DB.DELETE().FROM(TABLE_NAME).WHERE("link = ?", record.getLink()).execute(connection);
   }
 
   public static MenuItem convertToMenuItem(MenuTab sourceTab, MenuTab targetTab) {

@@ -581,6 +581,63 @@ label {
   list-style: none;
 }
 
+.page-tree-add-drop {
+  display: none;
+  margin: 5px 0 0;
+  padding: 12px;
+  border: 1px dashed var(--editor-border);
+  border-radius: 6px;
+  background: var(--editor-bg);
+  color: var(--editor-text-muted);
+  font-size: 12px;
+  list-style: none;
+  text-align: center;
+  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+
+.page-tree-node.drop-inside > .page-children > .page-tree-add-drop {
+  display: list-item;
+}
+
+.page-tree-add-drop.drop-inside {
+  border-color: var(--editor-selected-border);
+  background: var(--editor-selected-bg);
+  box-shadow: 0 0 0 4px rgba(0, 123, 255, 0.2);
+  color: var(--editor-selected-border);
+}
+
+.page-tree-insert-drop {
+  display: none;
+  height: 7px;
+  margin: 0;
+  position: relative;
+  list-style: none;
+}
+
+.page-tree-insert-drop span {
+  display: none;
+}
+
+.page-tree-insert-drop.drop-active {
+  height: 24px;
+  margin: 2px 0;
+  border: 1px dashed var(--editor-selected-border);
+  border-radius: 6px;
+  background: var(--editor-selected-bg);
+}
+
+.page-tree-insert-drop.drop-active span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--editor-selected-border);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
 /* Root Node Styles */
 .root-node .root-item {
   background: var(--editor-selected-bg);
@@ -600,9 +657,10 @@ label {
 /* Page Library Explorer Styles */
 #page-library-explorer {
   width: 100%;
-  height: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
   background: var(--editor-bg);
-  overflow-y: auto;
+  overflow: hidden;
 }
 
 #page-library-explorer.delete-drop {
@@ -611,8 +669,11 @@ label {
 }
 
 #page-library-content {
+  flex: 1 1 auto;
+  min-height: 0;
   padding: 20px;
   background: var(--editor-bg);
+  overflow-y: auto;
 }
 
 #page-library-tree {
@@ -1416,12 +1477,16 @@ label {
 
 /* Preview Tab Styles */
 #preview-content {
-  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
   height: 100%;
 }
 
 #preview-iframe-container {
-  height: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: hidden;
   overflow-x: hidden;
 }
@@ -2435,6 +2500,9 @@ textarea.property-input {
 }
 
 .page-library-controls {
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 1;
   padding: 15px 20px;
   background: var(--editor-panel-bg);
   border-bottom: 1px solid var(--editor-border);
@@ -2577,11 +2645,6 @@ textarea.property-input {
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
-}
-
-.navigation-status.is-active {
-  background: rgba(40, 167, 69, 0.14);
-  color: #198754;
 }
 
 .navigation-status.is-draft {
@@ -2791,6 +2854,7 @@ textarea.property-input {
 }
 
 #navigation-horizontal-preview {
+  flex: 0 0 auto;
   min-height: 180px;
   padding: 8px 0;
 }
@@ -3012,12 +3076,12 @@ textarea.property-input {
 }
 
 .page-tree-node.drop-before::before {
-  content: "INSERT BEFORE";
+  content: "INSERT HERE";
   top: -10px;
 }
 
 .page-tree-node.drop-after::after {
-  content: "INSERT AFTER";
+  content: "INSERT HERE";
   bottom: -10px;
 }
 

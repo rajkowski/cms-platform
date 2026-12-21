@@ -38,8 +38,6 @@ class VisualHierarchyEditor {
       this.libraryReady = true;
       return;
     }
-
-    this.pageLibraryManager.refresh();
   }
 
   showMode(mode) {
@@ -58,7 +56,7 @@ class VisualHierarchyEditor {
     const navigationPreview = document.getElementById('navigation-horizontal-preview');
     const iframeContainer = document.getElementById('preview-iframe-container');
     if (navigationPreview) navigationPreview.style.display = isNavigation ? 'block' : 'none';
-    if (iframeContainer) iframeContainer.style.display = isNavigation ? 'none' : 'block';
+    if (iframeContainer) iframeContainer.style.display = 'block';
 
     if (isNavigation) {
       this.navigationTreeManager.activate();

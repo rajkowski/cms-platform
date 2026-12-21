@@ -81,7 +81,7 @@ public class WebPageInfoAjax extends GenericJsonService {
     sb.append("\"description\":\"").append(JsonCommand.toJson(StringUtils.defaultString(page.getDescription()))).append("\",");
     sb.append("\"imageUrl\":\"").append(JsonCommand.toJson(StringUtils.defaultString(page.getImageUrl()))).append("\",");
     sb.append("\"hasPageXml\":").append(hasPageLayout(page)).append(",");
-    sb.append("\"seoIncomplete\":").append(StringUtils.isBlank(page.getTitle())).append(",");
+    sb.append("\"seoIncomplete\":").append(!"/".equals(page.getLink()) && StringUtils.isBlank(page.getTitle())).append(",");
     sb.append("\"tags\":").append(jsonArray(page.getTags())).append(",");
     sb.append("\"roles\":").append(jsonArray(page.getRoles())).append(",");
     sb.append("\"groups\":").append(jsonArray(page.getGroups())).append(",");
