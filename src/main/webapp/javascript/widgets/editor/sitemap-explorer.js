@@ -1223,10 +1223,6 @@ class SitemapExplorer {
     e.preventDefault();
     e.stopPropagation();
 
-    if (this.isHomeTab(tab)) {
-      return;
-    }
-
     if (this.draggedElement) {
       this.draggedElement.classList.remove('dragging');
     }
@@ -1262,6 +1258,10 @@ class SitemapExplorer {
           const page = JSON.parse(pageData);
           const pageLink = this.resolvePageLink(page);
           if (page && pageLink) {
+            if (this.isHomeTab(tab)) {
+              this.createMenuTab({ title: page.title || pageLink, link: pageLink });
+              return;
+            }
             // Add page to this tab's menu item stack
             this.createMenuItem(tab.id, { title: page.title || pageLink, link: pageLink, pageId: page.id });
             return;
@@ -1331,6 +1331,19 @@ class SitemapExplorer {
         }
       } catch (error) {
         console.error('Error parsing item data:', error);
+      }
+      return;
+    }
+
+    const draggedTabData = e.dataTransfer.getData('tab');
+    if (draggedTabData) {
+      try {
+        const draggedTab = JSON.parse(draggedTabData);
+        if (draggedTab.id !== tabId) {
+          this.reorderTab(draggedTab.id, tabId, 'inside');
+        }
+      } catch (error) {
+        console.error('Error parsing tab data:', error);
       }
       return;
     }
@@ -1480,10 +1493,13 @@ class SitemapExplorer {
   /**
    * Reorder tab on server
    */
-  reorderTab(tabId, targetTabId) {
+  reorderTab(tabId, targetTabId, position) {
     const params = new FormData();
     params.append('tabId', tabId);
     params.append('targetTabId', targetTabId);
+    if (position) {
+      params.append('position', position);
+    }
     params.append('token', globalThis.getFormToken());
 
     fetch('/json/sitemap/reorder-tab', {

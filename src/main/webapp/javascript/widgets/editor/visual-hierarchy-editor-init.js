@@ -18,6 +18,7 @@
   // Global managers
   let pageTreeManager;
   let pageLibraryManager;
+  let navigationTreeManager;
   let hierarchyEditor;
   let contentEditorBridge;
   let previewManager;
@@ -32,7 +33,8 @@
     // Create other managers
     pageTreeManager = new PageTreeManager(contentEditorBridge);
     pageLibraryManager = new PageLibraryManager(contentEditorBridge, pageTreeManager);
-    hierarchyEditor = new VisualHierarchyEditor(contentEditorBridge, pageTreeManager, pageLibraryManager);
+    navigationTreeManager = new NavigationTreeManager(contentEditorBridge);
+    hierarchyEditor = new VisualHierarchyEditor(contentEditorBridge, pageTreeManager, pageLibraryManager, navigationTreeManager);
     previewManager = new PreviewManager(contentEditorBridge);
 
     // Initialize core managers
@@ -51,8 +53,7 @@
     // Setup right panel resize
     setupRightPanelResize();
 
-    // Activate the default tab (Pages)
-    activateTab('pages-tab');
+    hierarchyEditor.activate('index');
 
     console.log('Visual Hierarchy Editor initialized');
   }
@@ -150,20 +151,8 @@
    * Set up tab switching listeners
    */
   function setupTabListeners() {
-    // Only select left panel tabs to avoid conflicts with right panel tabs
-    const tabNav = document.querySelectorAll('.left-panel-tabs-container .tabs-nav a');
-
-    tabNav.forEach(link => {
-      link.addEventListener('click', (e) => {
-        e.preventDefault();
-
-        const tabId = link.getAttribute('href').substring(1);
-        const tabContent = document.getElementById(tabId);
-
-        if (!tabContent) return;
-
-        activateTab(tabId);
-      });
+    document.querySelectorAll('#hierarchy-mode-toggle button[data-mode]').forEach(button => {
+      button.addEventListener('click', () => hierarchyEditor.activate(button.dataset.mode));
     });
 
     // Right panel tab switching
@@ -194,10 +183,9 @@
 
         // Update preview if switching to preview tab
         if (tabId === 'preview') {
-          const mode = contentEditorBridge && typeof contentEditorBridge.getPreviewMode === 'function'
-            ? contentEditorBridge.getPreviewMode()
-            : 'content';
-          if (mode === 'page' && contentEditorBridge && typeof contentEditorBridge.refreshPagePreview === 'function') {
+          if (hierarchyEditor?.mode === 'navigation') {
+            navigationTreeManager.showHorizontalPreview();
+          } else if (contentEditorBridge && typeof contentEditorBridge.refreshPagePreview === 'function') {
             contentEditorBridge.refreshPagePreview();
           } else {
             previewManager.updatePreviewFromEditor();
@@ -336,44 +324,6 @@
     }
   }
 
-  function activateTab(tabId) {
-    const tabContent = document.getElementById(tabId);
-    if (!tabContent) return;
-
-    // Only manage left panel tab content
-    document.querySelectorAll('.left-panel-tabs-container .tab-content').forEach(tab => {
-      tab.classList.remove('active');
-    });
-
-    // Only manage left panel tab navigation
-    document.querySelectorAll('.left-panel-tabs-container .tabs-nav a').forEach(a => {
-      a.classList.remove('active');
-    });
-
-    tabContent.classList.add('active');
-    document.querySelector(`.left-panel-tabs-container .tabs-nav a[href="#${tabId}"]`)?.classList.add('active');
-
-    // Update middle panel header and tools
-    const middlePanelIcon = document.getElementById('middle-panel-icon');
-    const middlePanelTitleText = document.getElementById('middle-panel-title-text');
-    const pagesTools = document.getElementById('pages-tools');
-
-    // Hide all tools first
-    if (pagesTools) pagesTools.style.display = 'none';
-
-    if (tabId === 'pages-tab') {
-      if (pagesTools) pagesTools.style.display = 'flex';
-      if (hierarchyEditor) {
-        hierarchyEditor.activate();
-      }
-    }
-  }
-
-  function setMiddlePanelView(view) {
-    const library = document.getElementById('page-library-explorer');
-    if (library) library.style.display = 'none'; // Always hide page library when in other tabs
-  }
-
   function showNotification(type, title, message) {
     const notification = document.createElement('div');
     notification.className = `notification ${type}`;
@@ -415,6 +365,7 @@
   window.visualContentEditor = {
     pageTreeManager,
     pageLibraryManager,
+    navigationTreeManager,
     hierarchyEditor,
     previewManager
   };

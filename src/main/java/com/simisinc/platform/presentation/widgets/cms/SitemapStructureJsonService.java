@@ -84,6 +84,15 @@ public class SitemapStructureJsonService extends GenericJsonService {
           json.append("\"id\": ").append(menu.getId()).append(",");
           json.append("\"title\": \"").append(JsonCommand.toJson(menu.getName())).append("\",");
           json.append("\"link\": \"").append(JsonCommand.toJson(menu.getLink())).append("\",");
+          json.append("\"icon\": \"").append(JsonCommand.toJson(menu.getIcon())).append("\",");
+          json.append("\"pageTitle\": \"").append(JsonCommand.toJson(menu.getPageTitle())).append("\",");
+          json.append("\"pageKeywords\": \"").append(JsonCommand.toJson(menu.getPageKeywords())).append("\",");
+          json.append("\"pageDescription\": \"").append(JsonCommand.toJson(menu.getPageDescription())).append("\",");
+          json.append("\"draft\": ").append(menu.isDraft()).append(",");
+          json.append("\"enabled\": ").append(menu.isEnabled()).append(",");
+          json.append("\"comments\": \"").append(JsonCommand.toJson(menu.getComments())).append("\",");
+          json.append("\"roles\": ").append(jsonArray(menu.getRoles())).append(",");
+          json.append("\"groups\": ").append(jsonArray(menu.getGroups())).append(",");
           json.append("\"order\": ").append(menu.getTabOrder()).append(",");
           if (isHomeTab) {
             json.append("\"home\": true,");
@@ -105,6 +114,15 @@ public class SitemapStructureJsonService extends GenericJsonService {
               json.append("\"id\": ").append(item.getId()).append(",");
               json.append("\"title\": \"").append(JsonCommand.toJson(item.getName())).append("\",");
               json.append("\"link\": \"").append(JsonCommand.toJson(item.getLink())).append("\",");
+              json.append("\"icon\": \"").append(JsonCommand.toJson(item.getIcon())).append("\",");
+              json.append("\"pageTitle\": \"").append(JsonCommand.toJson(item.getPageTitle())).append("\",");
+              json.append("\"pageKeywords\": \"").append(JsonCommand.toJson(item.getPageKeywords())).append("\",");
+              json.append("\"pageDescription\": \"").append(JsonCommand.toJson(item.getPageDescription())).append("\",");
+              json.append("\"draft\": ").append(item.isDraft()).append(",");
+              json.append("\"enabled\": ").append(item.isEnabled()).append(",");
+              json.append("\"comments\": \"").append(JsonCommand.toJson(item.getComments())).append("\",");
+              json.append("\"roles\": ").append(jsonArray(item.getRoles())).append(",");
+              json.append("\"groups\": ").append(jsonArray(item.getGroups())).append(",");
               json.append("\"order\": ").append(item.getItemOrder());
               json.append("}");
             }
@@ -144,6 +162,11 @@ public class SitemapStructureJsonService extends GenericJsonService {
       LOG.error("Error loading sitemap structure: " + e.getMessage(), e);
       return context.writeError("An unexpected error occurred");
     }
+  }
+
+  private static String jsonArray(String[] values) {
+    String json = JsonCommand.toJsonArray(values);
+    return StringUtils.isBlank(json) ? "[]" : json;
   }
 
 }

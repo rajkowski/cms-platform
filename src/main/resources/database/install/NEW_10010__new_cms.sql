@@ -58,7 +58,8 @@ CREATE TABLE menu_items (
   enabled BOOLEAN DEFAULT true,
   comments TEXT,
   roles JSONB,
-  groups JSONB
+  groups JSONB,
+  icon VARCHAR(20)
 );
 CREATE INDEX menu_items_ord_idx ON menu_items(item_order);
 CREATE INDEX menu_items_act_idx ON menu_items(draft, enabled);

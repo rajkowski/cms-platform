@@ -70,21 +70,17 @@ public class SitemapUpdateTabJsonService extends GenericJsonService {
         return context.writeError("Menu tab not found");
       }
 
-      // Prevent updating the home tab
-      if (MenuTabRepository.findAll().get(0).getId() == tabId && "/".equals(menuTab.getLink())) {
-        return context.writeError("Cannot update the home tab");
-      }
-
       // Get and validate update parameters
       String title = context.getParameter("title");
       String link = context.getParameter("link");
       String icon = context.getParameter("icon");
+      boolean isHomeTab = MenuTabRepository.findAll().get(0).getId() == tabId && "/".equals(menuTab.getLink());
 
       if (StringUtils.isNotBlank(title)) {
         menuTab.setName(title);
       }
 
-      if (StringUtils.isNotBlank(link)) {
+      if (StringUtils.isNotBlank(link) && !isHomeTab) {
         // Ensure link starts with /
         if (!link.startsWith("/") && !link.startsWith("#")) {
           link = "/" + link;
@@ -94,6 +90,30 @@ public class SitemapUpdateTabJsonService extends GenericJsonService {
 
       if (icon != null) {
         menuTab.setIcon(StringUtils.trimToNull(icon));
+      }
+      if (context.getParameter("pageTitle") != null) {
+        menuTab.setPageTitle(StringUtils.trimToNull(context.getParameter("pageTitle")));
+      }
+      if (context.getParameter("pageKeywords") != null) {
+        menuTab.setPageKeywords(StringUtils.trimToNull(context.getParameter("pageKeywords")));
+      }
+      if (context.getParameter("pageDescription") != null) {
+        menuTab.setPageDescription(StringUtils.trimToNull(context.getParameter("pageDescription")));
+      }
+      if (context.getParameter("comments") != null) {
+        menuTab.setComments(StringUtils.trimToNull(context.getParameter("comments")));
+      }
+      if (context.getParameter("roles") != null) {
+        menuTab.setRoles(splitValues(context.getParameter("roles")));
+      }
+      if (context.getParameter("groups") != null) {
+        menuTab.setGroups(splitValues(context.getParameter("groups")));
+      }
+      if (context.getParameter("draft") != null) {
+        menuTab.setDraft(context.getParameterAsBoolean("draft"));
+      }
+      if (context.getParameter("enabled") != null) {
+        menuTab.setEnabled(context.getParameterAsBoolean("enabled"));
       }
 
       // Save the updated tab
@@ -119,5 +139,15 @@ public class SitemapUpdateTabJsonService extends GenericJsonService {
       LOG.error("Error updating menu tab: " + e.getMessage(), e);
       return context.writeError(e.getMessage());
     }
+  }
+
+  private static String[] splitValues(String value) {
+    if (StringUtils.isBlank(value)) {
+      return null;
+    }
+    return java.util.Arrays.stream(value.split(","))
+        .map(String::trim)
+        .filter(StringUtils::isNotBlank)
+        .toArray(String[]::new);
   }
 }

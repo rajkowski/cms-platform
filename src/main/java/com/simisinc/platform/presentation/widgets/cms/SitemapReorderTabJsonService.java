@@ -22,6 +22,7 @@ import java.util.List;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
+import com.simisinc.platform.domain.model.cms.MenuItem;
 import com.simisinc.platform.domain.model.cms.MenuTab;
 import com.simisinc.platform.infrastructure.cache.CacheManager;
 import com.simisinc.platform.infrastructure.persistence.cms.MenuTabRepository;
@@ -59,6 +60,7 @@ public class SitemapReorderTabJsonService extends GenericJsonService {
       // Get the dragged tab ID and target tab ID
       long tabId = context.getParameterAsLong("tabId", -1);
       long targetTabId = context.getParameterAsLong("targetTabId", -1);
+      String position = context.getParameter("position");
 
       if (tabId == -1 || targetTabId == -1) {
         return context.writeError("Tab ID and target tab ID are required");
@@ -71,17 +73,41 @@ public class SitemapReorderTabJsonService extends GenericJsonService {
       if (draggedTab == null || targetTab == null) {
         return context.writeError("One or both tabs not found");
       }
+      if (draggedTab.getId().equals(targetTab.getId())) {
+        return context.writeError("Source and target tabs must be different");
+      }
+      if ("inside".equalsIgnoreCase(position)) {
+        if ("/".equals(draggedTab.getLink())) {
+          return context.writeError("Cannot convert the home tab to a menu item");
+        }
+        if ("/".equals(targetTab.getLink())) {
+          return context.writeError("Cannot move menu items to the home tab");
+        }
+        MenuItem convertedItem = MenuTabRepository.convertToMenuItem(draggedTab, targetTab);
+        if (convertedItem == null) {
+          return context.writeError("Failed to convert menu tab to menu item");
+        }
+        CacheManager.invalidateObjectCacheKey(CacheManager.MENU_TAB_LIST);
+        StringBuilder json = new StringBuilder();
+        json.append("{");
+        json.append("\"id\": ").append(convertedItem.getId()).append(",");
+        json.append("\"menuId\": ").append(convertedItem.getMenuTabId()).append(",");
+        json.append("\"order\": ").append(convertedItem.getItemOrder()).append(",");
+        json.append("\"converted\": true");
+        json.append("}");
+        return context.writeOk(json.toString(), null);
+      }
 
       // Get all tabs sorted by current order
       List<MenuTab> allTabs = new ArrayList<>(MenuTabRepository.findAll());
 
       // Remove the dragged tab from its current position
-      allTabs.removeIf(tab -> tab.getId() == draggedTab.getId());
+      allTabs.removeIf(tab -> tab.getId().equals(draggedTab.getId()));
 
       // Find the insertion position (index of target tab)
       int insertPosition = -1;
       for (int i = 0; i < allTabs.size(); i++) {
-        if (allTabs.get(i).getId() == targetTab.getId()) {
+        if (allTabs.get(i).getId().equals(targetTab.getId())) {
           insertPosition = i;
           break;
         }
@@ -92,6 +118,9 @@ public class SitemapReorderTabJsonService extends GenericJsonService {
       }
 
       // Insert dragged tab at the target position
+      if ("after".equalsIgnoreCase(position)) {
+        ++insertPosition;
+      }
       allTabs.add(insertPosition, draggedTab);
 
       // Reassign all tab orders sequentially and save

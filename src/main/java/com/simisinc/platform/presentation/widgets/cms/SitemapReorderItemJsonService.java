@@ -16,12 +16,17 @@
 
 package com.simisinc.platform.presentation.widgets.cms;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
 import com.simisinc.platform.domain.model.cms.MenuItem;
+import com.simisinc.platform.domain.model.cms.MenuTab;
 import com.simisinc.platform.infrastructure.cache.CacheManager;
 import com.simisinc.platform.infrastructure.persistence.cms.MenuItemRepository;
+import com.simisinc.platform.infrastructure.persistence.cms.MenuTabRepository;
 import com.simisinc.platform.presentation.controller.JsonServiceContext;
 import com.simisinc.platform.presentation.services.GenericJsonService;
 import com.zeroio.platform.infrastructure.permission.Permission;
@@ -57,7 +62,7 @@ public class SitemapReorderItemJsonService extends GenericJsonService {
       long itemId = context.getParameterAsLong("itemId", -1);
       long targetItemId = context.getParameterAsLong("targetItemId", -1);
       long newMenuTabId = context.getParameterAsLong("newMenuTabId", -1);
-      int newPosition = context.getParameterAsInt("newPosition", 0);
+      String position = context.getParameter("position");
 
       if (itemId == -1) {
         return context.writeError("Item ID is required");
@@ -74,25 +79,50 @@ public class SitemapReorderItemJsonService extends GenericJsonService {
         return context.writeError("Menu item not found");
       }
 
-      // If newMenuTabId is provided, update the menu ID
-      if (newMenuTabId != -1) {
-        item.setMenuTabId(newMenuTabId);
-      }
-
-      // If targetItemId is provided, update the order based on target item
+      long targetMenuTabId = newMenuTabId;
+      int insertionIndex = -1;
+      MenuItem targetItem = null;
       if (targetItemId != -1) {
-        MenuItem targetItem = MenuItemRepository.findById(targetItemId);
-        if (targetItem != null) {
-          item.setItemOrder(targetItem.getItemOrder());
-          // Also update menu if different
-          if (newMenuTabId == -1) {
-            item.setMenuTabId(targetItem.getMenuTabId());
-          }
+        targetItem = MenuItemRepository.findById(targetItemId);
+        if (targetItem == null) {
+          return context.writeError("Target menu item not found");
+        }
+        if (targetMenuTabId == -1) {
+          targetMenuTabId = targetItem.getMenuTabId();
         }
       }
 
-      // Save the updated item
-      MenuItemRepository.save(item);
+      MenuTab targetMenuTab = MenuTabRepository.findById(targetMenuTabId);
+      if (targetMenuTab == null) {
+        return context.writeError("Target menu not found");
+      }
+      if ("/".equals(targetMenuTab.getLink())) {
+        return context.writeError("Cannot move menu items to the home tab");
+      }
+      List<MenuItem> items = new ArrayList<>(MenuItemRepository.findAllByMenuTab(targetMenuTab));
+      items.removeIf(entry -> entry.getId().equals(item.getId()));
+
+      if (targetItem != null) {
+        for (int i = 0; i < items.size(); i++) {
+          if (items.get(i).getId().equals(targetItem.getId())) {
+            insertionIndex = i;
+            break;
+          }
+        }
+        if ("after".equalsIgnoreCase(position) && insertionIndex != -1) {
+          ++insertionIndex;
+        }
+      }
+      if (insertionIndex == -1) {
+        insertionIndex = items.size();
+      }
+
+      item.setMenuTabId(targetMenuTabId);
+      items.add(insertionIndex, item);
+      for (int i = 0; i < items.size(); i++) {
+        items.get(i).setItemOrder(i);
+        MenuItemRepository.save(items.get(i));
+      }
 
       // Trigger cache refresh
       CacheManager.invalidateObjectCacheKey(CacheManager.MENU_TAB_LIST);

@@ -73,6 +73,7 @@ public class RenderMainMenuCommand {
               MenuItem thisMenuItem = new MenuItem();
               thisMenuItem.setName(menuItem.getName());
               thisMenuItem.setLink(menuItem.getLink());
+              thisMenuItem.setIcon(menuItem.getIcon());
               // Is active when menuItem matches the page path
               if (thisMenuItem.getLink().equals(pagePath)) {
                 if (highlightActiveTab) {

@@ -741,7 +741,7 @@ class PagesTabManager {
 
     // Construct URL with parentId parameter
     const parentIdParam = this.currentParentId !== null ? this.currentParentId : 'null';
-    const url = `/json/pages/children?parentId=${parentIdParam}`;
+    const url = `/json/pages/children?parentId=${parentIdParam}&directChildrenOnly=true`;
 
     fetch(url)
       .then(response => {

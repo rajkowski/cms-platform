@@ -51,7 +51,7 @@
             <link action="pageDesign" section="page" sectionLabel="Page Tools" name="Page Design" icon="fa-file-lines" />
             <link action="files" section="content" sectionLabel="Content Tools" name="All Files" icon="fa-folder-open" />
             <link action="images" section="content" sectionLabel="Content Tools" name="All Images" icon="fa-image" />
-            <link action="hierarchy" section="content" sectionLabel="Content Tools" name="Page Hierarchy" icon="fa-sitemap" />
+            <link action="hierarchy" section="content" sectionLabel="Content Tools" name="Site Navigation" icon="fa-sitemap" />
             <link action="instructions" section="admin" sectionLabel="Admin Tools" name="Instructions" icon="fa-circle-info" />
             <link action="siteAnalytics" section="admin" sectionLabel="Admin Tools" name="Site Analytics" icon="fa-chart-line" />
             <link action="announcement" section="admin" sectionLabel="Admin Tools" name="Announcement" icon="fa-bullhorn" />

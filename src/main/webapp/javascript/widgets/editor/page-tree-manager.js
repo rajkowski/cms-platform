@@ -123,7 +123,7 @@ class PageTreeManager {
     const normalizedParentId = this.normalizeParentId(parentId);
     const parentIdParam = normalizedParentId === null ? 'null' : normalizedParentId;
 
-    return fetch(`/json/pages/children?parentId=${parentIdParam}`, {
+    return fetch(`/json/pages/children?parentId=${parentIdParam}&directChildrenOnly=true`, {
       method: 'GET',
       headers: {
         'Accept': 'application/json'
@@ -371,7 +371,7 @@ class PageTreeManager {
     const parentKey = this.normalizeParentId(parentId);
     const parentIdParam = parentKey === null ? 'null' : parentKey;
 
-    return fetch(`/json/pages/children?parentId=${parentIdParam}`, {
+    return fetch(`/json/pages/children?parentId=${parentIdParam}&directChildrenOnly=true`, {
       method: 'GET',
       headers: {
         'Accept': 'application/json'
@@ -471,7 +471,7 @@ class PageTreeManager {
 
     console.log('[PageTreeManager] Loading root pages...');
 
-    fetch('/json/pages/children?parentId=null', {
+    fetch('/json/pages/children?parentId=null&directChildrenOnly=true', {
       method: 'GET',
       headers: {
         'Accept': 'application/json'
@@ -852,9 +852,9 @@ class PageTreeManager {
     const itemBottom = rect.bottom;
     const itemHeight = rect.height;
 
-    // Define zones: top 25% = before, bottom 25% = after, middle 50% = inside
-    const topZone = itemTop + (itemHeight * 0.25);
-    const bottomZone = itemBottom - (itemHeight * 0.25);
+    // The outer thirds provide generous reorder targets while the center remains a nesting target.
+    const topZone = itemTop + (itemHeight / 3);
+    const bottomZone = itemBottom - (itemHeight / 3);
 
     // For root node, only allow 'inside' (as child)
     if (node.dataset.pageId === 'root') {

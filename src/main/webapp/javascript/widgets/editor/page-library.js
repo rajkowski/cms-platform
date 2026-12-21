@@ -264,10 +264,9 @@ class PageLibraryManager {
 
       pageEl.addEventListener('dragstart', (e) => {
         if (e.dataTransfer.setDragImage) {
-          const rect = pageEl.getBoundingClientRect();
-          const offsetX = Math.max(0, Math.min(e.clientX - rect.left, rect.width));
-          const offsetY = Math.max(0, Math.min(e.clientY - rect.top, rect.height));
-          e.dataTransfer.setDragImage(pageEl, offsetX, offsetY);
+          const dragImage = this.createDragImage(page);
+          e.dataTransfer.setDragImage(dragImage, 18, 18);
+          setTimeout(() => dragImage.remove(), 0);
         }
         e.dataTransfer.effectAllowed = 'copy';
         e.dataTransfer.setData('application/x-page-data', JSON.stringify({
@@ -290,6 +289,22 @@ class PageLibraryManager {
 
     section.appendChild(list);
     container.appendChild(section);
+  }
+
+  createDragImage(page) {
+    const dragImage = document.createElement('div');
+    dragImage.className = 'page-library-drag-image';
+    dragImage.setAttribute('aria-hidden', 'true');
+
+    const icon = document.createElement('i');
+    icon.className = 'fas fa-file-lines';
+
+    const title = document.createElement('span');
+    title.textContent = page.title;
+
+    dragImage.append(icon, title);
+    document.body.appendChild(dragImage);
+    return dragImage;
   }
 
   refreshHierarchyMembership() {

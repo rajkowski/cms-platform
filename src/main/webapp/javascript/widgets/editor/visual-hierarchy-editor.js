@@ -7,21 +7,21 @@
  */
 
 class VisualHierarchyEditor {
-  constructor(editorBridge, pageTreeManager, pageLibraryManager) {
+  constructor(editorBridge, pageTreeManager, pageLibraryManager, navigationTreeManager) {
     this.editorBridge = editorBridge;
     this.pageTreeManager = pageTreeManager;
     this.pageLibraryManager = pageLibraryManager;
+    this.navigationTreeManager = navigationTreeManager;
     this.pagesReady = false;
     this.libraryReady = false;
+    this.mode = 'index';
   }
 
-  /**
-   * Activate the hierarchy workspace in the middle panel.
-   */
-  activate() {
+  activate(mode = this.mode) {
+    this.mode = mode;
     this.ensurePagesReady();
-    this.showLibraryView();
     this.ensurePageLibraryReady();
+    this.showMode(mode);
   }
 
   ensurePagesReady() {
@@ -30,6 +30,7 @@ class VisualHierarchyEditor {
       this.pagesReady = true;
     }
   }
+
 
   ensurePageLibraryReady() {
     if (!this.libraryReady) {
@@ -41,13 +42,30 @@ class VisualHierarchyEditor {
     this.pageLibraryManager.refresh();
   }
 
-  showLibraryView() {
-    const library = document.getElementById('page-library-explorer');
-    const editor = document.getElementById('content-editor');
-    const calendar = document.getElementById('calendar-view');
+  showMode(mode) {
+    const isNavigation = mode === 'navigation';
+    document.getElementById('index-explorer')?.classList.toggle('active', !isNavigation);
+    document.getElementById('navigation-explorer')?.classList.toggle('active', isNavigation);
+    document.querySelectorAll('#hierarchy-mode-toggle button[data-mode]').forEach(button => {
+      button.classList.toggle('active', button.dataset.mode === mode);
+    });
 
-    if (editor) editor.style.display = 'none';
-    if (calendar) calendar.style.display = 'none';
-    if (library) library.style.display = 'flex';
+    const icon = document.getElementById('middle-panel-icon');
+    const title = document.getElementById('middle-panel-title-text');
+    if (icon) icon.className = `fas ${isNavigation ? 'fa-bars' : 'fa-folder-tree'}`;
+    if (title) title.textContent = isNavigation ? 'Menu' : 'Index';
+
+    const navigationPreview = document.getElementById('navigation-horizontal-preview');
+    const iframeContainer = document.getElementById('preview-iframe-container');
+    if (navigationPreview) navigationPreview.style.display = isNavigation ? 'block' : 'none';
+    if (iframeContainer) iframeContainer.style.display = isNavigation ? 'none' : 'block';
+
+    if (isNavigation) {
+      this.navigationTreeManager.activate();
+      document.querySelectorAll('.right-panel-tabs-nav a').forEach(link =>
+        link.classList.toggle('active', link.dataset.tab === 'preview'));
+      document.querySelectorAll('.right-panel-tab-content').forEach(tab =>
+        tab.classList.toggle('active', tab.dataset.tab === 'preview'));
+    }
   }
 }
