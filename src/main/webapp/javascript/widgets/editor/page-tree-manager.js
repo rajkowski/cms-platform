@@ -30,6 +30,9 @@ class PageTreeManager {
     this.isDirty = false;
     this.lastChangeTime = null;
     this.maxInactivityMs = 60000;
+    this.autoScrollFrame = null;
+    this.autoScrollSpeed = 0;
+    this.lastDragOverTime = 0;
   }
 
   /**
@@ -895,6 +898,7 @@ class PageTreeManager {
    */
   handleDragOver(e) {
     e.preventDefault();
+    this.updateAutoScroll(e);
     const draggedNode = this.getActiveDraggedNode();
     const isLibraryDrag = draggedNode?.classList.contains('page-hierarchy-box');
     const isTreeDrag = draggedNode?.closest('#page-tree');
@@ -987,11 +991,74 @@ class PageTreeManager {
     }
   }
 
+  updateAutoScroll(e) {
+    const pageTree = document.getElementById('page-tree');
+    if (!pageTree || !this.getActiveDraggedNode()) return;
+
+    const rect = pageTree.getBoundingClientRect();
+    if (rect.height <= 0) {
+      this.stopAutoScroll();
+      return;
+    }
+    const edgeSize = Math.min(64, rect.height / 4);
+    const maxSpeed = 20;
+    let speed = 0;
+
+    if (e.clientY < rect.top + edgeSize) {
+      speed = -maxSpeed * Math.min(1, (rect.top + edgeSize - e.clientY) / edgeSize);
+    } else if (e.clientY > rect.bottom - edgeSize) {
+      speed = maxSpeed * Math.min(1, (e.clientY - (rect.bottom - edgeSize)) / edgeSize);
+    }
+
+    this.autoScrollSpeed = speed;
+    this.lastDragOverTime = Date.now();
+    if (!speed) {
+      this.stopAutoScroll();
+      return;
+    }
+    if (speed && this.autoScrollFrame === null) {
+      this.autoScrollFrame = window.requestAnimationFrame(() => this.runAutoScroll());
+    }
+  }
+
+  runAutoScroll() {
+    this.autoScrollFrame = null;
+    const pageTree = document.getElementById('page-tree');
+    const dragIsActive = Boolean(this.getActiveDraggedNode());
+    const dragOverIsRecent = Date.now() - this.lastDragOverTime < 250;
+
+    if (!pageTree || !dragIsActive || !dragOverIsRecent) {
+      this.stopAutoScroll();
+      return;
+    }
+
+    if (this.autoScrollSpeed) {
+      const previousScrollTop = pageTree.scrollTop;
+      pageTree.scrollTop += this.autoScrollSpeed;
+      if (pageTree.scrollTop === previousScrollTop) {
+        this.stopAutoScroll();
+        return;
+      }
+    }
+
+    this.autoScrollFrame = window.requestAnimationFrame(() => this.runAutoScroll());
+  }
+
+  stopAutoScroll() {
+    if (this.autoScrollFrame !== null) {
+      window.cancelAnimationFrame(this.autoScrollFrame);
+    }
+    this.autoScrollFrame = null;
+    this.autoScrollSpeed = 0;
+    this.lastDragOverTime = 0;
+  }
+
   /**
    * Handle drop
    */
   handleDrop(e) {
     e.preventDefault();
+    this.stopAutoScroll();
 
     const levelDropZone = e.target.closest('.page-tree-add-drop');
     const insertionDropZone = e.target.closest('.page-tree-insert-drop');
@@ -1090,6 +1157,7 @@ class PageTreeManager {
    * Handle drag end
    */
   handleDragEnd(e) {
+    this.stopAutoScroll();
     document.querySelectorAll('.page-tree-node, .page-hierarchy-box').forEach(node => {
       node.classList.remove('dragging', 'drag-over');
     });
@@ -1130,41 +1198,211 @@ class PageTreeManager {
   }
 
   promptMovePage(pageId, title) {
-    const targets = this.getMoveTargets(pageId);
-    if (!targets.length) {
-      this.showError('No available targets for move.');
-      return;
-    }
-
-    const choices = targets.map((target, index) => `${index + 1}. ${target.label}`).join('\n');
-    const selection = prompt(`Move "${title}" to:\n\n${choices}\n\nEnter number:`);
-    if (!selection) return;
-
-    const index = Number.parseInt(selection, 10) - 1;
-    if (Number.isNaN(index) || index < 0 || index >= targets.length) {
-      this.showError('Invalid selection.');
-      return;
-    }
-
-    const target = targets[index];
-    this.reorderPage(pageId, target.id);
+    this.showMovePageDialog(pageId, title);
   }
 
   getMoveTargets(excludedPageId) {
-    const targets = [];
+    const targets = [{ id: -1, label: 'Root', title: 'Root', link: '', depth: 0, isRoot: true }];
+    const visited = new Set();
 
-    targets.push({ id: -1, label: 'Root' });
+    const appendChildren = (children, depth) => {
+      if (!Array.isArray(children)) return;
+      children.forEach(page => {
+        if (!page?.id || visited.has(String(page.id))) return;
+        visited.add(String(page.id));
+        if (this.isPageWithinBranch(page.id, excludedPageId)) return;
 
-    const nodes = document.querySelectorAll('#page-tree .page-tree-node');
-    nodes.forEach(node => {
-      const pageId = node.dataset.pageId;
-      if (!pageId || pageId === 'root' || pageId === excludedPageId) return;
+        const pageId = String(page.id);
+        targets.push({
+          id: pageId,
+          label: this.getMoveTargetPath(pageId),
+          title: page.title || page.link || `Page ${page.id}`,
+          link: page.link || '',
+          depth
+        });
+        appendChildren(this.childrenCache.get(pageId), depth + 1);
+      });
+    };
 
-      const title = node.querySelector('.page-title')?.textContent || `Page ${pageId}`;
-      targets.push({ id: pageId, label: title });
-    });
-
+    appendChildren(this.pages, 1);
     return targets;
+  }
+
+  isPageWithinBranch(pageId, ancestorId) {
+    let currentId = String(pageId);
+    const ancestorIdString = String(ancestorId);
+    const visited = new Set();
+
+    while (currentId && currentId !== 'root' && !visited.has(currentId)) {
+      if (currentId === ancestorIdString) return true;
+      visited.add(currentId);
+      const parentId = this.findParentId(currentId);
+      if (parentId === null) break;
+      currentId = String(parentId);
+    }
+    return false;
+  }
+
+  getMoveTargetPath(pageId) {
+    const titles = [];
+    let currentId = String(pageId);
+    const visited = new Set();
+
+    while (currentId && !visited.has(currentId)) {
+      visited.add(currentId);
+      const page = this.findPageById(currentId);
+      if (!page) break;
+      titles.unshift(page.title || page.link || `Page ${page.id}`);
+      const parentId = this.findParentId(currentId);
+      if (parentId === null) break;
+      currentId = String(parentId);
+    }
+    return titles.join(' / ');
+  }
+
+  async showMovePageDialog(pageId, title) {
+    document.getElementById('page-move-modal')?.remove();
+
+    const modal = document.createElement('div');
+    modal.id = 'page-move-modal';
+    modal.className = 'modal-overlay active';
+    modal.innerHTML = `
+      <div class="modal-content hierarchy-modal page-move-modal" role="dialog" aria-modal="true" aria-labelledby="page-move-title">
+        <h4 id="page-move-title">Move ${this.escapeHtml(title)}</h4>
+        <p class="page-move-help">Choose a page or the Root level to select a destination.</p>
+        <div class="search-input-wrapper page-move-search-wrapper">
+          <input type="search" id="page-move-search" class="property-input no-gap" placeholder="Search destination pages..." autocomplete="off" aria-label="Search destination pages">
+        </div>
+        <div class="page-move-results" role="listbox" aria-label="Destination pages">
+          <p class="page-move-status">Loading destinations...</p>
+        </div>
+        <p class="page-move-empty" style="display:none;">No matching destinations</p>
+        <fieldset class="page-move-position" style="display:none;">
+          <legend></legend>
+          <label data-position="before">
+            <input type="radio" name="page-move-position" value="before">
+            <span><strong>Before</strong><small>Same level, immediately above the destination</small></span>
+          </label>
+          <label data-position="inside">
+            <input type="radio" name="page-move-position" value="inside" checked>
+            <span><strong>Inside</strong><small>As the last child of the destination</small></span>
+          </label>
+          <label data-position="after">
+            <input type="radio" name="page-move-position" value="after">
+            <span><strong>After</strong><small>Same level, immediately below the destination</small></span>
+          </label>
+        </fieldset>
+        <div class="hierarchy-modal-actions">
+          <button type="button" class="button small secondary" data-cancel>Cancel</button>
+          <button type="button" class="button small primary" data-move disabled>Move Page</button>
+        </div>
+      </div>`;
+    document.body.appendChild(modal);
+
+    const searchInput = modal.querySelector('#page-move-search');
+    const results = modal.querySelector('.page-move-results');
+    const moveButton = modal.querySelector('[data-move]');
+    let targets = [];
+    let selectedId = null;
+
+    const close = () => {
+      document.removeEventListener('keydown', modalKeydown);
+      modal.remove();
+    };
+    const renderTargets = () => {
+      const query = searchInput.value.trim().toLowerCase();
+      const filteredTargets = targets.filter(target =>
+        !query || `${target.label} ${target.link}`.toLowerCase().includes(query));
+
+      results.innerHTML = '';
+      filteredTargets.forEach(target => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'page-move-destination';
+        button.dataset.targetId = String(target.id);
+        button.dataset.root = target.isRoot ? 'true' : 'false';
+        button.setAttribute('role', 'option');
+        button.setAttribute('aria-selected', String(String(target.id) === selectedId));
+        button.style.setProperty('--page-move-depth', target.depth);
+        button.innerHTML = `
+          <i class="${target.isRoot ? 'fas fa-folder' : 'fas fa-file-lines'}" aria-hidden="true"></i>
+          <span class="page-move-destination-title">${this.escapeHtml(target.isRoot ? 'Root' : target.title)}</span>
+          <span class="page-move-destination-path">${this.escapeHtml(target.isRoot ? 'Top level of the index' : target.label)}</span>`;
+        button.addEventListener('click', () => {
+          selectedId = String(target.id);
+          results.querySelectorAll('.page-move-destination').forEach(item => {
+            const isSelected = item === button;
+            item.classList.toggle('selected', isSelected);
+            item.setAttribute('aria-selected', String(isSelected));
+          });
+          this.setMovePositionForTarget(modal, target);
+          moveButton.disabled = false;
+        });
+        results.appendChild(button);
+      });
+
+      modal.querySelector('.page-move-empty').style.display = filteredTargets.length ? 'none' : 'block';
+    };
+    const modalKeydown = event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        close();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+
+      const focusable = Array.from(modal.querySelectorAll('button:not([disabled]), input:not([disabled])'))
+        .filter(element => element.offsetParent !== null);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    modal.addEventListener('click', event => {
+      if (event.target === modal || event.target.closest('[data-cancel]')) close();
+    });
+    searchInput.addEventListener('input', renderTargets);
+    moveButton.addEventListener('click', () => {
+      if (selectedId === null) return;
+      const position = modal.querySelector('[name="page-move-position"]:checked')?.value || 'inside';
+      close();
+      this.reorderPageWithPosition(pageId, Number(selectedId), position);
+    });
+    document.addEventListener('keydown', modalKeydown);
+    searchInput.focus();
+
+    try {
+      await this.traverseHierarchy(null, () => {});
+      targets = this.getMoveTargets(pageId);
+      renderTargets();
+    } catch (error) {
+      console.error('[PageTreeManager] Error loading move destinations:', error);
+      results.innerHTML = '<p class="page-move-status">Unable to load destinations.</p>';
+    }
+  }
+
+  setMovePositionForTarget(modal, target) {
+    const positionFieldset = modal.querySelector('.page-move-position');
+    const legend = positionFieldset.querySelector('legend');
+    positionFieldset.style.display = 'flex';
+    legend.textContent = target.isRoot ? 'Place at the Root level' : `Place relative to "${target.title}"`;
+
+    modal.querySelectorAll('[name="page-move-position"]').forEach(input => {
+      const shouldDisable = target.isRoot && input.value !== 'inside';
+      input.disabled = shouldDisable;
+      input.closest('label').classList.toggle('disabled', shouldDisable);
+      input.closest('label').style.display = shouldDisable ? 'none' : 'flex';
+    });
+    const insideLabel = modal.querySelector('[data-position="inside"] small');
+    insideLabel.textContent = target.isRoot ? 'As the last page at the top level' : 'As the last child of the destination';
+    modal.querySelector('[name="page-move-position"][value="inside"]').checked = true;
   }
 
   showContextMenu(x, y, items) {
@@ -1172,8 +1410,6 @@ class PageTreeManager {
 
     const menu = document.createElement('div');
     menu.className = 'context-menu';
-    menu.style.left = x + 'px';
-    menu.style.top = y + 'px';
 
     items.forEach(item => {
       const menuItem = document.createElement('div');
@@ -1190,6 +1426,12 @@ class PageTreeManager {
     });
 
     document.body.appendChild(menu);
+    const margin = 8;
+    const menuRect = menu.getBoundingClientRect();
+    const maxLeft = Math.max(margin, window.innerWidth - menuRect.width - margin);
+    const maxTop = Math.max(margin, window.innerHeight - menuRect.height - margin);
+    menu.style.left = `${Math.min(Math.max(margin, x), maxLeft)}px`;
+    menu.style.top = `${Math.min(Math.max(margin, y), maxTop)}px`;
   }
 
   hideContextMenu() {

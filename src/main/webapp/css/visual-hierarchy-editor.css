@@ -3014,6 +3014,135 @@ textarea.property-input {
   width: min(620px, calc(100vw - 32px));
 }
 
+.page-move-modal {
+  gap: 12px;
+}
+
+.page-move-modal h4,
+.page-move-modal p {
+  margin: 0;
+}
+
+.page-move-help {
+  color: var(--editor-text-muted);
+  font-size: 13px;
+}
+
+.page-move-search-wrapper {
+  width: 100%;
+}
+
+.page-move-search-wrapper input {
+  width: 100%;
+}
+
+.page-move-results {
+  display: flex;
+  flex-direction: column;
+  min-height: 120px;
+  max-height: 42vh;
+  overflow-y: auto;
+  border: 1px solid var(--editor-border);
+  border-radius: 5px;
+  background: var(--editor-panel-bg);
+}
+
+.page-move-status,
+.page-move-empty {
+  padding: 16px;
+  color: var(--editor-text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.page-move-destination {
+  display: grid;
+  grid-template-columns: 15px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+  width: 100%;
+  padding: 9px 12px 9px calc(12px + var(--page-move-depth, 0) * 18px);
+  border: 0;
+  border-bottom: 1px solid var(--editor-border);
+  background: transparent;
+  color: var(--editor-text);
+  cursor: pointer;
+  text-align: left;
+}
+
+.page-move-destination:last-child {
+  border-bottom: 0;
+}
+
+.page-move-destination:hover,
+.page-move-destination:focus-visible {
+  background: var(--editor-hover-bg);
+  outline: none;
+}
+
+.page-move-destination.selected {
+  background: var(--editor-selected-bg);
+  box-shadow: inset 3px 0 0 var(--editor-selected-border);
+}
+
+.page-move-destination-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.page-move-destination-path {
+  grid-column: 2;
+  color: var(--editor-text-muted);
+  font-size: 11px;
+}
+
+.page-move-position {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.page-move-position legend {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.page-move-position label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px;
+  border: 1px solid var(--editor-border);
+  border-radius: 5px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.page-move-position label:has(input:checked) {
+  border-color: var(--editor-selected-border);
+  background: var(--editor-selected-bg);
+}
+
+.page-move-position label span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.page-move-position label small {
+  color: var(--editor-text-muted);
+  font-size: 11px;
+}
+
+.page-move-position label.disabled {
+  color: var(--editor-text-muted);
+  opacity: 0.6;
+}
+
 .hierarchy-modal-actions {
   display: flex;
   justify-content: flex-end;
