@@ -47,10 +47,11 @@ dataSource.password=
 
 ## Adding a tenant
 
-The current codebase does not yet provide an admin screen or command for
-creating workspaces. An administrator must create the records below through a
-database migration or an approved administrative database tool. Run the
-tenant-workspace migration first; it creates `workspaces`, `workspace_domains`,
+Signed-in users can open **Workspace Provisioning Requests** from the main site and request a workspace. System administrators review these requests at
+`/admin/workspace-requests`, select an available pool database, and approve the request. Approval creates the workspace, initializes and seeds the tenant database, and grants the requester owner access.
+
+An administrator can also create a workspace directly from `/admin/workspaces`.
+The tenant-workspace migration creates `workspaces`, `workspace_domains`,
 `workspace_data_sources`, and `workspace_access_grants`.
 
 1. Create an active workspace in `workspaces`.
@@ -85,6 +86,23 @@ tenant-workspace migration first; it creates `workspaces`, `workspace_domains`,
    workspace database has been initialized before directing users to it.
 
 Do not put tenant database passwords or Azure client secrets in source control.
+
+## Main-site workspace management
+
+Workspace routes are defined in `WEB-INF/web-layouts/page/main/` and are
+available only on the main site. `/workspaces` lists the active workspaces
+available to the signed-in user. Owners, granted users, and system
+administrators can manage workspace metadata and workspace access at
+`/workspaces/manage`.
+
+Access grants contain the roles and groups applied when the main-site user
+enters the tenant. Updating or removing a grant does not delete the main-site
+user; it controls future tenant access and provisioning.
+
+Each tenant has a `site.public` property that defaults to `true`. System
+administrators can disable it from the workspace management page. A private
+workspace redirects unauthenticated visitors to the main site, while assigned
+users can continue to launch the workspace.
 
 ## Switching between tenants
 
