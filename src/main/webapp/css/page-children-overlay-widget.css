@@ -51,7 +51,7 @@
   height: 2.75rem;
   border: 0;
   border-radius: 0 10px 10px 0 !important;
-  background: var(--theme-primary-background-color, Highlight);
+  background: color-mix(in srgb, var(--theme-primary-background-color, Highlight) 60%, var(--theme-primary-text-color, HighlightText));
   color: var(--theme-primary-text-color, HighlightText);
   cursor: pointer;
   display: inline-flex;
@@ -69,7 +69,7 @@
 .children-pages-trigger:hover,
 .children-pages-trigger:focus {
   width: 2.15rem;
-  background: color-mix(in srgb, var(--theme-primary-background-color, Highlight) 82%, var(--theme-primary-text-color, HighlightText));
+  background: color-mix(in srgb, var(--theme-primary-background-color, Highlight) 50%, var(--theme-primary-text-color, HighlightText));
   box-shadow: 0 7px 20px color-mix(in srgb, var(--theme-primary-background-color, Highlight) 35%, transparent);
   outline: 3px solid color-mix(in srgb, var(--theme-primary-background-color, Highlight) 35%, transparent);
   outline-offset: 1px;
