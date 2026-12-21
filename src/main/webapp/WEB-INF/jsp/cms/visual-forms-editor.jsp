@@ -125,8 +125,8 @@
             </div>
           </form>
           <div class="forms-action-bar">
-            <c:if test="${not empty form}"><form method="post" class="forms-delete" onsubmit="return confirm('Delete this form and all its fields?')"><input type="hidden" name="widget" value="${widgetContext.uniqueId}"/><input type="hidden" name="token" value="${userSession.formToken}"/><input type="hidden" name="action" value="deleteForm"/><input type="hidden" name="formId" value="${form.id}"/><button class="button hollow alert radius"><i class="${font:far()} fa-trash"></i> Delete Form</button></form></c:if>
             <button type="submit" form="forms-settings" class="button primary radius"><i class="${font:far()} fa-floppy-disk"></i> Save Form</button>
+            <c:if test="${not empty form}"><form method="post" class="forms-delete" onsubmit="return confirm('Delete this form and all its fields?')"><input type="hidden" name="widget" value="${widgetContext.uniqueId}"/><input type="hidden" name="token" value="${userSession.formToken}"/><input type="hidden" name="action" value="deleteForm"/><input type="hidden" name="formId" value="${form.id}"/><button class="button hollow alert radius"><i class="${font:far()} fa-trash"></i> Delete Form</button></form></c:if>
           </div>
             <div id="form-field-modal" class="reveal large forms-field-modal" data-reveal data-close-on-click="false" data-animation-in="slide-in-down fast" role="dialog" aria-modal="true" aria-labelledby="form-field-modal-title">
               <button class="close-button" data-close aria-label="Close field editor" type="button"><span aria-hidden="true">&times;</span></button>

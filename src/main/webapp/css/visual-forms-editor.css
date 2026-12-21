@@ -69,7 +69,7 @@
 .forms-label-help { margin-top: -3px; }
 .forms-action-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 780px; margin-top: 18px; padding-top: 18px; border-top: 1px solid #d7ddda; }
 .forms-action-bar form, .forms-action-bar .button { margin: 0; }
-.forms-action-bar > .button:last-child { margin-left: auto; }
+.forms-action-bar > .button:last-child { margin-right: auto; }
 .forms-field-modal { max-width: 720px; padding: 30px; border-radius: 8px; }
 .forms-field-modal .forms-field-editor { padding: 0; }
 .forms-modal-heading { margin-bottom: 24px; }
