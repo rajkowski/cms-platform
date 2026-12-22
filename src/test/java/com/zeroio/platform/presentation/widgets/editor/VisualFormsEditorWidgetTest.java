@@ -22,13 +22,14 @@ import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
 import com.simisinc.platform.WidgetBase;
-import com.simisinc.platform.application.cms.SaveFormDefinitionCommand;
-import com.simisinc.platform.application.cms.SaveFormFieldCommand;
 import com.simisinc.platform.domain.model.cms.FormDefinition;
 import com.simisinc.platform.domain.model.cms.FormField;
 import com.simisinc.platform.infrastructure.persistence.cms.FormDataRepository;
 import com.simisinc.platform.infrastructure.persistence.cms.FormDefinitionRepository;
 import com.simisinc.platform.infrastructure.persistence.cms.FormFieldRepository;
+import com.zeroio.platform.application.cms.FormTemplate;
+import com.zeroio.platform.application.cms.SaveFormDefinitionCommand;
+import com.zeroio.platform.application.cms.SaveFormFieldCommand;
 import com.zeroio.platform.infrastructure.permission.Permission;
 
 class VisualFormsEditorWidgetTest extends WidgetBase {
@@ -76,10 +77,34 @@ class VisualFormsEditorWidgetTest extends WidgetBase {
   }
 
   @Test
+  void contentManagerCanOpenAFormFromTemplate() {
+    setRoles(widgetContext, CONTENT_MANAGER);
+    addQueryParameter(widgetContext, "new", "true");
+    addQueryParameter(widgetContext, "template", "support-ticket");
+    try (MockedStatic<Permission> permissions = mockStatic(Permission.class);
+        MockedStatic<FormDefinitionRepository> forms = mockStatic(FormDefinitionRepository.class);
+        MockedStatic<FormDataRepository> formData = mockStatic(FormDataRepository.class)) {
+      permissions.when(() -> Permission.check("cms.visual-forms-editor.access", widgetContext.getUserSession())).thenReturn(true);
+      new VisualFormsEditorWidget().execute(widgetContext);
+      FormDefinition values = (FormDefinition) widgetContext.getRequest().getAttribute("formValues");
+      FormTemplate template = (FormTemplate) widgetContext.getRequest().getAttribute("selectedFormTemplate");
+      java.util.List<?> fields = (java.util.List<?>) widgetContext.getRequest().getAttribute("fields");
+      Assertions.assertEquals("Support Request", values.getName());
+      Assertions.assertEquals("support-ticket", template.getUniqueId());
+      Assertions.assertTrue(fields.stream().map(FormField.class::cast)
+          .allMatch(field -> !field.getName().contains("attachment") && field.getId() < 0));
+      Assertions.assertTrue(fields.stream().map(FormField.class::cast)
+          .anyMatch(field -> "issue-details".equals(field.getName())));
+      Assertions.assertEquals(12, ((java.util.List<?>) widgetContext.getRequest().getAttribute("formTemplates")).size());
+    }
+  }
+
+  @Test
   void contentManagerCanCreateForm() {
     setRoles(widgetContext, CONTENT_MANAGER);
     addQueryParameter(widgetContext, "action", "saveForm");
     addQueryParameter(widgetContext, "name", "Contact Us");
+    addQueryParameter(widgetContext, "uniqueId", "contact-team");
     addQueryParameter(widgetContext, "enabled", "true");
     FormDefinition saved = new FormDefinition();
     saved.setId(42L);
@@ -91,7 +116,8 @@ class VisualFormsEditorWidgetTest extends WidgetBase {
       new VisualFormsEditorWidget().post(widgetContext);
       Assertions.assertEquals("/admin/visual-forms-editor?formId=42", widgetContext.getRedirect());
       save.verify(() -> SaveFormDefinitionCommand
-          .saveFormDefinition(org.mockito.ArgumentMatchers.argThat(form -> "Contact Us".equals(form.getName()) && form.getEnabled())));
+          .saveFormDefinition(org.mockito.ArgumentMatchers.argThat(form -> "Contact Us".equals(form.getName())
+              && "contact-team".equals(form.getUniqueId()) && form.getEnabled())));
     }
   }
 
@@ -101,7 +127,7 @@ class VisualFormsEditorWidgetTest extends WidgetBase {
     addQueryParameter(widgetContext, "action", "saveField");
     addQueryParameter(widgetContext, "formId", "42");
     addQueryParameter(widgetContext, "label", "Choice");
-    addQueryParameter(widgetContext, "fieldName", "invalid name");
+    addQueryParameter(widgetContext, "fieldName", "Invalid_Name");
     addQueryParameter(widgetContext, "options", "a=Alpha");
     try (MockedStatic<Permission> permissions = mockStatic(Permission.class)) {
       permissions.when(() -> Permission.check("cms.visual-forms-editor.access", widgetContext.getUserSession())).thenReturn(true);
@@ -250,6 +276,47 @@ class VisualFormsEditorWidgetTest extends WidgetBase {
       forms.when(() -> FormDefinitionRepository.save(org.mockito.ArgumentMatchers.any()))
           .thenAnswer(invocation -> invocation.getArgument(0));
       Assertions.assertEquals("contact-us", SaveFormDefinitionCommand.saveFormDefinition(update).getUniqueId());
+    }
+  }
+
+  @Test
+  void editingFormAllowsAChangedIdentifier() throws Exception {
+    FormDefinition existing = new FormDefinition();
+    existing.setId(42L);
+    existing.setName("Contact Us");
+    existing.setUniqueId("contact-us");
+    FormDefinition update = new FormDefinition();
+    update.setId(42L);
+    update.setName("Contact Our Team");
+    update.setUniqueId("contact-team");
+    update.setModifiedBy(1);
+    try (MockedStatic<FormDefinitionRepository> forms = mockStatic(FormDefinitionRepository.class)) {
+      forms.when(() -> FormDefinitionRepository.findById(42)).thenReturn(existing);
+      forms.when(() -> FormDefinitionRepository.findByUniqueId("contact-team")).thenReturn(null);
+      forms.when(() -> FormDefinitionRepository.save(org.mockito.ArgumentMatchers.any()))
+          .thenAnswer(invocation -> invocation.getArgument(0));
+      Assertions.assertEquals("contact-team", SaveFormDefinitionCommand.saveFormDefinition(update).getUniqueId());
+    }
+  }
+
+  @Test
+  void editingFormRejectsAnIdentifierUsedByAnotherForm() throws Exception {
+    FormDefinition existing = new FormDefinition();
+    existing.setId(42L);
+    existing.setUniqueId("contact-us");
+    FormDefinition duplicate = new FormDefinition();
+    duplicate.setId(43L);
+    duplicate.setUniqueId("contact-team");
+    FormDefinition update = new FormDefinition();
+    update.setId(42L);
+    update.setName("Contact Our Team");
+    update.setUniqueId("contact-team");
+    update.setModifiedBy(1);
+    try (MockedStatic<FormDefinitionRepository> forms = mockStatic(FormDefinitionRepository.class)) {
+      forms.when(() -> FormDefinitionRepository.findById(42)).thenReturn(existing);
+      forms.when(() -> FormDefinitionRepository.findByUniqueId("contact-team")).thenReturn(duplicate);
+      Assertions.assertThrows(com.simisinc.platform.application.DataException.class,
+          () -> SaveFormDefinitionCommand.saveFormDefinition(update));
     }
   }
 }

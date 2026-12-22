@@ -27,8 +27,6 @@ import java.util.stream.Stream;
 import org.apache.commons.lang3.StringUtils;
 
 import com.simisinc.platform.application.DataException;
-import com.simisinc.platform.application.cms.SaveFormDefinitionCommand;
-import com.simisinc.platform.application.cms.SaveFormFieldCommand;
 import com.simisinc.platform.application.cms.UrlCommand;
 import com.simisinc.platform.domain.model.cms.FormDefinition;
 import com.simisinc.platform.domain.model.cms.FormField;
@@ -37,6 +35,10 @@ import com.simisinc.platform.infrastructure.persistence.cms.FormDefinitionReposi
 import com.simisinc.platform.infrastructure.persistence.cms.FormFieldRepository;
 import com.simisinc.platform.presentation.controller.WidgetContext;
 import com.simisinc.platform.presentation.widgets.GenericWidget;
+import com.zeroio.platform.application.cms.FormTemplate;
+import com.zeroio.platform.application.cms.LoadFormTemplatesCommand;
+import com.zeroio.platform.application.cms.SaveFormDefinitionCommand;
+import com.zeroio.platform.application.cms.SaveFormFieldCommand;
 import com.zeroio.platform.infrastructure.permission.Permission;
 
 public class VisualFormsEditorWidget extends GenericWidget {
@@ -57,6 +59,7 @@ public class VisualFormsEditorWidget extends GenericWidget {
     context.getRequest().setAttribute("returnPage", returnPage);
     context.getRequest().setAttribute("forms", FormDefinitionRepository.findAll());
     context.getRequest().setAttribute("formRecordCounts", FormDataRepository.countByFormUniqueId());
+    context.getRequest().setAttribute("formTemplates", LoadFormTemplatesCommand.loadAll());
     long formId = context.getParameterAsLong("formId");
     FormDefinition form = FormDefinitionRepository.findById(formId);
     Object requestObject = context.getRequestObject();
@@ -83,6 +86,13 @@ public class VisualFormsEditorWidget extends GenericWidget {
           context.getRequest().setAttribute("fieldOptions", options.toString());
         }
       }
+    } else if ("true".equals(context.getParameter("new"))) {
+      FormTemplate template = LoadFormTemplatesCommand.load(context.getParameter("template"));
+      if (template != null) {
+        context.getRequest().setAttribute("formValues", template.getForm());
+        context.getRequest().setAttribute("fields", template.getFields());
+        context.getRequest().setAttribute("selectedFormTemplate", template);
+      }
     }
     context.setJsp("/cms/visual-forms-editor.jsp");
     return context;
@@ -99,6 +109,7 @@ public class VisualFormsEditorWidget extends GenericWidget {
         FormDefinition form = new FormDefinition();
         form.setId(formId);
         form.setName(context.getParameter("name"));
+        form.setUniqueId(context.getParameter("uniqueId"));
         form.setTitle(context.getParameter("title"));
         form.setSubtitle(context.getParameter("subtitle"));
         form.setButtonName(context.getParameter("buttonName"));
@@ -138,8 +149,8 @@ public class VisualFormsEditorWidget extends GenericWidget {
         field.setRequired("true".equals(context.getParameter("required")));
         context.setRequestObject(field);
         context.addSharedRequestValue("formFieldOptions", StringUtils.defaultString(context.getParameter("options")));
-        if (StringUtils.isNotBlank(field.getName()) && !field.getName().matches("[A-Za-z0-9_-]+")) {
-          throw new DataException("Field names may contain only letters, numbers, underscores, and hyphens");
+        if (StringUtils.isNotBlank(field.getName()) && !field.getName().matches("[a-z0-9-]+")) {
+          throw new DataException("Field names may contain only lowercase letters, numbers, and hyphens");
         }
         Map<String, String> options = new LinkedHashMap<>();
         String optionText = context.getParameter("options");
@@ -248,8 +259,8 @@ public class VisualFormsEditorWidget extends GenericWidget {
         throw new DataException("A select field needs at least one option");
       }
       field.setListOfOptions("select".equals(field.getType()) ? options : null);
-      if (StringUtils.isNotBlank(field.getName()) && !field.getName().matches("[A-Za-z0-9_-]+")) {
-        throw new DataException("Field names may contain only letters, numbers, underscores, and hyphens");
+      if (StringUtils.isNotBlank(field.getName()) && !field.getName().matches("[a-z0-9-]+")) {
+        throw new DataException("Field names may contain only lowercase letters, numbers, and hyphens");
       }
       FormField savedField = SaveFormFieldCommand.saveField(field);
       if (savedField == null) {

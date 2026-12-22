@@ -17,10 +17,15 @@
 
 package com.simisinc.platform.presentation.widgets.cms;
 
+import static org.mockito.Mockito.mockStatic;
+
+import java.util.List;
+
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import com.simisinc.platform.WidgetBase;
+import com.simisinc.platform.infrastructure.persistence.cms.WebSearchRepository;
 import com.zeroio.platform.presentation.widgets.cms.SearchControlWidget;
 
 /**
@@ -49,7 +54,11 @@ class SearchFormWidgetTest extends WidgetBase {
   @Test
   void execute() {
     SearchFormWidget widget = new SearchFormWidget();
-    widget.execute(widgetContext);
+    try (var webSearches = mockStatic(WebSearchRepository.class)) {
+      webSearches.when(() -> WebSearchRepository.findRecentQueries(widgetContext.getUserId(),
+          widgetContext.getUserSession().getSessionId())).thenReturn(List.of());
+      widget.execute(widgetContext);
+    }
     Assertions.assertNotNull(pageRequest.getAttribute("placeholder"));
     Assertions.assertNotNull(pageRequest.getAttribute("expand"));
     Assertions.assertEquals(SearchFormWidget.JSP, widgetContext.getJsp());

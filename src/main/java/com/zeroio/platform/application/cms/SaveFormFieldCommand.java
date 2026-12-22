@@ -15,7 +15,7 @@
  * limitations under the License.
  */
 
-package com.simisinc.platform.application.cms;
+package com.zeroio.platform.application.cms;
 
 import java.util.HashSet;
 import java.util.List;
@@ -27,6 +27,7 @@ import org.apache.commons.logging.LogFactory;
 
 import com.simisinc.platform.application.DataException;
 import com.simisinc.platform.application.FieldLengthCommand;
+import com.simisinc.platform.application.cms.FormFieldCommand;
 import com.simisinc.platform.domain.model.cms.FormField;
 import com.simisinc.platform.infrastructure.persistence.cms.FormDefinitionRepository;
 import com.simisinc.platform.infrastructure.persistence.cms.FormFieldRepository;
@@ -91,6 +92,9 @@ public class SaveFormFieldCommand {
         : FormFieldCommand.generateHtmlName(fieldBean.getLabel(), null);
     if (StringUtils.isBlank(requestedName)) {
       throw new DataException("A field name is required");
+    }
+    if (!requestedName.matches("[a-z0-9-]+")) {
+      throw new DataException("Field names may contain only lowercase letters, numbers, and hyphens");
     }
     // On the live form, every field's submitted value is read back by this exact string, so it must be unique
     Set<String> siblingNames = new HashSet<>();

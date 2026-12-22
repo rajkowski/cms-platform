@@ -34,7 +34,6 @@ import com.simisinc.platform.application.cms.SaveBlogCommand;
 import com.simisinc.platform.application.cms.SaveCalendarCommand;
 import com.simisinc.platform.application.cms.SaveContentCommand;
 import com.simisinc.platform.application.cms.SaveFolderCommand;
-import com.simisinc.platform.application.cms.SaveFormDefinitionCommand;
 import com.simisinc.platform.application.cms.SaveWebPageCommand;
 import com.simisinc.platform.application.items.SaveCollectionCommand;
 import com.simisinc.platform.domain.model.cms.Blog;
@@ -49,6 +48,7 @@ import com.simisinc.platform.domain.model.items.PrivacyType;
 import com.simisinc.platform.infrastructure.persistence.SitePropertyRepository;
 import com.simisinc.platform.infrastructure.persistence.cms.MenuTabRepository;
 import com.simisinc.platform.infrastructure.web.WebApp;
+import com.zeroio.platform.application.cms.SaveFormDefinitionCommand;
 import com.zeroio.platform.domain.model.tenant.Workspace;
 
 public class TenantSeedLoader {

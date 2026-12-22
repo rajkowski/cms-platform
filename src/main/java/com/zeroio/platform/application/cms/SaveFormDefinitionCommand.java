@@ -15,7 +15,7 @@
  * limitations under the License.
  */
 
-package com.simisinc.platform.application.cms;
+package com.zeroio.platform.application.cms;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
@@ -50,6 +50,15 @@ public class SaveFormDefinitionCommand {
       FieldLengthCommand.appendIfTooLong(errorMessages, ", ", "A name",
           formDefinitionBean.getName(), MAX_NAME_LENGTH);
     }
+    if (StringUtils.isNotBlank(formDefinitionBean.getUniqueId())
+        && !formDefinitionBean.getUniqueId().matches("[a-z0-9-]+")) {
+      if (errorMessages.length() > 0) {
+        errorMessages.append(", ");
+      }
+      errorMessages.append("A form ID may contain only lowercase letters, numbers, and hyphens");
+    }
+    FieldLengthCommand.appendIfTooLong(errorMessages, ", ", "A form ID",
+        formDefinitionBean.getUniqueId(), MAX_NAME_LENGTH);
     FieldLengthCommand.appendIfTooLong(errorMessages, ", ", "A title",
         formDefinitionBean.getTitle(), MAX_TITLE_LENGTH);
     FieldLengthCommand.appendIfTooLong(errorMessages, ", ", "A button name",
@@ -129,9 +138,17 @@ public class SaveFormDefinitionCommand {
     return null;
   }
 
-  private static String generateUniqueId(FormDefinition previousItem, FormDefinition item) {
+  private static String generateUniqueId(FormDefinition previousItem, FormDefinition item) throws DataException {
 
-    if (StringUtils.isNotBlank(previousItem.getUniqueId())) {
+    String requestedUniqueId = StringUtils.trimToNull(item.getUniqueId());
+    if (requestedUniqueId != null) {
+      FormDefinition existing = FormDefinitionRepository.findByUniqueId(requestedUniqueId);
+      if (existing != null && existing.getId() != previousItem.getId()) {
+        throw new DataException("The form ID is already in use");
+      }
+      return requestedUniqueId;
+    }
+    if (previousItem.getId() > -1 && StringUtils.isNotBlank(previousItem.getUniqueId())) {
       return previousItem.getUniqueId();
     }
 
