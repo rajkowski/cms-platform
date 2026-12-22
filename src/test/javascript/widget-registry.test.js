@@ -56,6 +56,20 @@ describe('WidgetRegistry featured widgets', () => {
     expect(registry.get('image').properties.image.type).toBe('image');
   });
 
+  test('configures form repository selection before legacy form fields', () => {
+    const properties = new WidgetRegistry().get('form').properties;
+    const propertyNames = Object.keys(properties);
+
+    expect(propertyNames[0]).toBe('formUniqueId');
+    expect(properties.formUniqueId).toMatchObject({
+      type: 'formUniqueId',
+      required: false
+    });
+    expect(properties.icon.disabledBy).toBeUndefined();
+    expect(properties.title.disabledBy).toBe('formUniqueId');
+    expect(properties.fields.disabledBy).toBe('formUniqueId');
+  });
+
   test('provides configurable hero layout, padding, and overlay controls', () => {
     const hero = new WidgetRegistry().get('hero');
 

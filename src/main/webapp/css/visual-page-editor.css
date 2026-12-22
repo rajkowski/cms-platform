@@ -1378,6 +1378,15 @@ body.widget-chooser-open {
   margin-bottom: 10px;
 }
 
+.property-group.property-disabled {
+  opacity: 0.6;
+}
+
+.property-group.property-disabled .property-label,
+.property-group.property-disabled label {
+  cursor: not-allowed;
+}
+
 .property-group label {
   color: var(--editor-text);
 }

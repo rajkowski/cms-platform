@@ -15,7 +15,7 @@
  * limitations under the License.
  */
 
-package com.simisinc.platform.presentation.widgets.cms;
+package com.zeroio.platform.presentation.widgets.cms;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -347,11 +347,12 @@ class FormWidgetTest extends WidgetBase {
       fields.when(() -> FormFieldRepository.findAllByFormDefinitionId(42)).thenReturn(List.of(field));
       submissions.when(() -> FormDataRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
       Assertions.assertNull(new FormWidget().post(widgetContext));
-      submissions.verify(() -> FormDataRepository.save(org.mockito.ArgumentMatchers.argThat(data ->
-          "contact-us".equals(data.getFormUniqueId()) && "Hello".equals(data.getFormFieldList().get(0).getUserValue()))));
-      workflows.verify(() -> WorkflowManager.triggerWorkflowForEvent(org.mockito.ArgumentMatchers.argThat(event ->
-          event instanceof com.simisinc.platform.domain.events.cms.FormSubmittedEvent
-              && "team@example.com".equals(((com.simisinc.platform.domain.events.cms.FormSubmittedEvent) event).getEmailAddressesTo()))));
+      submissions.verify(() -> FormDataRepository.save(org.mockito.ArgumentMatchers.argThat(
+          data -> "contact-us".equals(data.getFormUniqueId()) && "Hello".equals(data.getFormFieldList().get(0).getUserValue()))));
+      workflows.verify(() -> WorkflowManager.triggerWorkflowForEvent(
+          org.mockito.ArgumentMatchers.argThat(event -> event instanceof com.simisinc.platform.domain.events.cms.FormSubmittedEvent
+              && "team@example.com"
+                  .equals(((com.simisinc.platform.domain.events.cms.FormSubmittedEvent) event).getEmailAddressesTo()))));
     }
   }
 }

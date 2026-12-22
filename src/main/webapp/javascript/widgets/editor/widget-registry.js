@@ -472,20 +472,26 @@ class WidgetRegistry {
       icon: 'fa-check-square',
       description: 'A form',
       properties: {
+        formUniqueId: {
+          type: 'formUniqueId',
+          label: 'Form Repository ID',
+          required: false,
+          description: 'Optional. Select a saved form to use its fields and settings.'
+        },
         icon: { type: 'icon', label: 'Widget Icon', required: false },
-        title: { type: 'text', label: 'Widget Title', required: false },
-        subtitle: { type: 'text', label: 'Widget Subtitle', required: false },
-        formUniqueId: { type: 'text', label: 'Form Repository ID', required: true },
-        useCaptcha: { type: 'checkbox', label: 'Display a Captcha', default: true },
-        checkForSpam: { type: 'checkbox', label: 'Check Content and Mark for Spam', default: true },
-        buttonName: { type: 'text', label: 'Button Name', default: 'Submit' },
-        successTitle: { type: 'text', label: 'Success Title to Display' },
-        successMessage: { type: 'text', label: 'Success Message to Display', default: 'Your information has been submitted.' },
-        emailTo: { type: 'text', label: 'Email Address For Form Contents' },
+        title: { type: 'text', label: 'Widget Title', required: false, disabledBy: 'formUniqueId' },
+        subtitle: { type: 'text', label: 'Widget Subtitle', required: false, disabledBy: 'formUniqueId' },
+        useCaptcha: { type: 'checkbox', label: 'Display a Captcha', default: true, disabledBy: 'formUniqueId' },
+        checkForSpam: { type: 'checkbox', label: 'Check Content and Mark for Spam', default: true, disabledBy: 'formUniqueId' },
+        buttonName: { type: 'text', label: 'Button Name', default: 'Submit', disabledBy: 'formUniqueId' },
+        successTitle: { type: 'text', label: 'Success Title to Display', disabledBy: 'formUniqueId' },
+        successMessage: { type: 'text', label: 'Success Message to Display', default: 'Your information has been submitted.', disabledBy: 'formUniqueId' },
+        emailTo: { type: 'text', label: 'Email Address For Form Contents', disabledBy: 'formUniqueId' },
         fields: {
           type: 'xml',
           label: 'Fields',
           required: true,
+          disabledBy: 'formUniqueId',
           schema: {
             type: 'array',
             items: {

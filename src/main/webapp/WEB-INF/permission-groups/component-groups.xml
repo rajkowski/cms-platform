@@ -35,6 +35,7 @@
   <component action="cms.visual-hierarchy-editor.access" group="visual-content-editor" type="WIDGET" />
   <component action="cms.visual-page-editor.access" group="visual-content-editor" type="WIDGET" />
   <component action="cms.content.list" group="visual-content-editor" type="SERVICE" />
+  <component action="cms.forms.list" group="visual-content-editor" type="SERVICE" />
   <component action="cms.content.get" group="visual-content-editor" type="SERVICE" />
   <component action="cms.content.preview" group="visual-content-editor" type="SERVICE" />
   <component action="cms.content.save-draft" group="visual-content-editor" type="SERVICE" />

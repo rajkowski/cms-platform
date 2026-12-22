@@ -1442,6 +1442,9 @@ class PropertiesPanel {
     
     // Initialize contentUniqueId properties
     this.initContentUniqueIdProperties(rowId, columnId, widgetId, definition);
+
+    // Initialize formUniqueId properties
+    this.initFormUniqueIdProperties(rowId, columnId, widgetId, definition);
     
     // Initialize collectionUniqueId properties
     this.initCollectionUniqueIdProperties(rowId, columnId, widgetId, definition);
@@ -2471,7 +2474,7 @@ class PropertiesPanel {
   renderPropertyField(name, definition, value, pageLink = 'page', selectedView = null) {
     const propertyViews = Array.isArray(definition.views) ? definition.views : null;
     const propertyHidden = propertyViews && selectedView !== null && !propertyViews.includes(String(selectedView));
-    let html = `<div class="property-group"${propertyViews ? ` data-property-views="${this.escapeHtml(propertyViews.join(','))}"` : ''}${propertyHidden ? ' hidden' : ''}>`;
+    let html = `<div class="property-group"${propertyViews ? ` data-property-views="${this.escapeHtml(propertyViews.join(','))}"` : ''}${definition.disabledBy ? ` data-disabled-by="${this.escapeHtml(definition.disabledBy)}"` : ''}${propertyHidden ? ' hidden' : ''}>`;
     
     // Handle GENERATE special case - generate a unique ID
     let displayValue = value;
@@ -2607,6 +2610,10 @@ class PropertiesPanel {
       
       case 'contentUniqueId':
         html += this.renderContentUniqueIdProperty(name, definition, displayValue, pageLink);
+        break;
+
+      case 'formUniqueId':
+        html += this.renderFormUniqueIdProperty(name, definition, displayValue);
         break;
 
       case 'collectionUniqueId':
@@ -3482,6 +3489,152 @@ class PropertiesPanel {
           if (editBtn) editBtn.style.display = 'inline-block';
         }
       }
+    });
+  }
+
+  renderFormUniqueIdProperty(name, definition, value) {
+    let html = `<div class="property-label">${definition.label}${definition.required ? ' *' : ''}</div>`;
+    html += '<div style="display:flex;gap:5px;margin-bottom:5px;">';
+    html += `<input type="text" class="property-input" id="prop-${name}" value="${this.escapeHtml(value)}" style="flex:1;" />`;
+    html += `<button type="button" class="button small radius no-gap" id="browse-form-${name}" style="white-space:nowrap;">Browse</button>`;
+    html += '</div>';
+    return html;
+  }
+
+  initFormUniqueIdProperties(rowId, columnId, widgetId, widgetDef) {
+    Object.entries(widgetDef.properties).forEach(([propName, propDef]) => {
+      if (propDef.type !== 'formUniqueId') {
+        return;
+      }
+
+      const input = document.getElementById(`prop-${propName}`);
+      const browseButton = document.getElementById(`browse-form-${propName}`);
+      if (!input || !browseButton) {
+        return;
+      }
+
+      const updateDependentFields = () => {
+        const repositorySelected = input.value.trim().length > 0;
+        this.content.querySelectorAll(`[data-disabled-by="${propName}"]`).forEach(group => {
+          group.classList.toggle('property-disabled', repositorySelected);
+          group.querySelectorAll('input, select, textarea, button').forEach(control => {
+            control.disabled = repositorySelected;
+          });
+        });
+      };
+
+      input.addEventListener('input', updateDependentFields);
+      input.addEventListener('change', updateDependentFields);
+      browseButton.addEventListener('click', () => {
+        this.showFormBrowserModal(propName, rowId, columnId, widgetId);
+      });
+      updateDependentFields();
+    });
+  }
+
+  showFormBrowserModal(propName, rowId, columnId, widgetId) {
+    let modal = document.getElementById('form-browser-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'form-browser-modal';
+      modal.className = 'modal-overlay';
+      modal.innerHTML = `
+        <div class="modal-content" style="max-width:700px;">
+          <h4 style="color:var(--editor-text);margin:0 0 15px;flex-shrink:0;">Select a Form</h4>
+          <div id="form-browser-list" style="flex:1;overflow-y:auto;border:1px solid #ddd;border-radius:4px;padding:15px;background:#f9f9f9;min-height:200px;"></div>
+          <div style="text-align:right;margin-top:15px;display:flex;gap:10px;justify-content:flex-end;flex-shrink:0;">
+            <button type="button" class="button tiny secondary radius" id="close-form-browser-modal">Cancel</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      const closeModal = () => {
+        modal.classList.remove('active');
+        if (modal.escapeKeyHandler) {
+          document.removeEventListener('keydown', modal.escapeKeyHandler, true);
+          modal.escapeKeyHandler = null;
+        }
+      };
+      document.getElementById('close-form-browser-modal').addEventListener('click', closeModal);
+      modal.addEventListener('click', event => {
+        if (event.target === modal) {
+          closeModal();
+        }
+      });
+      modal.closeFormBrowser = closeModal;
+    }
+
+    this.loadFormList(propName, rowId, columnId, widgetId);
+    modal.classList.add('active');
+    modal.escapeKeyHandler = event => {
+      if (event.key === 'Escape' || event.keyCode === 27) {
+        event.preventDefault();
+        event.stopPropagation();
+        modal.closeFormBrowser();
+      }
+    };
+    document.addEventListener('keydown', modal.escapeKeyHandler, true);
+  }
+
+  loadFormList(propName, rowId, columnId, widgetId) {
+    const listContainer = document.getElementById('form-browser-list');
+    listContainer.innerHTML = '<div style="text-align:center;padding:40px;color:var(--editor-text-muted);"><i class="fa fa-spinner fa-spin"></i> Loading forms...</div>';
+
+    fetch('/json/formDefinitions', {
+      method: 'GET',
+      headers: { 'Accept': 'application/json' }
+    })
+      .then(response => {
+        if (!response.ok) {
+          throw new Error(`Form request failed (${response.status})`);
+        }
+        return response.json();
+      })
+      .then(data => {
+        if (Array.isArray(data.formDefinitions)) {
+          this.renderFormList(data.formDefinitions, propName, rowId, columnId, widgetId);
+        } else if (data.error) {
+          throw new Error(data.error);
+        } else {
+          throw new Error('Invalid form list response');
+        }
+      })
+      .catch(error => {
+        console.error('Error loading form definitions:', error);
+        listContainer.innerHTML = '<div style="padding:20px;color:#dc3545;">Error loading forms</div>';
+      });
+  }
+
+  renderFormList(formDefinitions, propName, rowId, columnId, widgetId) {
+    const listContainer = document.getElementById('form-browser-list');
+    if (!formDefinitions.length) {
+      listContainer.innerHTML = '<div style="padding:20px;color:var(--editor-text-muted);">No forms available</div>';
+      return;
+    }
+
+    listContainer.innerHTML = `<div style="display:grid;gap:10px;">${formDefinitions.map(form => {
+      const uniqueId = form.uniqueId || '';
+      const title = form.name || form.title || uniqueId;
+      const status = form.enabled === false ? ' (disabled)' : '';
+      return `
+        <button type="button" class="form-repository-item" data-unique-id="${this.escapeHtml(uniqueId)}" style="padding:12px;border:1px solid var(--editor-border);border-radius:4px;cursor:pointer;background:var(--editor-bg);text-align:left;">
+          <div style="font-weight:600;color:var(--editor-text);margin-bottom:5px;">${this.escapeHtml(title)}${this.escapeHtml(status)}</div>
+          <div style="font-size:12px;color:var(--editor-text-muted);">${this.escapeHtml(uniqueId)}</div>
+        </button>
+      `;
+    }).join('')}</div>`;
+
+    listContainer.querySelectorAll('.form-repository-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const input = document.getElementById(`prop-${propName}`);
+        if (!input) {
+          return;
+        }
+        input.value = item.getAttribute('data-unique-id') || '';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        document.getElementById('form-browser-modal')?.closeFormBrowser();
+      });
     });
   }
   
