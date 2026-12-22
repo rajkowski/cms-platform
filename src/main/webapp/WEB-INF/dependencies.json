@@ -15,7 +15,7 @@
       ]
     },
     "add-to-calendar-button": {
-      "version": "3.7.0",
+      "version": "3.7.1",
       "paths": [
         "node_modules/add-to-calendar-button/dist/atcb.js",
         "node_modules/add-to-calendar-button/dist/atcb.min.js",
@@ -73,7 +73,7 @@
       ]
     },
     "fullcalendar": {
-      "version": "7.1.5",
+      "version": "7.2.0",
       "paths": [
         "node_modules/fullcalendar/all/global.js",
         "node_modules/fullcalendar/skeleton.css",
@@ -113,7 +113,7 @@
       ]
     },
     "jsuites": {
-      "version": "6.6.1",
+      "version": "6.7.0",
       "paths": [
         "node_modules/jsuites/dist/jsuites.css",
         "node_modules/jsuites/dist/jsuites.d.ts",
@@ -138,7 +138,7 @@
       "version": "4.2.2"
     },
     "mermaid": {
-      "version": "12.4.1",
+      "version": "13.0.0",
       "paths": [
         "node_modules/mermaid/dist/mermaid.js",
         "node_modules/mermaid/dist/mermaid.min.js"
