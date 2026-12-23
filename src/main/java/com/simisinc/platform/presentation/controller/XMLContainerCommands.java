@@ -213,6 +213,10 @@ public class XMLContainerCommands implements Serializable {
           sectionInfo.setSticky(true);
           column.setSticky(true);
         }
+        String collapsible = child.getAttribute("collapsible");
+        if (StringUtils.isNotBlank(collapsible)) {
+          column.setCollapsible(Boolean.parseBoolean(collapsible));
+        }
         if (child.hasAttribute("role")) {
           String aRoles = child.getAttribute("role");
           if (aRoles.length() > 0) {
