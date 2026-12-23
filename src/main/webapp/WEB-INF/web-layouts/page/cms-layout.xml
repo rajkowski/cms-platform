@@ -228,7 +228,7 @@
   </page>
   <page name="/blog-editor" role="admin,content-manager" title="Blog Editor" noindex="true">
     <section>
-      <column class="small-12 cell">
+      <column class="small-12 margin-bottom-20 cell">
         <widget name="blogEditor" />
       </column>
     </section>

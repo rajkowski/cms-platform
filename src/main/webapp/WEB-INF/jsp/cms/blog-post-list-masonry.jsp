@@ -1,4 +1,5 @@
 <%--
+  ~ Copyright 2026 Matt Rajkowski (https://github.com/rajkowski)
   ~ Copyright 2022 SimIS Inc.
   ~
   ~ Licensed under the Apache License, Version 2.0 (the "License");
@@ -32,8 +33,6 @@
 <jsp:useBean id="showImage" class="java.lang.String" scope="request"/>
 <jsp:useBean id="showTags" class="java.lang.String" scope="request"/>
 <jsp:useBean id="readMoreText" class="java.lang.String" scope="request"/>
-<script src="${ctx}/javascript/masonry-4.2.2/masonry.pkgd.min.js"></script>
-<script src="${ctx}/javascript/imagesloaded-5.0.0/imagesloaded.pkgd.min.js"></script>
 <c:if test="${!empty title}">
   <h4><c:if test="${!empty icon}"><i class="fa ${icon}"></i> </c:if><c:out value="${title}"/></h4>
 </c:if>
@@ -44,17 +43,17 @@
 <c:choose>
   <c:when test="${!empty blogPostList}">
     <div class="grid-container platform-blog-cards-container">
-      <div class="grid-x grid-margin-x small-up-1 medium-up-2 large-up-3" id="masonry-container${widgetContext.uniqueId}">
-        <c:forEach items="${blogPostList}" var="blogPost" varStatus="status">
-          <div class="cell">
+      <div class="platform-blog-masonry" id="masonry-container${widgetContext.uniqueId}">
+        <c:forEach items="${blogPostList}" var="blogPost">
+          <div class="platform-blog-masonry-item">
             <div class="card">
               <div class="card-section blog-title">
                 <h2><a href="${ctx}/${blog.uniqueId}/${blogPost.uniqueId}">${html:toHtml(blogPost.title)}</a></h2>
               </div>
-              <c:if test="${showAuthor eq 'true' || showTags eq 'true'}">
+              <c:if test="${showAuthor eq 'true' || (showTags eq 'true' && !empty blogPost.tagsList)}">
                 <div class="card-section blog-info">
                   <c:if test="${showTags eq 'true' && !empty blogPost.tagsList}">
-                    <div class="float-right blog-tags">
+                    <div class="blog-tags">
                       <c:forEach items="${blogPost.tagsList}" var="tag">
                         <span class="label secondary"><c:out value="${tag}" /></span>
                       </c:forEach>
@@ -69,7 +68,7 @@
               </c:if>
               <c:if test="${showImage eq 'true' && !empty blogPost.imageUrl}">
                 <div class="card-image">
-                  <a href="${ctx}/${blog.uniqueId}/${blogPost.uniqueId}"><img alt="Blog post banner image" src="${ctx}${blogPost.imageUrl}"/></a>
+                  <a href="${ctx}/${blog.uniqueId}/${blogPost.uniqueId}"><img alt="Blog post banner image" src="${ctx}${blogPost.imageUrl}" loading="lazy" decoding="async"/></a>
                 </div>
               </c:if>
               <c:if test="${showSummary eq 'true'}">
@@ -84,18 +83,20 @@
                   </c:choose>
                 </div>
               </c:if>
-              <div class="card-section-bleed">
-                <c:if test="${showReadMore eq 'true'}">
-                  <div class="float-right blog-read-more">
-                    <a href="${ctx}/${blog.uniqueId}/${blogPost.uniqueId}" class="read-more"><c:out value="${readMoreText}" /></a>
-                  </div>
-                </c:if>
-                <c:if test="${showDate eq 'true' && !empty blogPost.startDate}">
-                  <div class="blog-date">
-                    <fmt:formatDate pattern="MM/dd/yy" value="${blogPost.startDate}" />
-                  </div>
-                </c:if>
-              </div>
+              <c:if test="${showReadMore eq 'true' || (showDate eq 'true' && !empty blogPost.startDate)}">
+                <div class="card-section-bleed">
+                  <c:if test="${showReadMore eq 'true'}">
+                    <div class="blog-read-more">
+                      <a href="${ctx}/${blog.uniqueId}/${blogPost.uniqueId}" class="read-more"><c:out value="${readMoreText}" /></a>
+                    </div>
+                  </c:if>
+                  <c:if test="${showDate eq 'true' && !empty blogPost.startDate}">
+                    <div class="blog-date">
+                      <fmt:formatDate pattern="MM/dd/yy" value="${blogPost.startDate}" />
+                    </div>
+                  </c:if>
+                </div>
+              </c:if>
             </div>
           </div>
         </c:forEach>
@@ -110,10 +111,3 @@
     </p>
   </c:otherwise>
 </c:choose>
-<script>
-  var $grid = $('#masonry-container${widgetContext.uniqueId}').imagesLoaded( function() {
-    $grid.masonry({
-      itemSelector: '.cell'
-    });
-  });
-</script>

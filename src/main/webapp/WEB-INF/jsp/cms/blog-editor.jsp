@@ -1,4 +1,5 @@
 <%--
+  ~ Copyright 2026 Matt Rajkowski (https://github.com/rajkowski)
   ~ Copyright 2022 SimIS Inc.
   ~
   ~ Licensed under the Apache License, Version 2.0 (the "License");
@@ -34,7 +35,7 @@
     selector: '.html-field',
     branding: false,
     width: '100%',
-    height: 300,
+    height: '100%',
     menubar: false,
     relative_urls: false,
     convert_urls: true,
@@ -134,7 +135,9 @@
       if (this.readyState === 4) {
         if (this.status === 200) {
           var fileData = JSON.parse(this.responseText);
-          document.getElementById("imageUrl").value = fileData.location;
+          var imageInput = document.getElementById("imageUrl");
+          imageInput.value = fileData.location;
+          imageInput.dispatchEvent(new imageInput.ownerDocument.defaultView.Event("input", { bubbles: true }));
           document.getElementById("imageUrlPreview").src = fileData.location;
         } else {
           document.getElementById("imageFile").value = "";
@@ -146,7 +149,7 @@
     xhr.send(formData);
   }
 </script>
-<form method="post">
+<form method="post" class="platform-blog-composer">
   <%-- Required by controller --%>
   <input type="hidden" name="widget" value="${widgetContext.uniqueId}" />
   <input type="hidden" name="token" value="${userSession.formToken}" />
@@ -156,112 +159,304 @@
   <c:if test="${!empty returnPage}">
     <input type="hidden" name="returnPage" value="<c:out value="${returnPage}"/>"/>
   </c:if>
-  <%-- Title and Message block --%>
-  <c:if test="${!empty title}">
-    <h4><c:if test="${!empty icon}"><i class="fa ${icon}"></i> </c:if><c:out value="${title}"/></h4>
-  </c:if>
+  <header class="platform-blog-composer-header">
+    <div>
+      <ul class="breadcrumbs">
+        <li><a href="${ctx}/${blog.uniqueId}"><c:out value="${blog.name}"/></a></li>
+        <li><c:out value="${empty blogPost.uniqueId ? 'New post' : blogPost.title}"/></li>
+      </ul>
+      <c:choose>
+        <c:when test="${!empty title}">
+          <h1><c:if test="${!empty icon}"><i class="fa ${icon}" aria-hidden="true"></i> </c:if><c:out value="${title}"/></h1>
+        </c:when>
+        <c:otherwise>
+          <h1><c:out value="${empty blogPost.id || blogPost.id == -1 ? 'Create a post' : 'Edit post'}"/></h1>
+        </c:otherwise>
+      </c:choose>
+    </div>
+    <div class="platform-blog-composer-actions">
+      <c:if test="${!empty returnPage}">
+        <a href="${returnPage}" class="button radius secondary hollow">Cancel</a>
+      </c:if>
+      <button type="submit" class="button radius success"><i class="fa fa-check" aria-hidden="true"></i> Save post</button>
+    </div>
+  </header>
   <%@include file="../page_messages.jspf" %>
-  <%-- Form Content --%>
-  <ul class="breadcrumbs">
-    <li><a href="${ctx}/${blog.uniqueId}"><c:out value="${blog.name}"/></a></li>
-    <c:choose>
-      <c:when test="${!empty blogPost.uniqueId}">
-        <li><a href="${ctx}/${blog.uniqueId}/${blogPost.uniqueId}"><c:out value="${blogPost.title}"/></a></li>
-      </c:when>
-      <c:otherwise>
-        <li>New Post</li>
-      </c:otherwise>
-    </c:choose>
-    <li>Editor</li>
-  </ul>
-  <label>Title
-    <input type="text" placeholder="Give it a title..." name="title" value="${html:toHtml(blogPost.title)}">
-  </label>
-  <label>Keywords
-    <input type="text" placeholder="Provide optional keywords..." name="keywords" value="<c:out value="${blogPost.keywords}"/>">
-  </label>
-  <label>Description
-    <input type="text" placeholder="Provide an optional description..." name="summary" value="<c:out value="${blogPost.summary}"/>">
-  </label>
-  <p>
-    <small>Write the post...</small>
-    <textarea name="body" class="html-field"><c:out value="${blogPost.body}"/></textarea>
-  </p>
-
-    <div class="grid-x grid-margin-x callout box">
-      <div class="auto cell text-right">
-        <small>Banner Image</small>
+  <div class="platform-blog-composer-layout">
+    <main class="platform-blog-composer-main">
+      <div class="platform-blog-composer-title">
+        <label for="blogPostTitle" class="show-for-sr">Post title</label>
+        <input id="blogPostTitle" type="text" placeholder="Post title" name="title" value="${html:toHtml(blogPost.title)}" maxlength="255" required>
       </div>
-      <div class="small-6 cell">
-        <input type="text" class="no-gap" placeholder="Local Image URL" id="imageUrl" name="imageUrl" value="<c:out value="${blogPost.imageUrl}"/>">
-        <label for="imageFile" class="button">Upload Image File...</label>
-        <input type="file" id="imageFile" class="show-for-sr" onchange="SavePhoto(this)">
-      </div>
-      <div class="small-2 cell">
-        <img id="imageUrlPreview" alt="preview image" src="<c:out value="${blogPost.imageUrl}"/>" style="max-height: 50px; max-width: 150px"/>
-      </div>
-      <div class="small-2 cell text-right">
-        <a class="button small primary radius no-gap" data-open="imageBrowserReveal">Browse Images</a>
-      </div>
-    </div>
-
-  <input id="enabled" type="checkbox" name="enabled" value="true" <c:if test="${blogPost.id == -1 || !empty blogPost.published}">checked</c:if>/><label for="enabled">Publish it?</label>
-  
-    <div class="grid-x grid-margin-x">
-      <div class="medium-6 cell">
-        <label>Display starting at a specific date/time?
+      <label for="blogPostBody" class="show-for-sr">Post content</label>
+      <textarea id="blogPostBody" name="body" class="html-field"><c:out value="${blogPost.body}"/></textarea>
+    </main>
+    <aside class="platform-blog-composer-sidebar" aria-label="Post settings">
+      <section class="platform-blog-composer-card">
+        <div class="platform-blog-composer-card-heading">
+          <i class="fa fa-globe" aria-hidden="true"></i>
+          <h2>Publishing</h2>
+        </div>
+        <label class="platform-blog-publish-toggle" for="enabled">
+          <span>
+            <strong>Published</strong>
+            <small>Make this post visible on the site</small>
+          </span>
+          <input id="enabled" type="checkbox" name="enabled" value="true" <c:if test="${blogPost.id == -1 || !empty blogPost.published}">checked</c:if>/>
+        </label>
+        <label>Display from
           <div class="input-group">
-            <span class="input-group-label"><i class="fa fa-calendar"></i></span>
-            <input class="input-group-field" type="text" placeholder="Publish right away, or choose a specific date and time..." id="startDate" name="startDate" value="<fmt:formatDate pattern="MM-dd-yyyy HH:mm" value="${blogPost.startDate}" />">
+            <span class="input-group-label"><i class="fa fa-calendar" aria-hidden="true"></i></span>
+            <input class="input-group-field" type="text" placeholder="Publish immediately" id="startDate" name="startDate" value="<fmt:formatDate pattern="MM-dd-yyyy HH:mm" value="${blogPost.startDate}" />">
           </div>
         </label>
-        <script>
-          $(function () {
-            $('#startDate').fdatepicker({
-              format: 'mm-dd-yyyy hh:ii',
-              disableDblClickSelection: true,
-              pickTime: true
-            });
-          });
-        </script>
-      </div>
-      <div class="medium-6 cell">
-        <label>Hide on a specific date/time?
+        <label>Hide on
           <div class="input-group">
-            <span class="input-group-label"><i class="fa fa-calendar"></i></span>
-            <input class="input-group-field" type="text" placeholder="" id="endDate" name="endDate" value="<fmt:formatDate pattern="MM-dd-yyyy HH:mm" value="${blogPost.endDate}" />">
+            <span class="input-group-label"><i class="fa fa-calendar" aria-hidden="true"></i></span>
+            <input class="input-group-field" type="text" placeholder="Never" id="endDate" name="endDate" value="<fmt:formatDate pattern="MM-dd-yyyy HH:mm" value="${blogPost.endDate}" />">
           </div>
         </label>
-        <script>
-          $(function () {
-            // yyyy-MM-dd HH:mm:ss.fffffffff
-            $('#endDate').fdatepicker({
-              format: 'mm-dd-yyyy hh:ii',
-              disableDblClickSelection: true,
-              pickTime: true
-            });
-          });
-        </script>
-      </div>
-    </div>
-  
-  <div class="button-container margin-bottom-20">
-    <c:choose>
-      <c:when test="${!empty returnPage}">
-        <input type="submit" class="button radius success" value="Save"/>
-        <a href="${returnPage}" class="button radius secondary">Cancel</a>
-      </c:when>
-      <c:otherwise>
-        <input type="submit" class="button radius success expanded" value="Save"/>
-      </c:otherwise>
-    </c:choose>
+      </section>
+      <section class="platform-blog-composer-card">
+        <div class="platform-blog-composer-card-heading">
+          <i class="fa fa-tags" aria-hidden="true"></i>
+          <h2>Tags</h2>
+        </div>
+        <p class="platform-blog-composer-help">Press Enter, comma, or Tab to add a tag.</p>
+        <input type="hidden" class="blog-tags-value" name="tags" value="<c:out value='${fn:join(blogPost.tagsList, ",")}'/>"/>
+        <div class="platform-blog-tag-input" role="group" aria-label="Post tags">
+          <div class="platform-blog-tag-chips"></div>
+          <input type="text" class="platform-blog-tag-entry" placeholder="Add a tag..." autocomplete="off" aria-label="Add a tag"/>
+          <div class="platform-blog-tag-options" role="listbox" hidden></div>
+        </div>
+      </section>
+      <section class="platform-blog-composer-card">
+        <div class="platform-blog-composer-card-heading">
+          <i class="fa fa-image" aria-hidden="true"></i>
+          <h2>Featured image</h2>
+        </div>
+        <div class="platform-blog-image-preview${empty blogPost.imageUrl ? ' is-empty' : ''}">
+          <img id="imageUrlPreview" alt="Featured image preview" src="<c:out value="${blogPost.imageUrl}"/>"/>
+          <span><i class="fa fa-image" aria-hidden="true"></i> Choose an image</span>
+        </div>
+        <input type="text" placeholder="Image URL" id="imageUrl" name="imageUrl" value="<c:out value="${blogPost.imageUrl}"/>">
+        <div class="platform-blog-image-actions">
+          <label for="imageFile" class="button small secondary hollow"><i class="fa fa-upload" aria-hidden="true"></i> Upload</label>
+          <button class="button small secondary hollow" type="button" data-open="imageBrowserReveal"><i class="fa fa-folder-open" aria-hidden="true"></i> Browse</button>
+        </div>
+        <input type="file" id="imageFile" class="show-for-sr" accept="image/jpeg,image/png,image/gif,image/webp" onchange="SavePhoto(this)">
+      </section>
+      <section class="platform-blog-composer-card">
+        <div class="platform-blog-composer-card-heading">
+          <i class="fa fa-search" aria-hidden="true"></i>
+          <h2>Search &amp; preview</h2>
+        </div>
+        <label>Summary
+          <textarea name="summary" rows="4" maxlength="1000" placeholder="A short introduction shown in post lists and search results."><c:out value="${blogPost.summary}"/></textarea>
+        </label>
+        <label>SEO keywords
+          <input type="text" placeholder="Optional, comma-separated keywords" name="keywords" value="<c:out value="${blogPost.keywords}"/>">
+        </label>
+      </section>
+    </aside>
   </div>
-
 </form>
 <div class="reveal large" id="imageBrowserReveal" data-reveal data-animation-in="slide-in-down fast">
   <h3>Loading...</h3>
 </div>
 <script>
+  $(function () {
+    var desktopLayout = window.matchMedia('(min-width: 64em)');
+    var resizeComposer = function () {
+      var composer = document.querySelector('.platform-blog-composer');
+      if (!composer) {
+        return;
+      }
+      document.body.classList.toggle('platform-blog-composer-active', desktopLayout.matches);
+      if (!desktopLayout.matches) {
+        composer.style.removeProperty('--platform-blog-composer-height');
+        return;
+      }
+      var footer = document.getElementById('platform-footer');
+      var footerHeight = footer ? footer.getBoundingClientRect().height : 0;
+      var composerTop = composer.getBoundingClientRect().top + window.pageYOffset;
+      var availableHeight = document.documentElement.clientHeight - composerTop - footerHeight;
+      composer.style.setProperty('--platform-blog-composer-height', Math.max(0, Math.floor(availableHeight)) + 'px');
+    };
+    window.requestAnimationFrame(resizeComposer);
+    $(window).on('resize.blogComposer', resizeComposer);
+    $(window).on('load.blogComposer', resizeComposer);
+    desktopLayout.addEventListener('change', function () {
+      if (desktopLayout.matches) {
+        window.scrollTo(0, 0);
+      }
+      window.requestAnimationFrame(resizeComposer);
+    });
+
+    $('#startDate, #endDate').fdatepicker({
+      format: 'mm-dd-yyyy hh:ii',
+      disableDblClickSelection: true,
+      pickTime: true
+    });
+
+    $('.platform-blog-composer').each(function () {
+      var form = this;
+      var tagInput = form.querySelector('.platform-blog-tag-entry');
+      var tagContainer = form.querySelector('.platform-blog-tag-input');
+      var tagChips = form.querySelector('.platform-blog-tag-chips');
+      var tagValue = form.querySelector('.blog-tags-value');
+      var tagOptions = form.querySelector('.platform-blog-tag-options');
+      if (!tagInput || !tagValue) {
+        return;
+      }
+
+      var tags = tagValue.value.split(',').map(function (tag) {
+        return tag.trim();
+      }).filter(Boolean);
+      var availableTags = [];
+      var visibleTags = [];
+      var activeIndex = -1;
+
+      function syncTags() {
+        tagChips.innerHTML = '';
+        tags.forEach(function (tag, index) {
+          var chip = document.createElement('span');
+          chip.className = 'platform-blog-tag-chip';
+
+          var label = document.createElement('span');
+          label.textContent = tag;
+
+          var remove = document.createElement('button');
+          remove.type = 'button';
+          remove.className = 'platform-blog-tag-remove';
+          remove.setAttribute('aria-label', 'Remove ' + tag);
+          remove.innerHTML = '&times;';
+          remove.addEventListener('click', function () {
+            tags.splice(index, 1);
+            syncTags();
+            tagInput.focus();
+          });
+
+          chip.appendChild(label);
+          chip.appendChild(remove);
+          tagChips.appendChild(chip);
+        });
+        tagValue.value = tags.join(',');
+      }
+
+      function hideOptions() {
+        tagOptions.hidden = true;
+        tagOptions.innerHTML = '';
+        visibleTags = [];
+        activeIndex = -1;
+      }
+
+      function addTag(value) {
+        var tag = value.trim().replace(/,+$/, '');
+        if (tag && !tags.some(function (existingTag) {
+          return existingTag.toLowerCase() === tag.toLowerCase();
+        })) {
+          tags.push(tag);
+          syncTags();
+        }
+        tagInput.value = '';
+        hideOptions();
+      }
+
+      function showOptions() {
+        var query = tagInput.value.trim().toLowerCase();
+        visibleTags = availableTags.filter(function (tag) {
+          return tag.toLowerCase().includes(query) && !tags.some(function (selectedTag) {
+            return selectedTag.toLowerCase() === tag.toLowerCase();
+          });
+        }).slice(0, 8);
+
+        tagOptions.innerHTML = '';
+        visibleTags.forEach(function (tag, index) {
+          var option = document.createElement('button');
+          option.type = 'button';
+          option.className = 'platform-blog-tag-option' + (index === activeIndex ? ' is-active' : '');
+          option.setAttribute('role', 'option');
+          option.textContent = tag;
+          option.addEventListener('mousedown', function (event) {
+            event.preventDefault();
+            addTag(tag);
+          });
+          tagOptions.appendChild(option);
+        });
+        tagOptions.hidden = visibleTags.length === 0;
+      }
+
+      tagInput.addEventListener('input', function () {
+        activeIndex = -1;
+        showOptions();
+      });
+      tagInput.addEventListener('focus', showOptions);
+      tagInput.addEventListener('keydown', function (event) {
+        if (event.key === 'ArrowDown' && visibleTags.length) {
+          event.preventDefault();
+          activeIndex = (activeIndex + 1) % visibleTags.length;
+          showOptions();
+        } else if (event.key === 'ArrowUp' && visibleTags.length) {
+          event.preventDefault();
+          activeIndex = (activeIndex - 1 + visibleTags.length) % visibleTags.length;
+          showOptions();
+        } else if (event.key === 'Enter' || event.key === ',' || (event.key === 'Tab' && tagInput.value.trim())) {
+          event.preventDefault();
+          addTag(activeIndex >= 0 ? visibleTags[activeIndex] : tagInput.value);
+        } else if (event.key === 'Backspace' && !tagInput.value && tags.length) {
+          tags.pop();
+          syncTags();
+        } else if (event.key === 'Escape') {
+          hideOptions();
+        }
+      });
+      document.addEventListener('click', function (event) {
+        if (!tagContainer.contains(event.target)) {
+          hideOptions();
+        }
+      });
+      form.addEventListener('submit', function () {
+        if (tagInput.value.trim()) {
+          addTag(tagInput.value);
+        }
+        syncTags();
+      });
+
+      fetch('${ctx}/json/tags')
+        .then(function (response) {
+          if (!response.ok) {
+            throw new Error('Tag suggestions request failed');
+          }
+          return response.json();
+        })
+        .then(function (data) {
+          availableTags = Array.isArray(data) ? data : (data.data || []);
+        })
+        .catch(function (error) {
+          console.warn('Unable to load tag suggestions', error);
+        });
+
+      syncTags();
+    });
+
+    var imageInput = document.getElementById('imageUrl');
+    var imagePreview = document.getElementById('imageUrlPreview');
+    var previewContainer = imagePreview && imagePreview.closest('.platform-blog-image-preview');
+    if (imageInput && imagePreview && previewContainer) {
+      function updateImagePreview() {
+        var imageUrl = imageInput.value.trim();
+        imagePreview.src = imageUrl;
+        previewContainer.classList.toggle('is-empty', !imageUrl);
+      }
+      imageInput.addEventListener('input', updateImagePreview);
+      imagePreview.addEventListener('error', function () {
+        previewContainer.classList.add('is-empty');
+      });
+      updateImagePreview();
+    }
+  });
+
   $('#imageBrowserReveal').on('open.zf.reveal', function () {
     $('#imageBrowserReveal').html("<h3>Loading...</h3>");
     $.ajax({
@@ -274,5 +469,5 @@
         $('#imageBrowserReveal').trigger('resizeme.zf.trigger');
       }, 1000);
     });
-  })
+  });
 </script>

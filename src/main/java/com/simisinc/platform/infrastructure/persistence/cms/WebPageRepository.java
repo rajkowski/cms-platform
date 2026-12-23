@@ -183,7 +183,7 @@ public class WebPageRepository {
   }
 
   /**
-   * Retrieves all distinct tags from published web pages and items
+   * Retrieves all distinct tags from published web pages, items, and blog posts
    * 
    * @return List of unique tag strings, sorted alphabetically
    */
@@ -195,7 +195,10 @@ public class WebPageRepository {
         .AND("draft = ?", false)
         .UNION_ALL(DB.SELECT("jsonb_array_elements_text(tags) AS tag")
             .FROM("items")
-            .WHERE("tags IS NOT NULL"));
+            .WHERE("tags IS NOT NULL"))
+        .UNION_ALL(DB.SELECT("btrim(unnest(string_to_array(tags_list, ','))) AS tag")
+            .FROM("blog_posts")
+            .WHERE("tags_list IS NOT NULL"));
 
     List<String> tags = DB.SELECT("DISTINCT tag")
         .FROM(subquery)

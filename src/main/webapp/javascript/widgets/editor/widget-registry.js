@@ -41,6 +41,7 @@ class WidgetRegistry {
         'statisticCard',
         'itemsList',
         'blogPostList',
+        'blogPost',
         'form',
         'upcomingCalendarEvents'
       ]]
@@ -641,6 +642,23 @@ class WidgetRegistry {
           description: 'Number of cards per row on large screens'
         },
         cardClass: { type: 'text', label: 'Card CSS Class', required: false }
+      }
+    });
+
+    this.register('blogPost', {
+      name: 'Blog Post',
+      category: 'Other',
+      icon: 'fa-newspaper',
+      description: 'Displays a single blog post',
+      properties: {
+        icon: { type: 'icon', label: 'Widget Icon' },
+        title: { type: 'text', label: 'Widget Title' },
+        blogUniqueId: { type: 'text', label: 'Blog Repository ID', required: true },
+        showTitle: { type: 'checkbox', label: 'Show Title', default: true },
+        showAuthor: { type: 'checkbox', label: 'Show Author', default: true },
+        showDate: { type: 'checkbox', label: 'Show Date', default: true },
+        showHeaderImage: { type: 'checkbox', label: 'Show Header Image', default: true },
+        link: { type: 'text', label: 'Edit Return Page' }
       }
     });
 

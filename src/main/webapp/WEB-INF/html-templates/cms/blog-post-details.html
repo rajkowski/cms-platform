@@ -1,35 +1,41 @@
 <!--/* CMS Platform Template, 2024 */-->
-<h4 th:if="${not #strings.isEmpty(title)}">
-  <i th:if="${not #strings.isEmpty(icon)}" class="fa" th:classappend="${icon}"></i>
+<h2 class="platform-blog-widget-title" th:if="${not #strings.isEmpty(title)}">
+  <i th:if="${not #strings.isEmpty(icon)}" class="fa" th:classappend="${icon}" aria-hidden="true"></i>
   [[${title}]]
-</h4>
+</h2>
 <div th:if="${not blog.enabled}" class="callout warning">This post is currently offline</div>
 <div th:if="${#strings.isEmpty(blogPost.published)}" class="callout warning">Currently not published</div>
-<div class="platform-blog-container">
-  <div th:if="${#strings.equals(showTitle, 'true')}" class="platform-blog-title">
-    <h2 th:text="${blogPost.title}">Title</h2>
-  </div>
-  <div th:if="${#strings.equals(showAuthor, 'true') || 
-              (#strings.equals(showDate, 'true') && not #strings.isEmpty(blogPost.startDate)) || 
-              (not #arrays.isEmpty(blogPost.tagsList))}" class="platform-blog-byline">
-    <div class="grid-x grid-margin-x">
-      <div th:if="${#strings.equals(showAuthor, 'true')}" class="cell shrink">
-        by <span th:text="#{user.name(${blogPost.createdBy})}">User Name</span>
+<article class="platform-blog-container platform-blog-article">
+  <header th:if="${#strings.equals(showTitle, 'true') ||
+                 #strings.equals(showAuthor, 'true') ||
+                 (#strings.equals(showDate, 'true') && not #strings.isEmpty(blogPost.startDate)) ||
+                 (not #arrays.isEmpty(blogPost.tagsList))}" class="platform-blog-article-header">
+    <div th:if="${#strings.equals(showTitle, 'true')}" class="platform-blog-title">
+      <h1 th:text="${blogPost.title}">Title</h1>
+    </div>
+    <div th:if="${#strings.equals(showAuthor, 'true') ||
+                (#strings.equals(showDate, 'true') && not #strings.isEmpty(blogPost.startDate)) ||
+                (not #arrays.isEmpty(blogPost.tagsList))}" class="platform-blog-byline">
+      <div th:if="${#strings.equals(showAuthor, 'true')}" class="platform-blog-meta-item">
+        <i class="fa fa-user" aria-hidden="true"></i>
+        <span><span class="show-for-sr">Author: </span><span th:text="#{user.name(${blogPost.createdBy})}">User Name</span></span>
       </div>
-      <div th:if="${#strings.equals(showDate, 'true') && not #strings.isEmpty(blogPost.startDate)}" class="cell shrink">
-        [[${#dates.monthName(blogPost.startDate)}]]
-        [[${#dates.format(blogPost.startDate, 'dd, yyyy')}]]
+      <div th:if="${#strings.equals(showDate, 'true') && not #strings.isEmpty(blogPost.startDate)}" class="platform-blog-meta-item">
+        <i class="fa fa-calendar" aria-hidden="true"></i>
+        <time th:datetime="${#dates.format(blogPost.startDate, 'yyyy-MM-dd')}">
+          [[${#dates.format(blogPost.startDate, 'MMMM d, yyyy')}]]
+        </time>
       </div>
-      <div th:if="${not #arrays.isEmpty(blogPost.tagsList)}" th:each="tag : ${blogPost.tagsList}" class="cell auto">
-        <span class="label secondary" th:text="${tag}">Tag</span>
+      <div th:if="${not #arrays.isEmpty(blogPost.tagsList)}" class="platform-blog-tags" aria-label="Tags">
+        <span th:each="tag : ${blogPost.tagsList}" class="label secondary" th:text="${tag}">Tag</span>
       </div>
     </div>
-  </div>
-  <div class="platform-blog-body">
-    <div class="grid-x grid-margin-x">
-      <div class="small-12 cell" th:utext="${blogPost.body}" />
-    </div>
-  </div>
-</div>
-<hr />
-<a class="button radius secondary no-gap" th:href="${#strings.concat(ctx, blog.link)}"><i class="fa fa-arrow-left"></i> Back to List</a>
+  </header>
+  <figure th:if="${#strings.equals(showHeaderImage, 'true') && not #strings.isEmpty(blogPost.imageUrl)}" class="platform-blog-article-image">
+    <img th:src="${#strings.concat(ctx, blogPost.imageUrl)}" th:alt="${blogPost.title}" loading="eager" decoding="async" />
+  </figure>
+  <div class="platform-blog-body platform-blog-article-body" th:utext="${blogPost.body}"></div>
+</article>
+<footer class="platform-blog-article-footer">
+  <a class="button radius secondary no-gap" th:href="${#strings.concat(ctx, blog.link)}"><i class="fa fa-arrow-left" aria-hidden="true"></i> Back to List</a>
+</footer>

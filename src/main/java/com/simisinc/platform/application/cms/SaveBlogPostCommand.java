@@ -1,4 +1,5 @@
 /*
+ * Copyright 2026 Matt Rajkowski (https://github.com/rajkowski)
  * Copyright 2022 SimIS Inc. (https://www.simiscms.com)
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -65,6 +66,13 @@ public class SaveBlogPostCommand {
       }
       errorMessages.append("The end date needs to come after the start date");
     }
+    String[] tagsList = TagCommand.normalize(blogPostBean.getTagsList());
+    if (StringUtils.length(StringUtils.join(tagsList, ",")) > 255) {
+      if (errorMessages.length() > 0) {
+        errorMessages.append("; ");
+      }
+      errorMessages.append("Tags cannot exceed 255 characters");
+    }
     if (errorMessages.length() > 0) {
       throw new DataException("Please check the form and try again:\n" + errorMessages.toString());
     }
@@ -106,6 +114,7 @@ public class SaveBlogPostCommand {
     blogPost.setBody(cleanedContent);
     blogPost.setSummary(blogPostBean.getSummary());
     blogPost.setKeywords(blogPostBean.getKeywords());
+    blogPost.setTagsList(tagsList);
     blogPost.setImageUrl(blogPostBean.getImageUrl());
     blogPost.setCreatedBy(blogPostBean.getCreatedBy());
     blogPost.setModifiedBy(blogPostBean.getModifiedBy());

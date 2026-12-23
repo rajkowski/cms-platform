@@ -80,9 +80,6 @@
         "node_modules/fullcalendar/themes"
       ]
     },
-    "imagesloaded": {
-      "version": "5.0.0"
-    },
     "jquery": {
       "package": "js-jquery",
       "version": "3.7.1",
@@ -133,9 +130,6 @@
       "paths": [
         "node_modules/leaflet.markercluster/dist/*"
       ]
-    },
-    "masonry-layout": {
-      "version": "4.2.2"
     },
     "mermaid": {
       "version": "13.0.0",

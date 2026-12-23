@@ -1,4 +1,5 @@
 /*
+ * Copyright 2026 Matt Rajkowski (https://github.com/rajkowski)
  * Copyright 2022 SimIS Inc. (https://www.simiscms.com)
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -30,6 +31,7 @@ import com.simisinc.platform.application.cms.LoadBlogPostCommand;
 import com.simisinc.platform.application.cms.SaveBlogPostCommand;
 import com.simisinc.platform.application.cms.SaveWebPageCommand;
 import com.simisinc.platform.application.cms.HtmlEditorCommand;
+import com.simisinc.platform.application.cms.TagCommand;
 import com.simisinc.platform.application.cms.UrlCommand;
 import com.simisinc.platform.domain.model.cms.Blog;
 import com.simisinc.platform.domain.model.cms.BlogPost;
@@ -138,6 +140,7 @@ public class BlogEditorWidget extends GenericWidget {
     // Populate the fields
     BlogPost blogPostBean = new BlogPost();
     BeanUtils.populate(blogPostBean, context.getParameterMap());
+    blogPostBean.setTagsList(TagCommand.normalize(context.getParameter("tags")));
     blogPostBean.setCreatedBy(context.getUserId());
     blogPostBean.setModifiedBy(context.getUserId());
 

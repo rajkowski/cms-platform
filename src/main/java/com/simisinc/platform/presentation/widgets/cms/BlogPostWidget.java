@@ -1,4 +1,5 @@
 /*
+ * Copyright 2026 Matt Rajkowski (https://github.com/rajkowski)
  * Copyright 2022 SimIS Inc. (https://www.simiscms.com)
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -48,6 +49,7 @@ public class BlogPostWidget extends GenericWidget {
     context.getRequest().setAttribute("showTitle", context.getPreferences().getOrDefault("showTitle", "true"));
     context.getRequest().setAttribute("showAuthor", context.getPreferences().getOrDefault("showAuthor", "true"));
     context.getRequest().setAttribute("showDate", context.getPreferences().getOrDefault("showDate", "true"));
+    context.getRequest().setAttribute("showHeaderImage", context.getPreferences().getOrDefault("showHeaderImage", "true"));
     context.getRequest().setAttribute("link", context.getPreferences().get("link"));
 
     // Determine the blog

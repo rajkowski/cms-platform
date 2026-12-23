@@ -55,12 +55,10 @@ This project uses and licenses several technologies:
    FullCalendar                MIT      Calendar                                          https://github.com/fullcalendar/fullcalendar
    Google Fonts                Apache   Fonts                                             https://fonts.google.com
    HugeRTE                     MIT      HTML Content editor                               https://github.com/hugerte/hugerte
-   ImagesLoaded                MIT      UI event handler                                  https://github.com/desandro/imagesloaded
    Jspreadsheet                MIT      Data grid                                         https://github.com/jspreadsheet/ce
    JS Cookie                   MIT      Cookie functions                                  https://github.com/js-cookie/js-cookie
    Leaflet                     License  Maps                                              https://github.com/Leaflet/Leaflet
    MarkerCluster               Apache   Clusters for Leaflet                              https://github.com/Leaflet/Leaflet.markercluster
-   Masonry                     MIT      UI Layout                                         https://github.com/desandro/masonry
    Mermaid                     MIT      Diagramming and charting                          https://github.com/mermaid-js/mermaid
    Add to Calendar Button      Elastic  Add to calendar                                   https://github.com/add2cal/add-to-calendar-button
    Payform                     License  Credit card form                                  https://github.com/jondavidjohn/payform

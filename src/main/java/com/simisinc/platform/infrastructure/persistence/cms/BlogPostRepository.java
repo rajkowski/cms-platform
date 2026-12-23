@@ -36,6 +36,7 @@ import com.github.rajkowski.database.Insert;
 import com.github.rajkowski.database.Select;
 import com.github.rajkowski.database.Update;
 import com.simisinc.platform.application.cms.HtmlCommand;
+import com.simisinc.platform.application.cms.TagCommand;
 import com.simisinc.platform.domain.model.cms.Blog;
 import com.simisinc.platform.domain.model.cms.BlogPost;
 import com.simisinc.platform.presentation.controller.DataConstants;
@@ -164,6 +165,7 @@ public class BlogPostRepository {
         .FIELD("body_text", HtmlCommand.text(StringUtils.trimToNull(record.getBody())))
         .FIELD("summary", StringUtils.trimToNull(record.getSummary()))
         .FIELD("keywords", StringUtils.trimToNull(record.getKeywords()))
+        .FIELD("tags_list", StringUtils.trimToNull(StringUtils.join(record.getTagsList(), ",")))
         .FIELD("image_url", StringUtils.trimToNull(record.getImageUrl()))
         .FIELD("created_by", record.getCreatedBy())
         .FIELD("modified_by", record.getModifiedBy())
@@ -187,6 +189,7 @@ public class BlogPostRepository {
         .SET("body_text", HtmlCommand.text(StringUtils.trimToNull(record.getBody())))
         .SET("summary", StringUtils.trimToNull(record.getSummary()))
         .SET("keywords", StringUtils.trimToNull(record.getKeywords()))
+        .SET("tags_list", StringUtils.trimToNull(StringUtils.join(record.getTagsList(), ",")))
         .SET("image_url", StringUtils.trimToNull(record.getImageUrl()))
         .SET("modified_by", record.getModifiedBy())
         .SET("modified", new Timestamp(System.currentTimeMillis()))
@@ -247,6 +250,9 @@ public class BlogPostRepository {
       record.setStartDate(rs.getTimestamp("start_date"));
       record.setEndDate(rs.getTimestamp("end_date"));
       record.setKeywords(rs.getString("keywords"));
+      if (DB.hasColumn(rs, "tags_list")) {
+        record.setTagsList(TagCommand.normalize(rs.getString("tags_list")));
+      }
       record.setBodyText(rs.getString("body_text"));
       // Additional fields
       if (DB.hasColumn(rs, "highlight")) {
