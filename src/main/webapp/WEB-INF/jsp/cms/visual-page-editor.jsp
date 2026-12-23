@@ -314,7 +314,7 @@
     </div>
     
     <!-- Preview Container -->
-    <div id="preview-container">
+    <div id="preview-container" class="preview-initializing">
       <div id="preview-error" style="display: none;"></div>
       <div id="preview-empty-state" hidden>
         <i class="${font:far()} fa-wand-magic-sparkles fa-2x" aria-hidden="true"></i>
@@ -711,6 +711,9 @@
         } else {
           editorContainer.classList.add('layout-only');
         }
+        if (window.pageEditor && window.pageEditor.getViewportManager) {
+          window.pageEditor.getViewportManager().settlePreviewLayout();
+        }
       }
       window.setPreviewState = applyPreviewState;
 
@@ -906,7 +909,7 @@
           }
 
           if (window.pageEditor && window.pageEditor.getViewportManager()) {
-            window.pageEditor.getViewportManager().applyPreviewViewportStyles();
+            window.pageEditor.getViewportManager().settlePreviewLayout();
           }
 
           // Re-apply layout selection after preview refresh (keeps selection persistent)
@@ -1895,6 +1898,9 @@
       toggle.button.setAttribute('aria-pressed', String(!isHidden));
       toggle.button.setAttribute('aria-label', (isHidden ? 'Show ' : 'Hide ') + toggle.panelName);
       toggle.button.setAttribute('title', (isHidden ? 'Show ' : 'Hide ') + toggle.panelName);
+      if (window.pageEditor && window.pageEditor.getViewportManager) {
+        window.pageEditor.getViewportManager().settlePreviewLayout();
+      }
     }
 
     panelVisibilityToggles.forEach(function(toggle) {

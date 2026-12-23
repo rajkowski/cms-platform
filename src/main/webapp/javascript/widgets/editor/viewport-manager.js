@@ -24,6 +24,7 @@ class ViewportManager {
     this.previewResizeObserver = null;
     this.previewResizeFrame = null;
     this.previewOverlayRedrawFrame = null;
+    this.previewSettleFrame = null;
   }
 
   /**
@@ -99,6 +100,27 @@ class ViewportManager {
     } else {
       window.addEventListener('resize', scheduleFit);
     }
+  }
+
+  /**
+   * Recalculate preview geometry after a layout change before revealing it.
+   */
+  settlePreviewLayout() {
+    if (this.previewSettleFrame) {
+      cancelAnimationFrame(this.previewSettleFrame);
+    }
+
+    const previewContainer = document.getElementById('preview-container');
+    previewContainer?.classList.add('preview-initializing');
+
+    this.previewSettleFrame = requestAnimationFrame(() => {
+      this.previewSettleFrame = null;
+      this.applyPreviewViewportStyles();
+      if (previewContainer) {
+        previewContainer.getBoundingClientRect();
+        previewContainer.classList.remove('preview-initializing');
+      }
+    });
   }
 
   /**
@@ -242,8 +264,10 @@ class ViewportManager {
       previewIframe.style.maxWidth = viewport.maxWidth;
       previewIframe.style.transformOrigin = 'top left';
 
-      const availableWidth = iframeHost ? iframeHost.clientWidth : previewContainer.clientWidth;
-      const availableHeight = iframeHost ? iframeHost.clientHeight : previewContainer.clientHeight;
+      const hostRect = iframeHost ? iframeHost.getBoundingClientRect() : null;
+      const containerRect = previewContainer.getBoundingClientRect();
+      const availableWidth = hostRect ? hostRect.width : containerRect.width;
+      const availableHeight = hostRect ? hostRect.height : containerRect.height;
       const viewportWidth = previewIframe.clientWidth;
       const scale = viewportWidth > 0 && availableWidth > 0
         ? Math.min(1, availableWidth / viewportWidth)

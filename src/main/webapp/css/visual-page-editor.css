@@ -3385,6 +3385,15 @@ input[type="range"].property-input:focus::-moz-range-thumb {
   transition: none;
 }
 
+#preview-container.preview-initializing,
+#preview-container.preview-initializing #preview-iframe {
+  transition: none;
+}
+
+#preview-container.preview-initializing #preview-iframe {
+  visibility: hidden;
+}
+
 #visual-page-editor-container.preview-only #preview-container.fit-to-width {
   padding: 0 20px;
 }
