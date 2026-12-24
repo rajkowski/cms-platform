@@ -312,6 +312,7 @@ class ImageLibraryManager {
       : `${this.editor.config.contextPath}${image.url}`;
     img.src = imageSrc;
     img.alt = image.filename;
+    img.style.objectPosition = image.focalPointPosition || '50% 50%';
     img.loading = 'lazy'; // Native lazy loading
 
     // Determine object-fit based on image dimensions (oblong)
@@ -381,6 +382,7 @@ class ImageLibraryManager {
     }
 
     this.selectedImageId = imageId;
+    this.editor.clearModified();
 
     // Load the image in the viewer
     this.editor.imageViewer.loadImage(imageId);

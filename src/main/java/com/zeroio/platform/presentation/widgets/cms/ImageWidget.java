@@ -18,6 +18,8 @@ package com.zeroio.platform.presentation.widgets.cms;
 
 import org.apache.commons.lang3.StringUtils;
 
+import com.simisinc.platform.application.cms.ImageUrlCommand;
+import com.simisinc.platform.domain.model.cms.Image;
 import com.simisinc.platform.presentation.controller.WidgetContext;
 import com.simisinc.platform.presentation.widgets.GenericWidget;
 
@@ -36,15 +38,42 @@ public class ImageWidget extends GenericWidget {
 
   @Override
   public WidgetContext execute(WidgetContext context) {
-    context.getRequest().setAttribute("image", makeContextLink(context, context.getPreferences().get("image")));
-    context.getRequest().setAttribute("alt", context.getPreferences().getOrDefault("alt", ""));
+    String imageUrl = context.getPreferences().get("image");
+    Image imageRecord = ImageUrlCommand.decodeToImageRecord(imageUrl);
+    String alt = context.getPreferences().getOrDefault("alt", "");
+    if (StringUtils.isBlank(alt) && imageRecord != null && StringUtils.isNotBlank(imageRecord.getAltText())) {
+      alt = imageRecord.getAltText();
+    }
+    String display = normalizeDisplay(context.getPreferences().get("display"));
+    String aspectRatio = normalizeAspectRatio(context.getPreferences().get("aspectRatio"));
+
+    context.getRequest().setAttribute("image", makeContextLink(context, imageUrl));
+    context.getRequest().setAttribute("alt", alt);
     context.getRequest().setAttribute("caption", context.getPreferences().get("caption"));
     context.getRequest().setAttribute("link", makeContextLink(context, context.getPreferences().get("link")));
     context.getRequest().setAttribute("classData", context.getPreferences().get("class"));
+    context.getRequest().setAttribute("display", display);
+    context.getRequest().setAttribute("aspectRatio", aspectRatio);
+    context.getRequest().setAttribute("imageFocalPoint", imageRecord == null ? "50% 50%" : imageRecord.getFocalPointPosition());
 
     context.setJsp(JSP);
     context.setTemplate(TEMPLATE);
     return context;
+  }
+
+  private static String normalizeDisplay(String display) {
+    if ("cover".equals(display) || "contain".equals(display)) {
+      return display;
+    }
+    return "natural";
+  }
+
+  private static String normalizeAspectRatio(String aspectRatio) {
+    if ("1 / 1".equals(aspectRatio) || "4 / 3".equals(aspectRatio) || "3 / 2".equals(aspectRatio)
+        || "16 / 9".equals(aspectRatio) || "21 / 9".equals(aspectRatio)) {
+      return aspectRatio;
+    }
+    return "auto";
   }
 
   private static String makeContextLink(WidgetContext context, String link) {

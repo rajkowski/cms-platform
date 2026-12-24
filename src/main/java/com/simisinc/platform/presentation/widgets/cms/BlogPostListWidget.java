@@ -18,10 +18,13 @@
 package com.simisinc.platform.presentation.widgets.cms;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
 
 import com.github.rajkowski.database.DataConstraints;
+import com.simisinc.platform.application.cms.ImageUrlCommand;
 import com.simisinc.platform.application.cms.LoadBlogCommand;
 import com.simisinc.platform.application.cms.UrlCommand;
 import com.simisinc.platform.domain.model.cms.Blog;
@@ -137,6 +140,11 @@ public class BlogPostListWidget extends GenericWidget {
 
     // Load the blog posts
     List<BlogPost> blogPostList = BlogPostRepository.findAll(blogPostSpecification, constraints);
+    Map<String, String> imageFocalPoints = ImageUrlCommand.getFocalPointPositions(
+        blogPostList.stream().map(BlogPost::getImageUrl).filter(StringUtils::isNotBlank).collect(Collectors.toList()));
+    for (BlogPost blogPost : blogPostList) {
+      blogPost.setImageFocalPoint(imageFocalPoints.getOrDefault(blogPost.getImageUrl(), "50% 50%"));
+    }
     context.getRequest().setAttribute("blogPostList", blogPostList);
 
     // See if an empty widget can be shown

@@ -45,6 +45,7 @@ import com.simisinc.platform.application.cms.SaveImageCommand;
 import com.simisinc.platform.application.cms.ValidateImageCommand;
 import com.simisinc.platform.application.filesystem.FileSystemCommand;
 import com.simisinc.platform.domain.model.cms.Image;
+import com.zeroio.platform.infrastructure.database.WorkspaceContextManager;
 import com.zeroio.platform.presentation.controller.FileModulesConstants;
 
 /**
@@ -68,12 +69,11 @@ public class UnsplashCommand {
   }
 
   public static boolean isConfigured() {
-    return StringUtils.isNotBlank(LoadSitePropertyCommand.loadByName("unsplash.accessKey"))
-        && StringUtils.isNotBlank(LoadSitePropertyCommand.loadByName("unsplash.secretKey"));
+    return loadConfiguration().isConfigured();
   }
 
   public static Map<String, Object> search(String query, int page, int perPage) throws DataException {
-    String accessKey = getAccessKey();
+    UnsplashConfiguration configuration = getConfiguration();
     if (StringUtils.isBlank(query)) {
       throw new DataException("A search term is required");
     }
@@ -85,25 +85,23 @@ public class UnsplashCommand {
         + "&page=" + requestedPage
         + "&per_page=" + requestedPerPage
         + "&order_by=relevant&content_filter=high";
-    JsonNode response = requestJson(endpoint, accessKey);
+    JsonNode response = requestJson(endpoint, configuration.accessKey());
     return parseSearchResults(response, requestedPage, requestedPerPage,
-        StringUtils.defaultIfBlank(
-            LoadSitePropertyCommand.loadByName("unsplash.applicationName"),
-            DEFAULT_APPLICATION_NAME));
+        StringUtils.defaultIfBlank(configuration.applicationName(), DEFAULT_APPLICATION_NAME));
   }
 
   public static Image importPhoto(String photoId, long userId) throws DataException {
-    String accessKey = getAccessKey();
+    UnsplashConfiguration configuration = getConfiguration();
     if (!isValidPhotoId(photoId) || userId <= -1) {
       throw new DataException("A valid Unsplash photo and user are required");
     }
 
-    JsonNode photo = requestJson(API_BASE_URL + "/photos/" + photoId, accessKey);
+    JsonNode photo = requestJson(API_BASE_URL + "/photos/" + photoId, configuration.accessKey());
     String rawUrl = photo.path("urls").path("raw").asText();
     String downloadUrl = buildDownloadUrl(rawUrl);
 
     // Unsplash requires a download event request each time a photo is downloaded.
-    requestJson(API_BASE_URL + "/photos/" + photoId + "/download", accessKey);
+    requestJson(API_BASE_URL + "/photos/" + photoId + "/download", configuration.accessKey());
 
     String filename = "unsplash-" + photoId + ".jpg";
     File tempFile = FileSystemCommand.generateTempFile(FileModulesConstants.IMAGES, "unsplash-", userId, "jpg");
@@ -208,13 +206,27 @@ public class UnsplashCommand {
     return imageUrl + (imageUrl.contains("?") ? "&" : "?") + "fm=jpg&fit=max&w=3000&q=85";
   }
 
-  private static String getAccessKey() throws DataException {
-    String accessKey = StringUtils.trimToNull(LoadSitePropertyCommand.loadByName("unsplash.accessKey"));
-    String secretKey = StringUtils.trimToNull(LoadSitePropertyCommand.loadByName("unsplash.secretKey"));
-    if (accessKey == null || secretKey == null) {
+  private static UnsplashConfiguration getConfiguration() throws DataException {
+    UnsplashConfiguration configuration = loadConfiguration();
+    if (!configuration.isConfigured()) {
       throw new DataException("Unsplash is not configured. Add an access key and secret key in Admin > Unsplash Settings.");
     }
-    return accessKey;
+    return configuration;
+  }
+
+  private static UnsplashConfiguration loadConfiguration() {
+    UnsplashConfiguration configuration = loadCurrentConfiguration();
+    if (configuration.isConfigured() || WorkspaceContextManager.isDefaultTenant()) {
+      return configuration;
+    }
+    return WorkspaceContextManager.withoutWorkspace(UnsplashCommand::loadCurrentConfiguration);
+  }
+
+  private static UnsplashConfiguration loadCurrentConfiguration() {
+    return new UnsplashConfiguration(
+        StringUtils.trimToNull(LoadSitePropertyCommand.loadByName("unsplash.accessKey")),
+        StringUtils.trimToNull(LoadSitePropertyCommand.loadByName("unsplash.secretKey")),
+        StringUtils.trimToNull(LoadSitePropertyCommand.loadByName("unsplash.applicationName")));
   }
 
   private static JsonNode requestJson(String url, String accessKey) throws DataException {
@@ -340,6 +352,13 @@ public class UnsplashCommand {
       } catch (IOException e) {
         LOG.warn("Could not delete failed Unsplash download: " + file.getAbsolutePath(), e);
       }
+    }
+  }
+
+  private record UnsplashConfiguration(String accessKey, String secretKey, String applicationName) {
+
+    private boolean isConfigured() {
+      return accessKey != null && secretKey != null;
     }
   }
 }

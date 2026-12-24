@@ -111,36 +111,38 @@
     <!-- Middle Panel: Image Viewer/Editor -->
     <div id="image-viewer-panel">
       <div class="panel-header">
-        <h3 id="image-viewer-title">Select an Image</h3>
+        <div class="image-viewer-heading">
+          <h3 id="image-viewer-title">Select an Image</h3>
+          <span id="image-viewer-file-size" class="image-viewer-file-size"></span>
+        </div>
         <div id="image-tools">
-          <button id="crop-selection-btn" class="tool-btn" title="Crop image to selection" disabled><i class="${font:far()} fa-crop"></i></button>
-          <%-- <button id="copy-selection-btn" class="tool-btn" title="Copy selection to clipboard" disabled><i class="${font:far()} fa-copy"></i> Copy</button> --%>
-          <button id="clear-selection-btn" class="tool-btn" title="Clear selection" disabled><i class="${font:far()} fa-border-none"></i></button>
+          <button id="save-image-btn" class="tool-btn primary" title="Save" disabled><i class="${font:far()} fa-save"></i> Save</button>
+          <%-- <button id="reset-btn" class="tool-btn" title="Reset Image Changes" disabled><i class="${font:far()} fa-times-circle"></i> Reset</button> --%>
+          <button id="create-thumbnail-btn" class="tool-btn" title="Create Thumbnail (240x240)" disabled><i class="${font:far()} fa-image"></i> Thumbnail</button>
           <div class="tool-divider"></div>
-          <button id="rotate-left-btn" class="tool-btn" title="Rotate Left" disabled><i class="${font:far()} fa-undo"></i></button>
-          <button id="rotate-right-btn" class="tool-btn" title="Rotate Right" disabled><i class="${font:far()} fa-redo"></i></button>
-          <button id="flip-horizontal-btn" class="tool-btn" title="Flip Horizontal" disabled><i class="${font:far()} fa-arrows-h"></i></button>
-          <button id="flip-vertical-btn" class="tool-btn" title="Flip Vertical" disabled><i class="${font:far()} fa-arrows-v"></i></button>
-          <button id="adjustments-btn" class="tool-btn" title="Adjustments" disabled><i class="${font:far()} fa-sliders-h"></i></button>
-          <button id="scale-down-btn" class="tool-btn" title="Scale Down" disabled><i class="${font:far()} fa-compress"></i></button>
+          <button id="crop-selection-btn" class="tool-btn" title="Crop and Rotate" aria-pressed="false" disabled><i class="${font:far()} fa-crop"></i> Crop</button>
+          <button id="adjustments-btn" class="tool-btn" title="Adjustments" disabled><i class="${font:far()} fa-sliders-h"></i> Adjust</button>
+          <button id="scale-down-btn" class="tool-btn" title="Scale Down" aria-pressed="false" disabled><i class="${font:far()} fa-compress"></i> Scale</button>
+          <button id="focal-point-btn" class="tool-btn" title="Choose the image focal point" aria-pressed="false" disabled><i class="${font:far()} fa-crosshairs"></i></button>
+          <%-- <button id="copy-selection-btn" class="tool-btn" title="Copy selection to clipboard" disabled><i class="${font:far()} fa-copy"></i> Copy</button> --%>
           <div class="tool-divider"></div>
           <button id="zoom-in-btn" class="tool-btn" title="Zoom In" disabled><i class="${font:far()} fa-search-plus"></i></button>
           <button id="zoom-out-btn" class="tool-btn" title="Zoom Out" disabled><i class="${font:far()} fa-search-minus"></i></button>
           <button id="zoom-fit-btn" class="tool-btn" title="Zoom to Fit" disabled><i class="${font:far()} fa-expand"></i></button>
           <button id="zoom-actual-btn" class="tool-btn" title="Actual Size" disabled>1:1</button>
-          <div class="tool-divider"></div>
-          <button id="save-image-btn" class="tool-btn primary" title="Save" disabled><i class="${font:far()} fa-save"></i> Save</button>
-          <button id="reset-btn" class="tool-btn" title="Reset Changes" disabled><i class="${font:far()} fa-times-circle"></i> Reset</button>
-          <button id="create-thumbnail-btn" class="tool-btn" title="Create Thumbnail (240x240)" disabled><i class="${font:far()} fa-image"></i> Thumbnail</button>
         </div>
       </div>
+      <div id="image-editor-workspace">
       <div id="image-viewer-content">
         <div class="no-image-selected">
           <i class="${font:far()} fa-image fa-5x"></i>
           <p>Select an image from the library to begin editing</p>
         </div>
         <div id="image-canvas-container" style="display: none;">
-          <canvas id="image-canvas"></canvas>
+          <div id="image-canvas-stage">
+            <canvas id="image-canvas"></canvas>
+            <span id="focal-point-marker" class="focal-point-marker" aria-hidden="true" data-custom="false"></span>
+          </div>
         </div>
       </div>
       
@@ -192,29 +194,88 @@
             </div>
           </div>
         </div>
-        
+
         <div class="adjustment-controls">
           <button id="apply-adjustments-btn" class="button tiny success no-gap">Apply</button>
           <button id="cancel-adjustments-btn" class="button tiny secondary no-gap">Cancel</button>
         </div>
+      </div>
+
+      <!-- Crop Panel -->
+      <div id="crop-panel" style="display: none;">
+            <h4>Crop &amp; Rotate</h4>
+            <div class="crop-control">
+              <label for="crop-aspect-ratio">Aspect Ratio</label>
+              <select id="crop-aspect-ratio">
+                <option value="custom">Custom Size</option>
+                <option value="original">Original</option>
+                <option value="1">Square (1:1)</option>
+                <option value="1.333333">4:3</option>
+                <option value="1.5">3:2</option>
+                <option value="1.777778">16:9</option>
+                <option value="0.5625">9:16</option>
+              </select>
+            </div>
+            <div class="crop-dimensions">
+              <label>Width <input id="crop-width-input" type="number" min="1" step="1" /> <span>px</span></label>
+              <label>Height <input id="crop-height-input" type="number" min="1" step="1" /> <span>px</span></label>
+            </div>
+            <button id="auto-crop-btn" type="button" class="button tiny expanded secondary">Auto Crop</button>
+
+            <div class="crop-section">
+              <div class="crop-section-heading">
+                <h5>Rotate</h5>
+                <output id="crop-angle-value">0°</output>
+              </div>
+              <div class="crop-rotate-controls">
+                <button id="rotate-left-btn" type="button" class="button tiny secondary" title="Rotate left 90 degrees"><i class="${font:far()} fa-undo"></i></button>
+                <button id="rotate-right-btn" type="button" class="button tiny secondary" title="Rotate right 90 degrees"><i class="${font:far()} fa-redo"></i></button>
+                <button id="flip-horizontal-btn" type="button" class="button tiny secondary" title="Flip horizontal"><i class="${font:far()} fa-arrows-h"></i></button>
+                <button id="flip-vertical-btn" type="button" class="button tiny secondary" title="Flip vertical"><i class="${font:far()} fa-arrows-v"></i></button>
+              </div>
+            </div>
+
+            <div class="crop-control">
+              <label for="crop-straighten-slider">Straighten <output id="crop-straighten-value">0.0°</output></label>
+              <input type="range" id="crop-straighten-slider" min="-45" max="45" value="0" step="0.1" />
+            </div>
+
+            <div class="crop-control">
+              <label for="crop-overlay-select">Overlay</label>
+              <select id="crop-overlay-select">
+                <option value="thirds">Rule of Thirds</option>
+                <option value="grid">Grid</option>
+                <option value="none">None</option>
+              </select>
+            </div>
+
+            <div class="crop-panel-actions">
+              <button id="reset-crop-btn" type="button" class="button tiny expanded secondary">Reset</button>
+              <div>
+                <button id="cancel-crop-btn" type="button" class="button tiny secondary">Cancel</button>
+                <button id="apply-crop-btn" type="button" class="button tiny success">Apply</button>
+              </div>
+            </div>
+      </div>
       </div>
     </div>
     
     <!-- Right Panel: Image Properties -->
     <div id="image-properties-panel">
       <div id="properties-panel-resize-handle"></div>
-      <div class="panel-header">
-        <h3>Image Details</h3>
-      </div>
+      <div id="properties-panel-default">
+        <div class="panel-header">
+          <h3>Image Details</h3>
+        </div>
       
-      <!-- Tabs -->
-      <div class="properties-tabs">
-        <button class="tab-button active" data-tab="properties">Properties</button>
-        <button class="tab-button" data-tab="versions">Versions</button>
-      </div>
+        <!-- Tabs -->
+        <div class="properties-tabs">
+          <button class="tab-button active" data-tab="properties">Properties</button>
+          <button class="tab-button" data-tab="versions">Versions</button>
+        </div>
       
-      <!-- Properties Tab Content -->
-      <div id="properties-tab-content" class="tab-content active">
+        <!-- Properties Tab Content -->
+        <div id="properties-tab-content" class="tab-content active">
         <div class="no-image-selected">
           <p>Select an image to view properties</p>
         </div>
@@ -248,6 +309,44 @@
             <label for="image-description">Description</label>
             <textarea id="image-description" class="property-input" rows="3"></textarea>
           </div>
+
+          <div class="property-group focal-point-property">
+            <div class="focal-point-heading">
+              <label for="use-custom-focal-point">Focal Point</label>
+              <span id="focal-point-value" class="property-value">50% × 50%</span>
+            </div>
+            <label class="focal-point-toggle">
+              <input type="checkbox" id="use-custom-focal-point" />
+              <span>Use a custom focal point</span>
+            </label>
+            <div class="focal-point-actions">
+              <button type="button" id="choose-focal-point-btn" class="button tiny secondary">
+                <i class="${font:far()} fa-crosshairs"></i> Choose on Image
+              </button>
+              <button type="button" id="reset-focal-point-btn" class="button tiny hollow">Center</button>
+            </div>
+            <input type="hidden" id="image-focal-point-x" />
+            <input type="hidden" id="image-focal-point-y" />
+            <small>The focal point is kept visible when CSS crops the image.</small>
+          </div>
+
+          <div class="property-group focal-preview-group">
+            <label>Crop Preview</label>
+            <div id="focal-point-previews" class="focal-point-previews">
+              <figure>
+                <div class="focal-preview focal-preview-wide"><img alt="" /></div>
+                <figcaption>Landscape</figcaption>
+              </figure>
+              <figure>
+                <div class="focal-preview focal-preview-square"><img alt="" /></div>
+                <figcaption>Square</figcaption>
+              </figure>
+              <figure>
+                <div class="focal-preview focal-preview-portrait"><img alt="" /></div>
+                <figcaption>Portrait</figcaption>
+              </figure>
+            </div>
+          </div>
           
           <div class="property-group">
             <label>Dimensions</label>
@@ -280,33 +379,31 @@
             </div>
           
           <div class="property-actions">
-            <button type="button" id="save-metadata-btn" class="button tiny expanded primary" disabled>
-              <i class="${font:far()} fa-save"></i> Save Properties
-            </button>
             <button type="button" id="delete-image-btn" class="button tiny expanded alert">
               <i class="${font:far()} fa-trash"></i> Delete Image
             </button>
           </div>
         </form>
-      </div>
-      
-      <!-- Versions Tab Content -->
-      <div id="versions-tab-content" class="tab-content">
-        <div class="no-image-selected">
-          <p>Select an image to view versions</p>
         </div>
-        <div id="versions-list-container" class="hidden">
-          <div class="property-group">
-            <button type="button" id="upload-new-version-btn" class="button tiny expanded primary">
-              <i class="${font:far()} fa-upload"></i> Upload New Version
-            </button>
+
+        <!-- Versions Tab Content -->
+        <div id="versions-tab-content" class="tab-content">
+          <div class="no-image-selected">
+            <p>Select an image to view versions</p>
           </div>
-          
-          <div id="versions-list">
-            <!-- Version history will be loaded here -->
-            <div class="loading-message">
-              <i class="${font:far()} fa-spinner fa-spin"></i>
-              <p>Loading versions...</p>
+          <div id="versions-list-container" class="hidden">
+            <div class="property-group">
+              <button type="button" id="upload-new-version-btn" class="button tiny expanded primary">
+                <i class="${font:far()} fa-upload"></i> Upload New Version
+              </button>
+            </div>
+
+            <div id="versions-list">
+              <!-- Version history will be loaded here -->
+              <div class="loading-message">
+                <i class="${font:far()} fa-spinner fa-spin"></i>
+                <p>Loading versions...</p>
+              </div>
             </div>
           </div>
         </div>
@@ -414,25 +511,42 @@
   </button>
 </div>
 
-<div id="scale-down-modal" class="reveal" data-reveal>
-  <h3>Scale Down Image</h3>
-  <p>Proportionally reduce the image dimensions. Only scaling down is allowed.</p>
-  <div class="property-group">
-    <label for="scale-percentage">Scale Percentage <span id="scale-percentage-display">50</span>%</label>
-    <input type="range" id="scale-percentage" min="10" max="99" value="50" step="5" />
-    <small>Enter a percentage less than 100% to scale down</small>
+<div id="scale-down-panel" class="image-operation-panel" style="display: none;">
+  <div class="operation-panel-heading">
+    <div class="operation-panel-icon"><i class="${font:far()} fa-compress-alt"></i></div>
+    <div>
+      <h4>Scale Down</h4>
+      <p>Reduce the image while preserving its aspect ratio.</p>
+    </div>
   </div>
-  <div class="property-group">
-    <label>Resulting Dimensions</label>
-    <div id="scale-result-dimensions" class="property-value">-</div>
+  <div class="scale-presets" aria-label="Scale presets">
+    <button type="button" class="scale-preset" data-scale-percentage="25">25%</button>
+    <button type="button" class="scale-preset active" data-scale-percentage="50">50%</button>
+    <button type="button" class="scale-preset" data-scale-percentage="75">75%</button>
   </div>
-  <div class="button-group expanded">
-    <button id="apply-scale-btn" class="button primary">Apply Scale</button>
-    <button class="button secondary" data-close>Cancel</button>
+  <div class="scale-control-card">
+    <div class="scale-control-heading">
+      <label for="scale-percentage">Target scale</label>
+      <output id="scale-percentage-display">50%</output>
+    </div>
+    <input type="range" id="scale-percentage" min="10" max="99" value="50" step="1" />
+    <div class="scale-range-labels"><span>10%</span><span>99%</span></div>
   </div>
-  <button class="close-button" data-close aria-label="Close modal" type="button">
-    <span aria-hidden="true">&times;</span>
-  </button>
+  <div class="scale-dimensions-card">
+    <div>
+      <span>Original</span>
+      <strong id="scale-original-dimensions">-</strong>
+    </div>
+    <i class="${font:far()} fa-arrow-right" aria-hidden="true"></i>
+    <div>
+      <span>New size</span>
+      <strong id="scale-result-dimensions">-</strong>
+    </div>
+  </div>
+  <div class="operation-panel-actions">
+    <button id="cancel-scale-btn" type="button" class="button tiny secondary">Cancel</button>
+    <button id="apply-scale-btn" type="button" class="button tiny primary">Scale Image</button>
+  </div>
 </div>
 
 <script>

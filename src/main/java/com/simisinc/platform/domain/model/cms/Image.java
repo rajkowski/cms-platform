@@ -51,6 +51,8 @@ public class Image extends Entity {
   private String altText = null;
   private String description = null;
   private int versionNumber = 1;
+  private Double focalPointX = null;
+  private Double focalPointY = null;
 
   public Image() {
   }
@@ -244,5 +246,32 @@ public class Image extends Entity {
 
   public void setVersionNumber(int versionNumber) {
     this.versionNumber = versionNumber;
+  }
+
+  public Double getFocalPointX() {
+    return focalPointX;
+  }
+
+  public void setFocalPointX(Double focalPointX) {
+    this.focalPointX = focalPointX;
+  }
+
+  public Double getFocalPointY() {
+    return focalPointY;
+  }
+
+  public void setFocalPointY(Double focalPointY) {
+    this.focalPointY = focalPointY;
+  }
+
+  public boolean hasFocalPoint() {
+    return focalPointX != null && focalPointY != null;
+  }
+
+  public String getFocalPointPosition() {
+    if (!hasFocalPoint()) {
+      return "50% 50%";
+    }
+    return String.format(java.util.Locale.US, "%.2f%% %.2f%%", focalPointX, focalPointY);
   }
 }

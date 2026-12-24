@@ -85,7 +85,7 @@
             <c:if test="${showImage eq 'true' && !empty blogPost.imageUrl}">
               <div class="platform-blog-image">
                 <a href="${ctx}/${blog.uniqueId}/${blogPost.uniqueId}" aria-label="Read <c:out value="${blogPost.title}"/>">
-                  <img alt="<c:out value="${blogPost.title}"/>" src="${ctx}${blogPost.imageUrl}" loading="lazy" decoding="async"/>
+                  <img alt="<c:out value="${blogPost.title}"/>" src="${ctx}${blogPost.imageUrl}" style="object-position: <c:out value="${blogPost.imageFocalPoint}"/>" loading="lazy" decoding="async"/>
                 </a>
               </div>
             </c:if>

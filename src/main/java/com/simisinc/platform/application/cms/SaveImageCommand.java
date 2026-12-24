@@ -82,6 +82,8 @@ public class SaveImageCommand {
     image.setTitle(imageBean.getTitle());
     image.setAltText(imageBean.getAltText());
     image.setDescription(imageBean.getDescription());
+    image.setFocalPointX(imageBean.getFocalPointX());
+    image.setFocalPointY(imageBean.getFocalPointY());
     image = ImageRepository.save(image);
 
     // Create initial ImageVersion record for new images
@@ -97,7 +99,11 @@ public class SaveImageCommand {
       version.setHeight(image.getHeight());
       version.setIsCurrent(true);
       version.setCreatedBy(image.getCreatedBy());
+      version.setFocalPointX(image.getFocalPointX());
+      version.setFocalPointY(image.getFocalPointY());
       ImageVersionRepository.save(version);
+    } else if (image != null) {
+      ImageVersionRepository.updateCurrentFocalPoint(image.getId(), image.getFocalPointX(), image.getFocalPointY());
     }
 
     return image;

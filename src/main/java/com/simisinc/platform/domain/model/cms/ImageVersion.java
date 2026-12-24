@@ -41,6 +41,8 @@ public class ImageVersion extends Entity {
   private long createdBy = -1;
   private Timestamp created = null;
   private String notes = null;
+  private Double focalPointX = null;
+  private Double focalPointY = null;
 
   public ImageVersion() {
     // Default constructor
@@ -148,5 +150,32 @@ public class ImageVersion extends Entity {
 
   public void setNotes(String notes) {
     this.notes = notes;
+  }
+
+  public Double getFocalPointX() {
+    return focalPointX;
+  }
+
+  public void setFocalPointX(Double focalPointX) {
+    this.focalPointX = focalPointX;
+  }
+
+  public Double getFocalPointY() {
+    return focalPointY;
+  }
+
+  public void setFocalPointY(Double focalPointY) {
+    this.focalPointY = focalPointY;
+  }
+
+  public boolean hasFocalPoint() {
+    return focalPointX != null && focalPointY != null;
+  }
+
+  public String getFocalPointPosition() {
+    if (!hasFocalPoint()) {
+      return "50% 50%";
+    }
+    return String.format(java.util.Locale.US, "%.2f%% %.2f%%", focalPointX, focalPointY);
   }
 }

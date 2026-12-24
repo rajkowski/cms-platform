@@ -76,6 +76,12 @@ public class ImageContentAjax extends GenericJsonService {
     sb.append("\"title\":\"").append(JsonCommand.toJson(StringUtils.defaultString(image.getTitle()))).append("\",");
     sb.append("\"altText\":\"").append(JsonCommand.toJson(StringUtils.defaultString(image.getAltText()))).append("\",");
     sb.append("\"description\":\"").append(JsonCommand.toJson(StringUtils.defaultString(image.getDescription()))).append("\",");
+    sb.append("\"hasFocalPoint\":").append(image.hasFocalPoint()).append(",");
+    if (image.hasFocalPoint()) {
+      sb.append("\"focalPointX\":").append(image.getFocalPointX()).append(",");
+      sb.append("\"focalPointY\":").append(image.getFocalPointY()).append(",");
+    }
+    sb.append("\"focalPointPosition\":\"").append(JsonCommand.toJson(image.getFocalPointPosition())).append("\",");
 
     // Include thumbnail information
     sb.append("\"hasThumbnail\":").append(image.hasThumbnail()).append(",");

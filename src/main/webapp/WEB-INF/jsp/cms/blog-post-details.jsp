@@ -91,7 +91,7 @@
   </c:if>
   <c:if test="${showHeaderImage eq 'true' && !empty blogPost.imageUrl}">
     <figure class="platform-blog-article-image">
-      <img src="${ctx}<c:out value="${blogPost.imageUrl}"/>" alt="<c:out value="${blogPost.title}"/>" loading="eager" decoding="async"/>
+      <img src="${ctx}<c:out value="${blogPost.imageUrl}"/>" alt="<c:out value="${blogPost.title}"/>" style="object-position: <c:out value="${blogPost.imageFocalPoint}"/>" loading="eager" decoding="async"/>
     </figure>
   </c:if>
   <div class="platform-blog-body platform-blog-article-body">

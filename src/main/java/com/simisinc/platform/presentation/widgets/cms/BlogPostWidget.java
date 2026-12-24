@@ -17,6 +17,9 @@
 
 package com.simisinc.platform.presentation.widgets.cms;
 
+import org.apache.commons.lang3.StringUtils;
+
+import com.simisinc.platform.application.cms.ImageUrlCommand;
 import com.simisinc.platform.application.cms.LoadBlogCommand;
 import com.simisinc.platform.application.cms.LoadBlogPostCommand;
 import com.simisinc.platform.domain.model.cms.Blog;
@@ -24,7 +27,6 @@ import com.simisinc.platform.domain.model.cms.BlogPost;
 import com.simisinc.platform.infrastructure.persistence.cms.BlogPostRepository;
 import com.simisinc.platform.presentation.controller.WidgetContext;
 import com.simisinc.platform.presentation.widgets.GenericWidget;
-import org.apache.commons.lang3.StringUtils;
 
 /**
  * Displays a single blog post using an article format
@@ -64,6 +66,7 @@ public class BlogPostWidget extends GenericWidget {
     if (blogPost == null) {
       return null;
     }
+    blogPost.setImageFocalPoint(ImageUrlCommand.getFocalPointPosition(blogPost.getImageUrl()));
     context.getRequest().setAttribute("blogPost", blogPost);
 
     // Set the HTML page title

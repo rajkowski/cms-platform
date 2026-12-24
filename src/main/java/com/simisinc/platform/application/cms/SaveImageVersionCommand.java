@@ -62,6 +62,9 @@ public class SaveImageVersionCommand {
     if (versionBean.getCreatedBy() == -1) {
       throw new DataException("The user creating this record was not set");
     }
+    if ((versionBean.getFocalPointX() == null) != (versionBean.getFocalPointY() == null)) {
+      throw new DataException("Both focal point coordinates are required");
+    }
 
     // Verify the image exists
     Image image = ImageRepository.findById(imageId);
@@ -92,6 +95,8 @@ public class SaveImageVersionCommand {
     version.setIsCurrent(true);
     version.setCreatedBy(versionBean.getCreatedBy());
     version.setNotes(versionBean.getNotes());
+    version.setFocalPointX(versionBean.getFocalPointX() == null ? image.getFocalPointX() : versionBean.getFocalPointX());
+    version.setFocalPointY(versionBean.getFocalPointY() == null ? image.getFocalPointY() : versionBean.getFocalPointY());
 
     // Save the version
     version = ImageVersionRepository.save(version);
@@ -107,6 +112,8 @@ public class SaveImageVersionCommand {
     image.setWidth(version.getWidth());
     image.setHeight(version.getHeight());
     image.setVersionNumber(version.getVersionNumber());
+    image.setFocalPointX(version.getFocalPointX());
+    image.setFocalPointY(version.getFocalPointY());
     image.setModifiedBy(versionBean.getCreatedBy());
     ImageRepository.save(image);
 

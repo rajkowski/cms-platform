@@ -16,6 +16,12 @@
 
 package com.simisinc.platform.application.cms;
 
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
@@ -97,12 +103,64 @@ public class ImageUrlCommand {
       return null;
     }
     String webPath = extractWebPath(resourceValue);
-    long fileId = extractFileId(resourceValue);
+    long fileId;
+    try {
+      fileId = extractFileId(resourceValue);
+    } catch (NumberFormatException e) {
+      LOG.debug("Image URI does not contain a valid file id: " + resourceValue);
+      return null;
+    }
     Image image = ImageRepository.findByWebPathAndId(webPath, fileId);
     if (image == null) {
       LOG.warn("Requested server image record does not exist: " + fileId);
     }
     return image;
+  }
+
+  public static String getFocalPointPosition(String uri) {
+    Image image = decodeToImageRecord(uri);
+    return image == null ? "50% 50%" : image.getFocalPointPosition();
+  }
+
+  public static Map<String, String> getFocalPointPositions(Collection<String> imageUrls) {
+    Map<String, String> positions = new HashMap<>();
+    Set<Long> imageIds = new HashSet<>();
+    if (imageUrls != null) {
+      for (String imageUrl : imageUrls) {
+        positions.put(imageUrl, "50% 50%");
+        String resourceValue = reduceImageUri(imageUrl);
+        if (resourceValue == null) {
+          continue;
+        }
+        try {
+          long imageId = extractFileId(resourceValue);
+          if (imageId > 0) {
+            imageIds.add(imageId);
+          }
+        } catch (NumberFormatException e) {
+          LOG.debug("Image URI does not contain a valid file id: " + resourceValue);
+        }
+      }
+    }
+    Map<Long, String> positionsById = new HashMap<>();
+    for (Image image : ImageRepository.findByIds(imageIds)) {
+      positionsById.put(image.getId(), image.getFocalPointPosition());
+    }
+    for (String imageUrl : positions.keySet()) {
+      String resourceValue = reduceImageUri(imageUrl);
+      if (resourceValue == null) {
+        continue;
+      }
+      try {
+        String position = positionsById.get(extractFileId(resourceValue));
+        if (position != null) {
+          positions.put(imageUrl, position);
+        }
+      } catch (NumberFormatException e) {
+        LOG.debug("Image URI does not contain a valid file id: " + resourceValue);
+      }
+    }
+    return positions;
   }
 
 }

@@ -24,12 +24,15 @@ import static org.mockito.Mockito.mockStatic;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatchers;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.simisinc.platform.application.DataException;
 import com.simisinc.platform.application.admin.LoadSitePropertyCommand;
+import com.zeroio.platform.infrastructure.database.WorkspaceContextManager;
 
 /**
  * Tests Unsplash response validation and shaping.
@@ -41,13 +44,53 @@ class UnsplashCommandTest {
 
   @Test
   void requiresAccessAndSecretKeys() {
-    try (var properties = mockStatic(LoadSitePropertyCommand.class)) {
+    try (var properties = mockStatic(LoadSitePropertyCommand.class);
+        var workspace = mockStatic(WorkspaceContextManager.class)) {
+      workspace.when(WorkspaceContextManager::isDefaultTenant).thenReturn(true);
       properties.when(() -> LoadSitePropertyCommand.loadByName("unsplash.accessKey")).thenReturn("access");
       properties.when(() -> LoadSitePropertyCommand.loadByName("unsplash.secretKey")).thenReturn("");
       assertFalse(UnsplashCommand.isConfigured());
 
       properties.when(() -> LoadSitePropertyCommand.loadByName("unsplash.secretKey")).thenReturn("secret");
       assertTrue(UnsplashCommand.isConfigured());
+    }
+  }
+
+  @Test
+  void usesMainTenantConfigurationWhenTenantIsNotConfigured() {
+    boolean[] loadingMainTenant = { false };
+    try (var properties = mockStatic(LoadSitePropertyCommand.class);
+        var workspace = mockStatic(WorkspaceContextManager.class)) {
+      workspace.when(WorkspaceContextManager::isDefaultTenant).thenReturn(false);
+      workspace.when(() -> WorkspaceContextManager.withoutWorkspace(ArgumentMatchers.<Supplier<Object>>any()))
+          .thenAnswer(invocation -> {
+            loadingMainTenant[0] = true;
+            try {
+              return ((Supplier<?>) invocation.getArgument(0)).get();
+            } finally {
+              loadingMainTenant[0] = false;
+            }
+          });
+      properties.when(() -> LoadSitePropertyCommand.loadByName("unsplash.accessKey"))
+          .thenAnswer(invocation -> loadingMainTenant[0] ? "main-access" : "");
+      properties.when(() -> LoadSitePropertyCommand.loadByName("unsplash.secretKey"))
+          .thenAnswer(invocation -> loadingMainTenant[0] ? "main-secret" : "");
+
+      assertTrue(UnsplashCommand.isConfigured());
+    }
+  }
+
+  @Test
+  void prefersCompleteTenantConfigurationOverMainTenantConfiguration() {
+    try (var properties = mockStatic(LoadSitePropertyCommand.class);
+        var workspace = mockStatic(WorkspaceContextManager.class)) {
+      workspace.when(WorkspaceContextManager::isDefaultTenant).thenReturn(false);
+      properties.when(() -> LoadSitePropertyCommand.loadByName("unsplash.accessKey")).thenReturn("tenant-access");
+      properties.when(() -> LoadSitePropertyCommand.loadByName("unsplash.secretKey")).thenReturn("tenant-secret");
+
+      assertTrue(UnsplashCommand.isConfigured());
+      workspace.verify(() -> WorkspaceContextManager.withoutWorkspace(ArgumentMatchers.<Supplier<Object>>any()),
+          org.mockito.Mockito.never());
     }
   }
 

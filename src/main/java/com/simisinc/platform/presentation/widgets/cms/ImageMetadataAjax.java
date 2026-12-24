@@ -20,8 +20,10 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
+import com.simisinc.platform.application.json.JsonCommand;
 import com.simisinc.platform.domain.model.cms.Image;
 import com.simisinc.platform.infrastructure.persistence.cms.ImageRepository;
+import com.simisinc.platform.infrastructure.persistence.cms.ImageVersionRepository;
 import com.simisinc.platform.presentation.controller.JsonServiceContext;
 import com.simisinc.platform.presentation.services.GenericJsonService;
 import com.zeroio.platform.infrastructure.permission.Permission;
@@ -63,11 +65,36 @@ public class ImageMetadataAjax extends GenericJsonService {
     image.setFilename(StringUtils.trimToNull(context.getParameter("filename")));
     image.setAltText(StringUtils.trimToNull(context.getParameter("altText")));
     image.setDescription(StringUtils.trimToNull(context.getParameter("description")));
+    String focalPointXValue = StringUtils.trimToNull(context.getParameter("focalPointX"));
+    String focalPointYValue = StringUtils.trimToNull(context.getParameter("focalPointY"));
+    if ((focalPointXValue == null) != (focalPointYValue == null)) {
+      return context.writeError("Both focal point coordinates are required");
+    }
+    if (focalPointXValue == null) {
+      image.setFocalPointX(null);
+      image.setFocalPointY(null);
+    } else {
+      try {
+        double focalPointX = Double.parseDouble(focalPointXValue);
+        double focalPointY = Double.parseDouble(focalPointYValue);
+        if (!Double.isFinite(focalPointX) || !Double.isFinite(focalPointY) ||
+            focalPointX < 0 || focalPointX > 100 || focalPointY < 0 || focalPointY > 100) {
+          return context.writeError("Focal point coordinates must be between 0 and 100");
+        }
+        image.setFocalPointX(focalPointX);
+        image.setFocalPointY(focalPointY);
+      } catch (NumberFormatException e) {
+        return context.writeError("Focal point coordinates are invalid");
+      }
+    }
     image.setModifiedBy(context.getUserId());
 
     Image saved = ImageRepository.save(image);
     if (saved != null) {
-      context.setJson("{\"success\": true, \"message\": \"Image metadata saved successfully\"}");
+      ImageVersionRepository.updateCurrentFocalPoint(saved.getId(), saved.getFocalPointX(), saved.getFocalPointY());
+      context.setJson("{\"success\":true,\"message\":\"Image metadata saved successfully\",\"focalPoint\":"
+          + (saved.hasFocalPoint() ? "{\"x\":" + saved.getFocalPointX() + ",\"y\":" + saved.getFocalPointY() + "}" : "null")
+          + ",\"focalPointPosition\":\"" + JsonCommand.toJson(saved.getFocalPointPosition()) + "\"}");
     } else {
       return context.writeError("Failed to save image metadata");
     }

@@ -59,6 +59,7 @@ public class BlogPost extends Entity {
   private String postalCode = null;
   private String county = null;
   private String imageUrl = null;
+  private String imageFocalPoint = "50% 50%";
   private String videoUrl = null;
   private String videoEmbed = null;
   private String scriptEmbed = null;
@@ -285,6 +286,14 @@ public class BlogPost extends Entity {
 
   public void setImageUrl(String imageUrl) {
     this.imageUrl = imageUrl;
+  }
+
+  public String getImageFocalPoint() {
+    return imageFocalPoint;
+  }
+
+  public void setImageFocalPoint(String imageFocalPoint) {
+    this.imageFocalPoint = imageFocalPoint;
   }
 
   public String getVideoUrl() {

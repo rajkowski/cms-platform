@@ -32,7 +32,7 @@
     </div>
   </header>
   <figure th:if="${#strings.equals(showHeaderImage, 'true') && not #strings.isEmpty(blogPost.imageUrl)}" class="platform-blog-article-image">
-    <img th:src="${#strings.concat(ctx, blogPost.imageUrl)}" th:alt="${blogPost.title}" loading="eager" decoding="async" />
+    <img th:src="${#strings.concat(ctx, blogPost.imageUrl)}" th:alt="${blogPost.title}" th:style="${'object-position: ' + blogPost.imageFocalPoint}" loading="eager" decoding="async" />
   </figure>
   <div class="platform-blog-body platform-blog-article-body" th:utext="${blogPost.body}"></div>
 </article>

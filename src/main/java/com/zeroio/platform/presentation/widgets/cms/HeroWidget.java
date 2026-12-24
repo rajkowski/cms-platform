@@ -20,6 +20,7 @@ import java.util.regex.Pattern;
 
 import org.apache.commons.lang3.StringUtils;
 
+import com.simisinc.platform.application.cms.ImageUrlCommand;
 import com.simisinc.platform.presentation.controller.WidgetContext;
 import com.simisinc.platform.presentation.widgets.GenericWidget;
 
@@ -42,7 +43,9 @@ public class HeroWidget extends GenericWidget {
   public WidgetContext execute(WidgetContext context) {
     context.getRequest().setAttribute("title", context.getPreferences().get("title"));
     context.getRequest().setAttribute("subtitle", context.getPreferences().get("subtitle"));
-    context.getRequest().setAttribute("image", makeContextLink(context, context.getPreferences().get("image")));
+    String imageUrl = context.getPreferences().get("image");
+    context.getRequest().setAttribute("image", makeContextLink(context, imageUrl));
+    context.getRequest().setAttribute("imageFocalPoint", ImageUrlCommand.getFocalPointPosition(imageUrl));
     context.getRequest().setAttribute("buttonName", context.getPreferences().get("buttonName"));
     context.getRequest().setAttribute("buttonLink", makeContextLink(context, context.getPreferences().get("buttonLink")));
     context.getRequest().setAttribute("heroStyle", makeHeroStyle(context));

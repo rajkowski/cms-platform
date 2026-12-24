@@ -54,7 +54,7 @@
             <div class="card<c:if test="${!empty cardClass}"> <c:out value="${cardClass}" /></c:if>">
               <c:if test="${showImage eq 'true' && !empty blogPost.imageUrl}">
                 <div class="card-image">
-                  <a href="${ctx}/${blog.uniqueId}/${blogPost.uniqueId}"><img alt="Blog post banner image" src="${ctx}${blogPost.imageUrl}"/></a>
+                  <a href="${ctx}/${blog.uniqueId}/${blogPost.uniqueId}"><img alt="Blog post banner image" src="${ctx}${blogPost.imageUrl}" style="object-position: <c:out value="${blogPost.imageFocalPoint}"/>"/></a>
                 </div>
               </c:if>
               <c:if test="${showTags eq 'true' && !empty blogPost.tagsList}">

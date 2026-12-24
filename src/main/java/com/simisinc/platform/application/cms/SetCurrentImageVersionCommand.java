@@ -82,6 +82,8 @@ public class SetCurrentImageVersionCommand {
     image.setWidth(version.getWidth());
     image.setHeight(version.getHeight());
     image.setVersionNumber(version.getVersionNumber());
+    image.setFocalPointX(version.getFocalPointX());
+    image.setFocalPointY(version.getFocalPointY());
     image.setModifiedBy(userId);
     image = ImageRepository.save(image);
 

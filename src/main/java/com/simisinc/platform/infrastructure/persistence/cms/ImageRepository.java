@@ -20,6 +20,8 @@ package com.simisinc.platform.infrastructure.persistence.cms;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 
 import org.apache.commons.lang3.StringUtils;
@@ -86,6 +88,32 @@ public class ImageRepository {
         .returnRecord(ImageRepository::buildRecord);
   }
 
+  public static List<Image> findByIds(Collection<Long> ids) {
+    if (ids == null || ids.isEmpty()) {
+      return new ArrayList<>();
+    }
+    StringBuilder placeholders = new StringBuilder();
+    List<Object> values = new ArrayList<>();
+    for (Long id : ids) {
+      if (id == null || id < 1) {
+        continue;
+      }
+      if (!values.isEmpty()) {
+        placeholders.append(", ");
+      }
+      placeholders.append("?");
+      values.add(id);
+    }
+    if (values.isEmpty()) {
+      return new ArrayList<>();
+    }
+    return DB.SELECT("*")
+        .FROM(TABLE_NAME)
+        .WHERE("image_id IN (" + placeholders + ")", values.toArray())
+        .returnDataResult(ImageRepository::buildRecord)
+        .getRecords();
+  }
+
   public static Image findByWebPathAndId(String versionWebPath, long id) {
     if (StringUtils.isBlank(versionWebPath) || id == -1) {
       return null;
@@ -139,7 +167,9 @@ public class ImageRepository {
         .FIELD("height", record.getHeight())
         .FIELD("title", StringUtils.trimToNull(record.getTitle()))
         .FIELD("alt_text", StringUtils.trimToNull(record.getAltText()))
-        .FIELD("description", StringUtils.trimToNull(record.getDescription()));
+        .FIELD("description", StringUtils.trimToNull(record.getDescription()))
+        .FIELD("focal_point_x", record.getFocalPointX())
+        .FIELD("focal_point_y", record.getFocalPointY());
     record.setId(insert.execute());
     if (record.getId() == -1) {
       LOG.error("An id was not set!");
@@ -161,6 +191,8 @@ public class ImageRepository {
         .SET("title", StringUtils.trimToNull(record.getTitle()))
         .SET("alt_text", StringUtils.trimToNull(record.getAltText()))
         .SET("description", StringUtils.trimToNull(record.getDescription()))
+        .SET("focal_point_x", record.getFocalPointX())
+        .SET("focal_point_y", record.getFocalPointY())
         .SET("version_number", record.getVersionNumber())
         .SET("filename", StringUtils.trimToNull(record.getFilename()))
         .SET("path", StringUtils.trimToNull(record.getFileServerPath()))
@@ -220,6 +252,14 @@ public class ImageRepository {
       record.setAltText(rs.getString("alt_text"));
       record.setDescription(rs.getString("description"));
       record.setVersionNumber(rs.getInt("version_number"));
+      double focalPointX = rs.getDouble("focal_point_x");
+      if (!rs.wasNull()) {
+        record.setFocalPointX(focalPointX);
+      }
+      double focalPointY = rs.getDouble("focal_point_y");
+      if (!rs.wasNull()) {
+        record.setFocalPointY(focalPointY);
+      }
       record.setModifiedBy(rs.getLong("modified_by"));
       record.setModified(rs.getTimestamp("modified"));
       return record;

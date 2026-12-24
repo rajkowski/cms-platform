@@ -90,6 +90,12 @@ public class ImageVersionsAjax extends GenericJsonService {
       sb.append("\"width\":").append(version.getWidth()).append(",");
       sb.append("\"height\":").append(version.getHeight()).append(",");
       sb.append("\"isCurrent\":").append(version.getIsCurrent()).append(",");
+      sb.append("\"hasFocalPoint\":").append(version.hasFocalPoint()).append(",");
+      if (version.hasFocalPoint()) {
+        sb.append("\"focalPointX\":").append(version.getFocalPointX()).append(",");
+        sb.append("\"focalPointY\":").append(version.getFocalPointY()).append(",");
+      }
+      sb.append("\"focalPointPosition\":\"").append(JsonCommand.toJson(version.getFocalPointPosition())).append("\",");
 
       // Format created timestamp
       if (version.getCreated() != null) {

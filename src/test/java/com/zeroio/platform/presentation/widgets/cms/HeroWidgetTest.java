@@ -49,6 +49,7 @@ class HeroWidgetTest extends WidgetBase {
 
     Assertions.assertEquals("Welcome", pageRequest.getAttribute("title"));
     Assertions.assertEquals("/assets/hero.jpg", pageRequest.getAttribute("image"));
+    Assertions.assertEquals("50% 50%", pageRequest.getAttribute("imageFocalPoint"));
     Assertions.assertEquals("/about", pageRequest.getAttribute("buttonLink"));
     Assertions.assertEquals("text-left", pageRequest.getAttribute("alignment"));
     Assertions.assertEquals("side-by-side", pageRequest.getAttribute("view"));

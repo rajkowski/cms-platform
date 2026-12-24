@@ -19,8 +19,13 @@
 <jsp:useBean id="caption" class="java.lang.String" scope="request"/>
 <jsp:useBean id="link" class="java.lang.String" scope="request"/>
 <jsp:useBean id="classData" class="java.lang.String" scope="request"/>
+<jsp:useBean id="display" class="java.lang.String" scope="request"/>
+<jsp:useBean id="aspectRatio" class="java.lang.String" scope="request"/>
+<jsp:useBean id="imageFocalPoint" class="java.lang.String" scope="request"/>
 <c:if test="${!empty image}">
-  <figure class="platform-image<c:if test="${!empty classData}"> <c:out value="${classData}"/></c:if>">
+  <figure class="platform-image<c:if test="${!empty classData}"> <c:out value="${classData}"/></c:if>"
+          data-display="<c:out value="${display}"/>"
+          style="--image-object-position: <c:out value="${imageFocalPoint}"/>;<c:if test="${aspectRatio ne 'auto'}"> --image-aspect-ratio: <c:out value="${aspectRatio}"/>;</c:if>">
     <c:choose>
       <c:when test="${!empty link}">
         <a href="<c:out value="${link}"/>"><img src="<c:out value="${image}"/>" alt="<c:out value="${alt}"/>" loading="lazy"/></a>

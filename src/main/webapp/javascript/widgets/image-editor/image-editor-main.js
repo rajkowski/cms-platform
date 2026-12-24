@@ -14,6 +14,7 @@ class ImageEditor {
     this.imageViewer = new ImageViewerManager(this);
     this.imageProperties = new ImagePropertiesManager(this);
     this.modified = false;
+    this.saving = false;
     this.stockPhotoQuery = '';
     this.stockPhotoPage = 1;
     this.stockPhotoTotalPages = 0;
@@ -278,6 +279,15 @@ class ImageEditor {
    * Save image as a new version (from viewer modifications)
    */
   async saveImageVersion() {
+    if (!this.modified && this.imageProperties.hasUnsavedChanges()) {
+      await this.saveProperties();
+      return;
+    }
+
+    if (!this.modified) {
+      return;
+    }
+
     console.log('Opening save options modal...');
     
     // Show the save options modal
@@ -314,6 +324,7 @@ class ImageEditor {
   async performSave(asVersion) {
     const saveBtn = document.getElementById('save-image-btn');
     const originalText = saveBtn ? saveBtn.innerHTML : '';
+    this.saving = true;
     
     try {
       // Show loading state
@@ -322,6 +333,14 @@ class ImageEditor {
         saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
       }
       this.showLoading();
+
+      const hasPropertyChanges = this.imageProperties.hasUnsavedChanges();
+      const propertiesSaved = hasPropertyChanges
+        ? await this.imageProperties.saveMetadata(false)
+        : false;
+      if (hasPropertyChanges && !propertiesSaved) {
+        return;
+      }
 
       // When saving, hide any active crop boxes or overlays
       this.imageViewer.clearSelection();
@@ -339,7 +358,7 @@ class ImageEditor {
       // Success
       this.clearModified();
       if (asVersion) {
-        this.showToast('Image version saved successfully!', 'success');
+        this.showToast(propertiesSaved ? 'Image and properties saved successfully!' : 'Image version saved successfully!', 'success');
         // Reload the image to show the new version
         const currentImageId = this.imageProperties.getCurrentImage()?.id;
         if (currentImageId) {
@@ -349,7 +368,7 @@ class ImageEditor {
           ]);
         }
       } else {
-        this.showToast('Image copy created successfully!', 'success');
+        this.showToast(propertiesSaved ? 'Image copy and properties saved successfully!' : 'Image copy created successfully!', 'success');
         // Select the new image
         if (result.imageId) {
           this.imageLibrary.selectImage(result.imageId);
@@ -363,10 +382,11 @@ class ImageEditor {
       console.error('Error saving image:', error);
       alert('Failed to save image: ' + error.message);
     } finally {
+      this.saving = false;
       // Restore button state
       if (saveBtn) {
         saveBtn.innerHTML = originalText;
-        saveBtn.disabled = false;
+        this.updateSaveButton();
       }
       this.hideLoading();
     }
@@ -513,6 +533,7 @@ class ImageEditor {
     this.renderStockPhotos([]);
     this.stockPhotoTotalPages = 0;
     this.renderStockPhotoPagination(0);
+    this.repositionStockPhotoModal();
 
     try {
       const params = new URLSearchParams({
@@ -533,6 +554,7 @@ class ImageEditor {
       this.stockPhotoTotalPages = result.totalPages || 0;
       this.renderStockPhotos(result.photos || []);
       this.renderStockPhotoPagination(this.stockPhotoPage);
+      this.repositionStockPhotoModal();
       if (!result.photos || result.photos.length === 0) {
         this.showStockPhotoStatus('No photos found. Try a different search term.', 'warning');
       } else {
@@ -547,7 +569,21 @@ class ImageEditor {
         searchButton.disabled = false;
         searchButton.innerHTML = originalButtonHtml;
       }
+      this.repositionStockPhotoModal();
     }
+  }
+
+  /**
+   * Reposition the Foundation reveal after its result content changes.
+   */
+  repositionStockPhotoModal() {
+    const modalElement = document.getElementById('stock-photo-modal');
+    if (!modalElement || !this.stockPhotoModal) {
+      return;
+    }
+    requestAnimationFrame(() => {
+      $(modalElement).trigger('resizeme.zf.trigger');
+    });
   }
 
   /**
@@ -843,7 +879,7 @@ class ImageEditor {
   updateSaveButton() {
     const saveImageBtn = document.getElementById('save-image-btn');
     if (saveImageBtn) {
-      saveImageBtn.disabled = !this.modified;
+      saveImageBtn.disabled = this.saving || !this.hasUnsavedChanges();
     }
   }
 
@@ -851,7 +887,30 @@ class ImageEditor {
    * Check if there are unsaved changes
    */
   hasUnsavedChanges() {
-    return this.modified;
+    return this.modified || !!this.imageProperties?.hasUnsavedChanges();
+  }
+
+  async saveProperties() {
+    const saveBtn = document.getElementById('save-image-btn');
+    const originalText = saveBtn ? saveBtn.innerHTML : '';
+    this.saving = true;
+
+    try {
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+      }
+      const saved = await this.imageProperties.saveMetadata(false);
+      if (saved) {
+        this.showToast('Properties saved successfully!', 'success');
+      }
+    } finally {
+      this.saving = false;
+      if (saveBtn) {
+        saveBtn.innerHTML = originalText;
+      }
+      this.updateSaveButton();
+    }
   }
 
   /**

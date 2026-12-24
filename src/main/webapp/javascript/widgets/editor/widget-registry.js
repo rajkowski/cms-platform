@@ -114,6 +114,29 @@ class WidgetRegistry {
         image: { type: 'image', label: 'Image', required: true },
         alt: { type: 'text', label: 'Alternative Text', required: false },
         caption: { type: 'textarea', label: 'Caption', required: false },
+        display: {
+          type: 'select',
+          label: 'Display',
+          options: [
+            { value: 'natural', label: 'Natural Size' },
+            { value: 'cover', label: 'Fill Area (Crop)' },
+            { value: 'contain', label: 'Fit Entire Image' }
+          ],
+          default: 'natural'
+        },
+        aspectRatio: {
+          type: 'select',
+          label: 'Crop / Display Shape',
+          options: [
+            { value: 'auto', label: 'Automatic' },
+            { value: '1 / 1', label: 'Square (1:1)' },
+            { value: '4 / 3', label: 'Landscape (4:3)' },
+            { value: '3 / 2', label: 'Landscape (3:2)' },
+            { value: '16 / 9', label: 'Widescreen (16:9)' },
+            { value: '21 / 9', label: 'Cinematic (21:9)' }
+          ],
+          default: 'auto'
+        },
         link: { type: 'text', label: 'Link URL', required: false },
         class: { type: 'text', label: 'CSS Class', required: false }
       }

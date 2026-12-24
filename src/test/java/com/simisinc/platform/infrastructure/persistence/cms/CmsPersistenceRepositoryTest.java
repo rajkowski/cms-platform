@@ -393,7 +393,9 @@ class CmsPersistenceRepositoryTest {
                                                 + "processed_file_length BIGINT,"
                                                 + "processed_file_type VARCHAR(255),"
                                                 + "processed_width INTEGER,"
-                                                + "processed_height INTEGER"
+                                                + "processed_height INTEGER,"
+                                                + "focal_point_x NUMERIC(5, 2),"
+                                                + "focal_point_y NUMERIC(5, 2)"
                                                 + ")");
                 RepositoryDatabaseTestSupport.executeSql(
                                 "CREATE TABLE image_versions ("
@@ -409,7 +411,9 @@ class CmsPersistenceRepositoryTest {
                                                 + "is_current BOOLEAN DEFAULT FALSE,"
                                                 + "created_by BIGINT NOT NULL,"
                                                 + "created TIMESTAMP DEFAULT CURRENT_TIMESTAMP,"
-                                                + "notes TEXT"
+                                                + "notes TEXT,"
+                                                + "focal_point_x NUMERIC(5, 2),"
+                                                + "focal_point_y NUMERIC(5, 2)"
                                                 + ")");
                 RepositoryDatabaseTestSupport.executeSql(
                                 "CREATE TABLE files ("

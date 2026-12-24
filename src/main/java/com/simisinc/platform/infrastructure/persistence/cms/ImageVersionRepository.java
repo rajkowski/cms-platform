@@ -85,7 +85,9 @@ public class ImageVersionRepository {
         .FIELD("height", record.getHeight())
         .FIELD("is_current", record.getIsCurrent())
         .FIELD("created_by", record.getCreatedBy())
-        .FIELD("notes", StringUtils.trimToNull(record.getNotes()));
+        .FIELD("notes", StringUtils.trimToNull(record.getNotes()))
+        .FIELD("focal_point_x", record.getFocalPointX())
+        .FIELD("focal_point_y", record.getFocalPointY());
     record.setId(insert.execute());
     if (record.getId() == -1) {
       LOG.error("An id was not set!");
@@ -121,6 +123,14 @@ public class ImageVersionRepository {
         .execute();
   }
 
+  public static boolean updateCurrentFocalPoint(long imageId, Double focalPointX, Double focalPointY) {
+    return DB.UPDATE(TABLE_NAME)
+        .SET("focal_point_x", focalPointX)
+        .SET("focal_point_y", focalPointY)
+        .WHERE("image_id = ? AND is_current = ?", imageId, true)
+        .execute();
+  }
+
   private static ImageVersion buildRecord(ResultSet rs) {
     try {
       ImageVersion record = new ImageVersion();
@@ -137,6 +147,14 @@ public class ImageVersionRepository {
       record.setCreatedBy(rs.getLong("created_by"));
       record.setCreated(rs.getTimestamp("created"));
       record.setNotes(rs.getString("notes"));
+      double focalPointX = rs.getDouble("focal_point_x");
+      if (!rs.wasNull()) {
+        record.setFocalPointX(focalPointX);
+      }
+      double focalPointY = rs.getDouble("focal_point_y");
+      if (!rs.wasNull()) {
+        record.setFocalPointY(focalPointY);
+      }
       return record;
     } catch (SQLException se) {
       LOG.error("buildRecord", se);

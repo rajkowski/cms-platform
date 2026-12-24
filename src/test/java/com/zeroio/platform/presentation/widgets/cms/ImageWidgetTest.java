@@ -34,6 +34,8 @@ class ImageWidgetTest extends WidgetBase {
     preferences.put("caption", "An example image");
     preferences.put("link", "/example");
     preferences.put("class", "thumbnail");
+    preferences.put("display", "cover");
+    preferences.put("aspectRatio", "16 / 9");
 
     ImageWidget widget = new ImageWidget();
     widget.execute(widgetContext);
@@ -43,6 +45,9 @@ class ImageWidgetTest extends WidgetBase {
     Assertions.assertEquals("An example image", pageRequest.getAttribute("caption"));
     Assertions.assertEquals("/example", pageRequest.getAttribute("link"));
     Assertions.assertEquals("thumbnail", pageRequest.getAttribute("classData"));
+    Assertions.assertEquals("cover", pageRequest.getAttribute("display"));
+    Assertions.assertEquals("16 / 9", pageRequest.getAttribute("aspectRatio"));
+    Assertions.assertEquals("50% 50%", pageRequest.getAttribute("imageFocalPoint"));
     Assertions.assertEquals(ImageWidget.JSP, widgetContext.getJsp());
     Assertions.assertEquals(ImageWidget.TEMPLATE, widgetContext.getTemplate());
   }

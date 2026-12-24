@@ -274,7 +274,12 @@ CREATE TABLE images (
   description TEXT,
   version_number INTEGER DEFAULT 1,
   modified_by BIGINT REFERENCES users(user_id) NOT NULL,
-  modified TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP
+  modified TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP,
+  focal_point_x NUMERIC(5, 2),
+  focal_point_y NUMERIC(5, 2),
+  CONSTRAINT images_focal_point_x_range CHECK (focal_point_x IS NULL OR (focal_point_x >= 0 AND focal_point_x <= 100)),
+  CONSTRAINT images_focal_point_y_range CHECK (focal_point_y IS NULL OR (focal_point_y >= 0 AND focal_point_y <= 100)),
+  CONSTRAINT images_focal_point_pair CHECK ((focal_point_x IS NULL) = (focal_point_y IS NULL))
 );
 CREATE INDEX images_created_idx ON images(created);
 CREATE INDEX images_web_path_idx ON images(web_path);
@@ -298,7 +303,12 @@ CREATE TABLE image_versions (
   is_current BOOLEAN DEFAULT false,
   created_by BIGINT REFERENCES users(user_id) NOT NULL,
   created TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP,
-  notes TEXT
+  notes TEXT,
+  focal_point_x NUMERIC(5, 2),
+  focal_point_y NUMERIC(5, 2),
+  CONSTRAINT image_versions_focal_point_x_range CHECK (focal_point_x IS NULL OR (focal_point_x >= 0 AND focal_point_x <= 100)),
+  CONSTRAINT image_versions_focal_point_y_range CHECK (focal_point_y IS NULL OR (focal_point_y >= 0 AND focal_point_y <= 100)),
+  CONSTRAINT image_versions_focal_point_pair CHECK ((focal_point_x IS NULL) = (focal_point_y IS NULL))
 );
 CREATE INDEX image_versions_img_idx ON image_versions(image_id);
 CREATE INDEX image_versions_current_idx ON image_versions(image_id, is_current);

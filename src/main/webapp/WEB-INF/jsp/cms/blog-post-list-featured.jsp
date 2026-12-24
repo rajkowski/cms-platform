@@ -52,7 +52,7 @@
           <c:if test="${showImage eq 'true' && !empty blogPost.imageUrl}">
             <div class="small-12 medium-5 cell">
               <div class="featured-blog-image">
-                <a href="${ctx}/${blog.uniqueId}/${blogPost.uniqueId}"><img alt="Blog post banner image" src="${ctx}${blogPost.imageUrl}"/></a>
+                <a href="${ctx}/${blog.uniqueId}/${blogPost.uniqueId}"><img alt="Blog post banner image" src="${ctx}${blogPost.imageUrl}" style="object-position: <c:out value="${blogPost.imageFocalPoint}"/>"/></a>
               </div>
             </div>
           </c:if>

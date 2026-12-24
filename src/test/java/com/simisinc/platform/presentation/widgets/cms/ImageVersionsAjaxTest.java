@@ -56,6 +56,8 @@ class ImageVersionsAjaxTest {
     secondVersion.setImageId(5L);
     secondVersion.setVersionNumber(2);
     secondVersion.setFilename("updated.png");
+    secondVersion.setFocalPointX(30.0);
+    secondVersion.setFocalPointY(70.0);
 
     try (var permissions = mockStatic(Permission.class);
         var images = mockStatic(ImageRepository.class);
@@ -73,5 +75,8 @@ class ImageVersionsAjaxTest {
         "\"url\":\"\\/assets\\/img\\/202611200944-5\\/original.png?versionId=11\""), json.getValue());
     assertTrue(json.getValue().contains(
         "\"url\":\"\\/assets\\/img\\/202611200944-5\\/updated.png?versionId=12\""), json.getValue());
+    assertTrue(json.getValue().contains("\"focalPointX\":30.0"), json.getValue());
+    assertTrue(json.getValue().contains("\"focalPointY\":70.0"), json.getValue());
+    assertTrue(json.getValue().contains("\"focalPointPosition\":\"30.00% 70.00%\""), json.getValue());
   }
 }

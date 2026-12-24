@@ -15,6 +15,7 @@ class ImageViewerManager {
     this.savedOriginalImageData = null; // Original from file, never modified
     this.originalImageData = null; // Working original, updated after crop
     this.currentImageElement = null;
+    this.savedOriginalImageElement = null;
     this.transformations = {
       rotation: 0,
       flipHorizontal: false,
@@ -34,13 +35,23 @@ class ImageViewerManager {
     this.selectionRect = null;
     this.isDragging = false;
     this.dragStart = null;
+    this.dragOrigin = null;
+    this.dragMode = null;
     this.resizeHandle = null;
-    this.HANDLE_SIZE = 20;  // Size for corner handles
-    this.EDGE_HANDLE_LENGTH = 50;  // Length of edge handles along the rectangle
+    this.HANDLE_SIZE = 12;
+    this.cropMode = false;
+    this.cropSession = null;
+    this.cropBaseRotation = 0;
+    this.cropAspectRatio = null;
+    this.cropOverlay = 'thirds';
     this.zoomLevel = 1;  // Track current zoom level
     this.imageScaleX = 1;  // Scale for fitting image in container
     this.imageScaleY = 1;
     this.canvasContainer = null;  // Reference to canvas container for zoom
+    this.focalPointMode = false;
+    this.focalPointX = 50;
+    this.focalPointY = 50;
+    this.hasCustomFocalPoint = false;
   }
 
   /**
@@ -48,12 +59,78 @@ class ImageViewerManager {
    */
   init() {
     console.log('Initializing Image Viewer Manager...');
+    this.moveOperationPanels();
     this.canvas = document.getElementById('image-canvas');
     this.canvasContainer = document.getElementById('image-canvas-container');
     if (this.canvas) {
       this.ctx = this.canvas.getContext('2d');
     }
     this.setupEventListeners();
+  }
+
+  moveOperationPanels() {
+    const propertiesPanel = document.getElementById('image-properties-panel');
+    if (!propertiesPanel) {
+      return;
+    }
+
+    ['adjustments-panel', 'crop-panel', 'scale-down-panel'].forEach(id => {
+      const panel = document.getElementById(id);
+      if (panel) {
+        propertiesPanel.appendChild(panel);
+      }
+    });
+  }
+
+  openOperationPanel(panelId, buttonId) {
+    const propertiesPanel = document.getElementById('image-properties-panel');
+    const defaultPanel = document.getElementById('properties-panel-default');
+    if (!propertiesPanel || !defaultPanel) {
+      return;
+    }
+
+    ['adjustments-panel', 'crop-panel', 'scale-down-panel'].forEach(id => {
+      const panel = document.getElementById(id);
+      if (panel) {
+        panel.style.display = id === panelId ? 'block' : 'none';
+      }
+    });
+    defaultPanel.style.display = 'none';
+    propertiesPanel.classList.add('operation-active');
+
+    ['adjustments-btn', 'crop-selection-btn', 'scale-down-btn'].forEach(id => {
+      const button = document.getElementById(id);
+      if (button) {
+        const isActive = id === buttonId;
+        button.classList.toggle('active', isActive);
+        button.setAttribute('aria-pressed', String(isActive));
+      }
+    });
+    requestAnimationFrame(() => this.updateCanvasScale());
+  }
+
+  closeOperationPanel(panelId) {
+    const panel = document.getElementById(panelId);
+    if (panel) {
+      panel.style.display = 'none';
+    }
+    const defaultPanel = document.getElementById('properties-panel-default');
+    if (defaultPanel) {
+      defaultPanel.style.display = 'flex';
+    }
+    const propertiesPanel = document.getElementById('image-properties-panel');
+    if (propertiesPanel) {
+      propertiesPanel.classList.remove('operation-active');
+    }
+
+    ['adjustments-btn', 'crop-selection-btn', 'scale-down-btn'].forEach(id => {
+      const button = document.getElementById(id);
+      if (button) {
+        button.classList.remove('active');
+        button.setAttribute('aria-pressed', 'false');
+      }
+    });
+    requestAnimationFrame(() => this.updateCanvasScale());
   }
 
   /**
@@ -103,17 +180,17 @@ class ImageViewerManager {
     // Selection controls
     const cropSelectionBtn = document.getElementById('crop-selection-btn');
     if (cropSelectionBtn) {
-      cropSelectionBtn.addEventListener('click', () => this.cropSelection());
+      cropSelectionBtn.addEventListener('click', () => this.toggleCropMode());
+    }
+
+    const focalPointBtn = document.getElementById('focal-point-btn');
+    if (focalPointBtn) {
+      focalPointBtn.addEventListener('click', () => this.toggleFocalPointMode());
     }
 
     const copySelectionBtn = document.getElementById('copy-selection-btn');
     if (copySelectionBtn) {
       copySelectionBtn.addEventListener('click', () => this.copySelection());
-    }
-
-    const clearSelectionBtn = document.getElementById('clear-selection-btn');
-    if (clearSelectionBtn) {
-      clearSelectionBtn.addEventListener('click', () => this.clearSelection());
     }
 
     // Adjustment sliders
@@ -218,14 +295,29 @@ class ImageViewerManager {
     const scalePercentageSlider = document.getElementById('scale-percentage');
     if (scalePercentageSlider) {
       scalePercentageSlider.addEventListener('input', (e) => {
-        document.getElementById('scale-percentage-display').textContent = e.target.value;
+        document.getElementById('scale-percentage-display').textContent = `${e.target.value}%`;
         this.updateScaleDownPreview();
       });
     }
 
+    document.querySelectorAll('[data-scale-percentage]').forEach(button => {
+      button.addEventListener('click', () => {
+        const percentage = Number.parseInt(button.dataset.scalePercentage, 10);
+        if (scalePercentageSlider) {
+          scalePercentageSlider.value = percentage;
+          scalePercentageSlider.dispatchEvent(new Event('input'));
+        }
+      });
+    });
+
     const applyScaleBtn = document.getElementById('apply-scale-btn');
     if (applyScaleBtn) {
       applyScaleBtn.addEventListener('click', () => this.applyScaleDown());
+    }
+
+    const cancelScaleBtn = document.getElementById('cancel-scale-btn');
+    if (cancelScaleBtn) {
+      cancelScaleBtn.addEventListener('click', () => this.closeOperationPanel('scale-down-panel'));
     }
 
     // Apply adjustments button
@@ -237,6 +329,51 @@ class ImageViewerManager {
     const cancelAdjustmentsBtn = document.getElementById('cancel-adjustments-btn');
     if (cancelAdjustmentsBtn) {
       cancelAdjustmentsBtn.addEventListener('click', () => this.cancelAdjustments());
+    }
+
+    const cropAspectRatio = document.getElementById('crop-aspect-ratio');
+    if (cropAspectRatio) {
+      cropAspectRatio.addEventListener('change', (e) => this.setCropAspectRatio(e.target.value));
+    }
+
+    ['crop-width-input', 'crop-height-input'].forEach(id => {
+      const input = document.getElementById(id);
+      if (input) {
+        input.addEventListener('change', () => this.updateSelectionFromDimensions(id));
+      }
+    });
+
+    const autoCropBtn = document.getElementById('auto-crop-btn');
+    if (autoCropBtn) {
+      autoCropBtn.addEventListener('click', () => this.autoCrop());
+    }
+
+    const straightenSlider = document.getElementById('crop-straighten-slider');
+    if (straightenSlider) {
+      straightenSlider.addEventListener('input', (e) => this.setStraightenAngle(e.target.value));
+    }
+
+    const cropOverlaySelect = document.getElementById('crop-overlay-select');
+    if (cropOverlaySelect) {
+      cropOverlaySelect.addEventListener('change', (e) => {
+        this.cropOverlay = e.target.value;
+        this.redrawCropPreview();
+      });
+    }
+
+    const resetCropBtn = document.getElementById('reset-crop-btn');
+    if (resetCropBtn) {
+      resetCropBtn.addEventListener('click', () => this.resetCrop());
+    }
+
+    const cancelCropBtn = document.getElementById('cancel-crop-btn');
+    if (cancelCropBtn) {
+      cancelCropBtn.addEventListener('click', () => this.cancelCrop());
+    }
+
+    const applyCropBtn = document.getElementById('apply-crop-btn');
+    if (applyCropBtn) {
+      applyCropBtn.addEventListener('click', () => this.applyCrop());
     }
 
     // Canvas mouse events for cropping
@@ -308,6 +445,7 @@ class ImageViewerManager {
 
       this.currentImage = imageData;
       await this.displayImage(imageData, cacheBust);
+      this.editor.clearModified();
       this.enableTools();
 
     } catch (error) {
@@ -332,8 +470,14 @@ class ImageViewerManager {
       await this.displayImage({
         ...imageData,
         filename: `${imageData.filename} (Version ${version.versionNumber})`,
-        url: version.url
+        url: version.url,
+        fileLength: version.fileLength,
+        hasFocalPoint: !!version.hasFocalPoint,
+        focalPointX: version.focalPointX,
+        focalPointY: version.focalPointY,
+        focalPointPosition: version.focalPointPosition
       });
+      this.editor.clearModified();
       this.enableTools();
     } catch (error) {
       console.error('Error loading image version:', error);
@@ -350,14 +494,26 @@ class ImageViewerManager {
       const img = new Image();
 
       img.onload = () => {
+        if (this.cropMode) {
+          this.cropMode = false;
+          this.cropSession = null;
+          this.selectionRect = null;
+          this.closeCropPanel();
+        }
+
         // Store the original image element
         this.currentImageElement = img;
+        this.savedOriginalImageElement = img;
 
         // Update title
         const titleElement = document.getElementById('image-viewer-title');
         if (titleElement) {
           titleElement.textContent = imageData.filename;
           titleElement.title = imageData.filename;
+        }
+        const fileSizeElement = document.getElementById('image-viewer-file-size');
+        if (fileSizeElement) {
+          fileSizeElement.textContent = imageData.fileLength > 0 ? this.formatFileSize(imageData.fileLength) : '';
         }
 
         // Show canvas container
@@ -374,6 +530,11 @@ class ImageViewerManager {
         // Set canvas size to match image
         this.canvas.width = img.width;
         this.canvas.height = img.height;
+        this.setFocalPoint(
+          this.toFocalValue(imageData.focalPointX, 50),
+          this.toFocalValue(imageData.focalPointY, 50),
+          !!imageData.hasFocalPoint
+        );
 
         // Draw image
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
@@ -474,12 +635,22 @@ class ImageViewerManager {
    * Rotate the image
    */
   rotateImage(degrees) {
-    this.transformations.rotation = (this.transformations.rotation + degrees) % 360;
-    if (this.transformations.rotation < 0) {
-      this.transformations.rotation += 360;
+    this.transformations.rotation = this.normalizeRotation(this.transformations.rotation + degrees);
+    if (this.cropMode) {
+      this.cropBaseRotation = this.transformations.rotation;
+      const straightenSlider = document.getElementById('crop-straighten-slider');
+      const straightenValue = document.getElementById('crop-straighten-value');
+      const angleValue = document.getElementById('crop-angle-value');
+      if (straightenSlider) straightenSlider.value = '0';
+      if (straightenValue) straightenValue.textContent = '0.0°';
+      if (angleValue) angleValue.textContent = `${Math.round(this.transformations.rotation)}°`;
     }
     this.applyTransformations();
-    this.editor.markAsModified();
+    if (this.cropMode) {
+      this.autoCrop();
+    } else {
+      this.editor.markAsModified();
+    }
   }
 
   /**
@@ -492,7 +663,11 @@ class ImageViewerManager {
       this.transformations.flipVertical = !this.transformations.flipVertical;
     }
     this.applyTransformations();
-    this.editor.markAsModified();
+    if (this.cropMode) {
+      this.autoCrop();
+    } else {
+      this.editor.markAsModified();
+    }
   }
 
   /**
@@ -504,14 +679,9 @@ class ImageViewerManager {
     const img = this.currentImageElement;
     const rotation = this.transformations.rotation;
 
-    // Calculate new canvas dimensions based on rotation
-    let canvasWidth = img.width;
-    let canvasHeight = img.height;
-
-    if (rotation === 90 || rotation === 270) {
-      canvasWidth = img.height;
-      canvasHeight = img.width;
-    }
+    const radians = (rotation * Math.PI) / 180;
+    const canvasWidth = Math.max(1, Math.round(Math.abs(img.width * Math.cos(radians)) + Math.abs(img.height * Math.sin(radians))));
+    const canvasHeight = Math.max(1, Math.round(Math.abs(img.width * Math.sin(radians)) + Math.abs(img.height * Math.cos(radians))));
 
     this.canvas.width = canvasWidth;
     this.canvas.height = canvasHeight;
@@ -523,7 +693,7 @@ class ImageViewerManager {
     this.ctx.translate(canvasWidth / 2, canvasHeight / 2);
 
     // Apply rotation
-    this.ctx.rotate((rotation * Math.PI) / 180);
+    this.ctx.rotate(radians);
 
     // Apply flips
     const scaleX = this.transformations.flipHorizontal ? -1 : 1;
@@ -549,6 +719,14 @@ class ImageViewerManager {
     if (adjustmentsPanel && adjustmentsPanel.style.display === 'block') {
       this.updateHistogram();
     }
+
+    if (this.cropMode && this.selectionRect) {
+      this.constrainSelectionToCanvas();
+      this.drawSelectionRectangle();
+      this.updateCropDimensionInputs();
+    }
+
+    this.updateCanvasScale();
   }
 
   /**
@@ -636,11 +814,9 @@ class ImageViewerManager {
   showSelectionControls() {
     const cropBtn = document.getElementById('crop-selection-btn');
     const copyBtn = document.getElementById('copy-selection-btn');
-    const clearBtn = document.getElementById('clear-selection-btn');
 
     if (cropBtn) cropBtn.disabled = false;
     if (copyBtn) copyBtn.disabled = false;
-    if (clearBtn) clearBtn.disabled = false;
   }
 
   /**
@@ -648,10 +824,8 @@ class ImageViewerManager {
    */
   hideSelectionControls() {
     const copyBtn = document.getElementById('copy-selection-btn');
-    const clearBtn = document.getElementById('clear-selection-btn');
 
     if (copyBtn) copyBtn.disabled = true;
-    if (clearBtn) clearBtn.disabled = true;
   }
 
   /**
@@ -676,6 +850,15 @@ class ImageViewerManager {
     if (!this.currentImage) return;
 
     const { x, y } = this.getCanvasCoordinates(e);
+    if (this.focalPointMode) {
+      this.editor.imageProperties.setFocalPoint(
+        Math.max(0, Math.min(100, (x / this.canvas.width) * 100)),
+        Math.max(0, Math.min(100, (y / this.canvas.height) * 100))
+      );
+      return;
+    }
+
+    if (!this.cropMode) return;
 
     // Check if clicking on a resize handle
     if (this.selectionRect) {
@@ -683,6 +866,8 @@ class ImageViewerManager {
       if (handle) {
         this.resizeHandle = handle;
         this.isDragging = true;
+        this.dragMode = 'resize';
+        this.dragOrigin = { ...this.selectionRect };
         return;
       }
 
@@ -690,23 +875,26 @@ class ImageViewerManager {
       if (this.isPointInSelection(x, y)) {
         this.isDragging = true;
         this.dragStart = { x, y };
+        this.dragOrigin = { ...this.selectionRect };
+        this.dragMode = 'move';
         this.canvas.style.cursor = 'move';
         return;
       }
     }
 
-    // Start new selection with initial 50x50 size centered on click
     this.isDragging = true;
-    this.dragStart = { x, y };
-    // Center the 50x50 rectangle on the click point
-    const rectSize = 50;
+    this.dragMode = 'create';
+    const pointX = Math.max(0, Math.min(x, this.canvas.width));
+    const pointY = Math.max(0, Math.min(y, this.canvas.height));
+    this.dragStart = { x: pointX, y: pointY };
     this.selectionRect = {
-      x: Math.max(0, Math.min(x - rectSize / 2, this.canvas.width - rectSize)),
-      y: Math.max(0, Math.min(y - rectSize / 2, this.canvas.height - rectSize)),
-      width: rectSize,
-      height: rectSize
+      x: pointX,
+      y: pointY,
+      width: 0,
+      height: 0
     };
     this.canvas.style.cursor = 'crosshair';
+    e.preventDefault();
   }
 
   /**
@@ -716,30 +904,35 @@ class ImageViewerManager {
     if (!this.currentImage) return;
 
     let { x, y } = this.getCanvasCoordinates(e);
+    if (this.focalPointMode) {
+      this.canvas.style.cursor = 'crosshair';
+      return;
+    }
+
+    if (!this.cropMode) {
+      this.canvas.style.cursor = 'default';
+      return;
+    }
 
     if (this.isDragging) {
       // Snap to edges when dragging near or past bounds
       const snapX = Math.max(0, Math.min(x, this.canvas.width));
       const snapY = Math.max(0, Math.min(y, this.canvas.height));
 
-      if (this.resizeHandle) {
+      if (this.dragMode === 'resize') {
         // Resize selection with edge snapping
         this.resizeSelection(snapX, snapY);
-      } else if (this.selectionRect && this.dragStart &&
-        this.selectionRect.width > 50 && this.selectionRect.height > 50 &&
-        this.isPointInSelection(this.dragStart.x, this.dragStart.y)) {
+      } else if (this.dragMode === 'move' && this.selectionRect && this.dragStart && this.dragOrigin) {
         // Move selection
         const dx = snapX - this.dragStart.x;
         const dy = snapY - this.dragStart.y;
-        const newX = this.selectionRect.x + dx;
-        const newY = this.selectionRect.y + dy;
+        const newX = this.dragOrigin.x + dx;
+        const newY = this.dragOrigin.y + dy;
 
         // Constrain to canvas boundaries
-        this.selectionRect.x = Math.max(0, Math.min(newX, this.canvas.width - this.selectionRect.width));
-        this.selectionRect.y = Math.max(0, Math.min(newY, this.canvas.height - this.selectionRect.height));
-        this.dragStart = { x: snapX, y: snapY };
+        this.selectionRect.x = Math.max(0, Math.min(newX, this.canvas.width - this.dragOrigin.width));
+        this.selectionRect.y = Math.max(0, Math.min(newY, this.canvas.height - this.dragOrigin.height));
       } else {
-        // Grow selection from initial 50x50
         const minX = Math.min(this.dragStart.x, snapX);
         const minY = Math.min(this.dragStart.y, snapY);
         const maxX = Math.max(this.dragStart.x, snapX);
@@ -751,11 +944,11 @@ class ImageViewerManager {
           width: Math.min(maxX, this.canvas.width) - Math.max(0, minX),
           height: Math.min(maxY, this.canvas.height) - Math.max(0, minY)
         };
+        this.applyCropAspectToSelection();
       }
 
       // Redraw with selection rectangle
-      this.applyTransformations();
-      this.drawSelectionRectangle();
+      this.redrawCropPreview();
     } else if (this.selectionRect) {
       // Update cursor based on handle position
       const handle = this.getHandleAtPoint(x, y);
@@ -780,17 +973,16 @@ class ImageViewerManager {
 
     this.isDragging = false;
     this.resizeHandle = null;
+    this.dragMode = null;
+    this.dragOrigin = null;
 
-    // Accept selection if it's at least the initial 50x50 size
-    if (this.selectionRect && this.selectionRect.width >= 50 && this.selectionRect.height >= 50) {
+    const minimumSize = this.getHandleSize() * 2;
+    if (this.selectionRect && this.selectionRect.width >= minimumSize && this.selectionRect.height >= minimumSize) {
       this.showSelectionControls();
       this.canvas.style.cursor = 'crosshair';
-    } else if (this.selectionRect && (this.selectionRect.width < 50 || this.selectionRect.height < 50)) {
-      // Clear selection if smaller than initial size
-      this.selectionRect = null;
-      this.hideSelectionControls();
-      this.applyTransformations();
-      this.canvas.style.cursor = 'crosshair';
+      this.updateCropDimensionInputs();
+    } else {
+      this.autoCrop();
     }
   }
 
@@ -811,27 +1003,14 @@ class ImageViewerManager {
   getHandleAtPoint(x, y) {
     if (!this.selectionRect) return null;
 
-    const handles = this.getHandlePositions();
-    const halfSize = this.HANDLE_SIZE / 2;
-    const halfLength = this.EDGE_HANDLE_LENGTH / 2;
+    const handles = this.getDisplayHandlePositions();
+    const halfSize = this.getHandleSize() / 2;
 
     for (const [name, pos] of Object.entries(handles)) {
       let hitDetected = false;
 
-      // Edge handles have different dimensions
-      if (name === 'n' || name === 's') {
-        // North/South: wide horizontally, narrow vertically
-        hitDetected = x >= pos.x - halfLength && x <= pos.x + halfLength &&
-          y >= pos.y - halfSize && y <= pos.y + halfSize;
-      } else if (name === 'w' || name === 'e') {
-        // West/East: narrow horizontally, tall vertically
-        hitDetected = x >= pos.x - halfSize && x <= pos.x + halfSize &&
-          y >= pos.y - halfLength && y <= pos.y + halfLength;
-      } else {
-        // Corner handles: square
-        hitDetected = x >= pos.x - halfSize && x <= pos.x + halfSize &&
-          y >= pos.y - halfSize && y <= pos.y + halfSize;
-      }
+      hitDetected = x >= pos.x - halfSize && x <= pos.x + halfSize &&
+        y >= pos.y - halfSize && y <= pos.y + halfSize;
 
       if (hitDetected) {
         return name;
@@ -855,6 +1034,18 @@ class ImageViewerManager {
       'w': { x: r.x, y: r.y + r.height / 2 },
       'e': { x: r.x + r.width, y: r.y + r.height / 2 }
     };
+  }
+
+  getDisplayHandlePositions() {
+    const handles = this.getHandlePositions();
+    const offset = this.getHandleSize() / 2;
+    return Object.fromEntries(Object.entries(handles).map(([name, position]) => [
+      name,
+      {
+        x: Math.max(offset, Math.min(position.x, this.canvas.width - offset)),
+        y: Math.max(offset, Math.min(position.y, this.canvas.height - offset))
+      }
+    ]));
   }
 
   /**
@@ -900,6 +1091,23 @@ class ImageViewerManager {
     if (handle.includes('e')) {
       r.width = Math.max(10, x - r.x);
     }
+
+    if (this.cropAspectRatio) {
+      const fixedRatio = this.cropAspectRatio;
+      if (handle === 'n' || handle === 's') {
+        r.width = r.height * fixedRatio;
+        r.x = Math.min(r.x, this.canvas.width - r.width);
+      } else if (handle === 'w' || handle === 'e') {
+        r.height = r.width / fixedRatio;
+        r.y = Math.min(r.y, this.canvas.height - r.height);
+      } else if (r.width / r.height > fixedRatio) {
+        r.height = r.width / fixedRatio;
+      } else {
+        r.width = r.height * fixedRatio;
+      }
+    }
+
+    this.constrainSelectionToCanvas();
   }
 
   /**
@@ -910,35 +1118,17 @@ class ImageViewerManager {
 
     this.ctx.save();
 
-    // Draw darkened overlay outside the selection area
-    this.ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';  // 50% black overlay
-    this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-
-    // Clear the selection area to show the original image
-    this.ctx.clearRect(
-      this.selectionRect.x,
-      this.selectionRect.y,
-      this.selectionRect.width,
-      this.selectionRect.height
-    );
-
-    // Redraw the selection area from the original image data
-    if (this.originalImageData) {
-      this.ctx.putImageData(
-        this.originalImageData,
-        0,
-        0,
-        this.selectionRect.x,
-        this.selectionRect.y,
-        this.selectionRect.width,
-        this.selectionRect.height
-      );
-    }
+    const r = this.selectionRect;
+    this.ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+    this.ctx.fillRect(0, 0, this.canvas.width, r.y);
+    this.ctx.fillRect(0, r.y, r.x, r.height);
+    this.ctx.fillRect(r.x + r.width, r.y, this.canvas.width - r.x - r.width, r.height);
+    this.ctx.fillRect(0, r.y + r.height, this.canvas.width, this.canvas.height - r.y - r.height);
 
     // Draw selection rectangle
     this.ctx.strokeStyle = '#4a9eff';
     this.ctx.lineWidth = 2;
-    this.ctx.setLineDash([5, 5]);
+    this.ctx.setLineDash([]);
     this.ctx.strokeRect(
       this.selectionRect.x,
       this.selectionRect.y,
@@ -947,113 +1137,314 @@ class ImageViewerManager {
     );
 
     // Draw handles with white border for better visibility
-    const handles = this.getHandlePositions();
+    const handles = this.getDisplayHandlePositions();
 
-    Object.entries(handles).forEach(([name, pos]) => {
-      let width, height;
-
-      // Edge handles are longer along their respective edges
-      if (name === 'n' || name === 's') {
-        // North/South: wide horizontally, narrow vertically
-        width = this.EDGE_HANDLE_LENGTH;
-        height = this.HANDLE_SIZE;
-      } else if (name === 'w' || name === 'e') {
-        // West/East: narrow horizontally, tall vertically
-        width = this.HANDLE_SIZE;
-        height = this.EDGE_HANDLE_LENGTH;
-      } else {
-        // Corner handles: square
-        width = this.HANDLE_SIZE;
-        height = this.HANDLE_SIZE;
-      }
-
-      // White outline
+    const handleSize = this.getHandleSize();
+    Object.values(handles).forEach(pos => {
       this.ctx.fillStyle = '#ffffff';
       this.ctx.fillRect(
-        pos.x - width / 2 - 1,
-        pos.y - height / 2 - 1,
-        width + 2,
-        height + 2
+        pos.x - handleSize / 2 - 1,
+        pos.y - handleSize / 2 - 1,
+        handleSize + 2,
+        handleSize + 2
       );
 
-      // Blue handle
       this.ctx.fillStyle = '#4a9eff';
       this.ctx.fillRect(
-        pos.x - width / 2,
-        pos.y - height / 2,
-        width,
-        height
+        pos.x - handleSize / 2,
+        pos.y - handleSize / 2,
+        handleSize,
+        handleSize
       );
     });
+
+    if (this.cropOverlay !== 'none') {
+      const divisions = this.cropOverlay === 'grid' ? 6 : 3;
+      this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+      this.ctx.lineWidth = Math.max(1, this.canvas.width / this.canvas.getBoundingClientRect().width);
+      for (let index = 1; index < divisions; index++) {
+        const x = r.x + (r.width * index / divisions);
+        const y = r.y + (r.height * index / divisions);
+        this.ctx.beginPath();
+        this.ctx.moveTo(x, r.y);
+        this.ctx.lineTo(x, r.y + r.height);
+        this.ctx.stroke();
+        this.ctx.beginPath();
+        this.ctx.moveTo(r.x, y);
+        this.ctx.lineTo(r.x + r.width, y);
+        this.ctx.stroke();
+      }
+    }
 
     this.ctx.restore();
   }
 
-  /**
-   * Crop the image to the current selection
-   */
-  cropSelection() {
-    // If no selection exists, create one covering the entire image
-    if (!this.selectionRect || this.selectionRect.width === 0 || this.selectionRect.height === 0) {
-      this.selectionRect = {
-        x: 0,
-        y: 0,
-        width: this.canvas.width,
-        height: this.canvas.height
-      };
-      this.showSelectionControls();
-      this.applyTransformations();
-      this.drawSelectionRectangle();
+  toggleCropMode() {
+    if (this.cropMode) {
+      this.cancelCrop();
       return;
     }
 
-    // Save the selection bounds before clearing it
-    const cropRect = { ...this.selectionRect };
+    this.toggleFocalPointMode(false);
 
-    // Clear selection first so the rectangle is not drawn
-    this.selectionRect = null;
-    this.isDragging = false;
-    this.dragStart = null;
-    this.resizeHandle = null;
-    this.hideSelectionControls();
+    this.cropMode = true;
+    this.cropSession = {
+      transformations: this.cloneTransformations(),
+      modified: this.editor.modified
+    };
+    this.cropBaseRotation = this.transformations.rotation;
+    this.cropAspectRatio = null;
+    this.cropOverlay = 'thirds';
+    this.openOperationPanel('crop-panel', 'crop-selection-btn');
+    const saveButton = document.getElementById('save-image-btn');
+    if (saveButton) saveButton.disabled = true;
+    this.setCropControlValues();
+    this.autoCrop();
+    this.canvas.style.cursor = 'crosshair';
+  }
 
-    // Redraw the image without the selection rectangle overlay
+  setStraightenAngle(value) {
+    if (!this.cropMode) return;
+    const straightenValue = Number.parseFloat(value) || 0;
+    this.transformations.rotation = this.normalizeRotation(this.cropBaseRotation + straightenValue);
+    const straightenDisplay = document.getElementById('crop-straighten-value');
+    const angleValue = document.getElementById('crop-angle-value');
+    if (straightenDisplay) straightenDisplay.textContent = `${straightenValue.toFixed(1)}°`;
+    if (angleValue) angleValue.textContent = `${this.transformations.rotation.toFixed(1)}°`;
     this.applyTransformations();
+    this.autoCrop();
+  }
 
-    // Get the cropped image data from the clean canvas
-    const croppedData = this.ctx.getImageData(
+  setCropAspectRatio(value) {
+    this.cropAspectRatio = value === 'custom' || !Number.isFinite(Number.parseFloat(value))
+      ? null
+      : Number.parseFloat(value);
+    if (value === 'original') {
+      this.cropAspectRatio = this.currentImageElement.width / this.currentImageElement.height;
+    }
+    this.autoCrop();
+  }
+
+  updateSelectionFromDimensions(changedId) {
+    if (!this.selectionRect) return;
+    const widthInput = document.getElementById('crop-width-input');
+    const heightInput = document.getElementById('crop-height-input');
+    const requestedWidth = Math.max(1, Number.parseInt(widthInput?.value, 10) || this.selectionRect.width);
+    const requestedHeight = Math.max(1, Number.parseInt(heightInput?.value, 10) || this.selectionRect.height);
+    const centerX = this.selectionRect.x + this.selectionRect.width / 2;
+    const centerY = this.selectionRect.y + this.selectionRect.height / 2;
+
+    let width = Math.min(requestedWidth, this.canvas.width);
+    let height = Math.min(requestedHeight, this.canvas.height);
+    if (this.cropAspectRatio) {
+      if (changedId === 'crop-width-input') {
+        height = width / this.cropAspectRatio;
+      } else {
+        width = height * this.cropAspectRatio;
+      }
+      const scale = Math.min(1, this.canvas.width / width, this.canvas.height / height);
+      width *= scale;
+      height *= scale;
+    }
+
+    this.selectionRect = {
+      x: Math.max(0, Math.min(centerX - width / 2, this.canvas.width - width)),
+      y: Math.max(0, Math.min(centerY - height / 2, this.canvas.height - height)),
+      width,
+      height
+    };
+    this.redrawCropPreview();
+  }
+
+  autoCrop() {
+    if (!this.cropMode || !this.canvas.width || !this.canvas.height) return;
+    let width = this.canvas.width;
+    let height = this.canvas.height;
+
+    if (this.cropAspectRatio) {
+      if (width / height > this.cropAspectRatio) {
+        width = height * this.cropAspectRatio;
+      } else {
+        height = width / this.cropAspectRatio;
+      }
+    }
+
+    this.selectionRect = {
+      x: (this.canvas.width - width) / 2,
+      y: (this.canvas.height - height) / 2,
+      width,
+      height
+    };
+    this.redrawCropPreview();
+    this.showSelectionControls();
+  }
+
+  resetCrop() {
+    if (!this.cropSession) return;
+    this.transformations = {
+      ...this.cropSession.transformations,
+      levels: { ...this.cropSession.transformations.levels }
+    };
+    this.cropBaseRotation = this.transformations.rotation;
+    this.cropAspectRatio = null;
+    this.cropOverlay = 'thirds';
+    this.setCropControlValues();
+    this.applyTransformations();
+    this.autoCrop();
+  }
+
+  cancelCrop() {
+    if (!this.cropMode) return;
+    const wasModified = this.cropSession?.modified || false;
+    if (this.cropSession) {
+      this.transformations = this.cropSession.transformations;
+    }
+    this.cropMode = false;
+    this.cropSession = null;
+    this.selectionRect = null;
+    this.closeCropPanel();
+    this.applyTransformations();
+    if (!wasModified) {
+      this.editor.clearModified();
+    }
+  }
+
+  async applyCrop() {
+    if (!this.cropMode || !this.selectionRect) return;
+    const cropX = Math.max(0, Math.floor(this.selectionRect.x));
+    const cropY = Math.max(0, Math.floor(this.selectionRect.y));
+    const cropRect = {
+      x: cropX,
+      y: cropY,
+      width: Math.max(1, Math.min(Math.round(this.selectionRect.width), this.canvas.width - cropX)),
+      height: Math.max(1, Math.min(Math.round(this.selectionRect.height), this.canvas.height - cropY))
+    };
+    this.cropMode = false;
+    this.selectionRect = null;
+    this.applyTransformations();
+    const croppedCanvas = document.createElement('canvas');
+    croppedCanvas.width = cropRect.width;
+    croppedCanvas.height = cropRect.height;
+    croppedCanvas.getContext('2d').drawImage(
+      this.canvas,
       cropRect.x,
       cropRect.y,
+      cropRect.width,
+      cropRect.height,
+      0,
+      0,
       cropRect.width,
       cropRect.height
     );
 
-    // Resize canvas to crop dimensions
-    this.canvas.width = cropRect.width;
-    this.canvas.height = cropRect.height;
-
-    // Draw cropped data
-    this.ctx.putImageData(croppedData, 0, 0);
-
-    // Update working original to the cropped version
-    this.originalImageData = this.ctx.getImageData(0, 0, this.canvas.width, this.canvas.height);
-
-    // Create a new image element from the cropped canvas for future transformations
-    const croppedImage = new Image();
-    croppedImage.onload = () => {
+    try {
+      const croppedImage = await this.loadCanvasImage(croppedCanvas);
+      this.currentImageElement = croppedImage;
+      this.canvas.width = cropRect.width;
+      this.canvas.height = cropRect.height;
+      this.ctx.drawImage(croppedImage, 0, 0);
+      this.originalImageData = this.ctx.getImageData(0, 0, this.canvas.width, this.canvas.height);
+      this.resetTransformations();
+      this.cropSession = null;
+      this.closeCropPanel();
       this.zoomToFit();
-    };
-    croppedImage.src = this.canvas.toDataURL();
-    this.currentImageElement = croppedImage;
-
-    if (croppedImage.complete) {
-      this.zoomToFit();
+      this.editor.markAsModified();
+    } catch (error) {
+      console.error('Failed to apply crop:', error);
+      this.cropMode = true;
+      this.selectionRect = cropRect;
+      this.editor.showToast('Failed to apply crop. Please try again.', 'error');
+      this.redrawCropPreview();
     }
+  }
 
-    this.canvas.style.cursor = 'crosshair';
+  loadCanvasImage(canvas) {
+    return new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error('Unable to apply crop'));
+      image.src = canvas.toDataURL('image/png');
+    });
+  }
 
-    // Mark as modified
-    this.editor.markAsModified();
+  closeCropPanel() {
+    this.closeOperationPanel('crop-panel');
+    this.hideSelectionControls();
+    this.canvas.style.cursor = 'default';
+    this.editor.updateSaveButton();
+    requestAnimationFrame(() => this.updateCanvasScale());
+  }
+
+  redrawCropPreview(includeSelection = true) {
+    if (!this.cropMode) return;
+    if (!includeSelection) {
+      const selectionRect = this.selectionRect;
+      this.selectionRect = null;
+      this.applyTransformations();
+      this.selectionRect = selectionRect;
+      return;
+    }
+    this.applyTransformations();
+  }
+
+  setCropControlValues() {
+    const aspectSelect = document.getElementById('crop-aspect-ratio');
+    const straightenSlider = document.getElementById('crop-straighten-slider');
+    const straightenValue = document.getElementById('crop-straighten-value');
+    const angleValue = document.getElementById('crop-angle-value');
+    const overlaySelect = document.getElementById('crop-overlay-select');
+    if (aspectSelect) aspectSelect.value = 'custom';
+    if (straightenSlider) straightenSlider.value = '0';
+    if (straightenValue) straightenValue.textContent = '0.0°';
+    if (angleValue) angleValue.textContent = `${Math.round(this.transformations.rotation)}°`;
+    if (overlaySelect) overlaySelect.value = this.cropOverlay;
+  }
+
+  updateCropDimensionInputs() {
+    if (!this.selectionRect) return;
+    const widthInput = document.getElementById('crop-width-input');
+    const heightInput = document.getElementById('crop-height-input');
+    if (widthInput) widthInput.value = Math.round(this.selectionRect.width);
+    if (heightInput) heightInput.value = Math.round(this.selectionRect.height);
+  }
+
+  applyCropAspectToSelection() {
+    if (!this.selectionRect || !this.cropAspectRatio) return;
+    const r = this.selectionRect;
+    if (r.width / r.height > this.cropAspectRatio) {
+      r.width = r.height * this.cropAspectRatio;
+    } else {
+      r.height = r.width / this.cropAspectRatio;
+    }
+    this.constrainSelectionToCanvas();
+  }
+
+  constrainSelectionToCanvas() {
+    if (!this.selectionRect) return;
+    const r = this.selectionRect;
+    const scale = Math.min(1, this.canvas.width / r.width, this.canvas.height / r.height);
+    r.width *= scale;
+    r.height *= scale;
+    r.x = Math.max(0, Math.min(r.x, this.canvas.width - r.width));
+    r.y = Math.max(0, Math.min(r.y, this.canvas.height - r.height));
+  }
+
+  getHandleSize() {
+    const rect = this.canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return this.HANDLE_SIZE;
+    return this.HANDLE_SIZE * (this.canvas.width / rect.width);
+  }
+
+  normalizeRotation(degrees) {
+    const normalized = degrees % 360;
+    return normalized < 0 ? normalized + 360 : normalized;
+  }
+
+  cloneTransformations() {
+    return {
+      ...this.transformations,
+      levels: { ...this.transformations.levels }
+    };
   }
 
   /**
@@ -1125,18 +1516,16 @@ class ImageViewerManager {
     const panel = document.getElementById('adjustments-panel');
     if (panel) {
       const isVisible = panel.style.display !== 'none';
-      panel.style.display = isVisible ? 'none' : 'block';
-
-      const adjustmentsBtn = document.getElementById('adjustments-btn');
-      if (adjustmentsBtn) {
-        if (isVisible) {
-          adjustmentsBtn.classList.remove('active');
-        } else {
-          adjustmentsBtn.classList.add('active');
-          // Update histogram when opening panel
-          this.updateHistogram();
-        }
+      if (!isVisible && this.cropMode) {
+        this.cancelCrop();
       }
+      if (isVisible) {
+        this.closeOperationPanel('adjustments-panel');
+      } else {
+        this.openOperationPanel('adjustments-panel', 'adjustments-btn');
+        this.updateHistogram();
+      }
+      requestAnimationFrame(() => this.updateCanvasScale());
     }
   }
 
@@ -1297,7 +1686,12 @@ class ImageViewerManager {
     if (!this.savedOriginalImageData) return;
 
     if (confirm('Are you sure you want to reset all changes to the original saved file?')) {
+      if (this.cropMode) {
+        this.cancelCrop();
+      }
+
       // Restore from the saved original (never modified)
+      this.currentImageElement = this.savedOriginalImageElement;
       this.canvas.width = this.savedOriginalImageData.width;
       this.canvas.height = this.savedOriginalImageData.height;
       this.ctx.putImageData(this.savedOriginalImageData, 0, 0);
@@ -1361,11 +1755,19 @@ class ImageViewerManager {
   clear() {
     this.currentImage = null;
     this.currentImageElement = null;
+    this.savedOriginalImageElement = null;
+    this.savedOriginalImageData = null;
+    this.originalImageData = null;
     this.resetTransformations();
 
     const titleElement = document.getElementById('image-viewer-title');
     if (titleElement) {
       titleElement.textContent = 'Select an Image';
+      titleElement.removeAttribute('title');
+    }
+    const fileSizeElement = document.getElementById('image-viewer-file-size');
+    if (fileSizeElement) {
+      fileSizeElement.textContent = '';
     }
 
     const noImageDiv = document.querySelector('#image-viewer-content .no-image-selected');
@@ -1429,8 +1831,41 @@ class ImageViewerManager {
   enableTools() {
     const toolButtons = document.querySelectorAll('#image-tools .tool-btn');
     toolButtons.forEach(btn => {
-      btn.disabled = false;
+      btn.disabled = btn.id === 'save-image-btn' ? !this.editor.modified : false;
     });
+    this.editor.updateSaveButton();
+  }
+
+  toFocalValue(value, fallback) {
+    const number = Number.parseFloat(value);
+    if (!Number.isFinite(number)) return fallback;
+    return Math.max(0, Math.min(100, number));
+  }
+
+  setFocalPoint(x, y, custom = true) {
+    this.focalPointX = this.toFocalValue(x, 50);
+    this.focalPointY = this.toFocalValue(y, 50);
+    this.hasCustomFocalPoint = custom;
+    const marker = document.getElementById('focal-point-marker');
+    if (marker) {
+      marker.style.left = `${this.focalPointX}%`;
+      marker.style.top = `${this.focalPointY}%`;
+      marker.dataset.custom = custom ? 'true' : 'false';
+    }
+  }
+
+  toggleFocalPointMode(force) {
+    this.focalPointMode = typeof force === 'boolean' ? force : !this.focalPointMode;
+    this.clearSelection();
+    this.canvas.style.cursor = this.focalPointMode ? 'crosshair' : 'default';
+    const focalPointBtn = document.getElementById('focal-point-btn');
+    if (focalPointBtn) {
+      focalPointBtn.classList.toggle('active', this.focalPointMode);
+      focalPointBtn.setAttribute('aria-pressed', this.focalPointMode ? 'true' : 'false');
+    }
+    if (this.focalPointMode && !this.hasCustomFocalPoint) {
+      this.editor.imageProperties.setFocalPoint(this.focalPointX, this.focalPointY);
+    }
   }
 
   /**
@@ -1443,7 +1878,7 @@ class ImageViewerManager {
     }
 
     // Confirm action
-    if (!confirm('Create a thumbnail (240x240 max) for this image? This will replace any existing thumbnail.')) {
+    if (!confirm('Create a thumbnail (240x240 max) for this image? This will replace any existing thumbnail and will be used when displaying the image in previews.')) {
       return;
     }
 
@@ -1585,7 +2020,7 @@ class ImageViewerManager {
    * Update canvas scale based on zoom level
    */
   updateCanvasScale() {
-    if (!this.canvas || !this.canvasContainer) return;
+    if (!this.canvas || !this.canvasContainer || !this.canvas.width || !this.canvas.height) return;
 
     console.log("Updating canvas scale, zoom level:", this.zoomLevel);
 
@@ -1601,8 +2036,8 @@ class ImageViewerManager {
     const containerHeight = this.canvasContainer.clientHeight - 20;
 
     // Calculate scale to fit in container
-    const maxScaleX = containerWidth / this.currentImageElement.width;
-    const maxScaleY = containerHeight / this.currentImageElement.height;
+    const maxScaleX = containerWidth / this.canvas.width;
+    const maxScaleY = containerHeight / this.canvas.height;
     const maxScale = Math.min(maxScaleX, maxScaleY, 1); // Don't exceed container
 
     // Apply zoom level
@@ -1610,32 +2045,39 @@ class ImageViewerManager {
 
     this.canvas.style.maxWidth = 'none';
     this.canvas.style.maxHeight = 'none';
-    this.canvas.style.width = (this.currentImageElement.width * finalScale) + 'px';
-    this.canvas.style.height = (this.currentImageElement.height * finalScale) + 'px';
+    this.canvas.style.width = (this.canvas.width * finalScale) + 'px';
+    this.canvas.style.height = (this.canvas.height * finalScale) + 'px';
   }
 
   /**
    * Show the scale down dialog
    */
   showScaleDownDialog() {
+    const panel = document.getElementById('scale-down-panel');
+    if (panel && panel.style.display !== 'none') {
+      this.closeOperationPanel('scale-down-panel');
+      return;
+    }
+
     if (!this.currentImage) {
       alert('No image loaded');
       return;
     }
 
+    if (this.cropMode) {
+      this.cancelCrop();
+    }
+    this.openOperationPanel('scale-down-panel', 'scale-down-btn');
+
     // Reset slider
     const slider = document.getElementById('scale-percentage');
     if (slider) {
       slider.value = 50;
-      document.getElementById('scale-percentage-display').textContent = '50';
+      document.getElementById('scale-percentage-display').textContent = '50%';
     }
 
     // Update preview
     this.updateScaleDownPreview();
-
-    // Open modal using Foundation
-    const modal = new Foundation.Reveal($('#scale-down-modal'));
-    modal.open();
   }
 
   /**
@@ -1652,11 +2094,20 @@ class ImageViewerManager {
     const newWidth = Math.round(originalWidth * percentage / 100);
     const newHeight = Math.round(originalHeight * percentage / 100);
 
+    const originalElement = document.getElementById('scale-original-dimensions');
+    if (originalElement) {
+      originalElement.textContent = `${originalWidth} × ${originalHeight}`;
+    }
+
     // Update preview text
     const previewElement = document.getElementById('scale-result-dimensions');
     if (previewElement) {
-      previewElement.textContent = `${originalWidth}x${originalHeight} → ${newWidth}x${newHeight}`;
+      previewElement.textContent = `${newWidth} × ${newHeight}`;
     }
+
+    document.querySelectorAll('[data-scale-percentage]').forEach(button => {
+      button.classList.toggle('active', Number.parseInt(button.dataset.scalePercentage, 10) === percentage);
+    });
   }
 
   /**
@@ -1678,6 +2129,10 @@ class ImageViewerManager {
 
     if (percentage < 10) {
       alert('Scale percentage must be at least 10%');
+      return;
+    }
+
+    if (!confirm('Scale this image now? This will create a new version immediately.')) {
       return;
     }
 
@@ -1717,8 +2172,7 @@ class ImageViewerManager {
       // Show success message
       this.editor.showToast(`Image scaled down successfully to ${percentage}%!`, 'success');
 
-      // Close modal using Foundation event trigger
-      $('#scale-down-modal').trigger('close.zf.trigger');
+      this.closeOperationPanel('scale-down-panel');
 
       // Reload the image to show scaled version
       await this.loadImage(this.currentImage.id);
@@ -1734,7 +2188,7 @@ class ImageViewerManager {
       const applyBtn = document.getElementById('apply-scale-btn');
       if (applyBtn) {
         applyBtn.disabled = false;
-        applyBtn.innerHTML = 'Apply Scale';
+        applyBtn.innerHTML = 'Scale Image';
       }
     }
   }

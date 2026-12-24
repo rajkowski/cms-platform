@@ -92,7 +92,13 @@ public class ScaleDownImageCommand {
 
       // Generate a new unique filename for the scaled image
       File scaledImageFile = FileSystemCommand.generateTempFile(FileModulesConstants.IMAGES, image.getModifiedBy(), fileType);
-      String newFileServerPath = FileModulesConstants.IMAGES + scaledImageFile.getName();
+      File fileServerRoot = FileSystemCommand.getFileServerRootPath();
+      if (fileServerRoot == null) {
+        throw new DataException("The image file storage location is not configured");
+      }
+      String newFileServerPath = fileServerRoot.toPath().toAbsolutePath().normalize()
+          .relativize(scaledImageFile.toPath().toAbsolutePath().normalize())
+          .toString();
 
       // Use shared utility to scale and write the image
       ImageScalingUtility.scaleAndWriteImage(

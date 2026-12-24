@@ -94,6 +94,7 @@ public class ImageLibraryAjax extends GenericJsonService {
       sb.append("\"height\":").append(image.getHeight()).append(",");
       sb.append("\"fileLength\":").append(image.getFileLength()).append(",");
       sb.append("\"fileType\":\"").append(JsonCommand.toJson(StringUtils.defaultString(image.getFileType()))).append("\",");
+      sb.append("\"focalPointPosition\":\"").append(JsonCommand.toJson(image.getFocalPointPosition())).append("\",");
 
       // Include thumbnail information if available
       sb.append("\"hasThumbnail\":").append(image.hasThumbnail()).append(",");

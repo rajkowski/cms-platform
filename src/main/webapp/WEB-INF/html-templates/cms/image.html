@@ -1,5 +1,7 @@
 <!--/* CMS Platform Template, 2026 */-->
-<figure th:if="${not #strings.isEmpty(image)}" class="platform-image" th:classappend="${classData}">
+<figure th:if="${not #strings.isEmpty(image)}" class="platform-image" th:classappend="${classData}"
+        th:data-display="${display}"
+        th:style="${'--image-object-position: ' + imageFocalPoint + ';' + (aspectRatio == 'auto' ? '' : ' --image-aspect-ratio: ' + aspectRatio + ';')}">
   <a th:if="${not #strings.isEmpty(link)}" th:href="${link}">
     <img th:src="${image}" th:alt="${alt}" loading="lazy">
   </a>

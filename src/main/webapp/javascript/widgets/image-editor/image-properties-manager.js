@@ -12,6 +12,8 @@ class ImagePropertiesManager {
     this.currentImage = null;
     this.versions = [];
     this.selectedVersionId = null;
+    this.modified = false;
+    this.savedFormData = null;
   }
 
   /**
@@ -31,14 +33,6 @@ class ImagePropertiesManager {
     if (form) {
       form.addEventListener('input', () => {
         this.onMetadataChanged();
-      });
-    }
-
-    // Save metadata button
-    const saveMetadataBtn = document.getElementById('save-metadata-btn');
-    if (saveMetadataBtn) {
-      saveMetadataBtn.addEventListener('click', () => {
-        this.saveMetadata();
       });
     }
 
@@ -64,6 +58,32 @@ class ImagePropertiesManager {
       uploadVersionBtn.addEventListener('click', () => {
         this.uploadNewVersion();
       });
+    }
+
+    const focalPointToggle = document.getElementById('use-custom-focal-point');
+    if (focalPointToggle) {
+      focalPointToggle.addEventListener('change', () => {
+        if (focalPointToggle.checked) {
+          this.setFocalPoint(
+            this.toFocalValue(document.getElementById('image-focal-point-x')?.value, 50),
+            this.toFocalValue(document.getElementById('image-focal-point-y')?.value, 50)
+          );
+        } else {
+          this.clearCustomFocalPoint();
+        }
+      });
+    }
+
+    const chooseFocalPointBtn = document.getElementById('choose-focal-point-btn');
+    if (chooseFocalPointBtn) {
+      chooseFocalPointBtn.addEventListener('click', () => {
+        this.editor.imageViewer.toggleFocalPointMode(true);
+      });
+    }
+
+    const resetFocalPointBtn = document.getElementById('reset-focal-point-btn');
+    if (resetFocalPointBtn) {
+      resetFocalPointBtn.addEventListener('click', () => this.setFocalPoint(50, 50));
     }
 
     const versionsList = document.getElementById('versions-list');
@@ -143,6 +163,17 @@ class ImagePropertiesManager {
     this.setFieldValue('image-filename', imageData.filename || '');
     this.setFieldValue('image-alt-text', imageData.altText || '');
     this.setFieldValue('image-description', imageData.description || '');
+    this.setFocalPoint(
+      this.toFocalValue(imageData.focalPointX, 50),
+      this.toFocalValue(imageData.focalPointY, 50),
+      !!imageData.hasFocalPoint,
+      false
+    );
+    const previewUrl = `${this.editor.config.contextPath}${imageData.url}`;
+    document.querySelectorAll('#focal-point-previews img').forEach(image => {
+      image.src = previewUrl;
+      image.alt = imageData.altText || imageData.title || '';
+    });
 
     // Display read-only URL with link
     const urlLink = document.getElementById('image-url');
@@ -181,9 +212,9 @@ class ImagePropertiesManager {
     if (versionsNoImage) versionsNoImage.classList.add('hidden');
     if (versionsContainer) versionsContainer.classList.remove('hidden');
 
-    // Disable save button initially
-    const saveBtn = document.getElementById('save-metadata-btn');
-    if (saveBtn) saveBtn.disabled = true;
+    this.savedFormData = this.getFormData();
+    this.modified = false;
+    this.updateSaveButton();
   }
 
   /**
@@ -193,6 +224,8 @@ class ImagePropertiesManager {
     this.currentImage = null;
     this.versions = [];
     this.selectedVersionId = null;
+    this.savedFormData = null;
+    this.clearModified();
 
     const noImageDiv = document.querySelector('#properties-tab-content .no-image-selected');
     const form = document.getElementById('image-metadata-form');
@@ -229,8 +262,47 @@ class ImagePropertiesManager {
       title: this.getFieldValue('image-title'),
       filename: this.getFieldValue('image-filename'),
       altText: this.getFieldValue('image-alt-text'),
-      description: this.getFieldValue('image-description')
+      description: this.getFieldValue('image-description'),
+      focalPointX: document.getElementById('use-custom-focal-point')?.checked
+        ? this.toFocalValue(document.getElementById('image-focal-point-x')?.value, 50)
+        : null,
+      focalPointY: document.getElementById('use-custom-focal-point')?.checked
+        ? this.toFocalValue(document.getElementById('image-focal-point-y')?.value, 50)
+        : null
     };
+  }
+
+  toFocalValue(value, fallback) {
+    const number = Number.parseFloat(value);
+    if (!Number.isFinite(number)) return fallback;
+    return Math.max(0, Math.min(100, number));
+  }
+
+  setFocalPoint(x, y, custom = true, markChanged = true) {
+    const focalX = this.toFocalValue(x, 50);
+    const focalY = this.toFocalValue(y, 50);
+    const checkbox = document.getElementById('use-custom-focal-point');
+    if (checkbox) checkbox.checked = custom;
+    this.setFieldValue('image-focal-point-x', focalX.toFixed(2));
+    this.setFieldValue('image-focal-point-y', focalY.toFixed(2));
+    this.setTextContent('focal-point-value', `${focalX.toFixed(0)}% × ${focalY.toFixed(0)}%`);
+
+    const position = `${focalX}% ${focalY}%`;
+    document.querySelectorAll('#focal-point-previews img').forEach(image => {
+      image.style.objectPosition = position;
+    });
+    this.editor.imageViewer.setFocalPoint(focalX, focalY, custom);
+    if (this.currentImage) {
+      this.currentImage.hasFocalPoint = custom;
+      this.currentImage.focalPointX = custom ? focalX : null;
+      this.currentImage.focalPointY = custom ? focalY : null;
+      this.currentImage.focalPointPosition = position;
+    }
+    if (markChanged) this.onMetadataChanged();
+  }
+
+  clearCustomFocalPoint() {
+    this.setFocalPoint(50, 50, false);
   }
 
   /**
@@ -316,30 +388,21 @@ class ImagePropertiesManager {
    * Handle metadata field changes
    */
   onMetadataChanged() {
-    const saveBtn = document.getElementById('save-metadata-btn');
-    if (saveBtn) {
-      saveBtn.disabled = false;
-    }
+    this.modified = !this.savedFormData ||
+      JSON.stringify(this.getFormData()) !== JSON.stringify(this.savedFormData);
+    this.updateSaveButton();
   }
 
   /**
    * Save metadata (title, alt text, description)
    */
-  async saveMetadata() {
+  async saveMetadata(showToast = true) {
     if (!this.currentImage || !this.currentImage.id) {
       alert('No image selected');
-      return;
+      return false;
     }
-
-    const saveBtn = document.getElementById('save-metadata-btn');
-    const originalText = saveBtn ? saveBtn.innerHTML : '';
     
     try {
-      if (saveBtn) {
-        saveBtn.disabled = true;
-        saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
-      }
-
       const formData = this.getFormData();
       
       const params = new URLSearchParams();
@@ -349,6 +412,10 @@ class ImagePropertiesManager {
       params.append('filename', formData.filename || '');
       params.append('altText', formData.altText || '');
       params.append('description', formData.description || '');
+      if (formData.focalPointX !== null && formData.focalPointY !== null) {
+        params.append('focalPointX', formData.focalPointX);
+        params.append('focalPointY', formData.focalPointY);
+      }
       
       const response = await fetch(`${this.editor.config.apiBaseUrl}/imageMetadata`, {
         method: 'POST',
@@ -369,21 +436,38 @@ class ImagePropertiesManager {
         throw new Error(result.error);
       }
 
-      this.showToast('Properties saved successfully!', 'success');
-      
-      // Keep the save button disabled until next change
-      if (saveBtn) {
-        saveBtn.disabled = true;
+      if (showToast) {
+        this.showToast('Properties saved successfully!', 'success');
       }
+      this.currentImage = {
+        ...this.currentImage,
+        ...formData,
+        hasFocalPoint: formData.focalPointX !== null
+      };
+      this.savedFormData = formData;
+      this.clearModified();
+      return true;
 
     } catch (error) {
       console.error('Error saving metadata:', error);
       alert('Failed to save properties: ' + error.message);
+      return false;
     } finally {
-      if (saveBtn) {
-        saveBtn.innerHTML = originalText;
-      }
+      this.updateSaveButton();
     }
+  }
+
+  hasUnsavedChanges() {
+    return this.modified;
+  }
+
+  clearModified() {
+    this.modified = false;
+    this.updateSaveButton();
+  }
+
+  updateSaveButton() {
+    this.editor.updateSaveButton();
   }
 
   /**

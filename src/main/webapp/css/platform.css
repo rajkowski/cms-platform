@@ -1315,6 +1315,34 @@ ul.pagination li.pagination-next a:hover {
   object-fit: cover;
 }
 
+.platform-image {
+  --image-object-position: 50% 50%;
+}
+
+.platform-image img {
+  object-position: var(--image-object-position);
+}
+
+.platform-image[data-display="cover"] > img,
+.platform-image[data-display="cover"] > a > img,
+.platform-image[data-display="contain"] > img,
+.platform-image[data-display="contain"] > a > img {
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--image-aspect-ratio, auto);
+  object-position: var(--image-object-position);
+}
+
+.platform-image[data-display="cover"] > img,
+.platform-image[data-display="cover"] > a > img {
+  object-fit: cover;
+}
+
+.platform-image[data-display="contain"] > img,
+.platform-image[data-display="contain"] > a > img {
+  object-fit: contain;
+}
+
 .platform-blog-list-container .platform-blog-body p {
   margin-bottom: 1rem;
 }
