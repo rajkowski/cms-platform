@@ -84,6 +84,18 @@ public class HeaderSiteToolsWidget extends HeaderActionsMenuWidget {
     context.getRequest().setAttribute("headerSiteToolsId", context.getUniqueId() + "-site-tools");
     context.getRequest().setAttribute("headerSiteToolsSections", sections);
     context.getRequest().setAttribute("headerSiteToolsSeoAttention", needsSeoAttention);
+    if (Boolean.parseBoolean(context.getPreferences().getOrDefault("showWorkspaces", "false"))) {
+      HeaderWorkspaceMenu.Data workspaceData = HeaderWorkspaceMenu.load(context);
+      if (workspaceData != null) {
+        context.getRequest().setAttribute("headerSiteToolsShowWorkspaces", true);
+        context.getRequest().setAttribute("headerSiteToolsWorkspacesId", context.getUniqueId() + "-workspaces");
+        context.getRequest().setAttribute("headerSiteToolsWorkspaceDefaultUrl", workspaceData.defaultWorkspaceUrl());
+        context.getRequest().setAttribute("headerSiteToolsWorkspaces", workspaceData.workspaces());
+        context.getRequest().setAttribute("headerSiteToolsCurrentWorkspaceId", workspaceData.currentWorkspaceId());
+        context.getRequest().setAttribute("headerSiteToolsCurrentWorkspaceName", workspaceData.currentWorkspaceName());
+        context.getRequest().setAttribute("headerSiteToolsWorkspaceLaunchBase", workspaceData.launchBase());
+      }
+    }
   }
 
   private static boolean needsSeoAttention(WidgetContext context) {

@@ -22,11 +22,7 @@ import com.simisinc.platform.application.cms.FontCommand;
 import com.simisinc.platform.presentation.controller.RequestConstants;
 import com.simisinc.platform.presentation.controller.WidgetContext;
 import com.simisinc.platform.presentation.widgets.GenericWidget;
-import com.zeroio.platform.application.cms.WorkspaceResolutionCommand;
-import com.zeroio.platform.application.login.WorkspaceCoordinatorCommand;
 import com.zeroio.platform.domain.model.tenant.Workspace;
-import com.zeroio.platform.domain.model.tenant.WorkspaceContext;
-import com.zeroio.platform.infrastructure.database.WorkspaceContextManager;
 
 public class HeaderControlWidget extends GenericWidget {
 
@@ -131,34 +127,18 @@ public class HeaderControlWidget extends GenericWidget {
 
   // Workspace controls require a logged-in user and a valid list of accessible workspaces in the current context.
   private static ControlConfig buildWorkspaceConfig(WidgetContext context) {
-    if (!context.getUserSession().isLoggedIn()) {
+    HeaderWorkspaceMenu.Data workspaceData = HeaderWorkspaceMenu.load(context);
+    if (workspaceData == null) {
       return null;
     }
 
-    WorkspaceContext workspaceContext = WorkspaceContextManager.getCurrentContext();
-    List<Workspace> workspaces = WorkspaceCoordinatorCommand.findAuthorizedWorkspaces(context.getUserSession());
-    if (workspaces == null || workspaces.isEmpty()) {
-      return null;
-    }
-
-    String defaultWorkspaceUrl = WorkspaceResolutionCommand.getDefaultWorkspaceUrl();
-    String launchBase = workspaceContext != null && defaultWorkspaceUrl != null ? defaultWorkspaceUrl : "";
-
-    String currentWorkspaceName = workspaceContext == null ? "Home" : "Current Workspace";
-    if (workspaceContext != null) {
-      for (Workspace workspace : workspaces) {
-        if (workspace.getId() == workspaceContext.workspaceId()) {
-          currentWorkspaceName = workspace.getName();
-          break;
-        }
-      }
-    }
-    context.getRequest().setAttribute("headerControlCurrentWorkspaceName", currentWorkspaceName);
+    context.getRequest().setAttribute("headerControlCurrentWorkspaceName", workspaceData.currentWorkspaceName());
 
     return new ControlConfig(
         "Workspaces",
         "fa-cubes",
-        new WorkspaceData(defaultWorkspaceUrl, workspaces, workspaceContext != null ? workspaceContext.workspaceId() : -1L, launchBase));
+        new WorkspaceData(workspaceData.defaultWorkspaceUrl(), workspaceData.workspaces(),
+            workspaceData.currentWorkspaceId(), workspaceData.launchBase()));
   }
 
   private record ControlConfig(String label, String icon, String askAiControlType, String link, WorkspaceData workspaceData) {

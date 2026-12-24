@@ -24,6 +24,33 @@
     <div class="admin-menu-heading">
       <span class="admin-menu-heading-title"><c:out value="${headerSiteToolsTitle}" /></span>
       <span class="admin-menu-heading-description">Manage this site</span>
+      <c:if test="${headerSiteToolsShowWorkspaces}">
+        <details class="admin-workspaces-menu">
+          <summary class="admin-workspaces-trigger" aria-controls="<c:out value='${headerSiteToolsWorkspacesId}'/>" title="Switch workspace. Current: <c:out value='${headerSiteToolsCurrentWorkspaceName}'/>">
+            <i class="${font:fas()} fa-cubes" aria-hidden="true"></i>
+            <span>Workspaces</span>
+            <i class="${font:fas()} fa-chevron-right admin-workspaces-chevron" aria-hidden="true"></i>
+          </summary>
+          <div class="user-menu-dropdown header-menu-dropdown admin-workspaces-dropdown" id="<c:out value='${headerSiteToolsWorkspacesId}'/>">
+            <div class="user-menu-section">
+              <a class="user-menu-item" href="<c:out value='${headerSiteToolsWorkspaceDefaultUrl}'/>" title="Go to Home"<c:if test="${headerSiteToolsCurrentWorkspaceId lt 0}"> aria-current="true"</c:if>>
+                <i class="${font:fas()} ${headerSiteToolsCurrentWorkspaceId lt 0 ? 'fa-check' : 'fa-home'}" aria-hidden="true"></i>
+                <span class="user-menu-item-content"><span class="user-menu-item-label">Home</span><span class="user-menu-item-desc">Main site</span></span>
+              </a>
+            </div>
+            <div class="user-menu-section">
+              <div class="user-menu-section-title">Your Workspaces</div>
+              <c:forEach items="${headerSiteToolsWorkspaces}" var="workspace">
+                <c:set var="isCurrentWorkspace" value="${workspace.id eq headerSiteToolsCurrentWorkspaceId}" />
+                <a class="user-menu-item" href="<c:out value='${headerSiteToolsWorkspaceLaunchBase}'/>/workspace-launch?workspace=${workspace.uniqueId}"<c:if test="${isCurrentWorkspace}"> aria-current="true"</c:if>>
+                  <i class="${font:fas()} ${isCurrentWorkspace ? 'fa-check' : 'fa-cube'}" aria-hidden="true"></i>
+                  <span class="user-menu-item-content"><span class="user-menu-item-label"><c:out value="${workspace.name}" /></span><c:if test="${isCurrentWorkspace}"><span class="user-menu-item-desc">Current workspace</span></c:if></span>
+                </a>
+              </c:forEach>
+            </div>
+          </div>
+        </details>
+      </c:if>
     </div>
     <c:forEach items="${headerSiteToolsSections}" var="group">
       <div class="user-menu-section">

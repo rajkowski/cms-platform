@@ -41,6 +41,11 @@ import com.simisinc.platform.domain.model.User;
 import com.simisinc.platform.domain.model.cms.WebPage;
 import com.simisinc.platform.presentation.controller.PageRenderInfo;
 import com.simisinc.platform.presentation.controller.RequestConstants;
+import com.zeroio.platform.application.cms.WorkspaceResolutionCommand;
+import com.zeroio.platform.application.login.WorkspaceCoordinatorCommand;
+import com.zeroio.platform.domain.model.tenant.Workspace;
+import com.zeroio.platform.domain.model.tenant.WorkspaceContext;
+import com.zeroio.platform.infrastructure.database.WorkspaceContextManager;
 
 class HeaderAccountMenuWidgetTest extends WidgetBase {
 
@@ -226,6 +231,52 @@ class HeaderAccountMenuWidgetTest extends WidgetBase {
         "<widget name='headerSiteTools'><links><link action='setup' name='Disabled' enabled='false' section='tools' sectionLabel='Tools'/><link action='setup' name='Restricted' group='missing'/></links></widget>");
     new HeaderSiteToolsWidget().execute(widgetContext);
     assertNull(widgetContext.getJsp());
+  }
+
+  @Test
+  void showWorkspacesAddsTheWorkspaceSubmenuData() {
+    admin();
+    Workspace workspace = new Workspace();
+    workspace.setId(8L);
+    workspace.setUniqueId("team");
+    workspace.setName("Team");
+    addPreferencesFromWidgetXml(widgetContext,
+        "<widget name='headerSiteTools'><showWorkspaces>true</showWorkspaces><links><link action='setup' name='Setup'/></links></widget>");
+
+    try (var coordinator = mockStatic(WorkspaceCoordinatorCommand.class);
+        var resolution = mockStatic(WorkspaceResolutionCommand.class);
+        var workspaceContext = mockStatic(WorkspaceContextManager.class)) {
+      coordinator.when(() -> WorkspaceCoordinatorCommand.findAuthorizedWorkspaces(widgetContext.getUserSession()))
+          .thenReturn(List.of(workspace));
+      resolution.when(WorkspaceResolutionCommand::getDefaultWorkspaceUrl).thenReturn("https://example.com");
+      workspaceContext.when(WorkspaceContextManager::getCurrentContext)
+          .thenReturn(new WorkspaceContext(8L, "team.example.com", "/team"));
+
+      new HeaderSiteToolsWidget().execute(widgetContext);
+    }
+
+    assertTrue((Boolean) pageRequest.getAttribute("headerSiteToolsShowWorkspaces"));
+    assertEquals(List.of(workspace), pageRequest.getAttribute("headerSiteToolsWorkspaces"));
+    assertEquals(8L, pageRequest.getAttribute("headerSiteToolsCurrentWorkspaceId"));
+    assertEquals("Team", pageRequest.getAttribute("headerSiteToolsCurrentWorkspaceName"));
+  }
+
+  @Test
+  void workspaceSubmenuIsOptInAndRequiresAnAuthorizedWorkspace() {
+    admin();
+    addPreferencesFromWidgetXml(widgetContext,
+        "<widget name='headerSiteTools'><links><link action='setup' name='Setup'/></links></widget>");
+    new HeaderSiteToolsWidget().execute(widgetContext);
+    assertNull(pageRequest.getAttribute("headerSiteToolsShowWorkspaces"));
+
+    addPreferencesFromWidgetXml(widgetContext,
+        "<widget name='headerSiteTools'><showWorkspaces>true</showWorkspaces><links><link action='setup' name='Setup'/></links></widget>");
+    try (var coordinator = mockStatic(WorkspaceCoordinatorCommand.class)) {
+      coordinator.when(() -> WorkspaceCoordinatorCommand.findAuthorizedWorkspaces(widgetContext.getUserSession()))
+          .thenReturn(List.of());
+      new HeaderSiteToolsWidget().execute(widgetContext);
+    }
+    assertNull(pageRequest.getAttribute("headerSiteToolsShowWorkspaces"));
   }
 
   @Test

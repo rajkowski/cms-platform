@@ -141,7 +141,24 @@
 
 .editor-workspace-item i {
   width: 1rem;
+  flex: 0 0 1rem;
   text-align: center;
+}
+
+.editor-workspace-item-content {
+  min-width: 0;
+}
+
+.editor-workspace-item-label {
+  display: block;
+  font-weight: 500;
+}
+
+.editor-workspace-item-desc {
+  display: block;
+  margin-top: 0.125rem;
+  color: var(--editor-text-muted, #6c757d);
+  font-size: 0.75rem;
 }
 
 .editor-workspace-switcher-divider {

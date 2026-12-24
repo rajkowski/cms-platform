@@ -793,6 +793,66 @@ a.cart-item {
   font-weight: 400;
 }
 
+.admin-workspaces-menu {
+  position: relative;
+  width: 100%;
+  margin-top: 0.625rem;
+}
+
+.admin-workspaces-trigger {
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--header-border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dd-text, var(--header-text));
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  list-style: none;
+  text-align: left;
+}
+
+.admin-workspaces-trigger::-webkit-details-marker {
+  display: none;
+}
+
+.admin-workspaces-trigger:hover,
+.admin-workspaces-trigger:focus,
+.admin-workspaces-menu[open] .admin-workspaces-trigger {
+  background: var(--dd-hover-bg, var(--nav-hover-bg));
+}
+
+.admin-workspaces-chevron {
+  margin-left: auto;
+  font-size: 0.75rem;
+}
+
+.admin-workspaces-dropdown {
+  display: none;
+  top: 0;
+  right: auto;
+  left: calc(100% + 0.5rem);
+  z-index: 1002;
+  max-height: min(70vh, 32rem);
+  overflow-y: auto;
+}
+
+.header-admin-menu.open .admin-workspaces-menu:not([open]):not(:hover) .admin-workspaces-dropdown {
+  display: none;
+}
+
+.header-admin-menu.open .admin-workspaces-menu[open] .admin-workspaces-dropdown,
+.header-admin-menu.open .admin-workspaces-menu:hover .admin-workspaces-dropdown {
+  display: block;
+}
+
 .account-menu-identity {
   display: flex;
   min-width: 0;
@@ -1152,6 +1212,24 @@ a.cart-item {
 
   .admin-menu-dropdown {
     right: -3rem;
+  }
+
+  .admin-workspaces-dropdown {
+    position: static;
+    left: auto;
+    width: 100%;
+    min-width: 0;
+    max-height: 18rem;
+    margin-top: 0.5rem;
+    box-shadow: none;
+  }
+
+  .admin-workspaces-chevron {
+    transform: rotate(90deg);
+  }
+
+  .admin-workspaces-menu[open] .admin-workspaces-chevron {
+    transform: rotate(-90deg);
   }
 }
 

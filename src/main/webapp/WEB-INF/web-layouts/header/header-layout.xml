@@ -43,8 +43,9 @@
           </links>
         </widget>
         <widget name="cartMenu"></widget>
-        <widget name="headerControl" role="users"><type>workspaces</type></widget>
+        <!-- <widget name="headerControl" role="users"><type>workspaces</type></widget> -->
         <widget name="headerSiteTools">
+          <showWorkspaces>true</showWorkspaces>
           <links>
             <link action="pageInfo" section="page" sectionLabel="Page Tools" name="Page Info" icon="fa-info-circle" />
             <link action="pageAnalytics" section="page" sectionLabel="Page Tools" name="Page Analytics" icon="fa-chart-area" />
@@ -54,12 +55,11 @@
             <link action="hierarchy" section="content" sectionLabel="Content Tools" name="Site Navigation" icon="fa-sitemap" />
             <link action="instructions" section="admin" sectionLabel="Admin Tools" name="Instructions" icon="fa-circle-info" />
             <link action="siteAnalytics" section="admin" sectionLabel="Admin Tools" name="Site Analytics" icon="fa-chart-line" />
-            <link action="announcement" section="admin" sectionLabel="Admin Tools" name="Announcement" icon="fa-bullhorn" />
-            <link action="workspaces" section="admin" sectionLabel="Admin Tools" name="Workspaces" icon="fa-cubes" />
-            <link action="theme" section="admin" sectionLabel="Admin Tools" name="Theme" icon="fa-palette" />
-            <link action="siteCss" section="admin" sectionLabel="Admin Tools" name="Site CSS" icon="fa-brands fa-css" />
             <link action="users" section="admin" sectionLabel="Admin Tools" name="Users" icon="fa-users" />
+            <link action="announcement" section="admin" sectionLabel="Admin Tools" name="Announcement" icon="fa-bullhorn" />
+            <link action="theme" section="admin" sectionLabel="Admin Tools" name="Theme" icon="fa-palette" />
             <link action="settings" section="admin" sectionLabel="Admin Tools" name="Settings" icon="fa-sliders" />
+            <link action="siteCss" section="admin" sectionLabel="Admin Tools" name="Site CSS" icon="fa-brands fa-css" />
             <link action="setup" section="admin" sectionLabel="Admin Tools" name="Setup" icon="fa-cog" />
           </links>
         </widget>

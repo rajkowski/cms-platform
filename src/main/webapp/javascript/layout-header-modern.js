@@ -313,6 +313,7 @@
       menu.classList.toggle('open', open);
       const trigger = menu.querySelector('[data-header-account-trigger], [data-header-admin-trigger], [data-header-cart-trigger], [data-header-control="workspaces"]');
       if (trigger) trigger.setAttribute('aria-expanded', String(open));
+      if (!open) menu.querySelectorAll('details[open]').forEach(details => { details.open = false; });
     }
 
     function setExclusiveMenu(menu) {
