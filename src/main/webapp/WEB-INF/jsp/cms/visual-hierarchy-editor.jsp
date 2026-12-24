@@ -38,7 +38,7 @@
   <div id="editor-toolbar">
     <div class="titlebar-left">
       <a href="${ctx}/"><img src="${ctx}/images/favicon.png" alt="Logo" /></a>
-      <c:set var="editorName" value="Index" />
+      <c:set var="editorName" value="Navigation" />
       <c:set var="activeApp" value="hierarchy" />
       <%@include file="editor-app-switcher.jspf" %>
     </div>
