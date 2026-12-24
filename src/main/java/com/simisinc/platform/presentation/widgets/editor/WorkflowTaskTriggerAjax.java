@@ -26,7 +26,6 @@ import org.jobrunr.jobs.RecurringJob;
 import org.jobrunr.storage.RecurringJobsResult;
 import org.jobrunr.storage.StorageProvider;
 
-import com.github.rajkowski.database.DB;
 import com.simisinc.platform.application.json.JsonCommand;
 import com.simisinc.platform.infrastructure.scheduler.WorkflowEngineJob;
 import com.simisinc.platform.presentation.controller.JsonServiceContext;
@@ -97,7 +96,7 @@ public class WorkflowTaskTriggerAjax extends GenericJsonService {
       // Scope the manually triggered job to the current workspace tenant only
       for (JobParameter jobParameter : enqueuedJob.getJobDetails().getJobParameters()) {
         if (jobParameter.getObject() instanceof WorkflowEngineJob workflowEngineJob) {
-          workflowEngineJob.setTenantId(DB.getTenantId());
+          workflowEngineJob.captureCurrentTenantContext();
         }
       }
 

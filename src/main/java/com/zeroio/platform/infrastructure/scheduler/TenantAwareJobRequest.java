@@ -32,6 +32,15 @@ public abstract class TenantAwareJobRequest implements JobRequest {
   private String tenantId = null;
 
   protected TenantAwareJobRequest() {
+    captureCurrentTenantContext();
+  }
+
+  public void captureCurrentTenantContext() {
+    workspaceId = 0;
+    sourceHost = null;
+    fileRoot = null;
+    tenantId = null;
+
     WorkspaceContext workspaceContext = WorkspaceContextManager.getCurrentContext();
     if (workspaceContext != null) {
       workspaceId = workspaceContext.workspaceId();

@@ -25,6 +25,8 @@ import javax.sql.DataSource;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.jobrunr.jobs.JobParameter;
+import org.jobrunr.utils.mapper.jackson3.Jackson3JsonMapper;
 
 import com.github.rajkowski.database.DB;
 import com.github.rajkowski.database.TenantRegistry;
@@ -38,6 +40,8 @@ import com.zeroio.platform.domain.model.tenant.WorkspaceContext;
 import com.zeroio.platform.infrastructure.database.WorkspaceContextManager;
 import com.zeroio.platform.infrastructure.scheduler.cms.RefreshWebPageTextIndexJob;
 import com.zeroio.platform.infrastructure.scheduler.staticsite.MakeStaticSiteJob;
+
+import tools.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
 
 class TenantAwareJobRequestTest {
 
@@ -88,5 +92,55 @@ class TenantAwareJobRequestTest {
 
     assertNull(WorkspaceContextManager.getCurrentContext());
     assertNull(DB.getTenantId());
+  }
+
+  @Test
+  void preservesCapturedTenantWhenWorkflowJobIsSerialized() throws Exception {
+    TenantRegistry registry = new TenantRegistry();
+    registry.register("42", mock(DataSource.class));
+    DB.setTenantRegistry(registry);
+    WorkspaceContextManager.activate(42, "tenant.example.com", "/var/cms/tenant-42");
+    WorkflowEngineJob request = new WorkflowEngineJob(new TestEvent());
+
+    WorkspaceContextManager.clear();
+
+    Jackson3JsonMapper mapper = new Jackson3JsonMapper(
+        BasicPolymorphicTypeValidator.builder().allowIfSubType(Event.class));
+    String json = mapper.serialize(new JobParameter(request));
+    JobParameter restoredParameter = mapper.deserialize(json, JobParameter.class);
+    WorkflowEngineJob restored = (WorkflowEngineJob) restoredParameter.getObject();
+
+    assertEquals(42, restored.getWorkspaceId());
+    assertEquals("tenant.example.com", restored.getSourceHost());
+    assertEquals("/var/cms/tenant-42", restored.getFileRoot());
+    assertEquals("42", restored.getTenantId());
+  }
+
+  @Test
+  void refreshesAllTenantFieldsWhenARequestIsReused() {
+    TenantRegistry registry = new TenantRegistry();
+    registry.register("12", mock(DataSource.class));
+    registry.register("42", mock(DataSource.class));
+    DB.setTenantRegistry(registry);
+
+    WorkspaceContextManager.activate(12, "old.example.com", "/var/cms/tenant-12");
+    WorkflowEngineJob request = new WorkflowEngineJob(new TestEvent());
+    WorkspaceContextManager.clear();
+
+    WorkspaceContextManager.activate(42, "tenant.example.com", "/var/cms/tenant-42");
+    request.captureCurrentTenantContext();
+
+    assertEquals(42, request.getWorkspaceId());
+    assertEquals("tenant.example.com", request.getSourceHost());
+    assertEquals("/var/cms/tenant-42", request.getFileRoot());
+    assertEquals("42", request.getTenantId());
+  }
+
+  private static class TestEvent extends Event {
+
+    @Override
+    public String getDomainEventType() {
+      return "test-event";
+    }
   }
 }
