@@ -26,6 +26,7 @@ import static javax.servlet.http.HttpServletResponse.SC_UNAUTHORIZED;
 
 import java.io.IOException;
 import java.util.Enumeration;
+import java.util.List;
 import java.util.Map;
 
 import javax.servlet.Filter;
@@ -79,6 +80,7 @@ import com.simisinc.platform.infrastructure.persistence.login.UserLoginRepositor
 import com.zeroio.platform.application.cms.WorkspaceResolutionCommand;
 import com.zeroio.platform.application.login.WorkspaceCoordinatorCommand;
 import com.zeroio.platform.domain.model.tenant.Workspace;
+import com.zeroio.platform.domain.model.tenant.WorkspaceContext;
 import com.zeroio.platform.infrastructure.database.WorkspaceContextManager;
 import com.zeroio.platform.presentation.controller.RoleConstants;
 
@@ -608,16 +610,33 @@ public class WebRequestFilter implements Filter {
         LOG.debug("Handling workspace launch for user: " + userSession.getUserId());
         String targetWorkspaceUniqueId = request.getParameter("workspace");
         if (!userSession.isLoggedIn()) {
+          String launchResource = StringUtils.trimToNull(request.getParameter("resource"));
           String returnPage = PageServlet.WORKSPACE_LAUNCH_RESOURCE + "?workspace="
-              + UrlCommand.encodeUri(targetWorkspaceUniqueId);
+              + UrlCommand.encodeUri(targetWorkspaceUniqueId)
+              + (launchResource != null ? "&resource=" + UrlCommand.encodeUri(launchResource) : "");
           do302(servletResponse, "/login?returnPage=" + UrlCommand.encodeUri(returnPage));
           return;
         }
-        String redirect = WorkspaceCoordinatorCommand.prepareForLaunch(userSession, targetWorkspaceUniqueId);
+        String redirect = WorkspaceCoordinatorCommand.prepareForLaunch(userSession, targetWorkspaceUniqueId,
+            request.getParameter("resource"));
         if (StringUtils.isNotBlank(redirect)) {
           do302(servletResponse, redirect);
           return;
         }
+      }
+
+      // Handle visual editor workspace context and switcher availability
+      if (userSession.isLoggedIn() && resource.startsWith("/admin/visual-")) {
+        List<Workspace> workspaces = WorkspaceCoordinatorCommand.findAuthorizedWorkspaces(userSession);
+        WorkspaceContext workspaceContext = WorkspaceContextManager.getCurrentContext();
+        long currentWorkspaceId = workspaceContext != null ? workspaceContext.workspaceId() : -1L;
+        boolean hasOtherWorkspace = workspaces.stream().anyMatch(workspace -> workspace.getId() != currentWorkspaceId);
+        httpServletRequest.setAttribute("editorWorkspaceList", workspaces);
+        httpServletRequest.setAttribute("editorCurrentWorkspaceId", currentWorkspaceId);
+        httpServletRequest.setAttribute("editorWorkspaceLaunchBase",
+            workspaceContext != null ? WorkspaceResolutionCommand.getDefaultWorkspaceUrl() : "");
+        httpServletRequest.setAttribute("editorWorkspaceResource", resource);
+        httpServletRequest.setAttribute("editorWorkspaceSwitcherAvailable", hasOtherWorkspace);
       }
 
       // The user is fully initialized at this point
@@ -642,7 +661,9 @@ public class WebRequestFilter implements Filter {
     if (targetWorkspaceUniqueId == null) {
       return resource;
     }
-    return resource + "?workspace=" + UrlCommand.encodeUri(targetWorkspaceUniqueId);
+    String launchResource = StringUtils.trimToNull(request.getParameter("resource"));
+    return resource + "?workspace=" + UrlCommand.encodeUri(targetWorkspaceUniqueId)
+        + (launchResource != null ? "&resource=" + UrlCommand.encodeUri(launchResource) : "");
   }
 
   private static boolean allowsGuestAccess(String method, String resource) {

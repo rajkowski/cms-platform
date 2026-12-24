@@ -31,7 +31,7 @@
 
   <div id="editor-toolbar">
     <div class="titlebar-left">
-      <a href="${ctx}/"><img src="${ctx}/images/favicon.png" alt="Logo" /></a>
+      <%@include file="editor-workspace-switcher.jspf" %>
       <c:set var="editorName" value="Scheduler" />
       <c:set var="activeApp" value="scheduler" />
       <%@include file="editor-app-switcher.jspf" %>

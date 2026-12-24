@@ -17,13 +17,10 @@ package com.zeroio.platform.presentation.widgets.cms;
 
 import java.util.List;
 
-import com.simisinc.platform.domain.model.User;
-import com.simisinc.platform.infrastructure.persistence.UserRepository;
 import com.simisinc.platform.presentation.controller.WidgetContext;
 import com.simisinc.platform.presentation.widgets.GenericWidget;
-import com.zeroio.platform.application.login.WorkspaceAccessCommand;
+import com.zeroio.platform.application.login.WorkspaceCoordinatorCommand;
 import com.zeroio.platform.domain.model.tenant.Workspace;
-import com.zeroio.platform.infrastructure.database.WorkspaceContextManager;
 
 public class WorkspaceSelectorWidget extends GenericWidget {
 
@@ -36,23 +33,7 @@ public class WorkspaceSelectorWidget extends GenericWidget {
     if (context.getUserSession() == null || !context.getUserSession().isLoggedIn()) {
       return context;
     }
-    // In the current workspace context, find the user information and use it for the WorkspaceAccessCommand
-    User sessionUser = context.getUserSession().getUser();
-
-    // Get the main tenant id for this user from main workspace context
-    Long mainTenantUserId = WorkspaceContextManager.withoutWorkspace(() -> {
-      User mainUser = UserRepository.findByEmailAddress(sessionUser.getEmail());
-      if (mainUser == null) {
-        return -1L;
-      }
-      return mainUser.getId();
-    });
-    if (mainTenantUserId == -1L) {
-      return context;
-    }
-
-    // Find the workspaces the user is authorized to access in the main tenant context
-    List<Workspace> workspaces = WorkspaceAccessCommand.findAuthorizedWorkspaces(mainTenantUserId);
+    List<Workspace> workspaces = WorkspaceCoordinatorCommand.findAuthorizedWorkspaces(context.getUserSession());
     context.getRequest().setAttribute("workspaceList", workspaces);
     return context;
   }

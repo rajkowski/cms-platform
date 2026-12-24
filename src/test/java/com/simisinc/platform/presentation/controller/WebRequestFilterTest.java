@@ -355,8 +355,9 @@ class WebRequestFilterTest {
   void workspaceLaunchPreservesWorkspaceAcrossOAuthRedirect() {
     HttpServletRequest request = mock(HttpServletRequest.class);
     when(request.getParameter("workspace")).thenReturn("tenant one");
+    when(request.getParameter("resource")).thenReturn("/admin/visual-image-editor");
 
-    assertEquals("/workspace-launch?workspace=tenant%20one",
+    assertEquals("/workspace-launch?workspace=tenant%20one&resource=%2Fadmin%2Fvisual-image-editor",
         WebRequestFilter.oauthResource(request, PageServlet.WORKSPACE_LAUNCH_RESOURCE));
   }
 

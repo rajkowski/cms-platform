@@ -37,7 +37,7 @@
   <!-- Toolbar -->
   <div id="editor-toolbar">
     <div class="titlebar-left">
-      <a href="${ctx}/"><img src="${ctx}/images/favicon.png" alt="Logo" /></a>
+      <%@include file="editor-workspace-switcher.jspf" %>
       <c:set var="editorName" value="Navigation" />
       <c:set var="activeApp" value="hierarchy" />
       <%@include file="editor-app-switcher.jspf" %>
@@ -180,6 +180,7 @@
 
 <!-- JavaScript Modules -->
 <g:compress>
+  <script src="${ctx}/javascript/apps-menu-controller.js"></script>
   <script src="${ctx}/javascript/widgets/editor/page-tree-manager.js"></script>
   <script src="${ctx}/javascript/widgets/editor/page-properties-manager.js"></script>
   <script src="${ctx}/javascript/widgets/editor/page-library.js"></script>

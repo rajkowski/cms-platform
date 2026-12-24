@@ -17,6 +17,7 @@ package com.zeroio.platform.application.login;
 
 import java.io.File;
 import java.sql.Timestamp;
+import java.util.List;
 import java.util.UUID;
 
 import javax.servlet.http.Cookie;
@@ -72,8 +73,32 @@ public class WorkspaceCoordinatorCommand {
         + UrlCommand.encodeUri(workspace.getUniqueId());
   }
 
+  // Find workspaces that the current user is authorized to access
+  public static List<Workspace> findAuthorizedWorkspaces(UserSession userSession) {
+    if (userSession == null || !userSession.isLoggedIn()) {
+      return List.of();
+    }
+    boolean isWorkspaceUser = WorkspaceContextManager.getCurrentContext() != null;
+    User sessionUser = isWorkspaceUser ? userSession.getUser() : null;
+    String sessionUserEmail = sessionUser != null ? StringUtils.trimToNull(sessionUser.getEmail()) : null;
+    return WorkspaceContextManager.withoutWorkspace(() -> {
+      long mainTenantUserId = userSession.getUserId();
+      if (isWorkspaceUser && sessionUserEmail != null) {
+        User mainUser = UserRepository.findByEmailAddress(sessionUserEmail);
+        mainTenantUserId = mainUser != null ? mainUser.getId() : -1L;
+      } else if (isWorkspaceUser) {
+        mainTenantUserId = -1L;
+      }
+      return WorkspaceAccessCommand.findAuthorizedWorkspaces(mainTenantUserId);
+    });
+  }
+
   /** Default tenant can prepare for launch */
   public static String prepareForLaunch(UserSession userSession, String targetWorkspaceUniqueId) {
+    return prepareForLaunch(userSession, targetWorkspaceUniqueId, "/");
+  }
+
+  public static String prepareForLaunch(UserSession userSession, String targetWorkspaceUniqueId, String resource) {
     Workspace workspace = WorkspaceRepository.findByUniqueId(targetWorkspaceUniqueId);
     if (!WorkspaceAccessCommand.hasAccess(userSession.getUserId(), workspace)) {
       LOG.warn("Main Tenant User " + userSession.getUserId() + " does not have access to workspace " + targetWorkspaceUniqueId);
@@ -90,7 +115,8 @@ public class WorkspaceCoordinatorCommand {
     }
 
     // Issue a token that will be used by the target tenant
-    String handoffToken = WorkspaceSessionHandoffCommand.issueToken(userSession.getUserId(), workspace.getId(), "/");
+    String handoffToken = WorkspaceSessionHandoffCommand.issueToken(userSession.getUserId(), workspace.getId(),
+        normalizeLaunchResource(resource));
     if (handoffToken == null) {
       LOG.error("Unable to issue a workspace session handoff token for launch");
       return defaultTenantRedirect("/");
@@ -181,7 +207,15 @@ public class WorkspaceCoordinatorCommand {
     request.getSession().setAttribute(SessionConstants.USER, userSession);
     LOG.info("OAuth user has been signed in: " + user.getEmail());
 
-    return workspace.getSiteUrl();
+    return StringUtils.removeEnd(workspace.getSiteUrl(), "/") + normalizeLaunchResource(handoff.getResource());
+  }
+
+  static String normalizeLaunchResource(String resource) {
+    String value = StringUtils.trimToNull(resource);
+    if (value == null || !value.matches("/admin/visual-[a-z0-9-]+")) {
+      return "/";
+    }
+    return value;
   }
 
   private static String defaultTenantRedirect(String path) {

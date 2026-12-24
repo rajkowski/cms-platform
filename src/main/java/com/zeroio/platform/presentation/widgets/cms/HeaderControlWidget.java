@@ -19,13 +19,11 @@ import java.util.List;
 
 import com.simisinc.platform.application.admin.LoadSitePropertyCommand;
 import com.simisinc.platform.application.cms.FontCommand;
-import com.simisinc.platform.domain.model.User;
-import com.simisinc.platform.infrastructure.persistence.UserRepository;
 import com.simisinc.platform.presentation.controller.RequestConstants;
 import com.simisinc.platform.presentation.controller.WidgetContext;
 import com.simisinc.platform.presentation.widgets.GenericWidget;
 import com.zeroio.platform.application.cms.WorkspaceResolutionCommand;
-import com.zeroio.platform.application.login.WorkspaceAccessCommand;
+import com.zeroio.platform.application.login.WorkspaceCoordinatorCommand;
 import com.zeroio.platform.domain.model.tenant.Workspace;
 import com.zeroio.platform.domain.model.tenant.WorkspaceContext;
 import com.zeroio.platform.infrastructure.database.WorkspaceContextManager;
@@ -137,18 +135,8 @@ public class HeaderControlWidget extends GenericWidget {
       return null;
     }
 
-    User sessionUser = context.getUserSession().getUser();
     WorkspaceContext workspaceContext = WorkspaceContextManager.getCurrentContext();
-    long sessionUserId = context.getUserSession().getUserId();
-    // Grants live in the default tenant; a workspace user is matched by email
-    List<Workspace> workspaces = WorkspaceContextManager.withoutWorkspace(() -> {
-      long mainUserId = sessionUserId;
-      if (workspaceContext != null) {
-        User mainUser = sessionUser != null && sessionUser.getEmail() != null ? UserRepository.findByEmailAddress(sessionUser.getEmail()) : null;
-        mainUserId = mainUser != null ? mainUser.getId() : -1L;
-      }
-      return WorkspaceAccessCommand.findAuthorizedWorkspaces(mainUserId);
-    });
+    List<Workspace> workspaces = WorkspaceCoordinatorCommand.findAuthorizedWorkspaces(context.getUserSession());
     if (workspaces == null || workspaces.isEmpty()) {
       return null;
     }

@@ -30,7 +30,7 @@
      data-image-upload-url="<c:out value="${ctx}"/>/image-upload?widget=imageUpload1&amp;token=<c:out value="${userSession.formToken}"/>">
   <div id="editor-toolbar">
     <div class="titlebar-left">
-      <a href="${ctx}/"><img src="${ctx}/images/favicon.png" alt="Site home" /></a>
+      <%@include file="editor-workspace-switcher.jspf" %>
       <c:set var="editorName" value="Settings" />
       <c:set var="activeApp" value="settings" />
       <%@include file="editor-app-switcher.jspf" %>

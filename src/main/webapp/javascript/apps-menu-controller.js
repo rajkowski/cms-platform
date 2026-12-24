@@ -106,3 +106,46 @@ function setupEditorAppSwitcher() {
     }
   });
 }
+
+function setupEditorWorkspaceSwitcher() {
+  document.querySelectorAll('.editor-site-switcher').forEach(function(switcher) {
+    const switcherBtn = switcher.querySelector('.editor-workspace-switcher-btn');
+    const dropdown = switcher.querySelector('.editor-workspace-switcher-dropdown');
+    if (!switcherBtn || !dropdown || switcherBtn.dataset.initialized === 'true') {
+      return;
+    }
+
+    switcherBtn.dataset.initialized = 'true';
+
+    function closeMenu() {
+      switcher.classList.remove('open');
+      switcherBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    switcherBtn.addEventListener('click', function(event) {
+      event.preventDefault();
+      event.stopPropagation();
+      const isOpen = !switcher.classList.contains('open');
+      switcher.classList.toggle('open', isOpen);
+      switcherBtn.setAttribute('aria-expanded', String(isOpen));
+    });
+
+    document.addEventListener('click', function(event) {
+      if (!switcher.contains(event.target)) {
+        closeMenu();
+      }
+    });
+
+    dropdown.addEventListener('click', function(event) {
+      if (event.target.closest('a')) {
+        closeMenu();
+      }
+    });
+  });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', setupEditorWorkspaceSwitcher);
+} else {
+  setupEditorWorkspaceSwitcher();
+}

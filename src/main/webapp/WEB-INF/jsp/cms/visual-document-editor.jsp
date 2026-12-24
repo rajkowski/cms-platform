@@ -48,7 +48,7 @@
   <!-- Toolbar -->
   <div id="editor-toolbar">
     <div class="titlebar-left">
-      <a href="${ctx}/"><img src="${ctx}/images/favicon.png" alt="Logo" /></a>
+      <%@include file="editor-workspace-switcher.jspf" %>
       <c:set var="editorName" value="Files" />
       <c:set var="activeApp" value="documents" />
       <%@include file="editor-app-switcher.jspf" %>

@@ -24,7 +24,7 @@
 <div class="forms-editor">
   <div id="editor-toolbar">
     <div class="titlebar-left">
-      <a href="${ctx}/"><img src="${ctx}/images/favicon.png" alt="Home" /></a>
+      <%@include file="editor-workspace-switcher.jspf" %>
       <c:set var="editorName" value="Forms" />
       <c:set var="activeApp" value="forms" />
       <%@include file="editor-app-switcher.jspf" %>

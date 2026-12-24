@@ -36,7 +36,7 @@
   <!-- Dashboard Toolbar -->
   <div id="dashboard-toolbar">
     <div class="titlebar-left">
-      <a href="${ctx}/"><img src="${ctx}/images/favicon.png" alt="Logo" /></a>
+      <%@include file="editor-workspace-switcher.jspf" %>
       <c:set var="editorName" value="Analytics" />
       <c:set var="activeApp" value="analytics" />
       <%@include file="editor-app-switcher.jspf" %>
