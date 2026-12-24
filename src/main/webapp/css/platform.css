@@ -1430,18 +1430,9 @@ ul.pagination li.pagination-next a:hover {
 
 /* Blog Cards */
 
-.platform-blog-masonry {
-  column-width: 20rem;
-  column-gap: clamp(1rem, 2vw, 2rem);
-}
-
 .platform-blog-masonry-item {
-  display: inline-block;
-  width: 100%;
+  min-width: 0;
   margin-bottom: clamp(1rem, 2vw, 2rem);
-  vertical-align: top;
-  break-inside: avoid;
-  page-break-inside: avoid;
 }
 
 .platform-blog-cards-container .platform-blog-masonry-item .card {

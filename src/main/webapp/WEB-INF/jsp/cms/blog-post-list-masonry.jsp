@@ -33,6 +33,8 @@
 <jsp:useBean id="showImage" class="java.lang.String" scope="request"/>
 <jsp:useBean id="showTags" class="java.lang.String" scope="request"/>
 <jsp:useBean id="readMoreText" class="java.lang.String" scope="request"/>
+<script src="${ctx}/javascript/masonry-4.2.2/masonry.pkgd.min.js"></script>
+<script src="${ctx}/javascript/imagesloaded-5.0.0/imagesloaded.pkgd.min.js"></script>
 <c:if test="${!empty title}">
   <h4><c:if test="${!empty icon}"><i class="fa ${icon}"></i> </c:if><c:out value="${title}"/></h4>
 </c:if>
@@ -43,9 +45,9 @@
 <c:choose>
   <c:when test="${!empty blogPostList}">
     <div class="grid-container platform-blog-cards-container">
-      <div class="platform-blog-masonry" id="masonry-container${widgetContext.uniqueId}">
+      <div class="platform-blog-masonry grid-x grid-margin-x small-up-1 medium-up-2 large-up-3" id="masonry-container${widgetContext.uniqueId}">
         <c:forEach items="${blogPostList}" var="blogPost">
-          <div class="platform-blog-masonry-item">
+          <div class="platform-blog-masonry-item cell">
             <div class="card">
               <div class="card-section blog-title">
                 <h2><a href="${ctx}/${blog.uniqueId}/${blogPost.uniqueId}">${html:toHtml(blogPost.title)}</a></h2>
@@ -68,7 +70,7 @@
               </c:if>
               <c:if test="${showImage eq 'true' && !empty blogPost.imageUrl}">
                 <div class="card-image">
-                  <a href="${ctx}/${blog.uniqueId}/${blogPost.uniqueId}"><img alt="Blog post banner image" src="${ctx}${blogPost.imageUrl}" style="object-position: <c:out value="${blogPost.imageFocalPoint}"/>" loading="lazy" decoding="async"/></a>
+                  <a href="${ctx}/${blog.uniqueId}/${blogPost.uniqueId}"><img alt="Blog post banner image" src="${ctx}${blogPost.imageUrl}" width="1600" height="900" style="object-position: <c:out value="${blogPost.imageFocalPoint}"/>" loading="lazy" decoding="async"/></a>
                 </div>
               </c:if>
               <c:if test="${showSummary eq 'true'}">
@@ -111,3 +113,18 @@
     </p>
   </c:otherwise>
 </c:choose>
+<script>
+  (function() {
+    var grid = document.getElementById('masonry-container${widgetContext.uniqueId}');
+    if (!grid) {
+      return;
+    }
+    var masonry = new Masonry(grid, {
+      itemSelector: '.platform-blog-masonry-item',
+      percentPosition: true
+    });
+    imagesLoaded(grid).on('progress', function() {
+      masonry.layout();
+    });
+  })();
+</script>
