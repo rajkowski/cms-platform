@@ -655,7 +655,8 @@ CREATE TABLE regions (
   level INTEGER NOT NULL DEFAULT 0,
   code VARCHAR(20) UNIQUE NOT NULL,
   name VARCHAR(100),
-  values JSONB
+  values JSONB,
+  enabled BOOLEAN DEFAULT true
 );
 
 -- Apps which use API keys for tracking and analytics, or for third party integrations.

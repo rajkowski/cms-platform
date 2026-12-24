@@ -17,15 +17,20 @@
 
 package com.simisinc.platform.presentation.widgets.cms;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mockStatic;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import com.simisinc.platform.WidgetBase;
+import com.simisinc.platform.domain.model.cms.WebSearch;
 import com.simisinc.platform.infrastructure.persistence.cms.WebSearchRepository;
+import com.zeroio.platform.domain.model.Region;
+import com.zeroio.platform.infrastructure.persistence.RegionRepository;
 import com.zeroio.platform.presentation.widgets.cms.SearchControlWidget;
 
 /**
@@ -49,6 +54,29 @@ class SearchFormWidgetTest extends WidgetBase {
     new SearchControlWidget().execute(widgetContext);
     Assertions.assertEquals(3, pageRequest.getAttribute("searchMinChars"));
     Assertions.assertEquals(300, pageRequest.getAttribute("searchDebounceMs"));
+  }
+
+  @Test
+  void searchInfoSavesTheSelectedRegion() {
+    addQueryParameter(widgetContext, "query", "region search");
+    widgetContext.getUserSession().setSelectedRegionCode("na");
+    Region region = new Region();
+    region.setId(42);
+    AtomicReference<WebSearch> savedSearch = new AtomicReference<>();
+
+    try (var regions = mockStatic(RegionRepository.class);
+        var webSearches = mockStatic(WebSearchRepository.class)) {
+      regions.when(() -> RegionRepository.findByCode("na")).thenReturn(region);
+      webSearches.when(() -> WebSearchRepository.save(any(WebSearch.class))).thenAnswer(invocation -> {
+        WebSearch search = invocation.getArgument(0);
+        savedSearch.set(search);
+        return search;
+      });
+      new SearchInfoWidget().execute(widgetContext);
+    }
+
+    Assertions.assertNotNull(savedSearch.get());
+    Assertions.assertEquals(42, savedSearch.get().getRegion());
   }
 
   @Test

@@ -73,6 +73,15 @@ public class RegionRepository {
     return result.getRecords();
   }
 
+  public static List<Region> findAllActive() {
+    DataResult<Region> result = DB.SELECT("*")
+        .FROM(TABLE_NAME)
+        .WHERE("enabled = ?", true)
+        .ORDER_BY("level")
+        .returnDataResult(RegionRepository::buildRecord);
+    return result.getRecords();
+  }
+
   public static Region save(Region record) {
     if (record.getId() > -1) {
       return update(record);
@@ -83,7 +92,8 @@ public class RegionRepository {
   private static Region add(Region record) {
     Insert insert = DB.INSERT().INTO(TABLE_NAME)
         .FIELD("code", StringUtils.trimToNull(record.getCode()))
-        .FIELD("name", StringUtils.trimToNull(record.getName()));
+        .FIELD("name", StringUtils.trimToNull(record.getName()))
+        .FIELD("enabled", record.getEnabled());
 
     if (record.getValues() != null && record.getValues().length > 0) {
       insert.FIELD("values", JsonCommand.toJsonArray(record.getValues()), CastType.JSONB);
@@ -99,7 +109,8 @@ public class RegionRepository {
   private static Region update(Region record) {
     Update update = DB.UPDATE(TABLE_NAME)
         .SET("code", StringUtils.trimToNull(record.getCode()))
-        .SET("name", StringUtils.trimToNull(record.getName()));
+        .SET("name", StringUtils.trimToNull(record.getName()))
+        .SET("enabled", record.getEnabled());
     if (record.getValues() != null && record.getValues().length > 0) {
       update.SET("values", JsonCommand.toJsonArray(record.getValues()), CastType.JSONB);
     } else {
@@ -131,6 +142,7 @@ public class RegionRepository {
       record.setCode(rs.getString("code"));
       record.setName(rs.getString("name"));
       record.setValues(JsonCommand.fromJsonArray(rs.getString("values")));
+      record.setEnabled(rs.getBoolean("enabled"));
       return record;
     } catch (SQLException se) {
       LOG.error("buildRecord", se);

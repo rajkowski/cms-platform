@@ -462,7 +462,8 @@ CREATE TABLE web_searches (
   search_date TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP,
   session_id VARCHAR(255),
   is_logged_in BOOLEAN DEFAULT FALSE,
-  created_by BIGINT REFERENCES users(user_id)
+  created_by BIGINT REFERENCES users(user_id),
+  region BIGINT REFERENCES regions(region_id)
 );
 
 CREATE TABLE search_analytics (

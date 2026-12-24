@@ -35,6 +35,7 @@ public class WebSearch {
   private String sessionId = null;
   private boolean isLoggedIn = false;
   private long createdBy = -1;
+  private long region = -1;
 
   public WebSearch() {
   }
@@ -101,6 +102,14 @@ public class WebSearch {
 
   public void setCreatedBy(long createdBy) {
     this.createdBy = createdBy;
+  }
+
+  public long getRegion() {
+    return region;
+  }
+
+  public void setRegion(long region) {
+    this.region = region;
   }
 
 }

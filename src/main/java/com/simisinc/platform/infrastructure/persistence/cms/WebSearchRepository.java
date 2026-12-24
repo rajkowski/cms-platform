@@ -184,6 +184,7 @@ public class WebSearchRepository {
         .FIELD("session_id", record.getSessionId())
         .FIELD("is_logged_in", record.getIsLoggedIn())
         .FIELD_UNLESS_MATCHES("created_by", record.getCreatedBy(), -1L)
+        .FIELD_UNLESS_MATCHES("region", record.getRegion(), -1L)
         .execute());
     if (record.getId() == -1) {
       LOG.error("An id was not set!");

@@ -24,7 +24,9 @@ import com.simisinc.platform.infrastructure.persistence.cms.WebSearchRepository;
 import com.simisinc.platform.presentation.controller.RequestConstants;
 import com.simisinc.platform.presentation.controller.WidgetContext;
 import com.simisinc.platform.presentation.widgets.GenericWidget;
+import com.zeroio.platform.domain.model.Region;
 import com.zeroio.platform.domain.model.cms.SearchCriteria;
+import com.zeroio.platform.infrastructure.persistence.RegionRepository;
 
 /**
  * Displays what the user searched for
@@ -58,6 +60,13 @@ public class SearchInfoWidget extends GenericWidget {
       webSearch.setIsLoggedIn(context.getUserSession().isLoggedIn());
       if (context.getUserSession().isLoggedIn()) {
         webSearch.setCreatedBy(context.getUserId());
+      }
+      String selectedRegionCode = context.getUserSession().getSelectedRegionCode();
+      if (StringUtils.isNotBlank(selectedRegionCode)) {
+        Region region = RegionRepository.findByCode(selectedRegionCode);
+        if (region != null) {
+          webSearch.setRegion(region.getId());
+        }
       }
       WebSearchRepository.save(webSearch);
     }

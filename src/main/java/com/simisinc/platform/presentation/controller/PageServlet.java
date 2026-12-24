@@ -706,10 +706,9 @@ public class PageServlet extends HttpServlet {
           header = XMLHeaderLoader.loadFromURL(fallbackName, headerUrl);
         }
         if (header != null) {
-          // @note is this needed with the new header?
           if ((userSession.isLoggedIn() || "true".equals(sitePropertyMap.get("site.online")))
               && "true".equals(sitePropertyMap.get("site.regions.enabled"))) {
-            List<Region> regionList = RegionRepository.findAll();
+            List<Region> regionList = RegionRepository.findAllActive();
             pageRequest.setAttribute(RequestConstants.REGION_LIST, regionList);
             request.setAttribute(RequestConstants.REGION_LIST, regionList);
           }
@@ -774,7 +773,7 @@ public class PageServlet extends HttpServlet {
         // Load the region list if enabled
         if ("true".equals(sitePropertyMap.getOrDefault("site.regions.enabled", "false"))
             && request.getAttribute(RequestConstants.REGION_LIST) == null) {
-          List<Region> regionList = RegionRepository.findAll();
+          List<Region> regionList = RegionRepository.findAllActive();
           request.setAttribute(RequestConstants.REGION_LIST, regionList);
         }
 

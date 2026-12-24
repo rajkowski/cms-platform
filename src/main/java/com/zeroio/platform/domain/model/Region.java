@@ -30,6 +30,7 @@ public class Region extends Entity {
   private String code = null;
   private String name = null;
   private String[] values = null;
+  private boolean enabled = true;
 
   public Region() {
   }
@@ -64,5 +65,13 @@ public class Region extends Entity {
 
   public void setValues(String[] values) {
     this.values = values;
+  }
+
+  public boolean getEnabled() {
+    return enabled;
+  }
+
+  public void setEnabled(boolean enabled) {
+    this.enabled = enabled;
   }
 }
