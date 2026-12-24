@@ -90,6 +90,27 @@ test('clicking scale again closes and unselects the scale panel', () => {
   expect(document.getElementById('scale-down-btn').getAttribute('aria-pressed')).toBe('false');
 });
 
+test.each([
+  ['image/jpeg', 'photo.jpg', 'image/jpeg'],
+  ['image/webp', 'photo.webp', 'image/webp'],
+  ['image/png', 'photo.png', 'image/png'],
+  ['image/gif', 'photo.gif', 'image/png']
+])('exports %s source data using a browser-supported format', async (fileType, filename, expectedMimeType) => {
+  const context = vm.createContext({ document, console });
+  const ImageViewerManager = vm.runInContext(`${viewerScript}\nImageViewerManager;`, context);
+  const viewer = new ImageViewerManager({});
+  const blob = new Blob(['image'], { type: expectedMimeType });
+  viewer.currentImage = { fileType, filename };
+  viewer.canvas = {
+    toBlob: jest.fn((callback, mimeType, quality) => {
+      callback(blob);
+    })
+  };
+
+  await expect(viewer.getImageBlob()).resolves.toBe(blob);
+  expect(viewer.canvas.toBlob).toHaveBeenCalledWith(expect.any(Function), expectedMimeType, 0.92);
+});
+
 test('scaling requires confirmation before creating a new version', async () => {
   document.body.innerHTML = `
     <input id="scale-percentage" value="50">

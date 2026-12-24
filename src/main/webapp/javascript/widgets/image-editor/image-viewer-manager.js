@@ -1805,11 +1805,25 @@ class ImageViewerManager {
   async getImageBlob() {
     if (!this.canvas) return null;
 
+    const mimeType = this.getImageMimeType();
     return new Promise((resolve) => {
       this.canvas.toBlob((blob) => {
         resolve(blob);
-      }, 'image/png');
+      }, mimeType, 0.92);
     });
+  }
+
+  getImageMimeType() {
+    const fileType = (this.currentImage?.fileType || '').toLowerCase();
+    const filename = (this.currentImage?.filename || '').toLowerCase();
+
+    if (fileType.includes('jpeg') || fileType.includes('jpg') || /\.(jpe?g)$/.test(filename)) {
+      return 'image/jpeg';
+    }
+    if (fileType.includes('webp') || filename.endsWith('.webp')) {
+      return 'image/webp';
+    }
+    return 'image/png';
   }
 
   /**

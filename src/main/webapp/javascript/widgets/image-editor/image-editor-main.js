@@ -794,7 +794,18 @@ class ImageEditor {
   async saveImageFile(blob, asVersion = false) {
     const formData = new FormData();
     formData.append('token', this.token);
-    
+
+    const extensionByMimeType = {
+      'image/jpeg': 'jpg',
+      'image/webp': 'webp',
+      'image/png': 'png'
+    };
+    const outputExtension = extensionByMimeType[blob.type] || 'png';
+    const withOutputExtension = (filename) => {
+      const baseName = filename.replace(/\.[^/.]+$/, '');
+      return `${baseName}.${outputExtension}`;
+    };
+
     if (asVersion) {
       // Save as version of current image
       const currentImage = this.imageProperties.getCurrentImage();
@@ -802,14 +813,13 @@ class ImageEditor {
         throw new Error('No image selected');
       }
       formData.append('imageId', currentImage.id);
-      formData.append('file', blob, currentImage.filename || 'image.png');
+      formData.append('file', blob, withOutputExtension(currentImage.filename || 'image'));
     } else {
       // Save as new copy
       const currentImage = this.imageProperties.getCurrentImage();
-      const filename = currentImage?.filename || 'image.png';
-      const baseName = filename.replace(/\.[^/.]+$/, ''); // Remove extension
-      const extension = filename.split('.').pop();
-      formData.append('file', blob, `${baseName}-copy.${extension}`);
+      const filename = currentImage?.filename || 'image';
+      const baseName = filename.replace(/\.[^/.]+$/, '');
+      formData.append('file', blob, withOutputExtension(`${baseName}-copy`));
     }
 
     const response = await fetch(`${this.config.contextPath}/json/imageUpload`, {
