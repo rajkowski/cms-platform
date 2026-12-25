@@ -47,7 +47,7 @@ public class VisualFormsEditorWidget extends GenericWidget {
   private static final String PATH = "/admin/visual-forms-editor";
 
   private boolean allowed(WidgetContext context) {
-    return (context.hasRole("admin") || context.hasRole("content-manager"))
+    return (context.hasRole("admin") || context.hasRole("content-manager") || context.hasRole("community-manager"))
         && Permission.check("cms.visual-forms-editor.access", context.getUserSession());
   }
 

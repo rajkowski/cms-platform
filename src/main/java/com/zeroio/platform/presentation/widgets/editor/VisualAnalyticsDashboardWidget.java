@@ -35,7 +35,8 @@ public class VisualAnalyticsDashboardWidget extends GenericWidget {
 
   @Override
   public WidgetContext execute(WidgetContext context) {
-    if (!context.getUserSession().hasRole("admin") && !context.getUserSession().hasRole("content-manager")) {
+    if (!context.getUserSession().hasRole("admin") && !context.getUserSession().hasRole("content-manager")
+        && !context.getUserSession().hasRole("community-manager")) {
       context.setErrorMessage("You do not have permission to access the analytics dashboard");
       return context;
     }

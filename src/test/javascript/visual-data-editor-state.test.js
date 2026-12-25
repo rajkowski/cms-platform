@@ -1,0 +1,143 @@
+/*
+ * Copyright 2026 Matt Rajkowski
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+const VisualDataEditor = require('../../main/webapp/javascript/widgets/editor/visual-data-editor.js');
+
+describe('Visual data editor state', () => {
+  beforeEach(() => {
+    window.history.replaceState({}, '', '/data-editor');
+    document.body.innerHTML = '';
+  });
+
+  test('restores the requested tab and bookmarks a selected dataset', async () => {
+    window.history.replaceState({}, '', '/data-editor?view=datasets&datasetId=42&tab=mapping');
+    const editor = new VisualDataEditor({ datasetId: 42 });
+    editor.canLeave = jest.fn(() => true);
+    editor.setLibraryTab = jest.fn();
+    editor.request = jest.fn(async () => ({ id: 42, name: 'Customers' }));
+    editor.renderDataset = jest.fn();
+    editor.loadDatasetRecords = jest.fn();
+
+    await editor.selectDataset(42, true);
+
+    expect(editor.activeTab).toBe('mapping');
+    expect(window.location.search).toContain('view=datasets');
+    expect(window.location.search).toContain('datasetId=42');
+    expect(window.location.search).toContain('tab=mapping');
+  });
+
+  test('preserves the active tab while saving and reselecting', async () => {
+    const editor = new VisualDataEditor({ tab: 'theme' });
+    editor.selectedType = 'collection';
+    editor.selectedItem = { id: 7, uniqueId: 'products' };
+    editor.activeTab = 'theme';
+    editor.post = jest.fn(async () => ({ collection: { id: 7, uniqueId: 'featured-products' } }));
+    editor.notify = jest.fn();
+    editor.loadCollections = jest.fn(async () => {
+      editor.collections = [{ id: 7, uniqueId: 'featured-products' }];
+    });
+    editor.selectCollection = jest.fn();
+
+    await editor.postAndReload('/json/saveCollection', new FormData(), 'Collection saved');
+
+    expect(editor.selectCollection).toHaveBeenCalledWith(
+      { id: 7, uniqueId: 'featured-products' },
+      true
+    );
+    expect(editor.activeTab).toBe('theme');
+  });
+
+  test('falls back to overview for a tab unavailable on the selected object', () => {
+    const editor = new VisualDataEditor({ tab: 'configuration' });
+
+    editor.activateAvailableTab([
+      ['overview', 'Overview'],
+      ['settings', 'Settings']
+    ]);
+
+    expect(editor.activeTab).toBe('overview');
+  });
+
+  test('renders dataset records and source in the side panel', async () => {
+    document.body.innerHTML = '<div id="records-tab-content"></div><div id="source-tab-content"></div>';
+    const editor = new VisualDataEditor({});
+    editor.selectedItem = { id: 42 };
+    editor.request = jest.fn(async () => ({
+      records: [{ name: 'Example' }],
+      sourceText: 'name\nExample'
+    }));
+
+    await editor.loadDatasetRecords();
+
+    expect(document.getElementById('records-tab-content').textContent).toContain('Example');
+    expect(document.getElementById('source-tab-content').textContent).toContain('name');
+    expect(document.getElementById('source-tab-content').textContent).toContain('Example');
+  });
+
+  test('detects supported dataset formats from local and remote filenames', () => {
+    const editor = new VisualDataEditor({});
+
+    expect(editor.datasetFileType('', 'customers.csv')).toBe('text/csv');
+    expect(editor.datasetFileType('', 'https://example.com/regions.geojson?version=2')).toBe('application/vnd.geo+json');
+    expect(editor.datasetFileType('application/json', 'feed.xml')).toBe('application/json');
+    expect(editor.datasetFileType('', 'unknown.data')).toBe('');
+  });
+
+  test('serializes configured import request headers', () => {
+    document.body.innerHTML = `
+      <div id="import-request-headers-container">
+        <div class="import-request-header-row">
+          <input class="request-header-name" value="Authorization">
+          <input class="request-header-value" value="Bearer token">
+        </div>
+      </div>`;
+    const editor = new VisualDataEditor({});
+
+    expect(JSON.parse(editor.importRequestConfig())).toEqual({
+      headers: { Authorization: 'Bearer token' }
+    });
+  });
+
+  test('creates a collection with explicit guest privacy from the modal', async () => {
+    document.body.innerHTML = `
+      <div id="new-collection-modal">
+        <form id="new-collection-form">
+          <input name="name" value="Public Directory" required>
+          <input type="checkbox" name="allowsGuests" checked>
+          <button type="submit">Create</button>
+        </form>
+      </div>
+      <div id="collections-tab"></div>`;
+    const form = document.getElementById('new-collection-form');
+    const editor = new VisualDataEditor({});
+    editor.canLeave = jest.fn(() => true);
+    editor.post = jest.fn(async () => ({ collection: { id: 9 } }));
+    editor.closeModal = jest.fn();
+    editor.setLibraryTab = jest.fn();
+    editor.loadCollections = jest.fn(async () => {
+      editor.collections = [{ id: 9, name: 'Public Directory' }];
+    });
+    editor.notify = jest.fn();
+    editor.selectCollection = jest.fn();
+
+    await editor.createCollection({ preventDefault: jest.fn(), currentTarget: form });
+
+    const submitted = editor.post.mock.calls[0][1];
+    expect(submitted.get('guestPrivacyType')).toBe('3000');
+    expect(submitted.has('allowsGuests')).toBe(false);
+    expect(editor.selectCollection).toHaveBeenCalledWith({ id: 9, name: 'Public Directory' });
+  });
+});

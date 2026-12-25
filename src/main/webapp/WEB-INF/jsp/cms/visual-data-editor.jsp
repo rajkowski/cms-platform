@@ -54,7 +54,7 @@
 
     <!-- Center Section -->
     <div class="toolbar-section center">
-      <button id="save-btn" class="button tiny no-gap radius" disabled><i class="${font:far()} fa-save"></i> Save</button>
+      <span id="editor-current-label" class="editor-current-label">Choose a collection or dataset</span>
     </div>
 
     <!-- Right Section -->
@@ -140,137 +140,138 @@
       <!-- Right Panel Tabs -->
       <div class="right-panel-tabs-container">
         <ul class="tabs-nav right-panel-tabs-nav">
-          <li><a href="#info-tab" class="active" data-tab="info">Info</a></li>
-          <li><a href="#config-tab" data-tab="config">Configuration</a></li>
-          <li><a href="#records-tab" data-tab="records">Records</a></li>
+          <li><a href="#records-tab" class="active" data-tab="records">Records</a></li>
+          <li><a href="#source-tab" data-tab="source">Source</a></li>
         </ul>
         
-        <!-- Info Tab Content -->
-        <div id="info-tab" class="tab-content right-panel-tab-content active" data-tab="info">
-          <div id="info-tab-content">
-            <p style="color: var(--editor-text-muted); font-size: 14px;">Select a collection or dataset to view its information</p>
-          </div>
-        </div>
-        
-        <!-- Configuration Tab Content -->
-        <div id="config-tab" class="tab-content right-panel-tab-content" data-tab="config">
-          <div id="config-tab-content">
-            <!-- For Collections: Permissions, Theme, Tabs, Categories, Table Columns, Custom Fields -->
-            <!-- For Datasets: Source, Scheduling, Field Mapping, Data Transformation, Properties -->
-            <p style="color: var(--editor-text-muted); font-size: 14px;">Select an item to edit its configuration</p>
-          </div>
-        </div>
-        
         <!-- Records Tab Content -->
-        <div id="records-tab" class="tab-content right-panel-tab-content" data-tab="records">
+        <div id="records-tab" class="tab-content right-panel-tab-content active" data-tab="records">
           <div id="records-tab-content">
             <p style="color: var(--editor-text-muted); font-size: 14px;">Record list and preview will appear here</p>
           </div>
         </div>
+
+        <!-- Source Tab Content -->
+        <div id="source-tab" class="tab-content right-panel-tab-content" data-tab="source">
+          <div id="source-tab-content">
+            <p style="color: var(--editor-text-muted); font-size: 14px;">Select a dataset to view its source</p>
+          </div>
+        </div>
       </div>
     </div>
-    
-  </div>
-</div>
 
-<!-- New Collection Modal -->
-<div id="new-collection-modal" class="modal-overlay" style="display:none;">
-  <div class="modal-content" style="max-width: 600px;">
-    <button class="modal-close" aria-label="Close">&times;</button>
-    <h4>Create New Collection</h4>
-    <form id="new-collection-form">
-      <div class="property-group">
-        <label class="property-label" for="collection-name">Collection Name <span class="required">*</span></label>
-        <input type="text" id="collection-name" class="property-input" placeholder="Enter collection name" required />
-        <small class="help-text">A descriptive name for your collection</small>
+  </div>
+
+  <div id="new-collection-modal" class="modal-overlay data-editor-modal" aria-hidden="true">
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="new-collection-title">
+      <button type="button" class="modal-close" aria-label="Close new collection dialog">&times;</button>
+      <div class="data-modal-heading">
+        <div class="data-modal-icon collection"><i class="${font:far()} fa-folder-plus"></i></div>
+        <div>
+          <h4 id="new-collection-title">Create a New Collection</h4>
+          <p>Organize records, fields, and permissions in a new collection.</p>
+        </div>
       </div>
-      <div class="property-group">
-        <label class="property-label" for="collection-unique-id">Unique ID</label>
-        <input type="text" id="collection-unique-id" class="property-input" placeholder="auto-generated" />
-        <small class="help-text">Leave blank to auto-generate from name</small>
-      </div>
-      <div class="property-group">
-        <label class="property-label" for="collection-description">Description</label>
-        <textarea id="collection-description" class="property-input" rows="3" placeholder="Describe this collection"></textarea>
-      </div>
-      <div class="property-group">
-        <label class="property-label">
-          <input type="checkbox" id="collection-allows-guests" />
-          Allow guest access
+      <form id="new-collection-form">
+        <div class="property-group">
+          <label class="property-label" for="collection-name">Collection Name <span class="required">*</span></label>
+          <input type="text" id="collection-name" name="name" class="property-input" placeholder="Enter collection name" required autocomplete="off" />
+          <small class="help-text">A descriptive name for your collection.</small>
+        </div>
+        <div class="property-group">
+          <label class="property-label" for="collection-unique-id">Unique ID</label>
+          <input type="text" id="collection-unique-id" name="uniqueId" class="property-input" placeholder="Auto-generated from the name" autocomplete="off" />
+          <small class="help-text">Leave blank to generate a unique, URL-safe ID.</small>
+        </div>
+        <div class="property-group">
+          <label class="property-label" for="collection-description">Description</label>
+          <textarea id="collection-description" name="description" class="property-input" rows="3" placeholder="Describe this collection"></textarea>
+        </div>
+        <label class="data-modal-checkbox">
+          <input type="checkbox" id="collection-allows-guests" name="allowsGuests" />
+          <span><strong>Allow guest access</strong><small>Guests can view all collection records in read-only mode.</small></span>
         </label>
-      </div>
-      <div>
-        <button type="submit" class="button success radius">Create Collection</button>
-        <button type="button" class="button secondary radius modal-cancel">Cancel</button>
-      </div>
-    </form>
+        <div class="data-modal-actions">
+          <button type="button" class="button secondary radius modal-cancel">Cancel</button>
+          <button type="submit" class="button success radius"><i class="${font:far()} fa-folder-plus"></i> Create Collection</button>
+        </div>
+      </form>
+    </div>
   </div>
-</div>
 
-<!-- Import Dataset Modal -->
-<div id="import-dataset-modal" class="modal-overlay" style="display:none;">
-  <div class="modal-content" style="max-width: 600px;">
-    <button class="modal-close" aria-label="Close">&times;</button>
-    <h4>Import Dataset</h4>
-    <form id="import-dataset-form">
-      <div class="property-group">
-        <label class="property-label" for="dataset-name">Dataset Name <span class="required">*</span></label>
-        <input type="text" id="dataset-name" class="property-input" placeholder="Enter dataset name" required />
-      </div>
-      <div class="property-group">
-        <label class="property-label">Import Source</label>
-        <div class="import-source-options">
-          <label class="radio-label">
-            <input type="radio" name="import-source" value="file" checked />
-            <i class="${font:far()} fa-file-upload"></i> Upload File
-          </label>
-          <label class="radio-label">
-            <input type="radio" name="import-source" value="url" />
-            <i class="${font:far()} fa-link"></i> Remote URL
-          </label>
-          <label class="radio-label">
-            <input type="radio" name="import-source" value="stock" />
-            <i class="${font:far()} fa-database"></i> Free Stock Data
-          </label>
+  <div id="import-dataset-modal" class="modal-overlay data-editor-modal" aria-hidden="true">
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="import-dataset-title">
+      <button type="button" class="modal-close" aria-label="Close dataset import dialog">&times;</button>
+      <div class="data-modal-heading">
+        <div class="data-modal-icon dataset"><i class="${font:far()} fa-file-import"></i></div>
+        <div>
+          <h4 id="import-dataset-title">Import Dataset</h4>
+          <p>Upload a file or download a public data source.</p>
         </div>
       </div>
-      <div id="file-upload-section" class="property-group">
-        <label class="property-label" for="dataset-file">Select File <span class="required">*</span></label>
-        <input type="file" id="dataset-file" class="property-input" accept=".csv,.json,.geojson,.xml" />
-        <small class="help-text">Supported formats: CSV, JSON, GeoJSON, XML</small>
-      </div>
-      <div id="url-section" class="property-group" style="display:none;">
-        <label class="property-label" for="dataset-url">Data Source URL <span class="required">*</span></label>
-        <input type="url" id="dataset-url" class="property-input" placeholder="https://example.com/data.csv" />
-        <small class="help-text">URL to a publicly accessible data file</small>
-        
-        <div style="margin-top: 15px;">
-          <label class="property-label">Request Headers</label>
-          <p class="help-text" style="font-size: 12px; margin-bottom: 10px;">Add HTTP headers for authentication or custom request configuration.</p>
-          <div id="import-request-headers-container">
-            <div class="empty-headers" style="padding: 10px; text-align: center; color: #999; font-size: 12px;">No headers configured</div>
+      <form id="import-dataset-form">
+        <div class="property-group">
+          <label class="property-label" for="dataset-name">Dataset Name <span class="required">*</span></label>
+          <input type="text" id="dataset-name" name="name" class="property-input" placeholder="Enter dataset name" required autocomplete="off" />
+        </div>
+        <div class="property-group">
+          <span class="property-label">Import Source</span>
+          <div class="import-source-options">
+            <label class="radio-label">
+              <input type="radio" name="import-source" value="file" checked />
+              <i class="${font:far()} fa-file-upload"></i>
+              <strong>Upload File</strong>
+              <small>From your device</small>
+            </label>
+            <label class="radio-label">
+              <input type="radio" name="import-source" value="url" />
+              <i class="${font:far()} fa-link"></i>
+              <strong>Remote URL</strong>
+              <small>From a web address</small>
+            </label>
           </div>
-          <button type="button" class="button tiny secondary radius" id="add-import-request-header-btn" style="margin-top: 5px;">
-            <i class="fa fa-plus"></i> Add Header
-          </button>
         </div>
-      </div>
-      <div id="stock-data-section" class="property-group" style="display:none;">
-        <label class="property-label" for="stock-data-source">Select Data Source</label>
-        <select id="stock-data-source" class="property-input">
-          <option value="">Choose a free dataset...</option>
-          <option value="census">US Census Data</option>
-          <option value="weather">Weather Data</option>
-          <option value="covid">COVID-19 Statistics</option>
-          <option value="geo">Geographic Data</option>
-        </select>
-        <small class="help-text">Sample datasets provided for quick import</small>
-      </div>
-      <div>
-        <button type="submit" class="button success radius">Import Dataset</button>
-        <button type="button" class="button secondary radius modal-cancel">Cancel</button>
-      </div>
-    </form>
+        <div id="file-upload-section" class="property-group">
+          <label class="property-label" for="dataset-file">Select File <span class="required">*</span></label>
+          <input type="file" id="dataset-file" name="file" class="property-input" accept=".csv,.tsv,.json,.geojson,.xml,.rss" />
+          <small class="help-text">Supported formats: CSV, TSV, JSON, GeoJSON, XML, and RSS.</small>
+        </div>
+        <div id="url-section" style="display:none;">
+          <div class="property-group">
+            <label class="property-label" for="dataset-url">Data Source URL <span class="required">*</span></label>
+            <input type="url" id="dataset-url" name="sourceUrl" class="property-input" placeholder="https://example.com/data.csv" />
+            <small class="help-text">The URL must be publicly accessible to the CMS.</small>
+          </div>
+          <div class="property-group">
+            <div class="data-request-header-heading">
+              <div>
+                <span class="property-label">Request Headers</span>
+                <small class="help-text">Optional headers for authentication or custom requests.</small>
+              </div>
+              <button type="button" class="button tiny secondary radius" id="add-import-request-header-btn"><i class="${font:far()} fa-plus"></i> Add Header</button>
+            </div>
+            <div id="import-request-headers-container">
+              <div class="empty-headers">No headers configured</div>
+            </div>
+          </div>
+        </div>
+        <div class="property-group">
+          <label class="property-label" for="dataset-file-type">File Format</label>
+          <select id="dataset-file-type" name="fileType" class="property-input">
+            <option value="">Detect from file or URL</option>
+            <option value="text/csv">CSV</option>
+            <option value="text/tab-separated-values">TSV</option>
+            <option value="application/json">JSON</option>
+            <option value="application/vnd.geo+json">GeoJSON</option>
+            <option value="application/rss+xml">XML / RSS</option>
+          </select>
+        </div>
+        <div class="data-modal-actions">
+          <button type="button" class="button secondary radius modal-cancel">Cancel</button>
+          <button type="submit" class="button primary radius"><i class="${font:far()} fa-file-import"></i> Import Dataset</button>
+        </div>
+      </form>
+    </div>
   </div>
 </div>
 
@@ -292,7 +293,10 @@
       const editor = new VisualDataEditor({
         token: '<c:out value="${userSession.formToken}" />',
         viewMode: '<c:out value="${viewMode}"/>',
-        uniqueId: '<c:out value="${uniqueId}"/>'
+        uniqueId: '<c:out value="${uniqueId}"/>',
+        collectionId: '<c:out value="${collectionId}"/>',
+        datasetId: '<c:out value="${datasetId}"/>',
+        contextPath: '<c:out value="${ctx}"/>'
       });
       editor.init();
     }

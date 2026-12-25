@@ -72,6 +72,16 @@ public class VisualDataEditorWidget extends GenericWidget {
       context.getRequest().setAttribute("uniqueId", uniqueId);
     }
 
+    long collectionId = context.getParameterAsLong("collectionId", -1);
+    if (collectionId > 0) {
+      context.getRequest().setAttribute("collectionId", collectionId);
+    }
+
+    long datasetId = context.getParameterAsLong("datasetId", -1);
+    if (datasetId > 0) {
+      context.getRequest().setAttribute("datasetId", datasetId);
+    }
+
     return context;
   }
 }

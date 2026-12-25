@@ -128,6 +128,7 @@
   <service endpoint="/json/saveCollection" class="com.simisinc.platform.presentation.widgets.editor.SaveCollectionAjax" />
   <service endpoint="/json/saveDataset" class="com.simisinc.platform.presentation.widgets.editor.SaveDatasetAjax" />
   <service endpoint="/json/datasetImport" class="com.simisinc.platform.presentation.widgets.editor.DatasetImportAjax" />
+  <service endpoint="/json/datasetDelete" class="com.simisinc.platform.presentation.widgets.editor.DatasetDeleteAjax" />
   <service endpoint="/json/datasetSchedule" class="com.simisinc.platform.presentation.widgets.editor.DatasetScheduleAjax" />
   <service endpoint="/json/datasetSync" class="com.simisinc.platform.presentation.widgets.editor.DatasetSyncAjax" />
   <!-- Workflow Editor -->

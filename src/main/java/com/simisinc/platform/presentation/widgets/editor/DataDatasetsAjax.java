@@ -65,6 +65,8 @@ public class DataDatasetsAjax extends GenericWidget {
       sb.append("\"id\":").append(dataset.getId()).append(",");
       sb.append("\"name\":\"").append(JsonCommand.toJson(dataset.getName())).append("\",");
       sb.append("\"recordCount\":").append(dataset.getRecordCount()).append(",");
+      sb.append("\"rowCount\":").append(dataset.getRowCount()).append(",");
+      sb.append("\"rowsProcessed\":").append(dataset.getRowsProcessed()).append(",");
       sb.append("\"syncEnabled\":").append(dataset.getSyncEnabled());
       sb.append("}");
       first = false;

@@ -44,7 +44,7 @@
     <i class="fas fa-chevron-down" aria-hidden="true"></i>
   </button>
   <div class="editor-app-switcher-dropdown">
-    <c:if test="${activeApp == 'analytics' || userSession.hasRole('admin')}">
+    <c:if test="${activeApp == 'analytics' || userSession.hasRole('admin') || userSession.hasRole('content-manager') || userSession.hasRole('community-manager')}">
       <a href="${ctx}/admin/visual-analytics-dashboard" class="editor-app-item ${activeApp == 'analytics' ? 'active' : ''} confirm-exit" title="View Analytics">
         <i class="${font:far()} fa-chart-line"></i>
         <span>Analytics</span>
@@ -70,7 +70,7 @@
       <i class="${font:far()} fa-file"></i>
       <span>Files</span>
     </a>
-    <c:if test="${activeApp == 'forms' || userSession.hasRole('admin')}">
+    <c:if test="${activeApp == 'forms' || userSession.hasRole('admin') || userSession.hasRole('content-manager') || userSession.hasRole('community-manager')}">
       <a href="${ctx}/admin/visual-forms-editor" class="editor-app-item ${activeApp == 'forms' ? 'active' : ''} confirm-exit" title="Manage Forms">
         <i class="${font:far()} fa-clipboard-list"></i>
         <span>Forms</span>

@@ -20,6 +20,7 @@ import com.simisinc.platform.application.DataException;
 import com.simisinc.platform.application.datasets.DatasetDownloadRemoteFileCommand;
 import com.simisinc.platform.application.datasets.DatasetUploadFileCommand;
 import com.simisinc.platform.domain.model.datasets.Dataset;
+import com.simisinc.platform.infrastructure.persistence.datasets.DatasetRepository;
 import com.simisinc.platform.presentation.controller.WidgetContext;
 import com.simisinc.platform.presentation.widgets.GenericWidget;
 import org.apache.commons.lang3.StringUtils;
@@ -55,16 +56,26 @@ public class DatasetImportAjax extends GenericWidget {
     String fileType = context.getParameter("fileType");
     String requestConfig = context.getParameter("requestConfig");
 
-    if (StringUtils.isBlank(name)) {
+    long datasetId = context.getParameterAsLong("id", context.getParameterAsLong("datasetId", -1));
+    if (datasetId <= 0 && StringUtils.isBlank(name)) {
       context.setJson("{\"success\":false,\"message\":\"Dataset name is required\"}");
       context.setSuccess(false);
       return context;
     }
 
     // Populate the fields
-    Dataset datasetBean = new Dataset();
-    datasetBean.setName(name);
-    datasetBean.setCreatedBy(context.getUserId());
+    Dataset datasetBean = datasetId > 0 ? DatasetRepository.findById(datasetId) : new Dataset();
+    if (datasetBean == null) {
+      context.setJson("{\"success\":false,\"message\":\"Dataset not found\"}");
+      context.setSuccess(false);
+      return context;
+    }
+    if (StringUtils.isNotBlank(name)) {
+      datasetBean.setName(name);
+    }
+    if (datasetBean.getId() <= 0) {
+      datasetBean.setCreatedBy(context.getUserId());
+    }
     datasetBean.setModifiedBy(context.getUserId());
 
     if (StringUtils.isNotBlank(sourceUrl)) {

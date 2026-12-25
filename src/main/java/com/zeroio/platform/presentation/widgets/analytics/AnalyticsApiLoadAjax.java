@@ -40,7 +40,7 @@ public class AnalyticsApiLoadAjax extends GenericWidget {
 
   @Override
   public WidgetContext execute(WidgetContext context) {
-    if (!context.hasRole("admin") && !context.hasRole("content-manager")) {
+    if (!context.hasRole("admin") && !context.hasRole("content-manager") && !context.hasRole("community-manager")) {
       context.setJson("{\"success\":false,\"message\":\"Permission denied\"}");
       context.setSuccess(false);
       return context;
