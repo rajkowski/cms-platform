@@ -171,6 +171,49 @@ describe('Visual data editor state', () => {
     expect(document.querySelector('[data-color-target="headerTextColor"]')).not.toBeNull();
   });
 
+  test('visually manages all collection custom field types and serializes their JSON', () => {
+    document.body.innerHTML = '<div id="data-editor-canvas"></div>';
+    const editor = new VisualDataEditor({});
+    editor.selectedItem = {
+      customFields: [
+        { label: 'Status', name: 'status', type: 'list', list: 'open=Open, closed=Closed' }
+      ]
+    };
+    editor.postCollection = jest.fn();
+    document.getElementById('data-editor-canvas').innerHTML = editor.collectionFields();
+    editor.bindCollectionFields();
+
+    expect([...document.querySelectorAll('.custom-field-type option')].map(option => option.value)).toEqual([
+      'text', 'textarea', 'html', 'list', 'multi-select list'
+    ]);
+    expect(document.querySelector('.custom-field-options').hidden).toBe(false);
+
+    document.getElementById('add-custom-field').click();
+    const added = document.querySelector('.field-item:last-child');
+    added.querySelector('.custom-field-label').value = 'Notes';
+    added.querySelector('.custom-field-name').value = 'notes';
+    const type = added.querySelector('.custom-field-type');
+    type.value = 'textarea';
+    type.dispatchEvent(new Event('change', { bubbles: true }));
+    const firstField = document.querySelector('.field-item:first-child');
+    expect(firstField.draggable).toBe(true);
+    firstField.querySelector('.field-item-handle').dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    firstField.dispatchEvent(new Event('dragstart', { bubbles: true, cancelable: true }));
+    added.dispatchEvent(new Event('dragover', { bubbles: true, cancelable: true }));
+    firstField.dispatchEvent(new Event('dragend', { bubbles: true }));
+
+    document.getElementById('collection-fields-form').dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true })
+    );
+
+    expect(editor.postCollection).toHaveBeenCalledWith('customFields', {
+      customFields: JSON.stringify([
+        { label: 'Notes', name: 'notes', type: 'textarea' },
+        { label: 'Status', name: 'status', type: 'list', list: 'open=Open, closed=Closed' }
+      ], null, 2)
+    });
+  });
+
   test('shows a configured icon and color swatch in category rows', () => {
     const editor = new VisualDataEditor({});
 

@@ -414,7 +414,7 @@ class VisualDataEditor {
     } else if (this.activeTab === 'columns') {
       this.bindCollectionColumns();
     } else if (this.activeTab === 'fields') {
-      document.getElementById('collection-fields-form')?.addEventListener('submit', event => this.saveCustomFields(event));
+      this.bindCollectionFields();
     } else if (this.activeTab === 'relationships') {
       this.bindRelationships();
     } else if (this.activeTab === 'overview') {
@@ -734,9 +734,223 @@ class VisualDataEditor {
   }
 
   collectionFields() {
-    return `<form id="collection-fields-form" class="data-panel-body data-editor-form"><section class="data-editor-card"><h4>Custom Fields</h4>
-      <p class="help-text">Define custom fields using the collection JSON schema.</p><textarea name="customFields" class="json-editor" rows="18">${this.escape(JSON.stringify(this.selectedItem.customFields || {}, null, 2))}</textarea>
-      </section><div class="data-form-actions"><button class="button success radius" type="submit">Save Custom Fields</button></div></form>`;
+    const fields = Array.isArray(this.selectedItem.customFields) ? this.selectedItem.customFields : [];
+    return `<form id="collection-fields-form" class="data-panel-body data-editor-form">
+      <section class="data-editor-card">
+        <div class="data-card-heading">
+          <div><h4>Custom Fields</h4><p class="help-text">Add fields to the forms used when creating and editing collection records.</p></div>
+          <button id="add-custom-field" class="button tiny primary radius" type="button"><i class="fa fa-plus"></i> Add Field</button>
+        </div>
+        <div id="custom-fields-list" class="fields-list">
+          ${fields.map((field, index) => this.collectionFieldRow(field, index)).join('')}
+        </div>
+        <div id="custom-fields-empty" class="custom-fields-empty" ${fields.length ? 'hidden' : ''}>
+          <i class="fa fa-list-ul"></i>
+          <strong>No custom fields yet</strong>
+          <span>Add a field to collect additional information for each record.</span>
+        </div>
+        <div id="custom-fields-error" class="custom-fields-error" role="alert" hidden></div>
+        <details class="custom-fields-json-preview">
+          <summary>JSON preview</summary>
+          <pre id="custom-fields-json-preview"></pre>
+        </details>
+        <textarea name="customFields" id="custom-fields-json" hidden>${this.escape(JSON.stringify(fields))}</textarea>
+      </section>
+      <div class="data-form-actions"><button class="button success radius" type="submit">Save Custom Fields</button></div>
+    </form>`;
+  }
+
+  collectionFieldRow(field = {}, index = 0) {
+    const type = field.type || 'text';
+    const types = [
+      ['text', 'Single-line text'],
+      ['textarea', 'Multi-line text'],
+      ['html', 'HTML / rich text'],
+      ['list', 'Select list'],
+      ['multi-select list', 'Multi-select list']
+    ];
+    const usesList = type === 'list' || type === 'multi-select list';
+    const supportedType = types.some(([value]) => value === type) ? type : 'text';
+    return `<article class="field-item" data-field-index="${index}" draggable="true">
+      <div class="field-item-header">
+        <span class="field-item-handle" aria-label="Drag to reorder field" title="Drag to reorder"><i class="fa fa-grip-vertical"></i></span>
+        <div class="field-item-title">
+          <strong class="field-item-label">${this.escape(field.label || 'New field')}</strong>
+          <span class="field-type-badge">${this.escape(types.find(([value]) => value === supportedType)?.[1] || supportedType)}</span>
+        </div>
+        <div class="field-item-actions">
+          <button class="button tiny secondary no-gap" type="button" data-field-action="up" aria-label="Move field up" title="Move up"><i class="fa fa-arrow-up"></i></button>
+          <button class="button tiny secondary no-gap" type="button" data-field-action="down" aria-label="Move field down" title="Move down"><i class="fa fa-arrow-down"></i></button>
+          <button class="button tiny alert no-gap" type="button" data-field-action="remove" aria-label="Remove field" title="Remove"><i class="fa fa-trash"></i></button>
+        </div>
+      </div>
+      <div class="field-item-details">
+        <label>Display label <span class="required">*</span><input class="custom-field-label" type="text" value="${this.escapeAttribute(field.label || '')}" placeholder="e.g. Open" required></label>
+        <label>Form name <span class="required">*</span><input class="custom-field-name" type="text" value="${this.escapeAttribute(field.name || '')}" placeholder="e.g. open" required></label>
+        <label>Field type<select class="custom-field-type">${types.map(([value, label]) => `<option value="${value}" ${value === supportedType ? 'selected' : ''}>${this.escape(label)}</option>`).join('')}</select></label>
+        <label class="custom-field-options" ${usesList ? '' : 'hidden'}>List choices <span class="required">*</span>
+          <input class="custom-field-list" type="text" value="${this.escapeAttribute(field.list || '')}" placeholder="choice1=Choice 1, choice2=Choice 2" ${usesList ? 'required' : 'disabled'}>
+          <small class="help-text">Comma-separated values, or use <code>value=Display Name</code>.</small>
+        </label>
+      </div>
+    </article>`;
+  }
+
+  bindCollectionFields() {
+    const form = document.getElementById('collection-fields-form');
+    if (!form) {
+      return;
+    }
+    const list = form.querySelector('#custom-fields-list');
+    const refresh = () => this.refreshCollectionFields(form);
+    let draggedRow = null;
+    let dragHandleRow = null;
+    form.querySelector('#add-custom-field').addEventListener('click', () => {
+      list.insertAdjacentHTML('beforeend', this.collectionFieldRow({}, list.children.length));
+      this.dirty();
+      refresh();
+      list.lastElementChild.querySelector('.custom-field-label').focus();
+    });
+    list.addEventListener('input', event => {
+      const row = event.target.closest('.field-item');
+      if (!row) {
+        return;
+      }
+      if (event.target.classList.contains('custom-field-label')) {
+        row.querySelector('.field-item-label').textContent = event.target.value.trim() || 'New field';
+      }
+      refresh();
+    });
+    list.addEventListener('change', event => {
+      if (event.target.classList.contains('custom-field-type')) {
+        const row = event.target.closest('.field-item');
+        const usesList = event.target.value === 'list' || event.target.value === 'multi-select list';
+        const options = row.querySelector('.custom-field-options');
+        const optionsInput = row.querySelector('.custom-field-list');
+        options.hidden = !usesList;
+        optionsInput.disabled = !usesList;
+        optionsInput.required = usesList;
+        refresh();
+      }
+    });
+    list.addEventListener('click', event => {
+      const action = event.target.closest('[data-field-action]');
+      if (!action) {
+        return;
+      }
+      const row = action.closest('.field-item');
+      if (action.dataset.fieldAction === 'remove') {
+        row.remove();
+      } else {
+        const sibling = action.dataset.fieldAction === 'up' ? row.previousElementSibling : row.nextElementSibling;
+        if (sibling) {
+          if (action.dataset.fieldAction === 'up') {
+            list.insertBefore(row, sibling);
+          } else {
+            list.insertBefore(sibling, row);
+          }
+        }
+      }
+      this.dirty();
+      refresh();
+    });
+    list.addEventListener('pointerdown', event => {
+      dragHandleRow = event.target.closest('.field-item-handle')?.closest('.field-item') || null;
+    });
+    list.addEventListener('pointerup', () => {
+      if (!draggedRow) {
+        dragHandleRow = null;
+      }
+    });
+    list.addEventListener('dragstart', event => {
+      const sourceRow = event.target.closest('.field-item');
+      if (!dragHandleRow || sourceRow !== dragHandleRow) {
+        event.preventDefault();
+        dragHandleRow = null;
+        return;
+      }
+      draggedRow = dragHandleRow;
+      draggedRow.classList.add('dragging');
+      event.dataTransfer?.setData('text/plain', draggedRow.dataset.fieldIndex);
+      if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = 'move';
+        const bounds = draggedRow.getBoundingClientRect();
+        event.dataTransfer.setDragImage(
+          draggedRow,
+          Math.max(0, Math.min(event.clientX - bounds.left, bounds.width)),
+          Math.max(0, Math.min(event.clientY - bounds.top, bounds.height))
+        );
+      }
+    });
+    list.addEventListener('dragover', event => {
+      if (!draggedRow) {
+        return;
+      }
+      const target = event.target.closest('.field-item');
+      if (!target || target === draggedRow) {
+        return;
+      }
+      event.preventDefault();
+      if (event.dataTransfer) {
+        event.dataTransfer.dropEffect = 'move';
+      }
+      const bounds = target.getBoundingClientRect();
+      list.insertBefore(draggedRow, event.clientY < bounds.top + bounds.height / 2 ? target : target.nextSibling);
+    });
+    list.addEventListener('dragend', () => {
+      if (!draggedRow) {
+        return;
+      }
+      draggedRow.classList.remove('dragging');
+      draggedRow = null;
+      dragHandleRow = null;
+      this.dirty();
+      refresh();
+    });
+    form.addEventListener('submit', event => this.saveCustomFields(event));
+    refresh();
+  }
+
+  refreshCollectionFields(form) {
+    const rows = [...form.querySelectorAll('#custom-fields-list .field-item')];
+    const fields = rows.map(row => {
+      const field = {
+        label: row.querySelector('.custom-field-label').value.trim(),
+        name: row.querySelector('.custom-field-name').value.trim(),
+        type: row.querySelector('.custom-field-type').value
+      };
+      if (field.type === 'list' || field.type === 'multi-select list') {
+        field.list = row.querySelector('.custom-field-list').value.trim();
+      }
+      return field;
+    });
+    const json = JSON.stringify(fields, null, 2);
+    form.querySelector('#custom-fields-json').value = json;
+    form.querySelector('#custom-fields-json-preview').textContent = json;
+    form.querySelector('#custom-fields-empty').hidden = rows.length > 0;
+    rows.forEach((row, index) => {
+      row.dataset.fieldIndex = String(index);
+      row.querySelector('[data-field-action="up"]').disabled = index === 0;
+      row.querySelector('[data-field-action="down"]').disabled = index === rows.length - 1;
+      const selectedType = row.querySelector('.custom-field-type').selectedOptions[0];
+      row.querySelector('.field-type-badge').textContent = selectedType.textContent;
+    });
+    const names = new Set();
+    let duplicateName = '';
+    rows.forEach(row => {
+      const input = row.querySelector('.custom-field-name');
+      const name = input.value.trim().toLocaleLowerCase();
+      if (name && names.has(name)) {
+        duplicateName = input.value.trim();
+        input.setCustomValidity('Field names must be unique.');
+      } else {
+        input.setCustomValidity('');
+      }
+      names.add(name);
+    });
+    const error = form.querySelector('#custom-fields-error');
+    error.hidden = !duplicateName;
+    error.textContent = duplicateName ? `The form name "${duplicateName}" is used more than once.` : '';
   }
 
   collectionRelationships() {
@@ -842,6 +1056,10 @@ class VisualDataEditor {
 
   async saveCustomFields(event) {
     event.preventDefault();
+    this.refreshCollectionFields(event.currentTarget);
+    if (!event.currentTarget.reportValidity()) {
+      return;
+    }
     this.postCollection('customFields', this.formObject(event.currentTarget));
   }
 

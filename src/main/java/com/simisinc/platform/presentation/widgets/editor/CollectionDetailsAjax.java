@@ -173,7 +173,7 @@ public class CollectionDetailsAjax extends GenericWidget {
 
     sb.append("\"customFields\":");
     String customFieldsJson = CustomFieldListJSONCommand.createJSONString(collection.getCustomFieldList());
-    sb.append(StringUtils.defaultIfBlank(customFieldsJson, "{}"));
+    sb.append(StringUtils.defaultIfBlank(customFieldsJson, "[]"));
     sb.append(",");
 
     sb.append("\"groups\":[");
