@@ -762,12 +762,32 @@ class VisualDataEditor {
           ${this.datasetColumns().map((column, index) => `<div class="mapping-row" data-index="${index}">
             <div class="mapping-source"><strong title="${this.escape(column)}">${this.escape(column)}</strong><small data-sample-index="${index}">${this.escape(this.datasetSampleValue(index) || 'No sample value')}</small></div>
             <select class="mapping-target" aria-label="Map ${this.escape(column)}">${this.datasetMappingOptions(mappings[index] || '', column)}</select>
-            <div class="mapping-options-wrap"><select class="mapping-option-preset" aria-label="Quick option for ${this.escape(column)}"><option value="">No transform</option><option value="caps">Capitalize</option><option value="uppercase">Uppercase</option><option value="lowercase">Lowercase</option><option value="split(;)">Split on ;</option><option value="skipDuplicates">Skip duplicates</option><option value="custom">Custom...</option></select><input class="mapping-options" aria-label="Options for ${this.escape(column)}" value="${this.escape(values[index] || '')}" placeholder="Advanced options"></div>
+            <div class="mapping-options-wrap"><button class="mapping-options-configure button tiny secondary radius no-gap" type="button" aria-label="Configure transforms for ${this.escape(column)}">${this.escape(this.datasetMappingTransformSummary(values[index] || ''))}</button><input class="mapping-options" aria-label="Options for ${this.escape(column)}" value="${this.escapeAttribute(values[index] || '')}" placeholder="No transformations"></div>
           </div>`).join('')}
         </div>
       </section>
       <div class="dataset-form-footer"><div id="dataset-mapping-readiness" class="dataset-mapping-readiness"></div><button class="button success radius" type="submit"><i class="fa fa-plug"></i> Save Connection</button></div>
-    </form>`;
+    </form>
+    <div id="dataset-transform-modal" class="modal-overlay data-editor-modal" aria-hidden="true">
+      <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="dataset-transform-title">
+        <button type="button" class="modal-close" aria-label="Close transformation options">&times;</button>
+        <div class="data-modal-heading">
+          <div class="data-modal-icon dataset"><i class="fa fa-wand-magic-sparkles"></i></div>
+          <div>
+            <h4 id="dataset-transform-title">Transform &amp; Options</h4>
+            <p>Select one or more options. They will run in the order shown.</p>
+          </div>
+        </div>
+        <form id="dataset-transform-form">
+          <div id="dataset-transform-options" class="dataset-transform-options"></div>
+          <div class="dataset-transform-preview"><span>Result</span><code id="dataset-transform-preview">No transformations</code></div>
+          <div class="data-modal-actions">
+            <button type="button" class="button secondary radius modal-cancel">Cancel</button>
+            <button type="submit" class="button success radius">Apply Options</button>
+          </div>
+        </form>
+      </div>
+    </div>`;
   }
 
   datasetColumns() {
@@ -797,6 +817,69 @@ class VisualDataEditor {
       ['privacyType', 'Privacy type'], ['custom', `${displaySourceName} (custom)`]
     ];
     return fields.map(([value, label]) => `<option value="${value}" ${value === selected ? 'selected' : ''}>${value === 'custom' ? label : this.escape(label)}</option>`).join('');
+  }
+
+  datasetMappingTransforms() {
+    return [
+      { name: 'caps', label: 'Capitalize' },
+      { name: 'uppercase', label: 'Uppercase' },
+      { name: 'lowercase', label: 'Lowercase' },
+      { name: 'split', label: 'Split', values: ['Separator'] },
+      { name: 'setValue', label: 'Set value', values: ['Value'] },
+      { name: 'prepend', label: 'Prepend', values: ['Value'] },
+      { name: 'append', label: 'Append', values: ['Value'] },
+      { name: 'replace', label: 'Replace', values: ['Term', 'Value'] },
+      { name: 'blank', label: 'Blank matching value', values: ['Value'] },
+      { name: 'uriEncode', label: 'URI encode' },
+      { name: 'validateUrl', label: 'Validate URL' },
+      { name: 'equals', label: 'Only equals', values: ['Value'], skip: true },
+      { name: 'notEquals', label: 'Exclude equals', values: ['Value'], skip: true },
+      { name: 'contains', label: 'Only contains', values: ['Value'], skip: true },
+      { name: 'startsWith', label: 'Only starts with', values: ['Value'], skip: true },
+      { name: 'skipDuplicates', label: 'Skip duplicates', skip: true }
+    ];
+  }
+
+  datasetMappingTransformSummary(options) {
+    const count = this.parseDatasetMappingTransforms(options).length;
+    if (!count) {
+      return 'Choose options...';
+    }
+    return count === 1 ? '1 option' : `${count} options`;
+  }
+
+  parseDatasetMappingTransforms(options) {
+    return String(options || '').split(';').map(value => value.trim()).filter(Boolean).map(token => {
+      const match = token.match(/^([a-zA-Z]+)(?:\((.*)\))?$/);
+      if (!match) {
+        return { token };
+      }
+      const definition = this.datasetMappingTransforms().find(option => option.name === match[1]);
+      if (!definition) {
+        return { token };
+      }
+      const values = definition.values
+        ? (match[2] || '').split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(value =>
+          value.trim().replace(/^"(.*)"$/, '$1').replace(/\\"/g, '"'))
+        : [];
+      return { token, name: definition.name, values };
+    });
+  }
+
+  datasetTransformValue(value) {
+    return `"${String(value || '').replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
+  }
+
+  serializeDatasetTransform(row) {
+    const option = this.datasetMappingTransforms().find(item => item.name === row.dataset.transform);
+    if (!option) {
+      return '';
+    }
+    if (!option.values) {
+      return option.name;
+    }
+    const values = [...row.querySelectorAll('.dataset-transform-value')].map(input => input.value.trim());
+    return `${option.name}(${values.map(value => this.datasetTransformValue(value)).join(',')})`;
   }
 
   baseDatasetFileType(fileType) {
@@ -933,20 +1016,15 @@ class VisualDataEditor {
     collectionSelect.addEventListener('change', loadCategories);
     loadCategories();
     document.getElementById('auto-map-dataset-columns')?.addEventListener('click', () => this.autoMapDatasetColumns());
-    document.querySelectorAll('.mapping-option-preset').forEach(select => {
-      const input = select.closest('.mapping-options-wrap').querySelector('.mapping-options');
-      [...select.options].forEach(option => {
-        option.selected = option.value === input.value;
-      });
-      select.addEventListener('change', () => {
-        if (select.value !== 'custom') {
-          input.value = select.value;
-        } else {
-          input.focus();
-        }
-        this.dirty();
+    document.querySelectorAll('.mapping-options-wrap').forEach(wrapper => {
+      const input = wrapper.querySelector('.mapping-options');
+      const button = wrapper.querySelector('.mapping-options-configure');
+      button.addEventListener('click', () => this.openDatasetTransformModal(input));
+      input.addEventListener('input', () => {
+        button.textContent = this.datasetMappingTransformSummary(input.value);
       });
     });
+    this.bindDatasetTransformModal();
     document.querySelectorAll('.mapping-target, .mapping-options').forEach(input => {
       input.addEventListener('change', () => this.updateDatasetMappingReadiness());
       input.addEventListener('input', () => this.updateDatasetMappingReadiness());
@@ -972,6 +1050,146 @@ class VisualDataEditor {
       values.mapping = JSON.stringify(mapping);
       this.saveDataset(values, 'mapping');
     });
+  }
+
+  bindDatasetTransformModal() {
+    const modal = document.getElementById('dataset-transform-modal');
+    const form = document.getElementById('dataset-transform-form');
+    if (!modal || !form) {
+      return;
+    }
+    modal.querySelector('.modal-close')?.addEventListener('click', () => this.closeDatasetTransformModal());
+    modal.querySelector('.modal-cancel')?.addEventListener('click', () => this.closeDatasetTransformModal());
+    modal.addEventListener('click', event => {
+      if (event.target === modal) {
+        this.closeDatasetTransformModal();
+      }
+    });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      if (!this.datasetTransformActiveInput) {
+        return;
+      }
+      this.datasetTransformActiveInput.value = this.selectedDatasetTransforms();
+      this.datasetTransformActiveInput.dispatchEvent(new Event('input', { bubbles: true }));
+      this.dirty();
+      this.closeDatasetTransformModal();
+    });
+  }
+
+  openDatasetTransformModal(input) {
+    const modal = document.getElementById('dataset-transform-modal');
+    if (!modal) {
+      return;
+    }
+    const parsed = this.parseDatasetMappingTransforms(input.value)
+      .filter(option => option.name)
+      .filter((option, index, options) => options.findIndex(item => item.name === option.name) === index);
+    const selected = new Map(parsed.map(option => [option.name, option.values]));
+    const transforms = this.datasetMappingTransforms();
+    const orderedTransforms = [
+      ...parsed.map(option => transforms.find(transform => transform.name === option.name)).filter(Boolean),
+      ...transforms.filter(option => !selected.has(option.name))
+    ];
+    document.getElementById('dataset-transform-options').innerHTML = orderedTransforms.map(option => {
+      const values = selected.get(option.name);
+      return `<label class="dataset-transform-option" data-transform="${option.name}">
+        <input type="checkbox" class="dataset-transform-select" ${values ? 'checked' : ''}>
+        <span class="dataset-transform-name"><strong>${this.escape(option.label)}</strong><small>${this.escape(option.name)}${option.skip ? ' · Row filter' : ''}</small></span>
+        <span class="dataset-transform-values" ${values ? '' : 'hidden'}>${(option.values || []).map((label, valueIndex) =>
+          `<label>${this.escape(label)}<input class="dataset-transform-value property-input" type="text" data-value-index="${valueIndex}" value="${this.escapeAttribute(values?.[valueIndex] || '')}" placeholder="${this.escape(label)}"></label>`
+        ).join('')}</span>
+        <span class="dataset-transform-order" ${values ? '' : 'hidden'}>
+          <button class="button tiny secondary radius dataset-transform-move-up" type="button" aria-label="Move ${this.escape(option.label)} earlier"><i class="fa fa-arrow-up"></i></button>
+          <button class="button tiny secondary radius dataset-transform-move-down" type="button" aria-label="Move ${this.escape(option.label)} later"><i class="fa fa-arrow-down"></i></button>
+        </span>
+      </label>`;
+    }).join('');
+    this.datasetTransformActiveInput = input;
+    this.modalReturnFocus = document.activeElement;
+    modal.classList.add('active');
+    modal.setAttribute('aria-hidden', 'false');
+    modal.querySelectorAll('.dataset-transform-select').forEach(control => {
+      control.addEventListener('change', () => {
+        const row = control.closest('.dataset-transform-option');
+        row.querySelector('.dataset-transform-values').hidden = !control.checked;
+        row.querySelector('.dataset-transform-order').hidden = !control.checked;
+        if (control.checked) {
+          const selectedRows = [...row.parentElement.querySelectorAll('.dataset-transform-option')]
+            .filter(item => item !== row && item.querySelector('.dataset-transform-select').checked);
+          const lastSelected = selectedRows[selectedRows.length - 1];
+          row.parentElement.insertBefore(row, lastSelected ? lastSelected.nextSibling : row.parentElement.firstChild);
+        }
+        this.updateDatasetTransformOrderControls();
+        this.updateDatasetTransformPreview();
+      });
+    });
+    modal.querySelectorAll('.dataset-transform-move-up, .dataset-transform-move-down').forEach(button => {
+      button.addEventListener('click', event => {
+        event.preventDefault();
+        this.moveDatasetTransform(button.closest('.dataset-transform-option'), button.classList.contains('dataset-transform-move-up') ? -1 : 1);
+      });
+    });
+    modal.querySelectorAll('.dataset-transform-value').forEach(control =>
+      control.addEventListener('input', () => this.updateDatasetTransformPreview()));
+    this.updateDatasetTransformOrderControls();
+    this.updateDatasetTransformPreview();
+    requestAnimationFrame(() => modal.querySelector('.dataset-transform-select')?.focus());
+  }
+
+  closeDatasetTransformModal() {
+    const modal = document.getElementById('dataset-transform-modal');
+    if (!modal) {
+      return;
+    }
+    modal.classList.remove('active');
+    modal.setAttribute('aria-hidden', 'true');
+    if (this.modalReturnFocus instanceof HTMLElement) {
+      this.modalReturnFocus.focus();
+    }
+    this.modalReturnFocus = null;
+    this.datasetTransformActiveInput = null;
+  }
+
+  selectedDatasetTransforms() {
+    return [...document.querySelectorAll('.dataset-transform-option')]
+      .filter(row => row.querySelector('.dataset-transform-select').checked)
+      .map(row => this.serializeDatasetTransform(row))
+      .filter(Boolean)
+      .join(';');
+  }
+
+  moveDatasetTransform(row, direction) {
+    const rows = [...row.parentElement.querySelectorAll('.dataset-transform-option')]
+      .filter(item => item.querySelector('.dataset-transform-select').checked);
+    const index = rows.indexOf(row);
+    const target = rows[index + direction];
+    if (!target) {
+      return;
+    }
+    if (direction < 0) {
+      row.parentElement.insertBefore(row, target);
+    } else {
+      row.parentElement.insertBefore(target, row);
+    }
+    this.updateDatasetTransformOrderControls();
+    this.updateDatasetTransformPreview();
+  }
+
+  updateDatasetTransformOrderControls() {
+    const rows = [...document.querySelectorAll('.dataset-transform-option')]
+      .filter(row => row.querySelector('.dataset-transform-select').checked);
+    rows.forEach((row, index) => {
+      row.querySelector('.dataset-transform-move-up').disabled = index === 0;
+      row.querySelector('.dataset-transform-move-down').disabled = index === rows.length - 1;
+    });
+  }
+
+  updateDatasetTransformPreview() {
+    const preview = document.getElementById('dataset-transform-preview');
+    if (preview) {
+      preview.textContent = this.selectedDatasetTransforms() || 'No transformations';
+    }
   }
 
   autoMapDatasetColumns() {
@@ -1543,6 +1761,10 @@ class VisualDataEditor {
     const element = document.createElement('div');
     element.textContent = value == null ? '' : String(value);
     return element.innerHTML;
+  }
+
+  escapeAttribute(value) {
+    return this.escape(value).replaceAll('"', '&quot;').replaceAll("'", '&#39;');
   }
 }
 

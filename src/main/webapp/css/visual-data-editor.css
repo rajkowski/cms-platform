@@ -698,6 +698,102 @@
   gap: 7px;
 }
 
+.mapping-options-configure {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mapping-options {
+  min-width: 0;
+}
+
+.dataset-transform-options {
+  display: grid;
+  gap: 8px;
+}
+
+.dataset-transform-option {
+  display: grid;
+  grid-template-columns: 20px minmax(130px, 0.8fr) minmax(180px, 1.2fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 11px 13px;
+  color: var(--editor-text);
+  background: var(--editor-hover-bg);
+  border: 1px solid var(--editor-border);
+  border-radius: 8px;
+}
+
+.dataset-transform-option:has(.dataset-transform-select:checked) {
+  border-color: var(--editor-selected-border);
+  background: var(--editor-selected-bg);
+}
+
+.dataset-transform-option input[type="checkbox"] {
+  margin: 0;
+}
+
+.dataset-transform-name strong,
+.dataset-transform-name small {
+  display: block;
+}
+
+.dataset-transform-name small {
+  margin-top: 2px;
+  color: var(--editor-text-muted);
+  font-size: 11px;
+}
+
+.dataset-transform-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 8px;
+}
+
+.dataset-transform-values label {
+  color: var(--editor-text-muted);
+  font-size: 11px;
+}
+
+.dataset-transform-values .property-input {
+  min-height: 34px;
+  margin-top: 3px;
+}
+
+.dataset-transform-order {
+  display: flex;
+  gap: 4px;
+}
+
+.dataset-transform-order .button {
+  margin: 0;
+}
+
+.dataset-transform-preview {
+  margin-top: 16px;
+  padding: 12px 14px;
+  background: var(--editor-panel-bg);
+  border: 1px solid var(--editor-border);
+  border-radius: 8px;
+}
+
+.dataset-transform-preview span {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--editor-text-muted);
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+}
+
+.dataset-transform-preview code {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--editor-text);
+  white-space: normal;
+}
+
 .dataset-mapping-summary {
   display: flex;
   flex-wrap: wrap;
@@ -1233,6 +1329,18 @@
   .mapping-options-wrap,
   .json-parser-settings {
     grid-template-columns: 1fr;
+  }
+
+  .dataset-transform-option {
+    grid-template-columns: 20px minmax(0, 1fr);
+  }
+
+  .dataset-transform-values {
+    grid-column: 2;
+  }
+
+  .dataset-transform-order {
+    grid-column: 2;
   }
 
   .dataset-verify-intro,

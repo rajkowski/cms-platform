@@ -208,6 +208,52 @@ describe('Visual data editor state', () => {
     expect(document.getElementById('dataset-mapping-readiness').textContent).toContain('Ready to connect');
   });
 
+  test('configures multiple dataset transformations with values in a modal', () => {
+    document.body.innerHTML = '<div id="data-native-content"></div>';
+    const editor = new VisualDataEditor({});
+    editor.selectedItem = {
+      columnNames: ['Name', 'Website'],
+      fieldTitles: ['Name', 'Website'],
+      fieldMappings: ['name', 'url'],
+      fieldOptions: ['uppercase', 'lowercase;replace("old","new");validateUrl']
+    };
+
+    document.getElementById('data-native-content').innerHTML = editor.datasetMapping();
+    editor.bindDatasetMapping();
+
+    const buttons = document.querySelectorAll('.mapping-options-configure');
+    expect(buttons[0].textContent).toBe('1 option');
+    expect(buttons[1].textContent).toBe('3 options (Custom)');
+
+    buttons[1].click();
+    expect(document.getElementById('dataset-transform-modal').classList.contains('active')).toBe(true);
+    expect([...document.querySelectorAll('.dataset-transform-option')].map(row => row.dataset.transform)).toEqual([
+      'lowercase', 'replace', 'validateUrl', 'caps', 'uppercase', 'split', 'setValue',
+      'prepend', 'append', 'blank', 'uriEncode', 'equals', 'notEquals', 'contains', 'startsWith',
+      'skipDuplicates'
+    ]);
+    expect(document.querySelector('[data-transform="lowercase"] .dataset-transform-select').checked).toBe(true);
+    expect([...document.querySelectorAll('[data-transform="replace"] .dataset-transform-value')]
+      .map(input => input.value)).toEqual(['old', 'new']);
+    expect([...document.querySelectorAll('.dataset-transform-option')]
+      .filter(row => row.querySelector('.dataset-transform-select').checked)
+      .map(row => row.dataset.transform)).toEqual(['lowercase', 'replace', 'validateUrl']);
+
+    document.querySelector('[data-transform="append"] .dataset-transform-select').click();
+    document.querySelector('[data-transform="append"] .dataset-transform-value').value = '!';
+    document.querySelector('[data-transform="append"] .dataset-transform-move-up').click();
+    document.querySelector('[data-transform="append"] .dataset-transform-move-up').click();
+    document.querySelector('[data-transform="append"] .dataset-transform-move-up').click();
+    document.querySelector('#dataset-transform-form').dispatchEvent(new Event('submit', {
+      bubbles: true,
+      cancelable: true
+    }));
+
+    expect(document.querySelectorAll('.mapping-options')[1].value)
+      .toBe('append("!");lowercase;replace("old","new");validateUrl');
+    expect(buttons[1].textContent).toBe('4 options (Custom)');
+  });
+
   test('renders the source column name in each custom field mapping option', () => {
     const editor = new VisualDataEditor({});
     editor.selectedItem = {
