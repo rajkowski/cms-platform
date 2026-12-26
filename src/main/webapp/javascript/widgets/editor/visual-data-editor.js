@@ -761,7 +761,7 @@ class VisualDataEditor {
           <div class="mapping-header"><strong>Source column</strong><strong>Collection field</strong><strong>Transform & options</strong></div>
           ${this.datasetColumns().map((column, index) => `<div class="mapping-row" data-index="${index}">
             <div class="mapping-source"><strong title="${this.escape(column)}">${this.escape(column)}</strong><small data-sample-index="${index}">${this.escape(this.datasetSampleValue(index) || 'No sample value')}</small></div>
-            <select class="mapping-target" aria-label="Map ${this.escape(column)}">${this.datasetMappingOptions(mappings[index] || '')}</select>
+            <select class="mapping-target" aria-label="Map ${this.escape(column)}">${this.datasetMappingOptions(mappings[index] || '', column)}</select>
             <div class="mapping-options-wrap"><select class="mapping-option-preset" aria-label="Quick option for ${this.escape(column)}"><option value="">No transform</option><option value="caps">Capitalize</option><option value="uppercase">Uppercase</option><option value="lowercase">Lowercase</option><option value="split(;)">Split on ;</option><option value="skipDuplicates">Skip duplicates</option><option value="custom">Custom...</option></select><input class="mapping-options" aria-label="Options for ${this.escape(column)}" value="${this.escape(values[index] || '')}" placeholder="Advanced options"></div>
           </div>`).join('')}
         </div>
@@ -783,9 +783,10 @@ class VisualDataEditor {
     return Object.values(this.datasetRecords[0])[index] ?? '';
   }
 
-  datasetMappingOptions(selected) {
+  datasetMappingOptions(selected, sourceName) {
+    const displaySourceName = this.escape(String(sourceName || 'source name').trim() || 'source name');
     const fields = [
-      ['', 'Do not import'], ['name', 'Name (required)'], ['category', 'Category'], ['summary', 'HTML summary'],
+      ['', ''], ['name', 'Name (required)'], ['category', 'Category'], ['summary', 'HTML summary'],
       ['textSummary', 'Text summary'], ['description', 'HTML description'], ['textDescription', 'Text description'],
       ['keywords', 'Keywords'], ['tags', 'Tags'], ['geopoint', 'Geo point'], ['latitude', 'Latitude'],
       ['longitude', 'Longitude'], ['location', 'Location'], ['street', 'Street'], ['addressLine2', 'Address line 2'],
@@ -793,9 +794,9 @@ class VisualDataEditor {
       ['country', 'Country'], ['county', 'County'], ['phoneNumber', 'Phone'], ['email', 'Email'], ['cost', 'Cost'],
       ['startDate', 'Start date'], ['endDate', 'End date'], ['expectedDate', 'Expected date'], ['expirationDate', 'Expiration date'],
       ['url', 'URL'], ['imageUrl', 'Image URL'], ['barcode', 'Barcode'], ['assignedTo', 'Assigned to'],
-      ['privacyType', 'Privacy type'], ['custom', 'Custom field (source name)']
+      ['privacyType', 'Privacy type'], ['custom', `${displaySourceName} (custom)`]
     ];
-    return fields.map(([value, label]) => `<option value="${value}" ${value === selected ? 'selected' : ''}>${label}</option>`).join('');
+    return fields.map(([value, label]) => `<option value="${value}" ${value === selected ? 'selected' : ''}>${value === 'custom' ? label : this.escape(label)}</option>`).join('');
   }
 
   baseDatasetFileType(fileType) {

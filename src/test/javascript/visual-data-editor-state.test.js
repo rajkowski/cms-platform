@@ -208,6 +208,25 @@ describe('Visual data editor state', () => {
     expect(document.getElementById('dataset-mapping-readiness').textContent).toContain('Ready to connect');
   });
 
+  test('renders the source column name in each custom field mapping option', () => {
+    const editor = new VisualDataEditor({});
+    editor.selectedItem = {
+      columnNames: ['raw_company', 'raw_note'],
+      fieldTitles: ['Company & Partners', 'Internal <note>']
+    };
+
+    document.body.innerHTML = editor.datasetMapping();
+
+    const customLabels = [...document.querySelectorAll('.mapping-target option[value="custom"]')]
+      .map(option => option.textContent);
+    expect(customLabels).toEqual([
+      'Custom field (Company & Partners)',
+      'Custom field (Internal <note>)'
+    ]);
+    expect(document.querySelectorAll('.mapping-target')[1]
+      .querySelector('option[value="custom"]').outerHTML).toContain('Internal &lt;note&gt;');
+  });
+
   test('creates a collection with explicit guest privacy from the modal', async () => {
     document.body.innerHTML = `
       <div id="new-collection-modal">
