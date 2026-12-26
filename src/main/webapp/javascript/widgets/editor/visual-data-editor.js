@@ -836,7 +836,8 @@ class VisualDataEditor {
       { name: 'notEquals', label: 'Exclude equals', values: ['Value'], skip: true },
       { name: 'contains', label: 'Only contains', values: ['Value'], skip: true },
       { name: 'startsWith', label: 'Only starts with', values: ['Value'], skip: true },
-      { name: 'skipDuplicates', label: 'Skip duplicates', skip: true }
+      { name: 'skipDuplicates', label: 'Skip duplicates', skip: true },
+      { name: 'custom', label: 'Custom option', custom: true }
     ];
   }
 
@@ -871,6 +872,9 @@ class VisualDataEditor {
   }
 
   serializeDatasetTransform(row) {
+    if (row.dataset.transform === 'custom') {
+      return row.querySelector('.dataset-transform-custom')?.value.trim() || '';
+    }
     const option = this.datasetMappingTransforms().find(item => item.name === row.dataset.transform);
     if (!option) {
       return '';
@@ -1082,59 +1086,88 @@ class VisualDataEditor {
     if (!modal) {
       return;
     }
-    const parsed = this.parseDatasetMappingTransforms(input.value)
-      .filter(option => option.name)
-      .filter((option, index, options) => options.findIndex(item => item.name === option.name) === index);
-    const selected = new Map(parsed.map(option => [option.name, option.values]));
+    const parsed = this.parseDatasetMappingTransforms(input.value);
     const transforms = this.datasetMappingTransforms();
     const orderedTransforms = [
-      ...parsed.map(option => transforms.find(transform => transform.name === option.name)).filter(Boolean),
-      ...transforms.filter(option => !selected.has(option.name))
+      ...parsed.map(option => ({
+        definition: transforms.find(transform => transform.name === (option.name || 'custom')),
+        values: option.values || [],
+        custom: option.name ? '' : option.token,
+        selected: true
+      })),
+      ...transforms.filter(transform => !parsed.some(option => option.name === transform.name)).map(definition => ({
+        definition,
+        values: [],
+        custom: '',
+        selected: false
+      }))
     ];
-    document.getElementById('dataset-transform-options').innerHTML = orderedTransforms.map(option => {
-      const values = selected.get(option.name);
-      return `<label class="dataset-transform-option" data-transform="${option.name}">
-        <input type="checkbox" class="dataset-transform-select" ${values ? 'checked' : ''}>
-        <span class="dataset-transform-name"><strong>${this.escape(option.label)}</strong><small>${this.escape(option.name)}${option.skip ? ' · Row filter' : ''}</small></span>
-        <span class="dataset-transform-values" ${values ? '' : 'hidden'}>${(option.values || []).map((label, valueIndex) =>
-          `<label>${this.escape(label)}<input class="dataset-transform-value property-input" type="text" data-value-index="${valueIndex}" value="${this.escapeAttribute(values?.[valueIndex] || '')}" placeholder="${this.escape(label)}"></label>`
-        ).join('')}</span>
-        <span class="dataset-transform-order" ${values ? '' : 'hidden'}>
-          <button class="button tiny secondary radius dataset-transform-move-up" type="button" aria-label="Move ${this.escape(option.label)} earlier"><i class="fa fa-arrow-up"></i></button>
-          <button class="button tiny secondary radius dataset-transform-move-down" type="button" aria-label="Move ${this.escape(option.label)} later"><i class="fa fa-arrow-down"></i></button>
-        </span>
-      </label>`;
-    }).join('');
+    document.getElementById('dataset-transform-options').innerHTML = orderedTransforms
+      .filter(item => item.definition)
+      .map(item => this.datasetTransformRowHtml(item.definition, item.values, item.custom, item.selected))
+      .join('');
     this.datasetTransformActiveInput = input;
     this.modalReturnFocus = document.activeElement;
     modal.classList.add('active');
     modal.setAttribute('aria-hidden', 'false');
-    modal.querySelectorAll('.dataset-transform-select').forEach(control => {
-      control.addEventListener('change', () => {
-        const row = control.closest('.dataset-transform-option');
-        row.querySelector('.dataset-transform-values').hidden = !control.checked;
-        row.querySelector('.dataset-transform-order').hidden = !control.checked;
-        if (control.checked) {
-          const selectedRows = [...row.parentElement.querySelectorAll('.dataset-transform-option')]
-            .filter(item => item !== row && item.querySelector('.dataset-transform-select').checked);
-          const lastSelected = selectedRows[selectedRows.length - 1];
-          row.parentElement.insertBefore(row, lastSelected ? lastSelected.nextSibling : row.parentElement.firstChild);
-        }
-        this.updateDatasetTransformOrderControls();
-        this.updateDatasetTransformPreview();
-      });
+    modal.querySelectorAll('.dataset-transform-option').forEach(row => this.bindDatasetTransformRow(row));
+    this.updateDatasetTransformOrderControls();
+    this.updateDatasetTransformPreview();
+    requestAnimationFrame(() => modal.querySelector('.dataset-transform-select')?.focus());
+  }
+
+  datasetTransformRowHtml(option, values = [], custom = '', selected = false) {
+    const valueInputs = option.custom
+      ? `<label>Option<input class="dataset-transform-custom property-input" type="text" value="${this.escapeAttribute(custom)}" placeholder="Custom transformation"></label>`
+      : (option.values || []).map((label, valueIndex) =>
+        `<label>${this.escape(label)}<input class="dataset-transform-value property-input" type="text" data-value-index="${valueIndex}" value="${this.escapeAttribute(values[valueIndex] || '')}" placeholder="${this.escape(label)}"></label>`
+      ).join('');
+    return `<label class="dataset-transform-option" data-transform="${option.name}">
+      <input type="checkbox" class="dataset-transform-select" ${selected ? 'checked' : ''}>
+      <span class="dataset-transform-name"><strong>${this.escape(option.label)}</strong><small>${this.escape(option.name)}${option.skip ? ' · Row filter' : ''}</small></span>
+      <span class="dataset-transform-values" ${selected ? '' : 'hidden'}>${valueInputs}</span>
+      <span class="dataset-transform-order" ${selected ? '' : 'hidden'}>
+        <button class="button tiny secondary radius dataset-transform-move-up" type="button" aria-label="Move ${this.escape(option.label)} earlier"><i class="fa fa-arrow-up"></i></button>
+        <button class="button tiny secondary radius dataset-transform-move-down" type="button" aria-label="Move ${this.escape(option.label)} later"><i class="fa fa-arrow-down"></i></button>
+        <button class="button tiny secondary radius dataset-transform-add-another" type="button" aria-label="Add another ${this.escape(option.label)}"><i class="fa fa-plus"></i></button>
+      </span>
+    </label>`;
+  }
+
+  bindDatasetTransformRow(row) {
+    const control = row.querySelector('.dataset-transform-select');
+    control.addEventListener('change', () => {
+      row.querySelector('.dataset-transform-values').hidden = !control.checked;
+      row.querySelector('.dataset-transform-order').hidden = !control.checked;
+      if (control.checked) {
+        const selectedRows = [...row.parentElement.querySelectorAll('.dataset-transform-option')]
+          .filter(item => item !== row && item.querySelector('.dataset-transform-select').checked);
+        const lastSelected = selectedRows[selectedRows.length - 1];
+        row.parentElement.insertBefore(row, lastSelected ? lastSelected.nextSibling : row.parentElement.firstChild);
+      }
+      this.updateDatasetTransformOrderControls();
+      this.updateDatasetTransformPreview();
     });
-    modal.querySelectorAll('.dataset-transform-move-up, .dataset-transform-move-down').forEach(button => {
+    row.querySelectorAll('.dataset-transform-move-up, .dataset-transform-move-down').forEach(button => {
       button.addEventListener('click', event => {
         event.preventDefault();
         this.moveDatasetTransform(button.closest('.dataset-transform-option'), button.classList.contains('dataset-transform-move-up') ? -1 : 1);
       });
     });
-    modal.querySelectorAll('.dataset-transform-value').forEach(control =>
+    row.querySelector('.dataset-transform-add-another').addEventListener('click', event => {
+      event.preventDefault();
+      const option = this.datasetMappingTransforms().find(item => item.name === row.dataset.transform);
+      const wrapper = document.createElement('div');
+      wrapper.innerHTML = this.datasetTransformRowHtml(option, [], '', true);
+      const duplicate = wrapper.firstElementChild;
+      row.parentElement.insertBefore(duplicate, row.nextSibling);
+      this.bindDatasetTransformRow(duplicate);
+      this.updateDatasetTransformOrderControls();
+      this.updateDatasetTransformPreview();
+      duplicate.querySelector('.dataset-transform-value, .dataset-transform-custom')?.focus();
+    });
+    row.querySelectorAll('.dataset-transform-value, .dataset-transform-custom').forEach(control =>
       control.addEventListener('input', () => this.updateDatasetTransformPreview()));
-    this.updateDatasetTransformOrderControls();
-    this.updateDatasetTransformPreview();
-    requestAnimationFrame(() => modal.querySelector('.dataset-transform-select')?.focus());
   }
 
   closeDatasetTransformModal() {

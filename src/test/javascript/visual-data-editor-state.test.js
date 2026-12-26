@@ -230,7 +230,7 @@ describe('Visual data editor state', () => {
     expect([...document.querySelectorAll('.dataset-transform-option')].map(row => row.dataset.transform)).toEqual([
       'lowercase', 'replace', 'validateUrl', 'caps', 'uppercase', 'split', 'setValue',
       'prepend', 'append', 'blank', 'uriEncode', 'equals', 'notEquals', 'contains', 'startsWith',
-      'skipDuplicates'
+      'skipDuplicates', 'custom'
     ]);
     expect(document.querySelector('[data-transform="lowercase"] .dataset-transform-select').checked).toBe(true);
     expect([...document.querySelectorAll('[data-transform="replace"] .dataset-transform-value')]
@@ -271,6 +271,36 @@ describe('Visual data editor state', () => {
     ]);
     expect(document.querySelectorAll('.mapping-target')[1]
       .querySelector('option[value="custom"]').outerHTML).toContain('Internal &lt;note&gt;');
+  });
+
+  test('preserves repeated transformations entered through custom options', () => {
+    document.body.innerHTML = '<div id="data-native-content"></div>';
+    const editor = new VisualDataEditor({});
+    editor.selectedItem = {
+      columnNames: ['Name'],
+      fieldTitles: ['Name'],
+      fieldMappings: ['name'],
+      fieldOptions: ['append("A");uppercase;append("B")']
+    };
+
+    document.getElementById('data-native-content').innerHTML = editor.datasetMapping();
+    editor.bindDatasetMapping();
+    document.querySelector('.mapping-options-configure').click();
+
+    const selectedRows = [...document.querySelectorAll('.dataset-transform-option')]
+      .filter(row => row.querySelector('.dataset-transform-select').checked);
+    expect(selectedRows.map(row => row.dataset.transform)).toEqual(['append', 'uppercase', 'append']);
+    expect(selectedRows.filter(row => row.dataset.transform === 'append')
+      .map(row => row.querySelector('.dataset-transform-value').value)).toEqual(['A', 'B']);
+
+    selectedRows[2].querySelector('.dataset-transform-move-up').click();
+    document.querySelector('#dataset-transform-form').dispatchEvent(new Event('submit', {
+      bubbles: true,
+      cancelable: true
+    }));
+
+    expect(document.querySelector('.mapping-options').value)
+      .toBe('append("A");append("B");uppercase');
   });
 
   test('creates a collection with explicit guest privacy from the modal', async () => {
