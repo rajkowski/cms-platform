@@ -41,6 +41,7 @@ public abstract class HeaderActionsMenuWidget extends GenericWidget {
   protected static final Set<String> ALL_MANAGERS_ROLES = Set.of("admin", "community-manager", "content-manager", "data-manager");
   protected static final Set<String> CONTENT_ROLES = Set.of("admin", "content-manager");
   protected static final Set<String> COMMUNITY_ROLES = Set.of("admin", "community-manager");
+  protected static final Set<String> ANALYTICS_ROLES = Set.of("admin", "content-manager", "community-manager");
 
   protected abstract Map<String, Set<String>> permissions();
 

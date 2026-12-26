@@ -22,6 +22,7 @@
 <%@ taglib prefix="url" uri="/WEB-INF/tlds/url-functions.tld" %>
 <%@ taglib prefix="text" uri="/WEB-INF/tlds/text-functions.tld" %>
 <%@ taglib prefix="category" uri="/WEB-INF/tlds/category-functions.tld" %>
+<%@ taglib prefix="item" uri="/WEB-INF/tlds/item-functions.tld" %>
 <%@ taglib prefix="user" uri="/WEB-INF/tlds/user-functions.tld" %>
 <jsp:useBean id="userSession" class="com.simisinc.platform.presentation.controller.UserSession" scope="session"/>
 <jsp:useBean id="widgetContext" class="com.simisinc.platform.presentation.controller.WidgetContext" scope="request"/>
@@ -303,7 +304,7 @@
               </c:when>
               <c:when test="${fn:contains(item.customFieldList, tableColumn.value.name)}">
                 <td>
-                  <c:out value="${item.customFieldList[tableColumn.value.name].value}" />
+                  <c:out value="${item:customFieldValue(item.customFieldList[tableColumn.value.name])}" />
                 </td>
               </c:when>
               <c:otherwise>

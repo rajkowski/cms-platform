@@ -1,4 +1,5 @@
 /*
+ * Copyright 2026 Matt Rajkowski (https://github.com/rajkowski)
  * Copyright 2022 SimIS Inc. (https://www.simiscms.com)
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -51,7 +52,8 @@ public class ConvertTSVFileCommand {
     // Determine the TSV configuration
     TsvParserSettings parserSettings = new TsvParserSettings();
     parserSettings.setLineSeparatorDetectionEnabled(true);
-    if ("text/tab-separated-values;single".equals(dataset.getFileType())
+    Boolean configuredHeader = DatasetParserConfigCommand.hasHeader(dataset);
+    if (Boolean.FALSE.equals(configuredHeader) || dataset.getFileType().endsWith(";single")
         || "text/plain".equals(dataset.getFileType())) {
       parserSettings.setHeaderExtractionEnabled(false);
     } else {

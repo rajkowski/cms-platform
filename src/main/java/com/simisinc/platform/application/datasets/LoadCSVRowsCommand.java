@@ -1,4 +1,5 @@
 /*
+ * Copyright 2026 Matt Rajkowski (https://github.com/rajkowski)
  * Copyright 2022 SimIS Inc. (https://www.simiscms.com)
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -65,7 +66,9 @@ public class LoadCSVRowsCommand {
     CsvParserSettings parserSettings = new CsvParserSettings();
     parserSettings.setLineSeparatorDetectionEnabled(true);
     parserSettings.setMaxCharsPerColumn(-1);
-    if ("single".equals(dataset.getFileType())) {
+    DatasetParserConfigCommand.apply(dataset, parserSettings);
+    Boolean configuredHeader = DatasetParserConfigCommand.hasHeader(dataset);
+    if (Boolean.FALSE.equals(configuredHeader) || dataset.getFileType().endsWith(";single")) {
       parserSettings.setHeaderExtractionEnabled(false);
     } else {
       parserSettings.setHeaderExtractionEnabled(true);

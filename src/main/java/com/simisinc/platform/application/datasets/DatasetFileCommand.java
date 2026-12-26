@@ -1,4 +1,5 @@
 /*
+ * Copyright 2026 Matt Rajkowski (https://github.com/rajkowski)
  * Copyright 2022 SimIS Inc. (https://www.simiscms.com)
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -69,19 +70,23 @@ public class DatasetFileCommand {
   }
 
   public static int type(String fileType) {
-    if (GEO_JSON_TYPE.equals(fileType)) {
+    String baseType = fileType;
+    if (baseType != null && baseType.indexOf(';') > 0) {
+      baseType = baseType.substring(0, baseType.indexOf(';'));
+    }
+    if (GEO_JSON_TYPE.equals(baseType)) {
       return GEO_JSON;
-    } else if (RSS_TYPE.equals(fileType)) {
+    } else if (RSS_TYPE.equals(baseType)) {
       return RSS;
-    } else if (CSV_TYPE.equals(fileType)) {
+    } else if (CSV_TYPE.equals(baseType)) {
       return CSV;
-    } else if (TSV_TYPE.equals(fileType)) {
+    } else if (TSV_TYPE.equals(baseType)) {
       return TSV;
-    } else if (TEXT_TYPE.equals(fileType)) {
+    } else if (TEXT_TYPE.equals(baseType)) {
       return TEXT;
-    } else if (JSON_TYPE.equals(fileType)) {
+    } else if (JSON_TYPE.equals(baseType)) {
       return JSON;
-    } else if (JSON_API_TYPE.equals(fileType)) {
+    } else if (JSON_API_TYPE.equals(baseType)) {
       return JSON_API;
     }
     return UNKNOWN;

@@ -226,6 +226,11 @@ public class ItemRepository {
         AutoRollback transaction = new AutoRollback(connection)) {
       update.execute(connection);
 
+      if (previousRecord.getCollectionId() != record.getCollectionId()) {
+        CollectionRepository.updateItemCount(connection, previousRecord.getCollectionId(), -1);
+        CollectionRepository.updateItemCount(connection, record.getCollectionId(), 1);
+      }
+
       // If the master categoryId does not match, then update the category id counts
       if (previousRecord.getCategoryId() != record.getCategoryId()) {
         // This category was removed
@@ -637,6 +642,24 @@ public class ItemRepository {
         .WHERE("dataset_key_value = ?", datasetKeyValue)
         .AND("dataset_id = ?", datasetId)
         .returnRecord(ItemRepository::buildRecord));
+  }
+
+  public static long countByDatasetId(long datasetId) {
+    if (datasetId == -1) {
+      return 0;
+    }
+    return DB.SELECT("COUNT(*)").FROM(TABLE_NAME)
+        .WHERE("dataset_id = ?", datasetId)
+        .returnValue(Long.class);
+  }
+
+  public static long countByCollectionId(long collectionId) {
+    if (collectionId == -1) {
+      return 0;
+    }
+    return DB.SELECT("COUNT(*)").FROM(TABLE_NAME)
+        .WHERE("collection_id = ?", collectionId)
+        .returnValue(Long.class);
   }
 
   public static List<Item> findAll(ItemSpecification specification, DataConstraints constraints) {

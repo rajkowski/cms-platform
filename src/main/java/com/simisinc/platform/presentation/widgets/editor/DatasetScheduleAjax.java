@@ -16,8 +16,13 @@
 
 package com.simisinc.platform.presentation.widgets.editor;
 
+import com.simisinc.platform.application.json.JsonCommand;
+import com.simisinc.platform.domain.model.datasets.Dataset;
+import com.simisinc.platform.domain.model.datasets.DatasetScheduleFrequencyOptions;
+import com.simisinc.platform.infrastructure.persistence.datasets.DatasetRepository;
 import com.simisinc.platform.presentation.controller.WidgetContext;
 import com.simisinc.platform.presentation.widgets.GenericWidget;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
@@ -32,7 +37,7 @@ public class DatasetScheduleAjax extends GenericWidget {
   static final long serialVersionUID = -8484048371911908900L;
   private static Log LOG = LogFactory.getLog(DatasetScheduleAjax.class);
 
-  public WidgetContext execute(WidgetContext context) {
+  public WidgetContext post(WidgetContext context) {
 
     LOG.debug("DatasetScheduleAjax...");
 
@@ -44,8 +49,35 @@ public class DatasetScheduleAjax extends GenericWidget {
       return context;
     }
 
-    // Stub implementation - to be completed
-    context.setJson("{\"success\":true,\"message\":\"Dataset scheduling not yet implemented\"}");
+    long datasetId = context.getParameterAsLong("datasetId", context.getParameterAsLong("id", -1));
+    Dataset dataset = DatasetRepository.findById(datasetId);
+    if (dataset == null) {
+      return error(context, "Dataset not found");
+    }
+
+    boolean scheduleEnabled = "true".equalsIgnoreCase(context.getParameter("scheduleEnabled"));
+    String scheduleFrequency = StringUtils.trimToNull(context.getParameter("scheduleFrequency"));
+    if (scheduleEnabled && !DatasetScheduleFrequencyOptions.map.containsKey(scheduleFrequency)) {
+      return error(context, "A valid schedule frequency is required");
+    }
+
+    dataset.setScheduleEnabled(scheduleEnabled);
+    dataset.setScheduleFrequency(scheduleEnabled ? scheduleFrequency : null);
+    dataset.setSyncEnabled("true".equalsIgnoreCase(context.getParameter("syncEnabled")));
+    dataset.setSyncMergeType(StringUtils.trimToNull(context.getParameter("syncMergeType")));
+    dataset.setModifiedBy(context.getUserId());
+
+    if (DatasetRepository.updateScheduleAndSyncDetails(dataset) == null) {
+      return error(context, "Dataset schedule could not be saved");
+    }
+
+    context.setJson("{\"success\":true,\"message\":\"Dataset schedule saved successfully\",\"id\":" + dataset.getId() + "}");
+    return context;
+  }
+
+  private WidgetContext error(WidgetContext context, String message) {
+    context.setJson("{\"success\":false,\"message\":\"" + JsonCommand.toJson(message) + "\"}");
+    context.setSuccess(false);
     return context;
   }
 }

@@ -1241,7 +1241,7 @@
     </section>
   </page>
 
-  <page name="/admin/visual-analytics-dashboard" role="admin,content-manager" title="Visual Analytics Dashboard" class="full-page">
+  <page name="/admin/visual-analytics-dashboard" role="admin,content-manager,community-manager" title="Visual Analytics Dashboard" class="full-page">
     <section class="grid-x">
       <column class="small-12 cell">
         <widget name="visualAnalyticsDashboard">
@@ -1291,7 +1291,7 @@
     </section>
   </page>
 
-  <page name="/admin/visual-forms-editor" role="admin,content-manager" title="Visual Forms Editor" class="full-page">
+  <page name="/admin/visual-forms-editor" role="admin,content-manager,community-manager" title="Visual Forms Editor" class="full-page">
     <section class="grid-x">
       <column class="small-12 cell">
         <widget name="visualFormsEditor" />

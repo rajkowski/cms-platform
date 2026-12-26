@@ -17,8 +17,10 @@
 package com.simisinc.platform.presentation.widgets.editor;
 
 import com.simisinc.platform.application.json.JsonCommand;
+import com.simisinc.platform.application.datasets.DatasetColumnJSONCommand;
 import com.simisinc.platform.domain.model.datasets.Dataset;
 import com.simisinc.platform.infrastructure.persistence.datasets.DatasetRepository;
+import com.simisinc.platform.infrastructure.persistence.items.ItemRepository;
 import com.simisinc.platform.presentation.controller.WidgetContext;
 import com.simisinc.platform.presentation.widgets.GenericWidget;
 import org.apache.commons.lang3.StringUtils;
@@ -61,6 +63,7 @@ public class DatasetDetailsAjax extends GenericWidget {
       context.setJson("{\"error\":\"Dataset not found\"}");
       return context;
     }
+    long syncRecordCount = ItemRepository.countByDatasetId(dataset.getId());
 
     // Build JSON response
     StringBuilder sb = new StringBuilder();
@@ -72,6 +75,10 @@ public class DatasetDetailsAjax extends GenericWidget {
     sb.append("\"filename\":\"").append(JsonCommand.toJson(StringUtils.defaultString(dataset.getFilename()))).append("\",");
     sb.append("\"fileLength\":").append(dataset.getFileLength()).append(",");
     sb.append("\"fileType\":\"").append(JsonCommand.toJson(StringUtils.defaultString(dataset.getFileType()))).append("\",");
+    sb.append("\"webPath\":\"").append(JsonCommand.toJson(StringUtils.defaultString(dataset.getWebPath()))).append("\",");
+    sb.append("\"recordsPath\":\"").append(JsonCommand.toJson(StringUtils.defaultString(dataset.getRecordsPath()))).append("\",");
+    sb.append("\"pagingUrlPath\":\"").append(JsonCommand.toJson(StringUtils.defaultString(dataset.getPagingUrlPath()))).append("\",");
+    sb.append("\"columnConfiguration\":\"").append(JsonCommand.toJson(StringUtils.defaultString(DatasetColumnJSONCommand.createPlainTextString(dataset)))).append("\",");
     sb.append("\"rowCount\":").append(dataset.getRowCount()).append(",");
     sb.append("\"columnCount\":").append(dataset.getColumnCount()).append(",");
     sb.append("\"recordCount\":").append(dataset.getRecordCount()).append(",");
@@ -79,6 +86,15 @@ public class DatasetDetailsAjax extends GenericWidget {
     sb.append("\"processStatus\":").append(dataset.getProcessStatus()).append(",");
     sb.append("\"syncEnabled\":").append(dataset.getSyncEnabled()).append(",");
     sb.append("\"syncStatus\":").append(dataset.getSyncStatus()).append(",");
+    sb.append("\"syncMessage\":\"").append(JsonCommand.toJson(StringUtils.defaultString(dataset.getSyncMessage()))).append("\",");
+    sb.append("\"syncMergeType\":\"").append(JsonCommand.toJson(StringUtils.defaultString(dataset.getSyncMergeType()))).append("\",");
+    sb.append("\"uniqueColumnName\":\"").append(JsonCommand.toJson(StringUtils.defaultString(dataset.getUniqueColumnName()))).append("\",");
+    sb.append("\"categoryId\":").append(dataset.getCategoryId()).append(",");
+    sb.append("\"columnNames\":").append(StringUtils.defaultIfBlank(JsonCommand.toJsonArray(dataset.getColumnNames()), "[]")).append(",");
+    sb.append("\"fieldTitles\":").append(StringUtils.defaultIfBlank(JsonCommand.toJsonArray(dataset.getFieldTitles()), "[]")).append(",");
+    sb.append("\"fieldMappings\":").append(StringUtils.defaultIfBlank(JsonCommand.toJsonArray(dataset.getFieldMappings()), "[]")).append(",");
+    sb.append("\"fieldTypes\":").append(StringUtils.defaultIfBlank(JsonCommand.toJsonArray(dataset.getFieldTypes()), "[]")).append(",");
+    sb.append("\"fieldOptions\":").append(StringUtils.defaultIfBlank(JsonCommand.toJsonArray(dataset.getFieldOptions()), "[]")).append(",");
     
     // Collection mapping
     if (StringUtils.isNotBlank(dataset.getCollectionUniqueId())) {
@@ -92,7 +108,7 @@ public class DatasetDetailsAjax extends GenericWidget {
     }
     
     // Sync info
-    sb.append("\"syncRecordCount\":").append(dataset.getSyncRecordCount()).append(",");
+    sb.append("\"syncRecordCount\":").append(syncRecordCount).append(",");
     sb.append("\"syncAddCount\":").append(dataset.getSyncAddCount()).append(",");
     sb.append("\"syncUpdateCount\":").append(dataset.getSyncUpdateCount()).append(",");
     sb.append("\"syncDeleteCount\":").append(dataset.getSyncDeleteCount()).append(",");

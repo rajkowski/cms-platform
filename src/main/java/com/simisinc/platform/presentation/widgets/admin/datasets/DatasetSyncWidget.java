@@ -1,4 +1,5 @@
 /*
+ * Copyright 2026 Matt Rajkowski (https://github.com/rajkowski)
  * Copyright 2022 SimIS Inc. (https://www.simiscms.com)
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -173,6 +174,11 @@ public class DatasetSyncWidget extends GenericWidget {
   private static WidgetContext removeAll(WidgetContext context, Dataset dataset) {
     try {
       long deleteCount = DeleteDatasetItemsCommand.deleteItemsForDataset(dataset, null);
+      dataset.setSyncRecordCount(0);
+      dataset.setSyncAddCount(0);
+      dataset.setSyncUpdateCount(0);
+      dataset.setSyncDeleteCount(Math.toIntExact(deleteCount));
+      DatasetRepository.saveSyncResult(dataset, "Removed " + deleteCount + " synchronized records");
       if (deleteCount == 0) {
         context.setSuccessMessage("There were no items to be removed");
       } else if (deleteCount == 1) {

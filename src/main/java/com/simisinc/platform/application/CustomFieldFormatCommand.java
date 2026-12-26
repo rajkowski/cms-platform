@@ -19,6 +19,7 @@ package com.simisinc.platform.application;
 
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
+import java.util.Locale;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
@@ -45,31 +46,46 @@ public class CustomFieldFormatCommand {
     }
 
     // Format the value
-    String type = customField.getType();
+    String type = StringUtils.lowerCase(StringUtils.trimToEmpty(customField.getType()), Locale.ROOT);
     if ("url".equals(type)) {
-      // @verify the URL
-      if (!value.startsWith("http://") && !value.startsWith("https://")) {
+      if (!value.startsWith("/") && !value.startsWith("http://") && !value.startsWith("https://")) {
         value = "http://" + value;
       }
-    } else if ("number".equals(type)) {
+    } else if ("number".equals(type) || "integer".equals(type)) {
       try {
         DecimalFormat decimalFormat = new DecimalFormat("0.#####");
         value = decimalFormat.format(Double.valueOf(value));
       } catch (Exception e) {
         // just use the value
       }
-      if ("0".equals(value) || "0.0".equals(value) || "0.00".equals(value)) {
-        value = null;
+    } else if ("decimal".equals(type)) {
+      try {
+        DecimalFormat decimalFormat = new DecimalFormat("#,##0.#####");
+        value = decimalFormat.format(Double.valueOf(value));
+      } catch (Exception e) {
+        // just use the value
       }
-    } else if ("currency".equals(type)) {
+    } else if ("currency".equals(type) || "money".equals(type)) {
       try {
         NumberFormat format = NumberFormat.getCurrencyInstance();
         value = format.format(Double.valueOf(value));
       } catch (Exception e) {
         // just use the value
       }
-      if ("$0.00".equals(value)) {
-        value = null;
+    } else if ("percent".equals(type) || "percentage".equals(type)) {
+      try {
+        DecimalFormat decimalFormat = new DecimalFormat("#,##0.#####");
+        value = decimalFormat.format(Double.valueOf(value)) + "%";
+      } catch (Exception e) {
+        // just use the value
+      }
+    } else if ("boolean".equals(type) || "bool".equals(type)) {
+      if ("true".equalsIgnoreCase(value) || "yes".equalsIgnoreCase(value) ||
+          "1".equals(value) || "on".equalsIgnoreCase(value)) {
+        value = "Yes";
+      } else if ("false".equalsIgnoreCase(value) || "no".equalsIgnoreCase(value) ||
+          "0".equals(value) || "off".equalsIgnoreCase(value)) {
+        value = "No";
       }
     } else if ("date".equals(type)) {
       // 2018-08-13 11:00:00.0
@@ -93,5 +109,15 @@ public class CustomFieldFormatCommand {
       value = DiagramHtmlCommand.replaceDiagramTokens(value);
     }
     customField.setValue(value);
+  }
+
+  public static String displayValue(CustomField customField) {
+    if (customField == null) {
+      return null;
+    }
+    CustomField formatted = new CustomField(customField.getName(), customField.getLabel(),
+        customField.getType(), customField.getValue());
+    formatValue(formatted, formatted.getValue());
+    return formatted.getValue();
   }
 }

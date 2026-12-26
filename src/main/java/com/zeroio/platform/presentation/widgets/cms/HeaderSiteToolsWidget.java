@@ -39,7 +39,7 @@ public class HeaderSiteToolsWidget extends HeaderActionsMenuWidget {
       Map.entry("files", CONTENT_ROLES),
       Map.entry("images", CONTENT_ROLES),
       Map.entry("hierarchy", CONTENT_ROLES),
-      Map.entry("siteAnalytics", CONTENT_ROLES),
+      Map.entry("siteAnalytics", ANALYTICS_ROLES),
       Map.entry("instructions", ALL_MANAGERS_ROLES),
       Map.entry("users", COMMUNITY_ROLES),
       Map.entry("announcement", ADMIN_ROLE),

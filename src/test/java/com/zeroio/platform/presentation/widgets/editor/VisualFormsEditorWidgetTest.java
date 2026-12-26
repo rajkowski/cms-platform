@@ -64,6 +64,18 @@ class VisualFormsEditorWidgetTest extends WidgetBase {
   }
 
   @Test
+  void communityManagerCanOpenEditor() {
+    setRoles(widgetContext, COMMUNITY_MANAGER);
+    try (MockedStatic<Permission> permissions = mockStatic(Permission.class);
+        MockedStatic<FormDefinitionRepository> forms = mockStatic(FormDefinitionRepository.class);
+        MockedStatic<FormDataRepository> formData = mockStatic(FormDataRepository.class)) {
+      permissions.when(() -> Permission.check("cms.visual-forms-editor.access", widgetContext.getUserSession())).thenReturn(true);
+      new VisualFormsEditorWidget().execute(widgetContext);
+      Assertions.assertEquals("/cms/visual-forms-editor.jsp", widgetContext.getJsp());
+    }
+  }
+
+  @Test
   void externalReturnPageIsRejected() {
     setRoles(widgetContext, CONTENT_MANAGER);
     addQueryParameter(widgetContext, "returnPage", "https://example.com/");

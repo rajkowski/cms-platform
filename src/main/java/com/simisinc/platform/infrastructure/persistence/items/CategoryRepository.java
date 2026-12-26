@@ -130,6 +130,15 @@ public class CategoryRepository {
     return null;
   }
 
+  public static long countByCollectionId(long collectionId) {
+    if (collectionId == -1) {
+      return 0;
+    }
+    return DB.SELECT("COUNT(*)").FROM(TABLE_NAME)
+        .WHERE("collection_id = ?", collectionId)
+        .returnValue(Long.class);
+  }
+
   public static Category save(Category record) {
     if (record.getId() > -1) {
       return update(record);

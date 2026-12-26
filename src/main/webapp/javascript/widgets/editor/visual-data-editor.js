@@ -18,2375 +18,2020 @@ class VisualDataEditor {
   constructor(options) {
     this.token = options.token || '';
     this.viewMode = options.viewMode || 'collections';
-    this.uniqueId = options.uniqueId || null;
-    this.userId = options.userId || -1;
-    this.selectedItem = null;
+    this.uniqueId = options.uniqueId || '';
+    this.collectionId = Number(options.collectionId) || 0;
+    this.datasetId = Number(options.datasetId) || 0;
+    this.contextPath = (options.contextPath || '').replace(/\/$/, '');
     this.collections = [];
     this.datasets = [];
+    this.selectedItem = null;
+    this.selectedType = null;
+    this.activeTab = options.tab || this.requestedTab() || 'overview';
     this.isDirty = false;
+    this.loadingRequests = 0;
+    this.datasetRecords = [];
+    this.collectionDetails = new Map();
+    this.datasetStatusRefreshTimer = null;
   }
 
   init() {
-    this.setupEventListeners();
+    this.setupEvents();
     this.setupDarkMode();
-    this.setupPropertiesPanelResize();
+    this.setupPanelVisibility();
+    this.setupResize();
+    this.setLibraryTab(this.viewMode === 'datasets' ? 'datasets-tab' : 'collections-tab');
     this.loadInitialData();
-    this.setupTabs();
-    this.setupModals();
   }
 
-  setupEventListeners() {
-    // Toolbar buttons
-    document.getElementById('new-collection-btn')?.addEventListener('click', () => this.showNewCollectionModal());
-    document.getElementById('new-dataset-btn')?.addEventListener('click', () => this.showNewDatasetModal());
-    document.getElementById('reload-btn')?.addEventListener('click', () => this.reloadData());
-    document.getElementById('save-btn')?.addEventListener('click', () => this.saveCurrentItem());
-
-    // Empty canvas action buttons
-    document.querySelectorAll('.new-collection-action').forEach(btn => {
-      btn.addEventListener('click', () => this.showNewCollectionModal());
+  setupEvents() {
+    this.setupCreateModals();
+    document.getElementById('new-collection-btn')?.addEventListener('click', () => this.newCollection());
+    document.getElementById('new-dataset-btn')?.addEventListener('click', () => this.newDataset());
+    document.getElementById('reload-btn')?.addEventListener('click', () => this.reload());
+    document.querySelectorAll('.new-collection-action').forEach(button => button.addEventListener('click', () => this.newCollection()));
+    document.querySelectorAll('.import-dataset-action').forEach(button => button.addEventListener('click', () => this.newDataset()));
+    document.getElementById('create-first-collection-btn')?.addEventListener('click', () => this.newCollection());
+    document.getElementById('create-first-dataset-btn')?.addEventListener('click', () => this.newDataset());
+    document.getElementById('collections-search')?.addEventListener('input', event => this.filterList('collections', event.target.value));
+    document.getElementById('datasets-search')?.addEventListener('input', event => this.filterList('datasets', event.target.value));
+    document.querySelectorAll('.library-tabs-container .tabs-nav a').forEach(tab => {
+      tab.addEventListener('click', event => {
+        event.preventDefault();
+        this.setLibraryTab(tab.getAttribute('href').substring(1));
+      });
     });
-    document.querySelectorAll('.import-dataset-action').forEach(btn => {
-      btn.addEventListener('click', () => this.showImportDatasetModal());
+    document.querySelectorAll('.right-panel-tabs-nav a').forEach(tab => {
+      tab.addEventListener('click', event => {
+        event.preventDefault();
+        this.setSideTab(tab.dataset.tab);
+      });
     });
+    document.querySelectorAll('.confirm-exit').forEach(link => link.addEventListener('click', event => {
+      if (!this.canLeave()) {
+        event.preventDefault();
+      }
+    }));
+    window.addEventListener('beforeunload', event => {
+      if (this.isDirty) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    });
+  }
 
-    // Search inputs
-    document.getElementById('collections-search')?.addEventListener('input', (e) => this.filterList('collections', e.target.value));
-    document.getElementById('datasets-search')?.addEventListener('input', (e) => this.filterList('datasets', e.target.value));
-
-    // Confirm exit
-    document.querySelectorAll('.confirm-exit').forEach(link => {
-      link.addEventListener('click', (e) => {
-        if (this.isDirty && !confirm('You have unsaved changes. Are you sure you want to leave?')) {
-          e.preventDefault();
+  setupCreateModals() {
+    document.querySelectorAll('.data-editor-modal').forEach(modal => {
+      modal.querySelector('.modal-close')?.addEventListener('click', () => this.closeModal(modal));
+      modal.querySelector('.modal-cancel')?.addEventListener('click', () => this.closeModal(modal));
+      modal.addEventListener('click', event => {
+        if (event.target === modal) {
+          this.closeModal(modal);
         }
       });
     });
+    document.addEventListener('keydown', event => {
+      const modal = document.querySelector('.data-editor-modal.active');
+      if (modal && event.key === 'Escape') {
+        this.closeModal(modal);
+      } else if (modal && event.key === 'Tab') {
+        const controls = [...modal.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled)')]
+          .filter(control => control.offsetParent !== null);
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }
+    });
+
+    document.getElementById('new-collection-form')?.addEventListener('submit', event => this.createCollection(event));
+    document.getElementById('import-dataset-form')?.addEventListener('submit', event => this.importDataset(event));
+    document.querySelectorAll('input[name="import-source"]').forEach(input => {
+      input.addEventListener('change', () => this.updateImportSource());
+    });
+    document.getElementById('add-import-request-header-btn')?.addEventListener('click', () => this.addImportRequestHeader());
   }
 
   setupDarkMode() {
-    const darkModeToggle = document.getElementById('dark-mode-toggle-menu');
-    if (!darkModeToggle) return;
-
-    // Load saved preference
-    const isDarkMode = localStorage.getItem('editor-theme') === 'dark';
-    if (isDarkMode) {
-      document.body.dataset.theme = 'dark';
-      const icon = darkModeToggle.querySelector('i');
-      if (icon) {
-        icon.classList.remove('fa-moon');
-        icon.classList.add('fa-sun');
-      }
-    }
-
-    darkModeToggle.addEventListener('click', () => {
-      const isDark = document.body.dataset.theme === 'dark';
-      if (isDark) {
-        delete document.body.dataset.theme;
-        localStorage.setItem('editor-theme', 'light');
-      } else {
-        document.body.dataset.theme = 'dark';
-        localStorage.setItem('editor-theme', 'dark');
-      }
-
-      const icon = darkModeToggle.querySelector('i');
-      if (icon) {
-        if (isDark) {
-          icon.classList.remove('fa-sun');
-          icon.classList.add('fa-moon');
-        } else {
-          icon.classList.remove('fa-moon');
-          icon.classList.add('fa-sun');
-        }
-      }
+    const enabled = localStorage.getItem('editor-theme') === 'dark';
+    this.setDarkMode(enabled);
+    document.getElementById('dark-mode-toggle-menu')?.addEventListener('click', event => {
+      event.preventDefault();
+      this.setDarkMode(document.body.dataset.theme !== 'dark');
     });
   }
 
-  setupPropertiesPanelResize() {
-    const resizeHandle = document.getElementById('properties-panel-resize-handle');
-    const propertiesPanel = document.getElementById('data-properties-panel');
-    if (!resizeHandle || !propertiesPanel) return;
+  setDarkMode(enabled) {
+    const icon = document.querySelector('#dark-mode-toggle-menu i');
+    if (enabled) {
+      document.body.dataset.theme = 'dark';
+      localStorage.setItem('editor-theme', 'dark');
+      icon?.classList.replace('fa-moon', 'fa-sun');
+    } else {
+      delete document.body.dataset.theme;
+      localStorage.setItem('editor-theme', 'light');
+      icon?.classList.replace('fa-sun', 'fa-moon');
+    }
+  }
 
-    let isResizing = false;
+  setupPanelVisibility() {
+    const container = document.getElementById('visual-data-editor-container');
+    if (!container) {
+      return;
+    }
+    const toggles = [
+      {
+        button: document.getElementById('toggle-left-panel'),
+        hiddenClass: 'left-panel-hidden',
+        storageKey: 'editor-left-panel-hidden',
+        panelName: 'Left Panel'
+      },
+      {
+        button: document.getElementById('toggle-right-panel'),
+        hiddenClass: 'right-panel-hidden',
+        storageKey: 'editor-right-panel-hidden',
+        panelName: 'Right Panel'
+      }
+    ];
+    toggles.forEach(toggle => {
+      if (!toggle.button) {
+        return;
+      }
+      const update = isHidden => {
+        container.classList.toggle(toggle.hiddenClass, isHidden);
+        toggle.button.setAttribute('aria-pressed', String(!isHidden));
+        toggle.button.setAttribute('aria-label', `${isHidden ? 'Show' : 'Hide'} ${toggle.panelName}`);
+        toggle.button.setAttribute('title', `${isHidden ? 'Show' : 'Hide'} ${toggle.panelName}`);
+      };
+      update(localStorage.getItem(toggle.storageKey) === 'true');
+      toggle.button.addEventListener('click', () => {
+        const isHidden = !container.classList.contains(toggle.hiddenClass);
+        update(isHidden);
+        localStorage.setItem(toggle.storageKey, String(isHidden));
+      });
+    });
+  }
+
+  setupResize() {
+    const handle = document.getElementById('properties-panel-resize-handle');
+    const panel = document.getElementById('data-properties-panel');
+    if (!handle || !panel) {
+      return;
+    }
+    let resizing = false;
     let startX = 0;
     let startWidth = 0;
-
-    const onMouseDown = (e) => {
-      isResizing = true;
-      startX = e.clientX;
-      startWidth = propertiesPanel.offsetWidth;
-      resizeHandle.classList.add('resizing');
+    handle.addEventListener('mousedown', event => {
+      resizing = true;
+      startX = event.clientX;
+      startWidth = panel.offsetWidth;
+      handle.classList.add('resizing');
       document.body.style.cursor = 'col-resize';
-      document.body.style.userSelect = 'none';
-      e.preventDefault();
-    };
-
-    const onMouseMove = (e) => {
-      if (!isResizing) return;
-
-      const deltaX = startX - e.clientX;
-      const newWidth = startWidth + deltaX;
-      const minWidth = 250;
-      const maxWidth = 600;
-
-      if (newWidth >= minWidth && newWidth <= maxWidth) {
-        propertiesPanel.style.width = `${newWidth}px`;
+      event.preventDefault();
+    });
+    document.addEventListener('mousemove', event => {
+      if (resizing) {
+        const width = Math.max(250, Math.min(600, startWidth + startX - event.clientX));
+        panel.style.width = `${width}px`;
       }
-      e.preventDefault();
-    };
+    });
+    document.addEventListener('mouseup', () => {
+      resizing = false;
+      handle.classList.remove('resizing');
+      document.body.style.cursor = '';
+    });
+  }
 
-    const onMouseUp = () => {
-      if (isResizing) {
-        isResizing = false;
-        resizeHandle.classList.remove('resizing');
-        document.body.style.cursor = '';
-        document.body.style.userSelect = '';
+  async loadInitialData() {
+    await Promise.all([this.loadCollections(), this.loadDatasets()]);
+    if (this.datasetId) {
+      this.selectDataset(this.datasetId, true);
+    } else {
+      const collection = this.collections.find(item => item.id === this.collectionId || item.uniqueId === this.uniqueId);
+      if (collection) {
+        this.selectCollection(collection, true);
       }
-    };
-
-    resizeHandle.addEventListener('mousedown', onMouseDown);
-    document.addEventListener('mousemove', onMouseMove);
-    document.addEventListener('mouseup', onMouseUp);
-  }
-
-  setupTabs() {
-    // Left panel tabs
-    document.querySelectorAll('.library-tabs-container .tabs-nav a').forEach(tab => {
-      tab.addEventListener('click', (e) => {
-        e.preventDefault();
-        this.switchLibraryTab(tab.getAttribute('href').substring(1));
-      });
-    });
-
-    // Right panel tabs
-    document.querySelectorAll('.right-panel-tabs-nav a').forEach(tab => {
-      tab.addEventListener('click', (e) => {
-        e.preventDefault();
-        this.switchRightPanelTab(tab.getAttribute('data-tab'));
-      });
-    });
-  }
-
-  setupDatasetTabs() {
-    document.querySelectorAll('.dataset-tab').forEach(tab => {
-      tab.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const tabName = tab.dataset.tab;
-
-        // Update tab navigation
-        document.querySelectorAll('.dataset-tab').forEach(t => t.classList.remove('active'));
-        tab.classList.add('active');
-
-        // Update tab content
-        document.querySelectorAll('.dataset-tab-content, .dataset-properties-content').forEach(c => c.classList.remove('active'));
-        const targetContent = document.getElementById(`dataset-${tabName}-content`);
-        if (targetContent) {
-          targetContent.classList.add('active');
-        }
-
-        return false;
-      });
-    });
-  }
-
-  setupCollectionTabs() {
-    document.querySelectorAll('.collection-tab').forEach(tab => {
-      tab.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const tabName = tab.dataset.tab;
-
-        // Update tab navigation
-        document.querySelectorAll('.collection-tab').forEach(t => t.classList.remove('active'));
-        tab.classList.add('active');
-
-        // Update tab content
-        document.querySelectorAll('.collection-tab-content').forEach(c => c.classList.remove('active'));
-        const targetContent = document.getElementById(`collection-${tabName}-content`);
-        if (targetContent) {
-          targetContent.classList.add('active');
-        }
-
-        return false;
-      });
-    });
-  }
-
-  switchLibraryTab(tabId) {
-    // Update tab navigation
-    document.querySelectorAll('.library-tabs-container .tabs-nav a').forEach(t => t.classList.remove('active'));
-    document.querySelector(`.library-tabs-container .tabs-nav a[href="#${tabId}"]`)?.classList.add('active');
-
-    // Update tab content
-    document.querySelectorAll('.library-tabs-container .tab-content').forEach(c => c.classList.remove('active'));
-    document.getElementById(tabId)?.classList.add('active');
-
-    // Load data if needed
-    if (tabId === 'collections-tab' && this.collections.length === 0) {
-      this.loadCollections();
-    } else if (tabId === 'datasets-tab' && this.datasets.length === 0) {
-      this.loadDatasets();
-    }
-  }
-
-  switchRightPanelTab(tabName) {
-    // Update tab navigation
-    document.querySelectorAll('.right-panel-tabs-nav a').forEach(t => t.classList.remove('active'));
-    document.querySelector(`.right-panel-tabs-nav a[data-tab="${tabName}"]`)?.classList.add('active');
-
-    // Update tab content
-    document.querySelectorAll('.right-panel-tab-content').forEach(c => c.classList.remove('active'));
-    document.querySelector(`.right-panel-tab-content[data-tab="${tabName}"]`)?.classList.add('active');
-  }
-
-  setupModals() {
-    // Close modal buttons
-    document.querySelectorAll('.modal-close, .modal-cancel').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        this.closeAllModals();
-      });
-    });
-
-    // Close on overlay click
-    document.querySelectorAll('.modal-overlay').forEach(overlay => {
-      overlay.addEventListener('click', (e) => {
-        if (e.target === overlay) {
-          this.closeAllModals();
-        }
-      });
-    });
-
-    // Import source radio buttons
-    document.querySelectorAll('input[name="import-source"]').forEach(radio => {
-      radio.addEventListener('change', (e) => this.handleImportSourceChange(e.target.value));
-    });
-
-    // Import request headers button
-    document.getElementById('add-import-request-header-btn')?.addEventListener('click', () => {
-      this.addRequestHeader('import-request-headers-container');
-    });
-
-    // Forms
-    document.getElementById('new-collection-form')?.addEventListener('submit', (e) => {
-      e.preventDefault();
-      this.handleNewCollection();
-    });
-
-    document.getElementById('import-dataset-form')?.addEventListener('submit', (e) => {
-      e.preventDefault();
-      this.handleImportDataset();
-    });
-  }
-
-  loadInitialData() {
-    // Load both collections and datasets to populate the counts in tabs
-    this.loadCollections();
-    this.loadDatasets();
-
-    // If a specific item is selected, load it
-    if (this.uniqueId) {
-      this.loadItem(this.uniqueId);
     }
   }
 
   async loadCollections() {
-    this.showLoading(true);
+    this.loading(true);
+    this.hideError('collections');
     try {
-      const response = await fetch('/json/dataCollections');
-      const data = await response.json();
-
-      if (data.collections) {
-        this.collections = data.collections;
-        this.renderCollectionsList();
-      }
+      const data = await this.request('/json/dataCollections');
+      this.collections = data.collections || [];
+      this.renderCollections();
     } catch (error) {
-      console.error('Error loading collections:', error);
-      this.showError('collections', 'Failed to load collections');
+      this.showError('collections', error.message);
     } finally {
-      this.showLoading(false);
+      this.loading(false);
     }
   }
 
   async loadDatasets() {
-    this.showLoading(true);
+    this.loading(true);
+    this.hideError('datasets');
     try {
-      const response = await fetch('/json/dataDatasets');
-      const data = await response.json();
-
-      if (data.datasets) {
-        this.datasets = data.datasets;
-        this.renderDatasetsList();
-      }
+      const data = await this.request('/json/dataDatasets');
+      this.datasets = data.datasets || [];
+      this.renderDatasets();
     } catch (error) {
-      console.error('Error loading datasets:', error);
-      this.showError('datasets', 'Failed to load datasets');
+      this.showError('datasets', error.message);
     } finally {
-      this.showLoading(false);
+      this.loading(false);
     }
   }
 
-  renderCollectionsList() {
+  renderCollections() {
     const list = document.getElementById('collections-list');
-    const emptyDiv = document.getElementById('collections-empty');
-    const countElement = document.getElementById('collections-count');
-
-    if (!this.collections || this.collections.length === 0) {
-      list.innerHTML = '';
-      emptyDiv.style.display = 'block';
-      if (countElement) countElement.textContent = '(0)';
-      return;
-    }
-
-    emptyDiv.style.display = 'none';
-    if (countElement) countElement.textContent = `(${this.collections.length})`;
-
-    list.innerHTML = this.collections.map(collection => `
-      <li class="data-list-item" data-id="${collection.id}" data-unique-id="${collection.uniqueId}">
-        <div class="data-list-item-icon">
-          <i class="fa fa-folder"></i>
-        </div>
+    const empty = document.getElementById('collections-empty');
+    document.getElementById('collections-count').textContent = `(${this.collections.length})`;
+    empty.style.display = this.collections.length ? 'none' : 'block';
+    list.innerHTML = this.collections.map(item => `
+      <li class="data-list-item" data-id="${item.id}">
+        <div class="data-list-item-icon"><i class="fa fa-folder"></i></div>
         <div class="data-list-item-content">
-          <div class="data-list-item-title">${this.escapeHtml(collection.name)}</div>
-          <div class="data-list-item-meta">${collection.itemCount || 0} items</div>
+          <div class="data-list-item-title">${this.escape(item.name)}</div>
+          <div class="data-list-item-meta">${this.number(item.itemCount)} items</div>
         </div>
-      </li>
-    `).join('');
-
-    // Add click listeners
-    list.querySelectorAll('.data-list-item').forEach(item => {
-      item.addEventListener('click', () => this.selectCollection(item.dataset.uniqueId));
-    });
+      </li>`).join('');
+    list.querySelectorAll('[data-id]').forEach(row => row.addEventListener('click', () => {
+      const collection = this.collections.find(item => item.id === Number(row.dataset.id));
+      if (collection) {
+        this.selectCollection(collection);
+      }
+    }));
+    this.filterList('collections', document.getElementById('collections-search').value);
+    this.markActive();
   }
 
-  renderDatasetsList() {
+  renderDatasets() {
     const list = document.getElementById('datasets-list');
-    const emptyDiv = document.getElementById('datasets-empty');
-    const countElement = document.getElementById('datasets-count');
-
-    if (!this.datasets || this.datasets.length === 0) {
-      list.innerHTML = '';
-      emptyDiv.style.display = 'block';
-      if (countElement) countElement.textContent = '(0)';
-      return;
-    }
-
-    emptyDiv.style.display = 'none';
-    if (countElement) countElement.textContent = `(${this.datasets.length})`;
-
-    list.innerHTML = this.datasets.map(dataset => `
-      <li class="data-list-item" data-id="${dataset.id}">
-        <div class="data-list-item-icon">
-          <i class="fa fa-database"></i>
-        </div>
+    const empty = document.getElementById('datasets-empty');
+    document.getElementById('datasets-count').textContent = `(${this.datasets.length})`;
+    empty.style.display = this.datasets.length ? 'none' : 'block';
+    list.innerHTML = this.datasets.map(item => `
+      <li class="data-list-item" data-id="${item.id}">
+        <div class="data-list-item-icon"><i class="fa fa-database"></i></div>
         <div class="data-list-item-content">
-          <div class="data-list-item-title">${this.escapeHtml(dataset.name)}</div>
-          <div class="data-list-item-meta">
-            ${dataset.recordCount && dataset.recordCount > 0 ? `${dataset.recordCount} records` : '0 records'}
-            ${dataset.syncEnabled ? ' • <span class="status-badge scheduled">Scheduled</span>' : ''}
-          </div>
+          <div class="data-list-item-title">${this.escape(item.name)}</div>
+          <div class="data-list-item-meta">${this.datasetRecordSummary(item)} ${item.syncEnabled ? '<span class="status-badge active">Sync</span>' : ''}</div>
         </div>
-      </li>
-    `).join('');
+      </li>`).join('');
+    list.querySelectorAll('[data-id]').forEach(row => row.addEventListener('click', () => this.selectDataset(Number(row.dataset.id))));
+    this.filterList('datasets', document.getElementById('datasets-search').value);
+    this.markActive();
+  }
 
-    // Add click listeners
-    list.querySelectorAll('.data-list-item').forEach(item => {
-      item.addEventListener('click', () => this.selectDataset(item.dataset.id));
-    });
+  datasetRecordSummary(item) {
+    const parts = [];
+    if (item.rowsProcessed > -1) {
+      parts.push(this.number(item.rowsProcessed));
+    }
+    if (item.rowCount > -1) {
+      parts.push(`${parts.length ? '/ ' : ''}${this.number(item.rowCount)} record${item.rowCount === 1 ? '' : 's'}`);
+    }
+    return parts.join(' ');
   }
 
   filterList(type, query) {
-    const list = document.getElementById(`${type}-list`);
-    const items = list.querySelectorAll('.data-list-item');
-    const lowerQuery = query.toLowerCase();
-
-    items.forEach(item => {
-      const title = item.querySelector('.data-list-item-title').textContent.toLowerCase();
-      if (title.includes(lowerQuery)) {
-        item.style.display = '';
-      } else {
-        item.style.display = 'none';
-      }
+    query = query.trim().toLowerCase();
+    document.querySelectorAll(`#${type}-list .data-list-item`).forEach(row => {
+      row.style.display = row.querySelector('.data-list-item-title').textContent.toLowerCase().includes(query) ? '' : 'none';
     });
   }
 
-  selectCollection(uniqueId) {
-    this.loadCollectionDetails(uniqueId);
-    this.hideEmptyCanvas();
-
-    // Update active state in list
-    document.querySelectorAll('#collections-list .data-list-item').forEach(item => {
-      item.classList.remove('active');
-      if (item.dataset.uniqueId === uniqueId) {
-        item.classList.add('active');
-      }
-    });
+  setLibraryTab(id) {
+    document.querySelectorAll('.library-tabs-container .tabs-nav a').forEach(tab => tab.classList.toggle('active', tab.hash === `#${id}`));
+    document.querySelectorAll('.library-tabs-container .tab-content').forEach(content => content.classList.toggle('active', content.id === id));
   }
 
-  selectDataset(id) {
-    this.loadDatasetDetails(id);
-    this.hideEmptyCanvas();
-
-    // Update active state in list
-    document.querySelectorAll('#datasets-list .data-list-item').forEach(item => {
-      item.classList.remove('active');
-      if (item.dataset.id === id) {
-        item.classList.add('active');
-      }
-    });
+  setSideTab(name) {
+    document.querySelectorAll('.right-panel-tabs-nav a').forEach(tab => tab.classList.toggle('active', tab.dataset.tab === name));
+    document.querySelectorAll('.right-panel-tab-content').forEach(content => content.classList.toggle('active', content.dataset.tab === name));
   }
 
-  async loadCollectionDetails(uniqueId) {
-    this.showLoading(true);
-    try {
-      const response = await fetch(`/json/collectionDetails?uniqueId=${encodeURIComponent(uniqueId)}`);
-      const data = await response.json();
-
-      if (data.error) {
-        alert('Error loading collection: ' + data.error);
-        return;
-      }
-
-      this.selectedItem = data;
-      this.renderCollectionDetails(data);
-      document.getElementById('save-btn').disabled = false;
-
-    } catch (error) {
-      console.error('Error loading collection details:', error);
-      alert('Failed to load collection details');
-    } finally {
-      this.showLoading(false);
-    }
-  }
-
-  async loadDatasetDetails(id) {
-    this.showLoading(true);
-    try {
-      const response = await fetch(`/json/datasetDetails?id=${id}`);
-      const data = await response.json();
-
-      if (data.error) {
-        alert('Error loading dataset: ' + data.error);
-        return;
-      }
-
-      this.selectedItem = data;
-      this.renderDatasetDetails(data);
-      document.getElementById('save-btn').disabled = false;
-
-    } catch (error) {
-      console.error('Error loading dataset details:', error);
-      alert('Failed to load dataset details');
-    } finally {
-      this.showLoading(false);
-    }
-  }
-
-  renderCollectionDetails(collection) {
-    const canvas = document.getElementById('data-editor-canvas');
-
-    canvas.innerHTML = `
-      <div class="collection-editor-container">
-        <div class="collection-header">
-          <div class="collection-header-icon">
-            <i class="fa fa-folder"></i>
-          </div>
-          <div class="collection-header-content">
-            <h3>${this.escapeHtml(collection.name)}</h3>
-            <p>${this.escapeHtml(collection.description || 'No description')} • ${collection.itemCount || 0} items</p>
-          </div>
-          <div class="collection-header-actions">
-            <button class="button tiny primary radius" id="save-collection-btn">
-              <i class="fa fa-save"></i> Save Changes
-            </button>
-            <button class="button tiny secondary radius" id="refresh-collection-btn">
-              <i class="fa fa-redo"></i> Refresh
-            </button>
-          </div>
-        </div>
-        
-        <div class="collection-tabs-container">
-          <ul class="collection-tabs-nav">
-            <li><a href="#collection-overview" class="collection-tab active" data-tab="overview"><i class="fa fa-info-circle"></i> Overview</a></li>
-            <li><a href="#collection-permissions" class="collection-tab" data-tab="permissions"><i class="fa fa-lock"></i> Permissions</a></li>
-            <li><a href="#collection-theme" class="collection-tab" data-tab="theme"><i class="fa fa-palette"></i> Theme</a></li>
-            <li><a href="#collection-tabs" class="collection-tab" data-tab="tabs"><i class="fa fa-th-list"></i> Tabs</a></li>
-            <li><a href="#collection-categories" class="collection-tab" data-tab="categories"><i class="fa fa-tags"></i> Categories</a></li>
-            <li><a href="#collection-columns" class="collection-tab" data-tab="columns"><i class="fa fa-columns"></i> Table Columns</a></li>
-            <li><a href="#collection-fields" class="collection-tab" data-tab="fields"><i class="fa fa-th"></i> Custom Fields</a></li>
-            <li><a href="#collection-related" class="collection-tab" data-tab="related"><i class="fa fa-link"></i> Related</a></li>
-          </ul>
-          
-          <div class="collection-tab-content active" id="collection-overview-content">
-            ${this.renderCollectionOverview(collection)}
-          </div>
-          
-          <div class="collection-tab-content" id="collection-permissions-content">
-            ${this.renderCollectionPermissions(collection)}
-          </div>
-          
-          <div class="collection-tab-content" id="collection-theme-content">
-            ${this.renderCollectionTheme(collection)}
-          </div>
-          
-          <div class="collection-tab-content" id="collection-tabs-content">
-            ${this.renderCollectionTabs(collection)}
-          </div>
-          
-          <div class="collection-tab-content" id="collection-categories-content">
-            ${this.renderCollectionCategories(collection)}
-          </div>
-          
-          <div class="collection-tab-content" id="collection-columns-content">
-            ${this.renderCollectionTableColumns(collection)}
-          </div>
-          
-          <div class="collection-tab-content" id="collection-fields-content">
-            ${this.renderCollectionCustomFields(collection)}
-          </div>
-          
-          <div class="collection-tab-content" id="collection-related-content">
-            ${this.renderCollectionRelated(collection)}
-          </div>
-        </div>
-      </div>
-    `;
-
-    // Setup collection tab switching
-    this.setupCollectionTabs();
-
-    // Setup collection action buttons
-    document.getElementById('save-collection-btn')?.addEventListener('click', () => this.saveCollectionConfig());
-    document.getElementById('refresh-collection-btn')?.addEventListener('click', () => this.loadCollectionDetails(collection.uniqueId));
-
-    // Update info tab
-    this.updateInfoTab(collection, 'collection');
-    this.updateConfigTab(collection, 'collection');
-
-    // Load items for the Records tab
-    if (collection.uniqueId) {
-      this.loadCollectionItems(collection.uniqueId);
-    }
-  }
-
-  renderDatasetDetails(dataset) {
-    const canvas = document.getElementById('data-editor-canvas');
-    const syncStatus = this.getSyncStatusBadge(dataset);
-
-    canvas.innerHTML = `
-      <div class="dataset-editor-container">
-        <div class="dataset-header">
-          <div class="dataset-header-icon">
-            <i class="fa fa-database"></i>
-          </div>
-          <div class="dataset-header-content">
-            <h3>${this.escapeHtml(dataset.name)}</h3>
-            <p>${this.escapeHtml(dataset.filename || 'No file')} • ${dataset.recordCount && dataset.recordCount > 0 ? dataset.recordCount : 0} records • ${syncStatus}</p>
-          </div>
-          <div class="dataset-header-actions">
-            <button class="button tiny primary radius" id="sync-now-btn">
-              <i class="fa fa-sync"></i> Sync Now
-            </button>
-            <button class="button tiny alert radius" id="delete-dataset-btn">
-              <i class="fa fa-trash"></i> Delete
-            </button>
-            <button class="button tiny secondary radius" id="refresh-dataset-btn">
-              <i class="fa fa-redo"></i> Refresh
-            </button>
-          </div>
-        </div>
-        
-        <div class="dataset-tabs-container">
-          <ul class="dataset-tabs-nav">
-            <li><a href="#dataset-overview" class="dataset-tab active" data-tab="overview"><i class="fa fa-info-circle"></i> Overview</a></li>
-            <li><a href="#dataset-scheduling" class="dataset-tab" data-tab="scheduling"><i class="fa fa-clock"></i> Scheduling</a></li>
-            <li><a href="#dataset-mapping" class="dataset-tab" data-tab="mapping"><i class="fa fa-random"></i> Field Mapping</a></li>
-            <li><a href="#dataset-transform" class="dataset-tab" data-tab="transform"><i class="fa fa-magic"></i> Transformation</a></li>
-            <li><a href="#dataset-properties" class="dataset-tab" data-tab="properties"><i class="fa fa-cog"></i> Properties</a></li>
-          </ul>
-          
-          <div class="dataset-tab-content active" id="dataset-overview-content">
-            ${this.renderDatasetOverview(dataset)}
-          </div>
-          
-          <div class="dataset-tab-content" id="dataset-scheduling-content">
-            ${this.renderDatasetScheduling(dataset)}
-          </div>
-          
-          <div class="dataset-tab-content" id="dataset-mapping-content">
-            ${this.renderDatasetMapping(dataset)}
-          </div>
-          
-          <div class="dataset-tab-content" id="dataset-transform-content">
-            ${this.renderDatasetTransformation(dataset)}
-          </div>
-          
-          <div class="dataset-tab-content" id="dataset-properties-content">
-            ${this.renderDatasetProperties(dataset)}
-          </div>
-        </div>
-      </div>
-    `;
-
-    // Setup dataset tab switching
-    this.setupDatasetTabs();
-
-    // Setup dataset action buttons
-    document.getElementById('sync-now-btn')?.addEventListener('click', () => this.syncDatasetNow(dataset.id));
-    document.getElementById('delete-dataset-btn')?.addEventListener('click', () => this.deleteDataset(dataset.id));
-    document.getElementById('refresh-dataset-btn')?.addEventListener('click', () => this.loadDatasetDetails(dataset.id));
-
-    // Update info tab
-    this.updateInfoTab(dataset, 'dataset');
-    this.updateConfigTab(dataset, 'dataset');
-
-    // Load records for the Records tab (if we have an ID)
-    if (dataset.id) {
-      this.loadDatasetRecords(dataset.id);
-    }
-  }
-
-  renderCollectionOverview(collection) {
-    return `
-      <div class="overview-section">
-        <div class="collection-stats-grid">
-          <div class="stat-card">
-            <div class="stat-icon"><i class="fa fa-cube"></i></div>
-            <div class="stat-content">
-              <div class="stat-label">Total Items</div>
-              <div class="stat-value">${collection.itemCount || 0}</div>
-            </div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-icon"><i class="fa fa-tags"></i></div>
-            <div class="stat-content">
-              <div class="stat-label">Categories</div>
-              <div class="stat-value">${collection.categoryCount || 0}</div>
-            </div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-icon"><i class="fa fa-th"></i></div>
-            <div class="stat-content">
-              <div class="stat-label">Custom Fields</div>
-              <div class="stat-value">${collection.customFieldCount || 0}</div>
-            </div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-icon"><i class="fa fa-link"></i></div>
-            <div class="stat-content">
-              <div class="stat-label">Related Collections</div>
-              <div class="stat-value">${collection.relatedCount || 0}</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="info-section">
-          <h4>Collection Information</h4>
-          <div class="info-grid">
-            <div class="info-item">
-              <span class="info-label">Unique ID</span>
-              <span class="info-value">${this.escapeHtml(collection.uniqueId)}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">Created</span>
-              <span class="info-value">${collection.created || 'Unknown'}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">Modified</span>
-              <span class="info-value">${collection.modified || 'Never'}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">Guest Access</span>
-              <span class="info-value">
-                <span class="status-badge ${collection.allowsGuests ? 'enabled' : 'disabled'}">
-                  ${collection.allowsGuests ? 'Enabled' : 'Disabled'}
-                </span>
-              </span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">Search</span>
-              <span class="info-value">
-                <span class="status-badge ${collection.showSearch ? 'enabled' : 'disabled'}">
-                  ${collection.showSearch ? 'Enabled' : 'Disabled'}
-                </span>
-              </span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">Listings Link</span>
-              <span class="info-value">
-                <span class="status-badge ${collection.showListingsLink ? 'enabled' : 'disabled'}">
-                  ${collection.showListingsLink ? 'Enabled' : 'Disabled'}
-                </span>
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div class="info-section">
-          <h4>Description</h4>
-          <p>${this.escapeHtml(collection.description || 'No description provided')}</p>
-        </div>
-      </div>
-    `;
-  }
-
-  renderCollectionPermissions(collection) {
-    return `
-      <div class="permissions-section">
-        <div class="permissions-header">
-          <h4>Access Control</h4>
-          <button class="button tiny primary radius" id="add-permission-btn">
-            <i class="fa fa-plus"></i> Add Permission
-          </button>
-        </div>
-
-        <div class="permission-group">
-          <h5>Guest Access</h5>
-          <label class="checkbox-label">
-            <input type="checkbox" id="perm-allows-guests" ${collection.allowsGuests ? 'checked' : ''} />
-            Allow guests (non-authenticated users) to view this collection
-          </label>
-        </div>
-
-        <div class="permission-group">
-          <h5>Role-Based Permissions</h5>
-          <table class="permissions-table">
-            <thead>
-              <tr>
-                <th>Role/Group</th>
-                <th>View</th>
-                <th>Add</th>
-                <th>Edit</th>
-                <th>Delete</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>All Users</td>
-                <td><input type="checkbox" checked /></td>
-                <td><input type="checkbox" /></td>
-                <td><input type="checkbox" /></td>
-                <td><input type="checkbox" /></td>
-                <td><button class="button tiny alert" title="Remove"><i class="fa fa-trash"></i></button></td>
-              </tr>
-              <tr>
-                <td>Admins</td>
-                <td><input type="checkbox" checked /></td>
-                <td><input type="checkbox" checked /></td>
-                <td><input type="checkbox" checked /></td>
-                <td><input type="checkbox" checked /></td>
-                <td><button class="button tiny alert" title="Remove"><i class="fa fa-trash"></i></button></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="permission-actions">
-          <button class="button primary radius">Save Permissions</button>
-          <button class="button secondary radius">Reset</button>
-        </div>
-      </div>
-    `;
-  }
-
-  renderCollectionTheme(collection) {
-    return `
-      <div class="theme-section">
-        <h4>Visual Customization</h4>
-        
-        <div class="theme-group">
-          <h5>Header Colors</h5>
-          <div class="color-picker-row">
-            <div class="color-picker-item">
-              <label>Header Background</label>
-              <input type="color" id="theme-header-bg" value="${collection.headerBgColor || '#0f4f79'}" class="color-input" />
-              <input type="text" value="${collection.headerBgColor || '#0f4f79'}" class="color-text" />
-            </div>
-            <div class="color-picker-item">
-              <label>Header Text</label>
-              <input type="color" id="theme-header-text" value="${collection.headerTextColor || '#ffffff'}" class="color-input" />
-              <input type="text" value="${collection.headerTextColor || '#ffffff'}" class="color-text" />
-            </div>
-          </div>
-        </div>
-
-        <div class="theme-group">
-          <h5>Menu Colors</h5>
-          <div class="color-picker-row">
-            <div class="color-picker-item">
-              <label>Menu Background</label>
-              <input type="color" id="theme-menu-bg" value="${collection.menuBgColor || '#f4f4f4'}" class="color-input" />
-              <input type="text" value="${collection.menuBgColor || '#f4f4f4'}" class="color-text" />
-            </div>
-            <div class="color-picker-item">
-              <label>Menu Text</label>
-              <input type="color" id="theme-menu-text" value="${collection.menuTextColor || '#333333'}" class="color-input" />
-              <input type="text" value="${collection.menuTextColor || '#333333'}" class="color-text" />
-            </div>
-          </div>
-        </div>
-
-        <div class="theme-preview">
-          <h5>Preview</h5>
-          <div class="preview-box">
-            <div class="preview-header" style="background-color: ${collection.headerBgColor || '#0f4f79'}; color: ${collection.headerTextColor || '#ffffff'};">
-              <h3>Collection Header</h3>
-            </div>
-            <div class="preview-menu" style="background-color: ${collection.menuBgColor || '#f4f4f4'}; color: ${collection.menuTextColor || '#333333'};">
-              Menu Item 1 • Menu Item 2 • Menu Item 3
-            </div>
-          </div>
-        </div>
-
-        <div class="theme-actions">
-          <button class="button primary radius">Save Theme</button>
-          <button class="button secondary radius">Reset to Defaults</button>
-        </div>
-      </div>
-    `;
-  }
-
-  renderCollectionTabs(collection) {
-    return `
-      <div class="tabs-section">
-        <div class="tabs-header">
-          <h4>Navigation Tabs</h4>
-          <button class="button tiny primary radius" id="add-tab-btn">
-            <i class="fa fa-plus"></i> Add Tab
-          </button>
-        </div>
-
-        <div class="tabs-list">
-          <div class="tab-item">
-            <div class="tab-item-handle"><i class="fa fa-grip-vertical"></i></div>
-            <div class="tab-item-content">
-              <input type="text" value="All Items" class="tab-name-input" />
-              <label class="checkbox-label">
-                <input type="checkbox" checked /> Visible
-              </label>
-            </div>
-            <div class="tab-item-actions">
-              <button class="button tiny" title="Edit"><i class="fa fa-edit"></i></button>
-              <button class="button tiny alert" title="Delete"><i class="fa fa-trash"></i></button>
-            </div>
-          </div>
-          <div class="tab-item">
-            <div class="tab-item-handle"><i class="fa fa-grip-vertical"></i></div>
-            <div class="tab-item-content">
-              <input type="text" value="Featured" class="tab-name-input" />
-              <label class="checkbox-label">
-                <input type="checkbox" checked /> Visible
-              </label>
-            </div>
-            <div class="tab-item-actions">
-              <button class="button tiny" title="Edit"><i class="fa fa-edit"></i></button>
-              <button class="button tiny alert" title="Delete"><i class="fa fa-trash"></i></button>
-            </div>
-          </div>
-        </div>
-
-        <div class="tabs-settings">
-          <h5>Tab Settings</h5>
-          <label class="checkbox-label">
-            <input type="checkbox" id="tabs-show-counts" checked />
-            Show item counts on tabs
-          </label>
-          <label class="checkbox-label">
-            <input type="checkbox" id="tabs-allow-multiple" />
-            Allow multiple tabs to be selected
-          </label>
-        </div>
-
-        <div class="tabs-actions">
-          <button class="button primary radius">Save Tabs</button>
-          <button class="button secondary radius">Reset</button>
-        </div>
-      </div>
-    `;
-  }
-
-  renderCollectionCategories(collection) {
-    return `
-      <div class="categories-section">
-        <div class="categories-header">
-          <h4>Manage Categories</h4>
-          <button class="button tiny primary radius" id="add-category-btn">
-            <i class="fa fa-plus"></i> Add Category
-          </button>
-        </div>
-
-        <div class="categories-list">
-          <div class="category-item">
-            <div class="category-item-handle"><i class="fa fa-grip-vertical"></i></div>
-            <div class="category-item-content">
-              <input type="text" value="Technology" class="category-name-input" />
-              <span class="category-count">12 items</span>
-            </div>
-            <div class="category-item-actions">
-              <button class="button tiny" title="Edit"><i class="fa fa-edit"></i></button>
-              <button class="button tiny alert" title="Delete"><i class="fa fa-trash"></i></button>
-            </div>
-          </div>
-          <div class="category-item">
-            <div class="category-item-handle"><i class="fa fa-grip-vertical"></i></div>
-            <div class="category-item-content">
-              <input type="text" value="Business" class="category-name-input" />
-              <span class="category-count">8 items</span>
-            </div>
-            <div class="category-item-actions">
-              <button class="button tiny" title="Edit"><i class="fa fa-edit"></i></button>
-              <button class="button tiny alert" title="Delete"><i class="fa fa-trash"></i></button>
-            </div>
-          </div>
-        </div>
-
-        <div class="categories-settings">
-          <h5>Category Settings</h5>
-          <label class="checkbox-label">
-            <input type="checkbox" id="cat-hierarchical" />
-            Enable hierarchical categories
-          </label>
-          <label class="checkbox-label">
-            <input type="checkbox" id="cat-multiple" checked />
-            Allow items to have multiple categories
-          </label>
-        </div>
-
-        <div class="categories-actions">
-          <button class="button primary radius">Save Categories</button>
-          <button class="button secondary radius">Reset</button>
-        </div>
-      </div>
-    `;
-  }
-
-  renderCollectionTableColumns(collection) {
-    return `
-      <div class="columns-section">
-        <div class="columns-header">
-          <h4>Table Column Designer</h4>
-          <button class="button tiny primary radius" id="add-column-btn">
-            <i class="fa fa-plus"></i> Add Column
-          </button>
-        </div>
-
-        <table class="columns-table">
-          <thead>
-            <tr>
-              <th width="30"></th>
-              <th>Column Name</th>
-              <th>Field</th>
-              <th>Width</th>
-              <th>Sortable</th>
-              <th>Visible</th>
-              <th width="80"></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><i class="fa fa-grip-vertical"></i></td>
-              <td><input type="text" value="Name" class="column-input" /></td>
-              <td>
-                <select class="column-input">
-                  <option value="name" selected>Name</option>
-                  <option value="title">Title</option>
-                  <option value="summary">Summary</option>
-                </select>
-              </td>
-              <td><input type="text" value="40%" class="column-input" /></td>
-              <td><input type="checkbox" checked /></td>
-              <td><input type="checkbox" checked /></td>
-              <td>
-                <button class="button tiny alert" title="Remove"><i class="fa fa-trash"></i></button>
-              </td>
-            </tr>
-            <tr>
-              <td><i class="fa fa-grip-vertical"></i></td>
-              <td><input type="text" value="Category" class="column-input" /></td>
-              <td>
-                <select class="column-input">
-                  <option value="category" selected>Category</option>
-                  <option value="tags">Tags</option>
-                </select>
-              </td>
-              <td><input type="text" value="20%" class="column-input" /></td>
-              <td><input type="checkbox" checked /></td>
-              <td><input type="checkbox" checked /></td>
-              <td>
-                <button class="button tiny alert" title="Remove"><i class="fa fa-trash"></i></button>
-              </td>
-            </tr>
-            <tr>
-              <td><i class="fa fa-grip-vertical"></i></td>
-              <td><input type="text" value="Date" class="column-input" /></td>
-              <td>
-                <select class="column-input">
-                  <option value="created" selected>Created Date</option>
-                  <option value="modified">Modified Date</option>
-                </select>
-              </td>
-              <td><input type="text" value="20%" class="column-input" /></td>
-              <td><input type="checkbox" checked /></td>
-              <td><input type="checkbox" checked /></td>
-              <td>
-                <button class="button tiny alert" title="Remove"><i class="fa fa-trash"></i></button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-
-        <div class="columns-settings">
-          <h5>Table Settings</h5>
-          <label class="checkbox-label">
-            <input type="checkbox" id="table-striped" checked />
-            Striped rows
-          </label>
-          <label class="checkbox-label">
-            <input type="checkbox" id="table-hover" checked />
-            Hover effect
-          </label>
-          <label class="checkbox-label">
-            <input type="checkbox" id="table-responsive" checked />
-            Responsive layout
-          </label>
-        </div>
-
-        <div class="columns-actions">
-          <button class="button primary radius">Save Columns</button>
-          <button class="button secondary radius">Reset to Defaults</button>
-        </div>
-      </div>
-    `;
-  }
-
-  renderCollectionCustomFields(collection) {
-    return `
-      <div class="fields-section">
-        <div class="fields-header">
-          <h4>Custom Fields</h4>
-          <button class="button tiny primary radius" id="add-field-btn">
-            <i class="fa fa-plus"></i> Add Field
-          </button>
-        </div>
-
-        <div class="fields-list">
-          <div class="field-item">
-            <div class="field-item-header">
-              <div class="field-item-handle"><i class="fa fa-grip-vertical"></i></div>
-              <div class="field-item-title">
-                <strong>Price</strong>
-                <span class="field-type-badge">Number</span>
-              </div>
-              <div class="field-item-actions">
-                <button class="button tiny" title="Edit"><i class="fa fa-edit"></i></button>
-                <button class="button tiny alert" title="Delete"><i class="fa fa-trash"></i></button>
-              </div>
-            </div>
-            <div class="field-item-details">
-              <div class="field-detail"><strong>Name:</strong> price</div>
-              <div class="field-detail"><strong>Label:</strong> Price</div>
-              <div class="field-detail"><strong>Required:</strong> No</div>
-              <div class="field-detail"><strong>Searchable:</strong> Yes</div>
-            </div>
-          </div>
-
-          <div class="field-item">
-            <div class="field-item-header">
-              <div class="field-item-handle"><i class="fa fa-grip-vertical"></i></div>
-              <div class="field-item-title">
-                <strong>Location</strong>
-                <span class="field-type-badge">Text</span>
-              </div>
-              <div class="field-item-actions">
-                <button class="button tiny" title="Edit"><i class="fa fa-edit"></i></button>
-                <button class="button tiny alert" title="Delete"><i class="fa fa-trash"></i></button>
-              </div>
-            </div>
-            <div class="field-item-details">
-              <div class="field-detail"><strong>Name:</strong> location</div>
-              <div class="field-detail"><strong>Label:</strong> Location</div>
-              <div class="field-detail"><strong>Required:</strong> Yes</div>
-              <div class="field-detail"><strong>Searchable:</strong> Yes</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="field-types">
-          <h5>Available Field Types</h5>
-          <div class="field-type-grid">
-            <div class="field-type-card">
-              <i class="fa fa-font"></i>
-              <span>Text</span>
-            </div>
-            <div class="field-type-card">
-              <i class="fa fa-paragraph"></i>
-              <span>Textarea</span>
-            </div>
-            <div class="field-type-card">
-              <i class="fa fa-hashtag"></i>
-              <span>Number</span>
-            </div>
-            <div class="field-type-card">
-              <i class="fa fa-calendar"></i>
-              <span>Date</span>
-            </div>
-            <div class="field-type-card">
-              <i class="fa fa-check-square"></i>
-              <span>Checkbox</span>
-            </div>
-            <div class="field-type-card">
-              <i class="fa fa-list"></i>
-              <span>Select</span>
-            </div>
-            <div class="field-type-card">
-              <i class="fa fa-image"></i>
-              <span>Image</span>
-            </div>
-            <div class="field-type-card">
-              <i class="fa fa-file"></i>
-              <span>File</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="fields-actions">
-          <button class="button primary radius">Save Fields</button>
-          <button class="button secondary radius">Reset</button>
-        </div>
-      </div>
-    `;
-  }
-
-  renderCollectionRelated(collection) {
-    return `
-      <div class="related-section">
-        <div class="related-header">
-          <h4>Related Collections</h4>
-          <button class="button tiny primary radius" id="add-related-btn">
-            <i class="fa fa-plus"></i> Add Relationship
-          </button>
-        </div>
-
-        <div class="related-list">
-          <div class="related-item">
-            <div class="related-item-icon"><i class="fa fa-folder"></i></div>
-            <div class="related-item-content">
-              <div class="related-item-title">Products</div>
-              <div class="related-item-meta">Linked as "Parent Collection" • 25 items</div>
-            </div>
-            <div class="related-item-actions">
-              <button class="button tiny" title="Configure"><i class="fa fa-cog"></i></button>
-              <button class="button tiny alert" title="Remove"><i class="fa fa-unlink"></i></button>
-            </div>
-          </div>
-
-          <div class="related-item">
-            <div class="related-item-icon"><i class="fa fa-folder"></i></div>
-            <div class="related-item-content">
-              <div class="related-item-title">Reviews</div>
-              <div class="related-item-meta">Linked as "Child Collection" • 100 items</div>
-            </div>
-            <div class="related-item-actions">
-              <button class="button tiny" title="Configure"><i class="fa fa-cog"></i></button>
-              <button class="button tiny alert" title="Remove"><i class="fa fa-unlink"></i></button>
-            </div>
-          </div>
-        </div>
-
-        <div class="related-info">
-          <h5>Relationship Types</h5>
-          <ul>
-            <li><strong>Parent-Child:</strong> Items in this collection can have items from another collection</li>
-            <li><strong>Related:</strong> Items can reference items from another collection</li>
-            <li><strong>Many-to-Many:</strong> Items can be linked to multiple items in another collection</li>
-          </ul>
-        </div>
-
-        <div class="related-actions">
-          <button class="button primary radius">Save Relationships</button>
-          <button class="button secondary radius">Reset</button>
-        </div>
-      </div>
-    `;
-  }
-
-  renderDatasetOverview(dataset) {
-    return `
-      <div class="dataset-panel">
-        <div class="dataset-stats-grid">
-          <div class="stat-card">
-            <div class="stat-icon"><i class="fa fa-table"></i></div>
-            <div class="stat-content">
-              <div class="stat-value">${dataset.recordCount || 0}</div>
-              <div class="stat-label">Records</div>
-            </div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-icon"><i class="fa fa-columns"></i></div>
-            <div class="stat-content">
-              <div class="stat-value">${dataset.columnCount || 0}</div>
-              <div class="stat-label">Columns</div>
-            </div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-icon"><i class="fa fa-file"></i></div>
-            <div class="stat-content">
-              <div class="stat-value">${this.escapeHtml(dataset.fileType || 'N/A')}</div>
-              <div class="stat-label">File Type</div>
-            </div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-icon"><i class="fa fa-sync"></i></div>
-            <div class="stat-content">
-              <div class="stat-value">${dataset.syncRecordCount || 0}</div>
-              <div class="stat-label">Last Sync</div>
-            </div>
-          </div>
-        </div>
-        
-        <div class="dataset-info-section">
-          <h4>Dataset Information</h4>
-          <div class="info-grid">
-            <div class="info-item">
-              <span class="info-label">Source URL:</span>
-              <span class="info-value">${this.escapeHtml(dataset.sourceUrl || 'Not specified')}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">Collection:</span>
-              <span class="info-value">${this.escapeHtml(dataset.collectionUniqueId || 'None')}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">Last Modified:</span>
-              <span class="info-value">${dataset.modified ? new Date(dataset.modified).toLocaleString() : 'Never'}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">File Size:</span>
-              <span class="info-value">${dataset.fileLength ? this.formatBytes(dataset.fileLength) : 'Unknown'}</span>
-            </div>
-          </div>
-        </div>
-        
-        ${dataset.syncRecordCount > 0 ? `
-        <div class="dataset-sync-summary">
-          <h4>Last Synchronization</h4>
-          <div class="sync-summary-grid">
-            <div class="sync-stat">
-              <span class="sync-value success">${dataset.syncAddCount || 0}</span>
-              <span class="sync-label">Added</span>
-            </div>
-            <div class="sync-stat">
-              <span class="sync-value warning">${dataset.syncUpdateCount || 0}</span>
-              <span class="sync-label">Updated</span>
-            </div>
-            <div class="sync-stat">
-              <span class="sync-value info">${dataset.syncRecordCount || 0}</span>
-              <span class="sync-label">Total</span>
-            </div>
-          </div>
-        </div>
-        ` : ''}
-      </div>
-    `;
-  }
-
-  renderDatasetScheduling(dataset) {
-    return `
-      <div class="dataset-panel">
-        <div class="panel-section">
-          <h4>Automatic Synchronization</h4>
-          <p class="help-text">Configure when this dataset should automatically sync with its source.</p>
-          
-          <div class="property-group">
-            <label class="property-label">
-              <input type="checkbox" id="schedule-enabled" ${dataset.scheduleEnabled ? 'checked' : ''} />
-              Enable automatic synchronization
-            </label>
-          </div>
-          
-          <div id="schedule-options" style="${dataset.scheduleEnabled ? '' : 'display:none;'}">
-            <div class="property-group">
-              <label class="property-label">Frequency</label>
-              <select id="schedule-frequency" class="property-input">
-                <option value="hourly" ${dataset.scheduleFrequency === 'hourly' ? 'selected' : ''}>Hourly</option>
-                <option value="daily" ${dataset.scheduleFrequency === 'daily' ? 'selected' : ''}>Daily</option>
-                <option value="weekly" ${dataset.scheduleFrequency === 'weekly' ? 'selected' : ''}>Weekly</option>
-                <option value="monthly" ${dataset.scheduleFrequency === 'monthly' ? 'selected' : ''}>Monthly</option>
-                <option value="custom" ${dataset.scheduleFrequency === 'custom' ? 'selected' : ''}>Custom (Cron)</option>
-              </select>
-            </div>
-            
-            <div class="property-group" id="daily-time-picker" style="display: ${dataset.scheduleFrequency === 'daily' ? 'block' : 'none'};">
-              <label class="property-label">Time of Day</label>
-              <input type="time" id="schedule-time" class="property-input" value="${dataset.scheduleTime || '00:00'}" />
-            </div>
-            
-            <div class="property-group" id="weekly-day-picker" style="display: ${dataset.scheduleFrequency === 'weekly' ? 'block' : 'none'};">
-              <label class="property-label">Day of Week</label>
-              <select id="schedule-day" class="property-input">
-                <option value="0" ${dataset.scheduleDay === 0 ? 'selected' : ''}>Sunday</option>
-                <option value="1" ${dataset.scheduleDay === 1 ? 'selected' : ''}>Monday</option>
-                <option value="2" ${dataset.scheduleDay === 2 ? 'selected' : ''}>Tuesday</option>
-                <option value="3" ${dataset.scheduleDay === 3 ? 'selected' : ''}>Wednesday</option>
-                <option value="4" ${dataset.scheduleDay === 4 ? 'selected' : ''}>Thursday</option>
-                <option value="5" ${dataset.scheduleDay === 5 ? 'selected' : ''}>Friday</option>
-                <option value="6" ${dataset.scheduleDay === 6 ? 'selected' : ''}>Saturday</option>
-              </select>
-            </div>
-            
-            <div class="property-group" id="cron-expression" style="display: ${dataset.scheduleFrequency === 'custom' ? 'block' : 'none'};">
-              <label class="property-label">Cron Expression</label>
-              <input type="text" id="schedule-cron" class="property-input" placeholder="0 0 * * *" value="${dataset.scheduleCron || ''}" />
-              <small class="help-text">Standard cron format (minute hour day month weekday)</small>
-            </div>
-            
-            <div class="property-group">
-              <label class="property-label">Next Scheduled Run</label>
-              <div class="property-value">${dataset.nextScheduledRun ? new Date(dataset.nextScheduledRun).toLocaleString() : 'Not scheduled'}</div>
-            </div>
-          </div>
-          
-          <div class="button-group" style="margin-top: 20px;">
-            <button class="button primary radius" id="save-schedule-btn">
-              <i class="fa fa-save"></i> Save Schedule
-            </button>
-            <button class="button secondary radius" id="test-sync-btn">
-              <i class="fa fa-play"></i> Test Sync
-            </button>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  renderDatasetMapping(dataset) {
-    return `
-      <div class="dataset-panel">
-        <div class="panel-section">
-          <h4>Field Mapping Configuration</h4>
-          <p class="help-text">Map dataset columns to collection fields for proper data synchronization.</p>
-          
-          <div class="property-group">
-            <label class="property-label">Target Collection</label>
-            <select id="target-collection" class="property-input">
-              <option value="">Select a collection...</option>
-              ${this.collections.map(c => `
-                <option value="${c.uniqueId}" ${dataset.collectionUniqueId === c.uniqueId ? 'selected' : ''}>
-                  ${this.escapeHtml(c.name)}
-                </option>
-              `).join('')}
-            </select>
-          </div>
-          
-          <div id="mapping-table-container" style="${dataset.collectionUniqueId ? '' : 'display:none;'}">
-            <h5>Column Mappings</h5>
-            <div class="mapping-table">
-              <div class="mapping-header">
-                <div>Dataset Column</div>
-                <div>Maps To</div>
-                <div>Collection Field</div>
-                <div>Transform</div>
-                <div>Actions</div>
-              </div>
-              <div id="mapping-rows">
-                ${this.renderMappingRows(dataset)}
-              </div>
-            </div>
-            <button class="button tiny secondary radius" id="add-mapping-btn" style="margin-top: 10px;">
-              <i class="fa fa-plus"></i> Add Mapping
-            </button>
-          </div>
-          
-          <div class="button-group" style="margin-top: 20px;">
-            <button class="button primary radius" id="save-mappings-btn">
-              <i class="fa fa-save"></i> Save Mappings
-            </button>
-            <button class="button secondary radius" id="auto-map-btn">
-              <i class="fa fa-magic"></i> Auto-Map Fields
-            </button>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  renderDatasetTransformation(dataset) {
-    return `
-      <div class="dataset-panel">
-        <div class="panel-section">
-          <h4>Data Transformation Rules</h4>
-          <p class="help-text">Apply transformations to dataset values during synchronization.</p>
-          
-          <div id="transformation-rules">
-            ${this.renderTransformationRules(dataset)}
-          </div>
-          
-          <button class="button tiny secondary radius" id="add-transformation-btn" style="margin-top: 10px;">
-            <i class="fa fa-plus"></i> Add Transformation
-          </button>
-          
-          <div class="panel-section" style="margin-top: 30px;">
-            <h5>Available Transformations</h5>
-            <div class="transformation-library">
-              <div class="transform-card">
-                <strong>Trim Whitespace</strong>
-                <p>Remove leading/trailing spaces</p>
-              </div>
-              <div class="transform-card">
-                <strong>Uppercase/Lowercase</strong>
-                <p>Convert text case</p>
-              </div>
-              <div class="transform-card">
-                <strong>Date Format</strong>
-                <p>Convert date formats</p>
-              </div>
-              <div class="transform-card">
-                <strong>Number Format</strong>
-                <p>Format numeric values</p>
-              </div>
-              <div class="transform-card">
-                <strong>Replace Text</strong>
-                <p>Find and replace patterns</p>
-              </div>
-              <div class="transform-card">
-                <strong>Split/Join</strong>
-                <p>Split or join text values</p>
-              </div>
-            </div>
-          </div>
-          
-          <div class="button-group" style="margin-top: 20px;">
-            <button class="button primary radius" id="save-transformations-btn">
-              <i class="fa fa-save"></i> Save Transformations
-            </button>
-            <button class="button secondary radius" id="test-transform-btn">
-              <i class="fa fa-flask"></i> Test Transformations
-            </button>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  renderDatasetProperties(dataset) {
-    return `
-      <div class="dataset-panel">
-        <div class="panel-section">
-          <h4>Dataset Configuration</h4>
-          
-          <div class="property-group">
-            <label class="property-label" for="dataset-name-edit">Name</label>
-            <input type="text" id="dataset-name-edit" class="property-input" value="${this.escapeHtml(dataset.name)}" />
-          </div>
-          
-          <div class="property-group">
-            <label class="property-label" for="dataset-source-url-edit">Source URL</label>
-            <input type="text" id="dataset-source-url-edit" class="property-input" value="${this.escapeHtml(dataset.sourceUrl || '')}" />
-          </div>
-          
-          <div class="property-group">
-            <h5>Request Configuration</h5>
-            <p class="help-text" style="font-size: 12px; margin-bottom: 10px;">Configure HTTP request headers and authentication for data source access.</p>
-            
-            <div id="request-headers-container">
-              ${this.renderRequestHeaders(dataset)}
-            </div>
-            
-            <button class="button tiny secondary radius" id="add-request-header-btn" style="margin-top: 5px;">
-              <i class="fa fa-plus"></i> Add Header
-            </button>
-          </div>
-          
-          <div class="property-group">
-            <label class="property-label" for="dataset-file-type">File Type</label>
-            <select id="dataset-file-type" class="property-input">
-              <option value="csv" ${dataset.fileType === 'csv' ? 'selected' : ''}>CSV</option>
-              <option value="json" ${dataset.fileType === 'json' ? 'selected' : ''}>JSON</option>
-              <option value="geojson" ${dataset.fileType === 'geojson' ? 'selected' : ''}>GeoJSON</option>
-              <option value="xml" ${dataset.fileType === 'xml' ? 'selected' : ''}>XML</option>
-              <option value="rss" ${dataset.fileType === 'rss' ? 'selected' : ''}>RSS</option>
-            </select>
-          </div>
-          
-          <div class="property-group">
-            <label class="property-label">
-              <input type="checkbox" id="dataset-sync-enabled" ${dataset.syncEnabled ? 'checked' : ''} />
-              Enable synchronization
-            </label>
-          </div>
-          
-          <div class="property-group">
-            <label class="property-label">
-              <input type="checkbox" id="dataset-has-header-row" ${dataset.hasHeaderRow ? 'checked' : ''} />
-              First row contains headers
-            </label>
-          </div>
-          
-          <div class="property-group">
-            <label class="property-label" for="dataset-encoding">Character Encoding</label>
-            <select id="dataset-encoding" class="property-input">
-              <option value="UTF-8" ${dataset.encoding === 'UTF-8' ? 'selected' : ''}>UTF-8</option>
-              <option value="ISO-8859-1" ${dataset.encoding === 'ISO-8859-1' ? 'selected' : ''}>ISO-8859-1</option>
-              <option value="Windows-1252" ${dataset.encoding === 'Windows-1252' ? 'selected' : ''}>Windows-1252</option>
-            </select>
-          </div>
-          
-          <div class="property-group">
-            <label class="property-label" for="dataset-delimiter">CSV Delimiter</label>
-            <input type="text" id="dataset-delimiter" class="property-input" value="${this.escapeHtml(dataset.delimiter || ',')}" maxlength="1" />
-          </div>
-          
-          <div class="button-group" style="margin-top: 20px;">
-            <button class="button primary radius" id="save-dataset-properties-btn">
-              <i class="fa fa-save"></i> Save Properties
-            </button>
-            <button class="button secondary radius" id="reload-dataset-btn">
-              <i class="fa fa-redo"></i> Reload from Source
-            </button>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  renderRequestHeaders(dataset) {
-    let headers = {};
-    
-    // Parse the requestConfig JSON if it exists
-    if (dataset.requestConfig) {
-      try {
-        const config = JSON.parse(dataset.requestConfig);
-        if (config && config.headers) {
-          headers = config.headers;
-        }
-      } catch (e) {
-        console.warn('Failed to parse request config:', e);
-      }
-    }
-    
-    // Render header rows
-    const headerEntries = Object.entries(headers);
-    if (headerEntries.length === 0) {
-      return '<div class="empty-headers" style="padding: 10px; text-align: center; color: #999; font-size: 12px;">No headers configured</div>';
-    }
-    
-    return headerEntries.map(([key, value]) => `
-      <div class="header-row" style="display: flex; gap: 10px; margin-bottom: 8px; align-items: center;">
-        <input type="text" class="header-key property-input" placeholder="Header Name" value="${this.escapeHtml(key)}" style="flex: 1;" />
-        <input type="text" class="header-value property-input" placeholder="Header Value" value="${this.escapeHtml(value)}" style="flex: 2;" />
-        <button class="button tiny alert remove-header-btn" title="Remove">
-          <i class="fa fa-trash"></i>
-        </button>
-      </div>
-    `).join('');
-  }
-
-  renderEditRequestHeaders(dataset) {
-    let headers = {};
-    
-    // Parse the requestConfig JSON if it exists
-    if (dataset.requestConfig) {
-      try {
-        const config = JSON.parse(dataset.requestConfig);
-        if (config && config.headers) {
-          headers = config.headers;
-        }
-      } catch (e) {
-        console.warn('Failed to parse request config:', e);
-      }
-    }
-    
-    // Render header rows
-    const headerEntries = Object.entries(headers);
-    if (headerEntries.length === 0) {
-      return '<div class="empty-headers" style="padding: 10px; text-align: center; color: #999; font-size: 12px;">No headers configured</div>';
-    }
-    
-    return headerEntries.map(([key, value]) => `
-      <div class="header-row" style="display: flex; gap: 10px; margin-bottom: 8px; align-items: center;">
-        <input type="text" class="header-key property-input" placeholder="Header Name" value="${this.escapeHtml(key)}" style="flex: 1;" />
-        <input type="text" class="header-value property-input" placeholder="Header Value" value="${this.escapeHtml(value)}" style="flex: 2;" />
-        <button class="button tiny alert remove-header-btn" title="Remove">
-          <i class="fa fa-trash"></i>
-        </button>
-      </div>
-    `).join('');
-  }
-
-  addRequestHeader(containerId) {
-    const container = document.getElementById(containerId);
-    if (!container) return;
-    
-    // Remove empty message if present
-    const emptyMsg = container.querySelector('.empty-headers');
-    if (emptyMsg) {
-      emptyMsg.remove();
-    }
-    
-    // Add new header row
-    const headerRow = document.createElement('div');
-    headerRow.className = 'header-row';
-    headerRow.style.cssText = 'display: flex; gap: 10px; margin-bottom: 8px; align-items: center;';
-    headerRow.innerHTML = `
-      <input type="text" class="header-key property-input" placeholder="Header Name" style="flex: 1;" />
-      <input type="text" class="header-value property-input" placeholder="Header Value" style="flex: 2;" />
-      <button class="button tiny alert remove-header-btn" title="Remove">
-        <i class="fa fa-trash"></i>
-      </button>
-    `;
-    container.appendChild(headerRow);
-    
-    // Setup remove listener for new row
-    headerRow.querySelector('.remove-header-btn').addEventListener('click', () => {
-      headerRow.remove();
-      // Show empty message if no headers left
-      if (container.querySelectorAll('.header-row').length === 0) {
-        container.innerHTML = '<div class="empty-headers" style="padding: 10px; text-align: center; color: #999; font-size: 12px;">No headers configured</div>';
-      }
-    });
-  }
-
-  setupRemoveHeaderListeners(containerId) {
-    const container = document.getElementById(containerId);
-    if (!container) return;
-    
-    container.querySelectorAll('.remove-header-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        btn.closest('.header-row').remove();
-        // Show empty message if no headers left
-        if (container.querySelectorAll('.header-row').length === 0) {
-          container.innerHTML = '<div class="empty-headers" style="padding: 10px; text-align: center; color: #999; font-size: 12px;">No headers configured</div>';
-        }
-      });
-    });
-  }
-
-  collectRequestHeaders(containerId) {
-    const container = document.getElementById(containerId);
-    if (!container) return null;
-    
-    const headers = {};
-    container.querySelectorAll('.header-row').forEach(row => {
-      const key = row.querySelector('.header-key').value.trim();
-      const value = row.querySelector('.header-value').value.trim();
-      if (key && value) {
-        headers[key] = value;
-      }
-    });
-    
-    return Object.keys(headers).length > 0 ? { headers } : null;
-  }
-
-  renderMappingRows(dataset) {
-    const mappings = dataset.fieldMappings || [];
-    if (mappings.length === 0) {
-      return '<div class="empty-mappings">No field mappings configured. Click "Auto-Map Fields" to get started.</div>';
-    }
-    return mappings.map((mapping, index) => `
-      <div class="mapping-row" data-index="${index}">
-        <select class="mapping-source property-input">
-          <option value="">Select column...</option>
-          ${(dataset.columns || []).map(col => `
-            <option value="${col}" ${mapping.source === col ? 'selected' : ''}>${this.escapeHtml(col)}</option>
-          `).join('')}
-        </select>
-        <div class="mapping-arrow"><i class="fa fa-arrow-right"></i></div>
-        <select class="mapping-target property-input">
-          <option value="name">Name</option>
-          <option value="description">Description</option>
-          <option value="location">Location</option>
-          <option value="latitude">Latitude</option>
-          <option value="longitude">Longitude</option>
-          <option value="custom">Custom Field</option>
-        </select>
-        <select class="mapping-transform property-input">
-          <option value="">None</option>
-          <option value="trim">Trim</option>
-          <option value="uppercase">Uppercase</option>
-          <option value="lowercase">Lowercase</option>
-        </select>
-        <button class="button tiny alert" onclick="this.parentElement.remove()">
-          <i class="fa fa-trash"></i>
-        </button>
-      </div>
-    `).join('');
-  }
-
-  renderTransformationRules(dataset) {
-    const rules = dataset.transformationRules || [];
-    if (rules.length === 0) {
-      return '<div class="empty-transformations">No transformation rules configured.</div>';
-    }
-    return rules.map((rule, index) => `
-      <div class="transformation-rule" data-index="${index}">
-        <div class="rule-header">
-          <strong>Rule ${index + 1}:</strong> ${this.escapeHtml(rule.name || 'Unnamed')}
-          <button class="button tiny alert" onclick="this.parentElement.parentElement.remove()">
-            <i class="fa fa-trash"></i>
-          </button>
-        </div>
-        <div class="rule-body">
-          <p>${this.escapeHtml(rule.description || 'No description')}</p>
-        </div>
-      </div>
-    `).join('');
-  }
-
-  formatBytes(bytes) {
-    if (bytes === 0) return '0 Bytes';
-    const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
-  }
-
-  async syncDatasetNow(datasetId) {
-    if (!confirm('Sync this dataset now?')) return;
-
-    this.showLoading(true);
-    try {
-      const response = await fetch('/json/datasetSync', {
-        method: 'POST',
-        body: (() => {
-          const params = new FormData();
-          params.append('datasetId', datasetId);
-          params.append('token', this.token);
-          return params;
-        })()
-      });
-
-      if (!response.ok) {
-        throw new Error('Sync failed');
-      }
-
-      await response.json();
-      this.showNotification('Dataset synced successfully');
-      this.loadDatasetDetails(datasetId);
-    } catch (error) {
-      console.error('Error syncing dataset:', error);
-      this.showNotification('Error syncing dataset: ' + error.message);
-    } finally {
-      this.showLoading(false);
-    }
-  }
-
-  async deleteDataset(datasetId) {
-    if (!confirm('Are you sure you want to delete this dataset? This action cannot be undone.')) return;
-
-    this.showLoading(true);
-    try {
-      const response = await fetch('/json/datasetDelete', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded'
-        },
-        body: new URLSearchParams({
-          datasetId: datasetId,
-          token: this.token
-        })
-      });
-
-      if (!response.ok) {
-        throw new Error('Delete failed');
-      }
-
-      await response.json();
-      this.showNotification('Dataset deleted successfully');
-
-      // Clear the canvas and reload the datasets list
-      this.showEmptyCanvas();
-      this.loadDatasets();
-    } catch (error) {
-      console.error('Error deleting dataset:', error);
-      this.showNotification('Error deleting dataset: ' + error.message);
-    } finally {
-      this.showLoading(false);
-    }
-  }
-
-  getSyncStatusBadge(dataset) {
-    if (!dataset.syncEnabled) {
-      return '<span class="status-badge inactive">Not Enabled</span>';
-    }
-    if (dataset.syncStatus === 0) {
-      return '<span class="status-badge active">Ready</span>';
-    }
-    return '<span class="status-badge scheduled">Scheduled</span>';
-  }
-
-  updateInfoTab(item, type) {
-    const infoContent = document.getElementById('info-tab-content');
-    if (type === 'collection') {
-      infoContent.innerHTML = `
-        <div style="padding: 15px;">
-          <h5 style="margin-top: 0;">Collection Information</h5>
-          <div class="property-group">
-            <label class="property-label">Name</label>
-            <div>${this.escapeHtml(item.name)}</div>
-          </div>
-          <div class="property-group">
-            <label class="property-label">Unique ID</label>
-            <div><code>${this.escapeHtml(item.uniqueId)}</code></div>
-          </div>
-          <div class="property-group">
-            <label class="property-label">Description</label>
-            <div>${this.escapeHtml(item.description || 'No description')}</div>
-          </div>
-          <div class="property-group">
-            <label class="property-label">Statistics</label>
-            <div>${item.itemCount} items, ${item.categoryCount} categories</div>
-          </div>
-        </div>
-      `;
-    } else if (type === 'dataset') {
-      infoContent.innerHTML = `
-        <div style="padding: 15px;">
-          <h5 style="margin-top: 0;">Dataset Information</h5>
-          <div class="property-group">
-            <label class="property-label">Name</label>
-            <div>${this.escapeHtml(item.name)}</div>
-          </div>
-          <div class="property-group">
-            <label class="property-label">File</label>
-            <div>${this.escapeHtml(item.filename || 'N/A')}</div>
-          </div>
-          <div class="property-group">
-            <label class="property-label">Records</label>
-            <div>${item.recordCount || 0} records in ${item.rowCount || 0} rows</div>
-          </div>
-          ${item.sourceUrl ? `
-          <div class="property-group">
-            <label class="property-label">Source URL</label>
-            <div style="word-break: break-all;">${this.escapeHtml(item.sourceUrl)}</div>
-          </div>
-          ` : ''}
-        </div>
-      `;
-    }
-  }
-
-  updateConfigTab(item, type) {
-    const configContent = document.getElementById('config-tab-content');
-    if (type === 'collection') {
-      configContent.innerHTML = `
-        <div style="padding: 15px;">
-          <h5 style="margin-top: 0;">Collection Settings</h5>
-          <div class="property-group">
-            <label class="property-label" for="edit-collection-name">Name</label>
-            <input type="text" id="edit-collection-name" class="property-input" value="${this.escapeHtml(item.name)}" />
-          </div>
-          <div class="property-group">
-            <label class="property-label" for="edit-collection-description">Description</label>
-            <textarea id="edit-collection-description" class="property-input" rows="3">${this.escapeHtml(item.description || '')}</textarea>
-          </div>
-          <div class="property-group">
-            <label class="property-label">
-              <input type="checkbox" id="edit-collection-allows-guests" ${item.allowsGuests ? 'checked' : ''} />
-              Allow guest access
-            </label>
-          </div>
-          <div class="property-group">
-            <label class="property-label">
-              <input type="checkbox" id="edit-collection-show-search" ${item.showSearch ? 'checked' : ''} />
-              Show search
-            </label>
-          </div>
-          <div class="property-group">
-            <label class="property-label">
-              <input type="checkbox" id="edit-collection-show-listings" ${item.showListingsLink ? 'checked' : ''} />
-              Show listings link
-            </label>
-          </div>
-          <div class="property-group" style="margin-top: 20px;">
-            <button id="save-collection-config-btn" class="button tiny primary radius expanded">
-              <i class="fa fa-save"></i> Save Changes
-            </button>
-          </div>
-        </div>
-      `;
-
-      // Add save listener
-      document.getElementById('save-collection-config-btn')?.addEventListener('click', () => {
-        this.saveCollectionConfig();
-      });
-
-    } else if (type === 'dataset') {
-      configContent.innerHTML = `
-        <div style="padding: 15px;">
-          <h5 style="margin-top: 0;">Dataset Settings</h5>
-          <div class="property-group">
-            <label class="property-label" for="edit-dataset-name">Name</label>
-            <input type="text" id="edit-dataset-name" class="property-input" value="${this.escapeHtml(item.name)}" />
-          </div>
-          <div class="property-group">
-            <label class="property-label" for="edit-dataset-source-url">Source URL</label>
-            <input type="text" id="edit-dataset-source-url" class="property-input" value="${this.escapeHtml(item.sourceUrl || '')}" />
-          </div>
-          
-          <div class="property-group">
-            <label class="property-label">Request Headers</label>
-            <p class="help-text" style="font-size: 12px; margin-bottom: 10px;">Add HTTP headers for authentication or custom request configuration.</p>
-            <div id="edit-request-headers-container">
-              ${this.renderEditRequestHeaders(item)}
-            </div>
-            <button class="button tiny secondary radius" id="add-edit-request-header-btn" style="margin-top: 5px;">
-              <i class="fa fa-plus"></i> Add Header
-            </button>
-          </div>
-          
-          <div class="property-group">
-            <label class="property-label">
-              <input type="checkbox" id="edit-dataset-sync-enabled" ${item.syncEnabled ? 'checked' : ''} />
-              Enable synchronization
-            </label>
-          </div>
-          <div class="property-group">
-            <label class="property-label">
-              <input type="checkbox" id="edit-dataset-schedule-enabled" ${item.scheduleEnabled ? 'checked' : ''} />
-              Enable scheduling
-            </label>
-          </div>
-          ${item.collectionUniqueId ? `
-          <div class="property-group">
-            <label class="property-label">Collection</label>
-            <div><code>${this.escapeHtml(item.collectionUniqueId)}</code></div>
-          </div>
-          ` : ''}
-          <div class="property-group" style="margin-top: 20px;">
-            <button id="save-dataset-config-btn" class="button tiny primary radius expanded">
-              <i class="fa fa-save"></i> Save Changes
-            </button>
-          </div>
-        </div>
-      `;
-
-      // Add save listener
-      document.getElementById('save-dataset-config-btn')?.addEventListener('click', () => {
-        this.saveDatasetConfig();
-      });
-      
-      // Add header button listener
-      document.getElementById('add-edit-request-header-btn')?.addEventListener('click', () => {
-        this.addRequestHeader('edit-request-headers-container');
-      });
-      
-      // Add remove header listeners
-      this.setupRemoveHeaderListeners('edit-request-headers-container');
-    }
-  }
-
-  async saveCollectionConfig() {
-    if (!this.selectedItem || !this.selectedItem.id) {
-      alert('No collection selected');
+  async selectCollection(collection, preserveTab = false) {
+    if (!this.canLeave()) {
       return;
     }
-
-    this.showLoading(true);
+    this.stopDatasetStatusRefresh();
+    this.selectedType = 'collection';
+    this.selectedItem = collection;
+    if (!preserveTab) {
+      this.activeTab = 'overview';
+    }
+    this.setLibraryTab('collections-tab');
     try {
-      const formData = new FormData();
-      formData.append('token', this.token);
-      formData.append('id', this.selectedItem.id);
-      formData.append('name', document.getElementById('edit-collection-name').value);
-      formData.append('description', document.getElementById('edit-collection-description').value);
-      formData.append('allowsGuests', document.getElementById('edit-collection-allows-guests').checked);
-      formData.append('showSearch', document.getElementById('edit-collection-show-search')?.checked || false);
-      formData.append('showListingsLink', document.getElementById('edit-collection-show-listings')?.checked || false);
-
-      const response = await fetch('/json/saveCollection', {
-        method: 'POST',
-        body: formData
-      });
-
-      const result = await response.json();
-      if (result.success) {
-        this.showNotification('Collection saved successfully');
-        // Reload the collection details
-        this.loadCollectionDetails(this.selectedItem.uniqueId);
-        // Reload the list
-        this.loadCollections();
-      } else {
-        alert('Error: ' + (result.message || 'Failed to save collection'));
-      }
+      this.selectedItem = await this.request(`/json/collectionDetails?uniqueId=${encodeURIComponent(collection.uniqueId)}`);
+      await this.renderCollection();
+      this.updateUrl();
+      this.loadCollectionRecords();
     } catch (error) {
-      console.error('Error saving collection:', error);
-      alert('Failed to save collection');
-    } finally {
-      this.showLoading(false);
+      this.notify(error.message, true);
     }
   }
 
-  async saveDatasetConfig() {
-    if (!this.selectedItem || !this.selectedItem.id) {
-      alert('No dataset selected');
+  async selectDataset(id, preserveTab = false) {
+    if (!this.canLeave()) {
       return;
     }
-
-    this.showLoading(true);
+    this.stopDatasetStatusRefresh();
+    this.selectedType = 'dataset';
+    if (!preserveTab) {
+      this.activeTab = 'overview';
+    }
+    this.datasetRecords = [];
+    this.setLibraryTab('datasets-tab');
     try {
-      const formData = new FormData();
-      formData.append('token', this.token);
-      formData.append('id', this.selectedItem.id);
-      formData.append('name', document.getElementById('edit-dataset-name').value);
-      formData.append('sourceUrl', document.getElementById('edit-dataset-source-url').value);
-      formData.append('syncEnabled', document.getElementById('edit-dataset-sync-enabled').checked);
-      formData.append('scheduleEnabled', document.getElementById('edit-dataset-schedule-enabled').checked);
-      
-      // Collect request headers and create requestConfig JSON
-      const requestConfig = this.collectRequestHeaders('edit-request-headers-container');
-      if (requestConfig) {
-        formData.append('requestConfig', JSON.stringify(requestConfig));
-      } else {
-        formData.append('requestConfig', '');
-      }
-
-      const response = await fetch('/json/saveDataset', {
-        method: 'POST',
-        body: formData
-      });
-
-      const result = await response.json();
-      if (result.success) {
-        this.showNotification('Dataset saved successfully');
-        // Reload the dataset details
-        this.loadDatasetDetails(this.selectedItem.id);
-        // Reload the list
-        this.loadDatasets();
-      } else {
-        alert('Error: ' + (result.message || 'Failed to save dataset'));
-      }
+      this.selectedItem = await this.request(`/json/datasetDetails?id=${id}`);
+      await this.renderDataset();
+      this.updateUrl();
+      this.loadDatasetRecords();
     } catch (error) {
-      console.error('Error saving dataset:', error);
-      alert('Failed to save dataset');
-    } finally {
-      this.showLoading(false);
+      this.notify(error.message, true);
     }
   }
 
-  hideEmptyCanvas() {
+  async renderCollection() {
+    const item = this.selectedItem;
+    this.setCurrentLabel(`Collection: ${item.name}`);
+    this.markActive();
     const canvas = document.getElementById('data-editor-canvas');
-    const emptyCanvas = canvas.querySelector('.empty-canvas');
-    if (emptyCanvas) {
-      emptyCanvas.style.display = 'none';
+    const tabs = [
+      ['overview', 'Overview', 'fa-info-circle'],
+      ['settings', 'Settings', 'fa-cog'],
+      ['permissions', 'Permissions', 'fa-lock'],
+      ['theme', 'Theme', 'fa-palette'],
+      ['tabs', 'Tabs', 'fa-th-list'],
+      ['categories', 'Categories', 'fa-tags'],
+      ['columns', 'Columns', 'fa-columns'],
+      ['fields', 'Fields', 'fa-th'],
+      ['relationships', 'Relationships', 'fa-link']
+    ];
+    this.activateAvailableTab(tabs);
+    canvas.innerHTML = this.editorShell(item.name, 'fa-folder', tabs);
+    this.bindEditorTabs(() => this.renderCollectionTab());
+    this.renderCollectionTab();
+    this.renderCollectionSidePanel();
+  }
+
+  renderCollectionTab() {
+    const item = this.selectedItem;
+    const methods = {
+      overview: () => this.collectionOverview(),
+      settings: () => this.collectionSettings(),
+      permissions: () => this.collectionPermissions(),
+      theme: () => this.collectionTheme(),
+      tabs: () => this.collectionTabs(),
+      categories: () => this.collectionCategories(),
+      columns: () => this.collectionColumns(),
+      fields: () => this.collectionFields(),
+      relationships: () => this.collectionRelationships()
+    };
+    document.getElementById('data-native-content').innerHTML = methods[this.activeTab]();
+    this.bindDirty();
+    if (this.activeTab === 'settings') {
+      document.getElementById('collection-settings-form')?.addEventListener('submit', event => this.submitCollection(event, 'settings'));
+    } else if (this.activeTab === 'permissions') {
+      document.getElementById('collection-permissions-form')?.addEventListener('submit', event => this.submitCollection(event, 'permissions'));
+    } else if (this.activeTab === 'theme') {
+      document.getElementById('collection-theme-form')?.addEventListener('submit', event => this.submitCollection(event, 'theme'));
+    } else if (this.activeTab === 'tabs') {
+      this.bindCollectionTabs();
+    } else if (this.activeTab === 'categories') {
+      this.bindCategories();
+    } else if (this.activeTab === 'columns') {
+      document.getElementById('collection-columns-form')?.addEventListener('submit', event => this.saveColumns(event));
+    } else if (this.activeTab === 'fields') {
+      document.getElementById('collection-fields-form')?.addEventListener('submit', event => this.saveCustomFields(event));
+    } else if (this.activeTab === 'relationships') {
+      this.bindRelationships();
+    } else if (this.activeTab === 'overview') {
+      document.getElementById('delete-collection-btn')?.addEventListener('click', () => this.deleteCollection());
     }
   }
 
-  showEmptyCanvas() {
-    const canvas = document.getElementById('data-editor-canvas');
-    const emptyCanvas = canvas.querySelector('.empty-canvas');
-    if (emptyCanvas) {
-      emptyCanvas.style.display = 'block';
-    } else {
-      // If empty canvas doesn't exist, recreate it
-      canvas.innerHTML = `
-        <div class="empty-canvas">
-          <i class="fa fa-database fa-3x margin-bottom-10"></i>
-          <h5>Welcome to the Data Editor</h5>
-          <p>Select a collection or dataset from the left panel to get started</p>
-          <p style="margin-top: 20px;">Or create something new:</p>
-          <div style="margin-top: 15px;">
-            <button class="button radius success new-collection-action">
-              <i class="fa fa-folder-plus"></i> Create Collection
-            </button>
-            <button class="button radius primary import-dataset-action">
-              <i class="fa fa-file-import"></i> Import Dataset
-            </button>
-          </div>
-        </div>
-      `;
-      // Re-attach event listeners for the action buttons
-      document.querySelectorAll('.new-collection-action').forEach(btn => {
-        btn.addEventListener('click', () => this.showNewCollectionModal());
-      });
-      document.querySelectorAll('.import-dataset-action').forEach(btn => {
-        btn.addEventListener('click', () => this.showImportDatasetModal());
-      });
-    }
-  }
-
-  showNewCollectionModal() {
-    document.getElementById('new-collection-modal').style.display = 'flex';
-  }
-
-  showNewDatasetModal() {
-    document.getElementById('import-dataset-modal').style.display = 'flex';
-  }
-
-  showImportDatasetModal() {
-    document.getElementById('import-dataset-modal').style.display = 'flex';
-  }
-
-  closeAllModals() {
-    document.querySelectorAll('.modal-overlay').forEach(modal => {
-      modal.style.display = 'none';
-    });
-  }
-
-  handleImportSourceChange(source) {
-    document.getElementById('file-upload-section').style.display = source === 'file' ? 'block' : 'none';
-    document.getElementById('url-section').style.display = source === 'url' ? 'block' : 'none';
-    document.getElementById('stock-data-section').style.display = source === 'stock' ? 'block' : 'none';
-  }
-
-  async handleNewCollection() {
-
-    try {
-      const formData = new FormData();
-      formData.append('token', this.token);
-      formData.append('name', document.getElementById('collection-name').value);
-      formData.append('uniqueId', document.getElementById('collection-unique-id').value);
-      formData.append('description', document.getElementById('collection-description').value);
-      formData.append('allowsGuests', document.getElementById('collection-allows-guests').checked);
-
-      const response = await fetch('/json/saveCollection', {
-        method: 'POST',
-        body: formData
-      });
-
-      const result = await response.json();
-      if (result.success) {
-        this.closeAllModals();
-        this.loadCollections();
-        this.showNotification('Collection created successfully');
-      } else {
-        alert('Error creating collection: ' + (result.message || 'Unknown error'));
-      }
-    } catch (error) {
-      console.error('Error creating collection:', error);
-      alert('Failed to create collection');
-    }
-  }
-
-  async handleImportDataset() {
-    const name = document.getElementById('dataset-name').value.trim();
-    const importSource = document.querySelector('input[name="import-source"]:checked')?.value;
-
-    if (!name) {
-      alert('Please enter a dataset name');
+  async deleteCollection() {
+    if (!confirm(`Delete "${this.selectedItem.name}"? This cannot be undone and may fail if it contains records.`)) {
       return;
     }
-
-    const formData = new FormData();
-    formData.append('token', this.token);
-    formData.append('name', name);
-
-    if (importSource === 'file') {
-      const fileInput = document.getElementById('dataset-file');
-      if (!fileInput.files || !fileInput.files[0]) {
-        alert('Please select a file to upload');
-        return;
-      }
-      formData.append('file', fileInput.files[0]);
-      // File type will be auto-detected from the file extension
-    } else if (importSource === 'url') {
-      const url = document.getElementById('dataset-url').value.trim();
-      if (!url) {
-        alert('Please enter a data source URL');
-        return;
-      }
-      formData.append('sourceUrl', url);
-      
-      // Collect request headers and create requestConfig JSON
-      const requestConfig = this.collectRequestHeaders('import-request-headers-container');
-      if (requestConfig) {
-        formData.append('requestConfig', JSON.stringify(requestConfig));
-      }
-      
-      // Infer file type from URL extension
-      const fileType = this.inferFileTypeFromUrl(url);
-      if (fileType) {
-        formData.append('fileType', fileType);
-      }
-    } else if (importSource === 'stock') {
-      const stockSource = document.getElementById('stock-data-source').value;
-      if (!stockSource) {
-        alert('Please select a stock data source');
-        return;
-      }
-      // Stock data would need additional implementation
-      alert('Stock data import is not yet implemented');
-      return;
-    }
-
-    try {
-      const response = await fetch('/json/datasetImport', {
-        method: 'POST',
-        body: formData
-      });
-
-      const result = await response.json();
-      if (result.success) {
-        this.closeAllModals();
-        this.loadDatasets();
-        this.showNotification('Dataset imported successfully');
-        // Clear the form
-        document.getElementById('import-dataset-form').reset();
-        document.getElementById('import-request-headers-container').innerHTML = '<div class="empty-headers" style="padding: 10px; text-align: center; color: #999; font-size: 12px;">No headers configured</div>';
-      } else {
-        alert('Error importing dataset: ' + (result.message || 'Unknown error'));
-      }
-    } catch (error) {
-      console.error('Error importing dataset:', error);
-      alert('Failed to import dataset');
-    }
-  }
-
-  inferFileTypeFromUrl(url) {
-    const lowerUrl = url.toLowerCase();
-    if (lowerUrl.endsWith('.csv')) return 'text/csv';
-    if (lowerUrl.endsWith('.tsv')) return 'text/tab-separated-values';
-    if (lowerUrl.endsWith('.json')) return 'application/json';
-    if (lowerUrl.endsWith('.geojson')) return 'application/vnd.geo+json';
-    if (lowerUrl.endsWith('.xml')) return 'application/rss+xml';
-    // Default to JSON if uncertain
-    return 'application/json';
-  }
-
-  async saveCurrentItem() {
-    // TODO: Implement save logic
-    console.log('Saving current item...');
+    const form = new FormData();
+    form.set('token', this.token);
+    form.set('id', this.selectedItem.id);
+    form.set('action', 'deleteCollection');
+    form.set('name', this.selectedItem.name);
+    await this.post('/json/saveCollection', form);
+    this.selectedItem = null;
+    this.selectedType = null;
     this.isDirty = false;
-    document.getElementById('save-btn').disabled = true;
+    this.updateUrl('collections');
+    await this.loadCollections();
+    this.notify('Collection deleted successfully');
+    document.getElementById('data-editor-canvas').innerHTML = '<div class="empty-canvas"><i class="fa fa-folder fa-3x"></i><h5>Select a collection to continue</h5></div>';
   }
 
-  async loadCollectionItems(uniqueId) {
-    try {
-      const response = await fetch(`/json/collectionItems?uniqueId=${encodeURIComponent(uniqueId)}&limit=50&offset=0`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json'
-        }
+  collectionOverview() {
+    const item = this.selectedItem;
+    return `<div class="data-panel-body">
+      <div class="data-stat-grid">
+        ${this.stat('Items', item.itemCount, 'fa-cubes')}
+        ${this.stat('Categories', item.categoryCount, 'fa-tags')}
+        ${this.stat('Columns', item.activeTableColumns?.length || 0, 'fa-columns')}
+        ${this.stat('Relationships', item.relationships?.length || 0, 'fa-link')}
+      </div>
+      <section class="data-editor-card"><h4>Collection Details</h4>
+        ${this.detail('Unique ID', item.uniqueId)}${this.detail('Description', item.description || 'No description')}
+        ${this.detail('Guest Access', item.allowsGuests ? 'Enabled' : 'Disabled')}${this.detail('Search', item.showSearch ? 'Enabled' : 'Disabled')}
+        <div class="data-form-actions"><button id="delete-collection-btn" class="button alert radius" type="button">Delete Collection</button></div>
+      </section>
+    </div>`;
+  }
+
+  collectionSettings() {
+    const item = this.selectedItem;
+    return `<form id="collection-settings-form" class="data-panel-body data-editor-form">
+      <section class="data-editor-card"><h4>Details</h4>
+        ${this.input('Name', 'name', item.name, true)}
+        ${this.input('Icon', 'icon', item.icon)}
+        ${this.input('Listings Link', 'listingsLink', item.listingsLink)}
+        ${this.input('Default Item Link Text', 'itemUrlText', item.itemUrlText)}
+        ${this.textarea('Description', 'description', item.description)}
+        <div class="data-form-toggles">${this.checkbox('showSearch', 'Show search', item.showSearch)}
+        ${this.checkbox('showListingsLink', 'Show listings link', item.showListingsLink)}</div>
+      </section>
+      <div class="data-form-actions"><button class="button success radius" type="submit">Save Settings</button></div>
+    </form>`;
+  }
+
+  collectionPermissions() {
+    const item = this.selectedItem;
+    return `<form id="collection-permissions-form" class="data-panel-body data-editor-form">
+      <section class="data-editor-card"><h4>Guest Privacy</h4>
+        <label>Guest access type<select name="guestPrivacyType">
+          <option value="-1">Not configured</option><option value="2000" ${item.guestPrivacyType === 2000 ? 'selected' : ''}>All Records (Login to Collaborate)</option>
+          <option value="3000" ${item.guestPrivacyType === 3000 ? 'selected' : ''}>All Records (Read-Only)</option>
+          <option value="4000" ${item.guestPrivacyType === 4000 ? 'selected' : ''}>Summary Only</option>
+        </select></label>
+        <h5>Group Permissions</h5>
+        <div class="data-permissions-table"><div class="data-permissions-head"><span>Group</span><span>Access</span><span>Add</span><span>Edit</span><span>Delete</span></div>
+          ${(item.groups || []).map(group => `<div class="data-permissions-row" data-group-id="${group.id}">
+            <strong>${this.escape(group.name)}</strong>
+            <select class="group-privacy"><option value="-1">None</option><option value="2000" ${group.privacyType === 2000 ? 'selected' : ''}>All Records</option>
+            <option value="3000" ${group.privacyType === 3000 ? 'selected' : ''}>Read-Only</option><option value="4000" ${group.privacyType === 4000 ? 'selected' : ''}>Summary</option>
+            <option value="1000" ${group.privacyType === 1000 ? 'selected' : ''}>Assigned Records</option></select>
+            <input class="group-add" type="checkbox" ${group.add ? 'checked' : ''}><input class="group-edit" type="checkbox" ${group.edit ? 'checked' : ''}><input class="group-delete" type="checkbox" ${group.delete ? 'checked' : ''}>
+          </div>`).join('')}
+        </div>
+      </section>
+      <div class="data-form-actions"><button class="button success radius" type="submit">Save Permissions</button></div>
+    </form>`;
+  }
+
+  collectionTheme() {
+    const fields = [
+      ['headerBgColor', 'Header Background'], ['headerTextColor', 'Header Text'], ['menuBgColor', 'Menu Background'], ['menuTextColor', 'Menu Text'],
+      ['menuBorderColor', 'Menu Border'], ['menuActiveBgColor', 'Active Background'], ['menuActiveTextColor', 'Active Text'], ['menuActiveBorderColor', 'Active Border'],
+      ['menuHoverBgColor', 'Hover Background'], ['menuHoverTextColor', 'Hover Text'], ['menuHoverBorderColor', 'Hover Border']
+    ];
+    return `<form id="collection-theme-form" class="data-panel-body data-editor-form"><section class="data-editor-card"><h4>Collection Theme</h4>
+      <div class="data-color-grid">${fields.map(([name, label]) => `<label>${label}<span class="data-color-field"><input type="color" value="${this.color(this.selectedItem[name])}" data-color-target="${name}"><input name="${name}" type="text" value="${this.escape(this.selectedItem[name] || '')}" placeholder="#000000"></span></label>`).join('')}</div>
+      </section><div class="data-form-actions"><button class="button success radius" type="submit">Save Theme</button></div></form>`;
+  }
+
+  collectionTabs() {
+    return `<section class="data-panel-body data-editor-card"><div class="data-card-heading"><h4>Navigation Tabs</h4><button id="add-collection-tab" class="button tiny primary radius" type="button">Add Tab</button></div>
+      <div id="collection-tabs-list">${(this.selectedItem.tabs || []).map(tab => this.collectionTabRow(tab)).join('')}</div>
+      <div class="data-form-actions"><button id="save-collection-tabs" class="button success radius" type="button">Save Tabs</button></div></section>`;
+  }
+
+  collectionTabRow(tab = {}) {
+    return `<div class="data-editor-row collection-tab-row" data-id="${tab.id || -1}">
+      <input class="tab-enabled" type="checkbox" title="Enabled" ${tab.enabled !== false ? 'checked' : ''}>
+      <input class="tab-order" type="number" min="0" value="${tab.order || ''}" title="Order">
+      <input class="tab-name" type="text" value="${this.escape(tab.name || '')}" placeholder="Tab name">
+      <input class="tab-link" type="text" value="${this.escape(tab.link || '')}" placeholder="/tab-link">
+      <button class="button tiny alert remove-row" type="button"><i class="fa fa-trash"></i></button>
+    </div>`;
+  }
+
+  collectionCategories() {
+    return `<div class="data-panel-body"><section class="data-editor-card"><div class="data-card-heading"><h4>Categories</h4><button id="new-category-btn" class="button tiny primary radius" type="button">Add Category</button></div>
+      <div id="category-list">${(this.selectedItem.categories || []).map(category => this.categoryCard(category)).join('')}</div></section><section id="category-form-host"></section></div>`;
+  }
+
+  categoryCard(category = {}) {
+    return `<div class="data-editor-row category-card" data-category-id="${category.id || -1}">
+      <div><strong>${this.escape(category.name || 'New category')}</strong><small>${this.escape(category.description || '')}</small></div>
+      <button class="button tiny secondary edit-category" type="button">Edit</button><button class="button tiny alert delete-category" type="button">Delete</button>
+    </div>`;
+  }
+
+  collectionColumns() {
+    const active = new Set(this.selectedItem.activeTableColumns || []);
+    const columns = (this.selectedItem.tableColumns || []).slice().sort((left, right) => {
+      const leftIndex = (this.selectedItem.activeTableColumns || []).indexOf(left.name);
+      const rightIndex = (this.selectedItem.activeTableColumns || []).indexOf(right.name);
+      return (leftIndex < 0 ? 999 : leftIndex) - (rightIndex < 0 ? 999 : rightIndex);
+    });
+    return `<form id="collection-columns-form" class="data-panel-body data-editor-form"><section class="data-editor-card"><h4>Visible Table Columns</h4><p class="help-text">Choose the fields displayed in collection table views.</p>
+      <div class="data-checkbox-grid">${columns.map(column => `<label class="data-check-card"><input type="checkbox" name="column" value="${this.escape(column.name)}" ${active.has(column.name) ? 'checked' : ''}><span><strong>${this.escape(column.label || column.name)}</strong><small>${column.custom ? 'Custom field' : 'Standard field'}</small></span><input class="column-order" type="number" min="1" value="${active.has(column.name) ? (this.selectedItem.activeTableColumns.indexOf(column.name) + 1) : ''}" title="Display order"></label>`).join('')}</div>
+      </section><div class="data-form-actions"><button class="button success radius" type="submit">Save Columns</button></div></form>`;
+  }
+
+  collectionFields() {
+    return `<form id="collection-fields-form" class="data-panel-body data-editor-form"><section class="data-editor-card"><h4>Custom Fields</h4>
+      <p class="help-text">Define custom fields using the collection JSON schema.</p><textarea name="customFields" class="json-editor" rows="18">${this.escape(JSON.stringify(this.selectedItem.customFields || {}, null, 2))}</textarea>
+      </section><div class="data-form-actions"><button class="button success radius" type="submit">Save Custom Fields</button></div></form>`;
+  }
+
+  collectionRelationships() {
+    const relatedIds = new Set((this.selectedItem.relationships || []).map(item => item.collectionId === this.selectedItem.id ? item.relatedCollectionId : item.collectionId));
+    return `<div class="data-panel-body"><section class="data-editor-card"><h4>Relationships</h4>
+      <form id="add-relationship-form" class="inline-form"><select name="relatedCollectionId" required><option value="">Choose a collection...</option>
+        ${this.collections.filter(item => !relatedIds.has(item.id)).map(item => `<option value="${item.id}">${this.escape(item.name)}</option>`).join('')}</select>
+        <button class="button primary radius" type="submit">Add Relationship</button></form>
+      <div id="relationship-list">${(this.selectedItem.relationships || []).map(item => `<div class="data-editor-row relationship-row" data-relationship-id="${item.id}"><i class="fa fa-folder"></i><strong>${this.escape(item.relatedName)}</strong><button class="button tiny alert delete-relationship" type="button">Remove</button></div>`).join('')}</div>
+      </section></div>`;
+  }
+
+  renderCollectionSidePanel() {
+    document.getElementById('records-tab-content').innerHTML = '<p class="data-panel-placeholder">Loading items...</p>';
+    document.getElementById('source-tab-content').innerHTML = '<p class="data-panel-placeholder">Source content is unavailable for collections.</p>';
+  }
+
+  bindCollectionTabs() {
+    document.getElementById('add-collection-tab').addEventListener('click', () => {
+      const list = document.getElementById('collection-tabs-list');
+      list.insertAdjacentHTML('beforeend', this.collectionTabRow({ id: -1, order: list.children.length + 1, enabled: true }));
+      this.bindRemoveRows(list);
+      this.dirty();
+    });
+    this.bindRemoveRows(document.getElementById('collection-tabs-list'));
+    document.getElementById('save-collection-tabs').addEventListener('click', () => {
+      const tabs = [...document.querySelectorAll('.collection-tab-row')].map(row => ({
+        id: Number(row.dataset.id), enabled: row.querySelector('.tab-enabled').checked,
+        order: Number(row.querySelector('.tab-order').value), name: row.querySelector('.tab-name').value,
+        link: row.querySelector('.tab-link').value
+      }));
+      this.postCollection('tabs', { tabs: JSON.stringify(tabs) });
+    });
+  }
+
+  bindCategories() {
+    const showForm = category => {
+      document.getElementById('category-form-host').innerHTML = `<form id="category-form" class="data-editor-card data-editor-form"><h4>${category.id ? 'Edit Category' : 'Add Category'}</h4>
+        ${this.input('Name', 'name', category.name, true)}${this.input('Unique ID', 'uniqueId', category.uniqueId)}${this.textarea('Description', 'categoryDescription', category.description)}
+        ${this.input('Icon', 'icon', category.icon)}${this.input('Header Background', 'headerBgColor', category.headerBgColor)}${this.input('Header Text', 'headerTextColor', category.headerTextColor)}
+        ${this.input('Default Item Link Text', 'itemUrlText', category.itemUrlText)}<div class="data-form-actions"><button class="button success radius" type="submit">Save Category</button></div></form>`;
+      this.bindDirty();
+      document.getElementById('category-form').addEventListener('submit', event => {
+        event.preventDefault();
+        const data = this.formObject(event.currentTarget);
+        data.categoryId = category.id || -1;
+        this.postCollection('category', data);
       });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || 'Failed to load items');
+    };
+    document.getElementById('new-category-btn').addEventListener('click', () => showForm({}));
+    document.querySelectorAll('.edit-category').forEach(button => button.addEventListener('click', () => {
+      const id = Number(button.closest('[data-category-id]').dataset.categoryId);
+      this.request(`/json/collectionDetails?uniqueId=${encodeURIComponent(this.selectedItem.uniqueId)}`).then(details => {
+        showForm(details.categories.find(item => item.id === id));
+      });
+    }));
+    document.querySelectorAll('.delete-category').forEach(button => button.addEventListener('click', () => {
+      if (confirm('Delete this category?')) {
+        this.postCollection('deleteCategory', { categoryId: button.closest('[data-category-id]').dataset.categoryId });
       }
+    }));
+  }
 
-      const data = await response.json();
-      this.updateRecordsTab(data.items || [], 'collection');
-      return data;
-    } catch (error) {
-      console.error('Error loading collection items:', error);
-      this.showNotification('Error loading items: ' + error.message);
-      return { items: [] };
+  bindRelationships() {
+    document.getElementById('add-relationship-form').addEventListener('submit', event => {
+      event.preventDefault();
+      this.postCollection('relationship', this.formObject(event.currentTarget));
+    });
+    document.querySelectorAll('.delete-relationship').forEach(button => button.addEventListener('click', () => {
+      if (confirm('Remove this relationship?')) {
+        this.postCollection('deleteRelationship', { relationshipId: button.closest('[data-relationship-id]').dataset.relationshipId });
+      }
+    }));
+  }
+
+  async submitCollection(event, action) {
+    event.preventDefault();
+    const data = this.formObject(event.currentTarget);
+    if (action === 'permissions') {
+      data.groups = JSON.stringify([...document.querySelectorAll('.data-permissions-row')].map(row => ({
+        groupId: Number(row.dataset.groupId), privacyType: Number(row.querySelector('.group-privacy').value),
+        add: row.querySelector('.group-add').checked, edit: row.querySelector('.group-edit').checked, delete: row.querySelector('.group-delete').checked
+      })));
+    }
+    this.postCollection(action, data);
+  }
+
+  async saveColumns(event) {
+    event.preventDefault();
+    const columns = [...event.currentTarget.querySelectorAll('.data-check-card')]
+      .filter(card => card.querySelector('input[name="column"]').checked)
+      .sort((left, right) => Number(left.querySelector('.column-order').value || 999) - Number(right.querySelector('.column-order').value || 999))
+      .map(card => card.querySelector('input[name="column"]').value);
+    this.postCollection('columns', { columns: JSON.stringify(columns) });
+  }
+
+  async saveCustomFields(event) {
+    event.preventDefault();
+    this.postCollection('customFields', this.formObject(event.currentTarget));
+  }
+
+  async postCollection(action, values) {
+    const form = new FormData();
+    form.set('token', this.token);
+    form.set('id', this.selectedItem.id);
+    form.set('action', action);
+    Object.entries(values).forEach(([key, value]) => form.set(key, value));
+    await this.postAndReload('/json/saveCollection', form, `Collection ${action === 'deleteCategory' ? 'category deleted' : 'saved'} successfully`);
+  }
+
+  async renderDataset() {
+    const item = this.selectedItem;
+    this.setCurrentLabel(`Dataset: ${item.name}`);
+    this.markActive();
+    const tabs = [
+      ['overview', 'Overview', 'fa-info-circle'],
+      ['details', 'Details', 'fa-pen-to-square'],
+      ['verify', 'Verify Data', 'fa-clipboard-check'],
+      ['mapping', 'Connect & Map', 'fa-random'],
+      ['sync', 'Sync', 'fa-sync'],
+      ['source', 'Source', 'fa-cloud-download-alt']
+    ];
+    this.activateAvailableTab(tabs);
+    document.getElementById('data-editor-canvas').innerHTML = this.editorShell(item.name, 'fa-database', tabs);
+    this.bindEditorTabs(() => this.renderDatasetTab());
+    this.renderDatasetTab();
+    this.renderDatasetSidePanel();
+    this.startDatasetStatusRefresh();
+  }
+
+  renderDatasetTab() {
+    const item = this.selectedItem;
+    const content = {
+      overview: () => this.datasetOverview(),
+      details: () => `<form id="dataset-details-form" class="data-panel-body data-editor-form"><section class="data-editor-card"><h4>Dataset Details</h4>${this.input('Name', 'name', item.name, true)}${this.textarea('Description', 'sourceInfo', item.sourceInfo)}</section><div class="data-form-actions"><button class="button success radius" type="submit">Save Details</button></div></form>`,
+      source: () => this.datasetSource(),
+      verify: () => this.datasetVerification(),
+      mapping: () => this.datasetMapping(),
+      sync: () => this.datasetSync()
+    };
+    document.getElementById('data-native-content').innerHTML = content[this.activeTab]();
+    this.bindDirty();
+    if (this.activeTab === 'details') {
+      document.getElementById('dataset-details-form').addEventListener('submit', event => this.saveDatasetForm(event, 'details'));
+    } else if (this.activeTab === 'source') {
+      this.bindDatasetSource();
+    } else if (this.activeTab === 'verify') {
+      this.bindDatasetVerification();
+    } else if (this.activeTab === 'mapping') {
+      this.bindDatasetMapping();
+    } else if (this.activeTab === 'sync') {
+      this.bindDatasetSync();
+    } else if (this.activeTab === 'overview') {
+      document.getElementById('delete-dataset-btn')?.addEventListener('click', () => this.deleteDataset());
     }
   }
 
-  updateRecordsTab(items, type) {
-    const recordsTab = document.getElementById('records-tab');
-    if (!recordsTab) return;
-
-    if (items.length === 0) {
-      const emptyMessage = type === 'dataset' ? 'No dataset records found' : 'No items found';
-      recordsTab.innerHTML = `
-        <div style="padding: 20px; text-align: center; color: #999;">
-          <i class="fa fa-inbox" style="font-size: 48px; margin-bottom: 10px;"></i>
-          <p>${emptyMessage}</p>
-        </div>
-      `;
+  async deleteDataset() {
+    if (!confirm(`Delete "${this.selectedItem.name}"? This cannot be undone.`)) {
       return;
     }
+    const form = new FormData();
+    form.set('token', this.token);
+    form.set('id', this.selectedItem.id);
+    await this.post('/json/datasetDelete', form);
+    this.selectedItem = null;
+    this.selectedType = null;
+    this.stopDatasetStatusRefresh();
+    this.isDirty = false;
+    this.updateUrl('datasets');
+    await this.loadDatasets();
+    this.notify('Dataset deleted successfully');
+    document.getElementById('data-editor-canvas').innerHTML = '<div class="empty-canvas"><i class="fa fa-database fa-3x"></i><h5>Select a dataset to continue</h5></div>';
+  }
 
-    let html = '<div class="items-list" style="padding: 15px;">';
+  datasetOverview() {
+    const item = this.selectedItem;
+    return `<div class="data-panel-body">
+      <div class="data-stat-grid">${this.stat('Rows', item.rowCount, 'fa-table')}${this.stat('Columns', item.columnCount, 'fa-columns')}${this.stat('Synced', item.syncRecordCount, 'fa-check')}${this.stat('Size', this.bytes(item.fileLength), 'fa-file')}</div>
+      ${this.datasetSynchronizationProgress()}
+      <section class="data-editor-card"><h4>Dataset Status</h4>${this.detail('File', item.filename)}${this.detail('Source', item.sourceUrl || 'Uploaded file')}${this.detail('Synchronization', item.syncEnabled ? 'Enabled' : 'Disabled')}${this.detail('Schedule', item.scheduleEnabled ? item.scheduleFrequency : 'Disabled')}
+      <div class="data-form-actions">${item.webPath ? `<a class="button secondary radius" href="${this.escape(this.url(`/assets/dataset/${item.webPath}-${item.id}/${encodeURIComponent(item.filename)}`))}">Download File</a>` : ''}<button id="delete-dataset-btn" class="button alert radius" type="button">Delete Dataset</button></div></section>
+    </div>`;
+  }
 
-    items.forEach(item => {
-      const displayName = item.name || item.title || 'Unnamed';
-      const uniqueId = item.uniqueId || item.id || '';
-      html += `
-        <div class="item-card" data-item-id="${item.id}" style="
-          padding: 12px;
-          margin-bottom: 10px;
-          border: 1px solid var(--border-color);
-          border-radius: 4px;
-          cursor: pointer;
-          transition: background-color 0.2s;
-        ">
-          <div style="font-weight: 500; margin-bottom: 4px;">${this.escapeHtml(displayName)}</div>
-          ${item.summary ? `<div style="font-size: 0.9em; color: #666;">${this.escapeHtml(item.summary)}</div>` : ''}
-          <div style="font-size: 0.85em; color: #999; margin-top: 4px;">
-            ID: ${item.id}${uniqueId ? ` | Unique ID: ${this.escapeHtml(uniqueId)}` : ''}
+  datasetSynchronizationRunning() {
+    return Number(this.selectedItem?.processStatus) === 1 || Number(this.selectedItem?.syncStatus) === 1;
+  }
+
+  datasetSynchronizationProgress() {
+    const item = this.selectedItem;
+    const running = this.datasetSynchronizationRunning();
+    const total = Math.max(0, Number(item.rowCount) || 0);
+    const processed = Math.min(total, Math.max(0, Number(item.rowsProcessed) || 0));
+    const percent = total > 0 ? Math.round((processed / total) * 100) : 0;
+    if (running) {
+      return `<section class="data-editor-card dataset-sync-progress" aria-live="polite">
+        <div class="data-card-heading"><h4>Synchronization in progress</h4><span class="status-badge syncing">Syncing</span></div>
+        <p class="help-text">${this.number(processed)} of ${this.number(total)} rows processed</p>
+        <div class="dataset-sync-progress-track" role="progressbar" aria-label="Synchronization progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><div style="width:${percent}%"></div></div>
+        <small>${percent}% complete. This page refreshes automatically.</small>
+      </section>`;
+    }
+    if (item.syncMessage) {
+      return `<section class="data-editor-card dataset-sync-progress complete"><div class="data-card-heading"><h4>Synchronization status</h4><span class="status-badge active">Complete</span></div><p>${this.escape(item.syncMessage)}</p></section>`;
+    }
+    return '';
+  }
+
+  startDatasetStatusRefresh() {
+    this.stopDatasetStatusRefresh();
+    if (this.selectedType !== 'dataset' || !this.selectedItem || !this.datasetSynchronizationRunning()) {
+      return;
+    }
+    const datasetId = this.selectedItem.id;
+    this.datasetStatusRefreshTimer = setTimeout(async () => {
+      if (this.selectedType !== 'dataset' || this.selectedItem?.id !== datasetId) {
+        return;
+      }
+      try {
+        this.selectedItem = await this.request(`/json/datasetDetails?id=${datasetId}`);
+        this.updateDatasetListItem(this.selectedItem);
+        if (this.activeTab === 'overview' || this.activeTab === 'sync') {
+          this.renderDatasetTab();
+        }
+        this.startDatasetStatusRefresh();
+      } catch (error) {
+        this.stopDatasetStatusRefresh();
+        this.notify(error.message, true);
+      }
+    }, 1500);
+  }
+
+  updateDatasetListItem(dataset) {
+    const index = this.datasets.findIndex(item => item.id === dataset.id);
+    if (index === -1) {
+      return;
+    }
+    this.datasets[index] = { ...this.datasets[index], ...dataset };
+    this.renderDatasets();
+  }
+
+  stopDatasetStatusRefresh() {
+    if (this.datasetStatusRefreshTimer) {
+      clearTimeout(this.datasetStatusRefreshTimer);
+      this.datasetStatusRefreshTimer = null;
+    }
+  }
+
+  datasetSource() {
+    const item = this.selectedItem;
+    return `<div class="data-panel-body"><form id="dataset-source-form" class="data-editor-card data-editor-form"><h4>Remote Source</h4>
+      ${this.input('Source URL', 'sourceUrl', item.sourceUrl, false, 'url')}<label>File Type<select name="fileType">${this.options({
+        'text/csv': 'CSV', 'text/tab-separated-values': 'TSV', 'application/json': 'JSON', 'application/vnd.geo+json': 'GeoJSON', 'application/rss+xml': 'XML/RSS'
+      }, this.baseDatasetFileType(item.fileType))}</select></label>${this.textarea('Request Configuration (JSON)', 'requestConfig', JSON.stringify(item.requestConfig || {}, null, 2), 8)}
+      <div class="data-form-actions"><button class="button success radius" type="submit">Save Source</button><button id="download-source-btn" class="button primary radius" type="button">Save & Download</button></div></form>
+      <form id="dataset-upload-form" class="data-editor-card data-editor-form"><h4>Replace Uploaded File</h4><label>File<input type="file" name="file" accept=".csv,.tsv,.json,.geojson,.xml,.rss" required></label><div class="data-form-actions"><button class="button primary radius" type="submit">Upload & Process</button></div></form></div>`;
+  }
+
+  datasetVerification() {
+    const item = this.selectedItem;
+    const parser = this.datasetParserConfig(item);
+    const fileType = this.baseDatasetFileType(item.fileType);
+    const delimited = fileType === 'text/csv' || fileType === 'text/tab-separated-values';
+    const csvDelimited = fileType === 'text/csv';
+    const isJson = fileType.includes('json');
+    return `<div class="data-panel-body dataset-setup">
+      <div class="dataset-setup-progress">
+        <div class="dataset-setup-step complete"><span>1</span><strong>Import</strong></div>
+        <div class="dataset-setup-step active"><span>2</span><strong>Verify data</strong></div>
+        <div class="dataset-setup-step"><span>3</span><strong>Connect & map</strong></div>
+      </div>
+      <section class="data-editor-card dataset-verify-intro">
+        <div><h4>Does this data look right?</h4><p>Review the parsed columns and sample rows. If a file was interpreted incorrectly, adjust its processing settings and preview it again.</p></div>
+        <div class="dataset-quality-pill"><i class="fa fa-check-circle"></i>${this.number(item.rowCount)} rows detected</div>
+      </section>
+      <section class="data-editor-card"><div class="data-card-heading"><div><h4>Parsed data preview</h4><p class="help-text">${this.number(item.columnCount)} columns from ${this.escape(item.filename || 'the imported source')}</p></div><button id="refresh-dataset-preview" class="button tiny secondary radius" type="button"><i class="fa fa-sync"></i> Refresh</button></div>
+        <div id="dataset-verification-preview"><p class="data-panel-placeholder">Loading parsed data...</p></div>
+      </section>
+      <form id="dataset-configuration-form" class="data-editor-card data-editor-form dataset-parser-form">
+        <div class="data-card-heading"><div><h4>Parsing options</h4><p class="help-text">Change the processor or delimiter, then reprocess the preview.</p></div></div>
+        <div class="parser-settings-grid">
+          <label>Process file as<select name="fileType">${this.options({
+            'text/csv': 'Delimited CSV', 'text/tab-separated-values': 'Tab-separated values',
+            'application/json': 'JSON', 'application/vnd.geo+json': 'GeoJSON', 'application/rss+xml': 'XML / RSS'
+          }, fileType)}</select></label>
+          <label class="csv-parser-setting csv-delimiter-setting" ${csvDelimited ? '' : 'hidden'}>Delimiter<select name="delimiter">${this.options({
+            '': 'Comma (,)', ';': 'Semicolon (;)', '|': 'Pipe (|)', '\t': 'Tab', 'auto': 'Auto-detect'
+          }, parser.delimiter || '')}</select></label>
+          <label class="csv-parser-setting csv-delimiter-setting" ${csvDelimited ? '' : 'hidden'}>Quote character<select name="quote">${this.options({
+            '"': 'Double quote (")', "'": "Single quote (')"
+          }, parser.quote || '"')}</select></label>
+          <label class="csv-parser-setting native-checkbox" ${delimited ? '' : 'hidden'}><input type="checkbox" name="hasHeader" value="true" ${parser.hasHeader !== false ? 'checked' : ''}>First row contains column names</label>
+        </div>
+        <div class="json-parser-settings" ${isJson ? '' : 'hidden'}>
+          <label>JSON records path<input type="text" name="recordsPath" value="${this.escape(item.recordsPath || '')}" placeholder="/data/results"></label>
+          <label>JSON paging URL path<input type="text" name="pagingUrlPath" value="${this.escape(item.pagingUrlPath || '')}" placeholder="/next"></label>
+          <label class="json-columns-setting">Columns to extract<textarea name="columnConfiguration" rows="8" placeholder="profile.name=Name&#10;profile.email=Email">${this.escape(item.columnConfiguration || '')}</textarea><small class="help-text">One source path per line. Use path=label to rename a column.</small></label>
+        </div>
+        <div class="data-form-actions parser-actions">
+          <button id="auto-detect-json-columns" class="button secondary radius" type="button" ${isJson ? '' : 'hidden'}><i class="fa fa-magic"></i> Detect columns</button>
+          <button class="button primary radius" type="submit"><i class="fa fa-sync"></i> Reprocess preview</button>
+          <button id="continue-to-dataset-mapping" class="button success radius" type="button">Data looks good <i class="fa fa-arrow-right"></i></button>
+        </div>
+      </form>
+    </div>`;
+  }
+
+  datasetMapping() {
+    const item = this.selectedItem;
+    const mappings = item.fieldMappings || [];
+    const types = item.fieldTypes || [];
+    const values = item.fieldOptions || [];
+    return `<form id="dataset-mapping-form" class="data-panel-body data-editor-form dataset-setup">
+      <div class="dataset-setup-progress">
+        <div class="dataset-setup-step complete"><span>1</span><strong>Import</strong></div>
+        <div class="dataset-setup-step complete"><span>2</span><strong>Verify data</strong></div>
+        <div class="dataset-setup-step active"><span>3</span><strong>Connect & map</strong></div>
+      </div>
+      <section class="data-editor-card dataset-connection-card"><div class="data-card-heading"><div><h4>Connect to a collection</h4><p class="help-text">Choose where imported records will be created and updated.</p></div><i class="fa fa-folder-open dataset-connection-icon"></i></div>
+        <div class="dataset-connection-grid">
+          <label>Target collection<select name="collectionUniqueId">${this.datasetCollectionOptions(item.collectionUniqueId)}</select></label>
+          <label>Category<select name="categoryId" id="dataset-category-select"><option value="">No specific category</option></select></label>
+          <label>Merge by column<select name="uniqueColumnName"><option value="">Do not merge by a column</option>${this.datasetColumns().map(value => `<option value="${this.escape(value)}" ${value === item.uniqueColumnName ? 'selected' : ''}>${this.escape(value)}</option>`).join('')}</select></label>
+        </div>
+        <p id="dataset-collection-description" class="dataset-collection-description"></p>
+      </section>
+      <section class="data-editor-card"><div class="data-card-heading"><div><h4>Map dataset columns</h4><p class="help-text">Connect each source column to the collection field that should receive it.</p></div><button id="auto-map-dataset-columns" class="button tiny secondary radius" type="button"><i class="fa fa-magic"></i> Auto-map matches</button></div>
+        <div class="dataset-mapping-summary" id="dataset-mapping-summary"></div>
+        <div class="mapping-table dataset-mapping-table">
+          <div class="mapping-header"><strong>Source column</strong><strong>Collection field</strong><strong>Transform & options</strong></div>
+          ${this.datasetColumns().map((column, index) => `<div class="mapping-row" data-index="${index}">
+            <div class="mapping-source"><strong title="${this.escape(column)}">${this.escape(column)}</strong><small data-sample-index="${index}">${this.escape(this.datasetSampleValue(index) || 'No sample value')}</small></div>
+            <div class="mapping-target-wrap"><select class="mapping-target" aria-label="Map ${this.escape(column)}">${this.datasetMappingOptions(mappings[index] || '', column)}</select>
+              <label class="mapping-type-control" ${mappings[index] === 'custom' ? '' : 'hidden'}><span>Use as</span><select class="mapping-type" aria-label="Type for ${this.escape(column)}" ${mappings[index] === 'custom' ? '' : 'disabled'}>${this.datasetMappingTypeOptions(types[index] || this.datasetSampleType(index))}</select></label>
+            </div>
+            <div class="mapping-options-wrap"><button class="mapping-options-configure button tiny secondary radius no-gap" type="button" aria-label="Configure transforms for ${this.escape(column)}">${this.escape(this.datasetMappingTransformSummary(values[index] || ''))}</button><input class="mapping-options" aria-label="Options for ${this.escape(column)}" value="${this.escapeAttribute(values[index] || '')}" placeholder="No transformations"></div>
+          </div>`).join('')}
+        </div>
+      </section>
+      <div class="dataset-form-footer"><div id="dataset-mapping-readiness" class="dataset-mapping-readiness"></div><button class="button success radius" type="submit"><i class="fa fa-plug"></i> Save Connection</button></div>
+    </form>
+    <div id="dataset-transform-modal" class="modal-overlay data-editor-modal" aria-hidden="true">
+      <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="dataset-transform-title">
+        <button type="button" class="modal-close" aria-label="Close transformation options">&times;</button>
+        <div class="data-modal-heading">
+          <div class="data-modal-icon dataset"><i class="fa fa-wand-magic-sparkles"></i></div>
+          <div>
+            <h4 id="dataset-transform-title">Transform &amp; Options</h4>
+            <p>Select one or more options. They will run in the order shown.</p>
           </div>
         </div>
-      `;
+        <form id="dataset-transform-form">
+          <div id="dataset-transform-options" class="dataset-transform-options"></div>
+          <div class="dataset-transform-preview"><span>Result</span><code id="dataset-transform-preview">No transformations</code></div>
+          <div class="data-modal-actions">
+            <button type="button" class="button secondary radius modal-cancel">Cancel</button>
+            <button type="submit" class="button success radius">Apply Options</button>
+          </div>
+        </form>
+      </div>
+    </div>`;
+  }
+
+  datasetCollectionOptions(selected) {
+    return `<option value="">Choose a collection...</option>${this.collections.map(collection =>
+      `<option value="${this.escape(collection.uniqueId)}" ${collection.uniqueId === selected ? 'selected' : ''}>${this.escape(collection.name)}</option>`).join('')}<option value="__new_collection__">+ Create a new collection...</option>`;
+  }
+
+  datasetColumns() {
+    const columnNames = this.selectedItem.columnNames || [];
+    const titles = this.selectedItem.fieldTitles || [];
+    return columnNames.map((column, index) => titles[index] || column);
+  }
+
+  datasetSampleValue(index) {
+    if (!this.datasetRecords.length) {
+      return '';
+    }
+    return Object.values(this.datasetRecords[0])[index] ?? '';
+  }
+
+  datasetSampleType(index) {
+    const value = String(this.datasetSampleValue(index) || '').trim();
+    if (/^(?:https?:\/\/|www\.)/i.test(value)) {
+      return 'url';
+    }
+    if (/^(?:true|false|yes|no)$/i.test(value)) {
+      return 'boolean';
+    }
+    if (/%$/.test(value)) {
+      return 'percent';
+    }
+    if (/^[-(]?\s*[$€£¥₹]/.test(value)) {
+      return 'money';
+    }
+    if (/^-?\d+$/.test(value.replaceAll(',', ''))) {
+      return 'number';
+    }
+    if (/^-?(?:\d+\.?\d*|\.\d+)$/.test(value.replaceAll(',', ''))) {
+      return 'decimal';
+    }
+    return 'text';
+  }
+
+  datasetMappingTypeOptions(selected) {
+    const types = [
+      ['text', 'Text'], ['boolean', 'Boolean'], ['percent', 'Percent'], ['money', 'Money'],
+      ['number', 'Number'], ['decimal', 'Decimal'], ['url', 'URL']
+    ];
+    return types.map(([value, label]) =>
+      `<option value="${value}" ${value === selected ? 'selected' : ''}>${label}</option>`).join('');
+  }
+
+  datasetMappingOptions(selected, sourceName) {
+    const displaySourceName = this.escape(String(sourceName || 'source name').trim() || 'source name');
+    const fields = [
+      ['', ''], ['name', 'Name (required)'], ['category', 'Category'], ['summary', 'HTML summary'],
+      ['textSummary', 'Text summary'], ['description', 'HTML description'], ['textDescription', 'Text description'],
+      ['keywords', 'Keywords'], ['tags', 'Tags'], ['geopoint', 'Geo point'], ['latitude', 'Latitude'],
+      ['longitude', 'Longitude'], ['location', 'Location'], ['street', 'Street'], ['addressLine2', 'Address line 2'],
+      ['addressLine3', 'Address line 3'], ['city', 'City'], ['state', 'State'], ['postalCode', 'Postal code'],
+      ['country', 'Country'], ['county', 'County'], ['phoneNumber', 'Phone'], ['email', 'Email'], ['cost', 'Cost'],
+      ['startDate', 'Start date'], ['endDate', 'End date'], ['expectedDate', 'Expected date'], ['expirationDate', 'Expiration date'],
+      ['url', 'URL'], ['imageUrl', 'Image URL'], ['barcode', 'Barcode'], ['assignedTo', 'Assigned to'],
+      ['privacyType', 'Privacy type'], ['custom', `${displaySourceName} (custom)`]
+    ];
+    return fields.map(([value, label]) => `<option value="${value}" ${value === selected ? 'selected' : ''}>${value === 'custom' ? label : this.escape(label)}</option>`).join('');
+  }
+
+  datasetMappingTransforms() {
+    return [
+      { name: 'caps', label: 'Capitalize' },
+      { name: 'uppercase', label: 'Uppercase' },
+      { name: 'lowercase', label: 'Lowercase' },
+      { name: 'split', label: 'Split', values: ['Separator'] },
+      { name: 'setValue', label: 'Set value', values: ['Value'] },
+      { name: 'prepend', label: 'Prepend', values: ['Value'] },
+      { name: 'append', label: 'Append', values: ['Value'] },
+      { name: 'replace', label: 'Replace', values: ['Term', 'Value'] },
+      { name: 'blank', label: 'Blank matching value', values: ['Value'] },
+      { name: 'uriEncode', label: 'URI encode' },
+      { name: 'validateUrl', label: 'Validate URL' },
+      { name: 'equals', label: 'Only equals', values: ['Value'], skip: true },
+      { name: 'notEquals', label: 'Exclude equals', values: ['Value'], skip: true },
+      { name: 'contains', label: 'Only contains', values: ['Value'], skip: true },
+      { name: 'startsWith', label: 'Only starts with', values: ['Value'], skip: true },
+      { name: 'skipDuplicates', label: 'Skip duplicates', skip: true },
+      { name: 'custom', label: 'Custom option', custom: true }
+    ];
+  }
+
+  datasetMappingTransformSummary(options) {
+    const count = this.parseDatasetMappingTransforms(options).length;
+    if (!count) {
+      return 'Choose options...';
+    }
+    return count === 1 ? '1 option' : `${count} options`;
+  }
+
+  parseDatasetMappingTransforms(options) {
+    return String(options || '').split(';').map(value => value.trim()).filter(Boolean).map(token => {
+      const match = token.match(/^([a-zA-Z]+)(?:\((.*)\))?$/);
+      if (!match) {
+        return { token };
+      }
+      const definition = this.datasetMappingTransforms().find(option => option.name === match[1]);
+      if (!definition) {
+        return { token };
+      }
+      const values = definition.values
+        ? (match[2] || '').split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(value =>
+          value.trim().replace(/^"(.*)"$/, '$1').replace(/\\"/g, '"'))
+        : [];
+      return { token, name: definition.name, values };
     });
-
-    html += '</div>';
-    recordsTab.innerHTML = html;
-
-    // Add hover effects using CSS
-    const style = document.createElement('style');
-    style.textContent = `
-      .item-card:hover {
-        background-color: var(--hover-bg, #f0f0f0);
-      }
-    `;
-    if (!document.getElementById('item-card-styles')) {
-      style.id = 'item-card-styles';
-      document.head.appendChild(style);
-    }
   }
 
-  async loadDatasetRecords(datasetId) {
-    try {
-      const response = await fetch(`/json/datasetRecords?datasetId=${datasetId}&limit=50&offset=0`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json'
-        }
+  datasetTransformValue(value) {
+    return `"${String(value || '').replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
+  }
+
+  serializeDatasetTransform(row) {
+    if (row.dataset.transform === 'custom') {
+      return row.querySelector('.dataset-transform-custom')?.value.trim() || '';
+    }
+    const option = this.datasetMappingTransforms().find(item => item.name === row.dataset.transform);
+    if (!option) {
+      return '';
+    }
+    if (!option.values) {
+      return option.name;
+    }
+    const values = [...row.querySelectorAll('.dataset-transform-value')].map(input => input.value.trim());
+    return `${option.name}(${values.map(value => this.datasetTransformValue(value)).join(',')})`;
+  }
+
+  baseDatasetFileType(fileType) {
+    return String(fileType || '').split(';')[0];
+  }
+
+  datasetParserConfig(item) {
+    const requestConfig = item.requestConfig;
+    if (!requestConfig || typeof requestConfig !== 'object' || !requestConfig.parser || typeof requestConfig.parser !== 'object') {
+      return {};
+    }
+    return requestConfig.parser;
+  }
+
+  datasetSync() {
+    const item = this.selectedItem;
+    const frequencies = { 'PT1H': 'Hourly', 'P1D': 'Daily', 'P7D': 'Weekly', 'P14D': 'Every 2 weeks', 'P1M': 'Monthly', 'P2M': 'Every 2 months', 'P3M': 'Every 3 months', 'P6M': 'Every 6 months', 'P1Y': 'Yearly' };
+    return `<div class="data-panel-body">${this.datasetSynchronizationProgress()}<form id="dataset-sync-form" class="data-editor-card data-editor-form"><h4>Download Schedule</h4>
+      ${this.checkbox('scheduleEnabled', 'Download on a schedule', item.scheduleEnabled)}<label>Frequency<select name="scheduleFrequency">${this.options(frequencies, item.scheduleFrequency, true)}</select></label>
+      <h4>Collection Synchronization</h4>${this.checkbox('syncEnabled', 'Automatically sync to a collection', item.syncEnabled)}
+      <label>Merge Type<select name="syncMergeType"><option value="">Choose</option><option value="sync" ${item.syncMergeType === 'sync' ? 'selected' : ''}>Full Merge: Add, Update, and Delete</option></select></label>
+      <div class="data-form-actions"><button class="button success radius" type="submit">Save Schedule</button><button id="sync-now-btn" class="button primary radius" type="button">Sync Now</button><button id="remove-synced-btn" class="button alert radius" type="button">Remove Synced Records</button></div></form>
+      <section class="data-editor-card"><h4>Last Sync</h4>${this.detail('Records', item.syncRecordCount || 0)}${this.detail('Added', item.syncAddCount || 0)}${this.detail('Updated', item.syncUpdateCount || 0)}${this.detail('Deleted', item.syncDeleteCount || 0)}</section></div>`;
+  }
+
+  renderDatasetSidePanel() {
+    document.getElementById('records-tab-content').innerHTML = '<p class="data-panel-placeholder">Loading records...</p>';
+    document.getElementById('source-tab-content').innerHTML = '<p class="data-panel-placeholder">Loading source...</p>';
+  }
+
+  bindDatasetSource() {
+    document.getElementById('dataset-source-form').addEventListener('submit', event => this.saveDatasetForm(event, 'details'));
+    document.getElementById('download-source-btn').addEventListener('click', event => {
+      const form = event.currentTarget.closest('form');
+      this.saveDataset(this.formObject(form), 'download');
+    });
+    document.getElementById('dataset-upload-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const form = new FormData(event.currentTarget);
+      form.set('token', this.token);
+      form.set('id', this.selectedItem.id);
+      form.set('name', this.selectedItem.name);
+      await this.postAndReload('/json/datasetImport', form, 'Dataset uploaded successfully');
+    });
+  }
+
+  bindDatasetVerification() {
+    const form = document.getElementById('dataset-configuration-form');
+    const fileType = form.querySelector('[name="fileType"]');
+    const updateControls = () => {
+      const type = fileType.value;
+      const delimited = type === 'text/csv' || type === 'text/tab-separated-values';
+      form.querySelectorAll('.csv-parser-setting').forEach(control => {
+        control.hidden = !delimited;
       });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || 'Failed to load records');
+      form.querySelectorAll('.csv-delimiter-setting').forEach(control => {
+        control.hidden = type !== 'text/csv';
+      });
+      form.querySelectorAll('.json-parser-settings, #auto-detect-json-columns').forEach(control => {
+        control.hidden = !type.includes('json');
+      });
+    };
+    fileType.addEventListener('change', updateControls);
+    document.getElementById('refresh-dataset-preview')?.addEventListener('click', () => this.loadDatasetRecords());
+    document.getElementById('auto-detect-json-columns')?.addEventListener('click', () => {
+      form.querySelector('[name="columnConfiguration"]').value = '';
+      this.dirty();
+      this.notify('Column extraction will be detected when you reprocess the preview');
+    });
+    document.getElementById('continue-to-dataset-mapping')?.addEventListener('click', () => {
+      this.showEditorTab('mapping', () => this.renderDatasetTab());
+    });
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const values = this.formObject(form);
+      const requestConfig = this.selectedItem.requestConfig && typeof this.selectedItem.requestConfig === 'object'
+        ? { ...this.selectedItem.requestConfig } : {};
+      requestConfig.parser = {
+        delimiter: values.delimiter || '',
+        quote: values.quote || '"',
+        hasHeader: form.querySelector('[name="hasHeader"]').checked
+      };
+      values.requestConfig = JSON.stringify(requestConfig);
+      delete values.delimiter;
+      delete values.quote;
+      delete values.hasHeader;
+      if (!values.fileType.includes('json')) {
+        delete values.columnConfiguration;
       }
+      await this.saveDataset(values, 'configuration');
+    });
+    this.renderDatasetVerificationPreview(this.datasetRecords);
+  }
 
-      const data = await response.json();
-      this.updateRecordsTab(data.records || [], 'dataset');
-      return data;
-    } catch (error) {
-      console.error('Error loading dataset records:', error);
-      this.showNotification('Error loading records: ' + error.message);
-      return { records: [] };
+  renderDatasetVerificationPreview(records) {
+    const target = document.getElementById('dataset-verification-preview');
+    if (!target) {
+      return;
+    }
+    if (!records.length) {
+      target.innerHTML = '<div class="dataset-preview-empty"><i class="fa fa-table"></i><strong>No parsed rows yet</strong><p>Adjust the settings below, then reprocess the file.</p></div>';
+      return;
+    }
+    const keys = [...new Set(records.flatMap(Object.keys))];
+    target.innerHTML = `<div class="dataset-preview-scroll"><table class="dataset-preview-table"><thead><tr><th><span>#</span><small>Record</small></th>${keys.map(key => `<th><span>${this.escape(key)}</span><small>Text</small></th>`).join('')}</tr></thead>
+      <tbody>${records.slice(0, 8).map((record, index) => `<tr><td>${index + 1}</td>${keys.map(key => `<td title="${this.escape(record[key] ?? '')}">${this.escape(record[key] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <div class="dataset-preview-footer"><span><i class="fa fa-eye"></i> Previewing ${Math.min(records.length, 8)} of ${this.number(this.selectedItem.rowCount)}</span><span>${keys.length} parsed columns</span></div>`;
+  }
+
+  bindDatasetMapping() {
+    const collectionSelect = document.querySelector('#dataset-mapping-form [name="collectionUniqueId"]');
+    const categorySelect = document.getElementById('dataset-category-select');
+    const loadCategories = async () => {
+      if (collectionSelect.value === '__new_collection__') {
+        categorySelect.innerHTML = '<option value="">No specific category</option>';
+        document.getElementById('dataset-collection-description').textContent = 'Create a collection for this dataset.';
+        this.updateDatasetMappingReadiness();
+        return;
+      }
+      const collection = this.collections.find(item => item.uniqueId === collectionSelect.value);
+      categorySelect.innerHTML = '<option value="">No specific category</option>';
+      document.getElementById('dataset-collection-description').textContent = collection
+        ? `${collection.name} is ready to receive mapped dataset records.`
+        : 'Choose a collection to continue.';
+      if (collection) {
+        try {
+          let details = this.collectionDetails.get(collection.uniqueId);
+          if (!details) {
+            details = await this.request(`/json/collectionDetails?uniqueId=${encodeURIComponent(collection.uniqueId)}`);
+            this.collectionDetails.set(collection.uniqueId, details);
+          }
+          categorySelect.innerHTML += (details.categories || []).map(category => `<option value="${category.id}" ${category.id === this.selectedItem.categoryId ? 'selected' : ''}>${this.escape(category.name)}</option>`).join('');
+        } catch (error) {
+          document.getElementById('dataset-collection-description').textContent = 'Collection details could not be loaded.';
+          this.notify(error.message, true);
+        }
+      }
+      this.updateDatasetMappingReadiness();
+    };
+    collectionSelect.addEventListener('change', () => {
+      if (collectionSelect.value === '__new_collection__') {
+        this.datasetCollectionCreation = {
+          select: collectionSelect,
+          previousValue: collectionSelect.dataset.previousValue || this.selectedItem.collectionUniqueId || ''
+        };
+        this.newCollection();
+        loadCategories();
+        return;
+      }
+      this.selectedItem.collectionUniqueId = collectionSelect.value;
+      this.selectedItem.categoryId = -1;
+      collectionSelect.dataset.previousValue = collectionSelect.value;
+      loadCategories();
+    });
+    collectionSelect.dataset.previousValue = collectionSelect.value;
+    loadCategories();
+    document.getElementById('auto-map-dataset-columns')?.addEventListener('click', () => this.autoMapDatasetColumns());
+    document.querySelectorAll('.mapping-options-wrap').forEach(wrapper => {
+      const input = wrapper.querySelector('.mapping-options');
+      const button = wrapper.querySelector('.mapping-options-configure');
+      button.addEventListener('click', () => this.openDatasetTransformModal(input));
+      input.addEventListener('input', () => {
+        button.textContent = this.datasetMappingTransformSummary(input.value);
+      });
+    });
+    this.bindDatasetTransformModal();
+    document.querySelectorAll('.mapping-target').forEach(input => {
+      input.addEventListener('change', () => {
+        const row = input.closest('.mapping-row');
+        const typeControl = row.querySelector('.mapping-type-control');
+        const isCustom = input.value === 'custom';
+        typeControl.hidden = !isCustom;
+        typeControl.querySelector('select').disabled = !isCustom;
+        if (isCustom && !this.selectedItem.fieldTypes?.[Number(row.dataset.index)]) {
+          typeControl.querySelector('select').value = this.datasetSampleType(Number(row.dataset.index));
+        }
+        this.updateDatasetMappingReadiness();
+      });
+    });
+    document.querySelectorAll('.mapping-options, .mapping-type').forEach(input => {
+      input.addEventListener('change', () => this.updateDatasetMappingReadiness());
+      input.addEventListener('input', () => this.updateDatasetMappingReadiness());
+    });
+    this.updateDatasetMappingReadiness();
+    document.getElementById('dataset-mapping-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const targets = [...form.querySelectorAll('.mapping-target')].map(input => input.value);
+      if (!targets.includes('name')) {
+        this.notify('Map at least one dataset column to the required Name field', true);
+        return;
+      }
+      const mapping = [...form.querySelectorAll('.mapping-row')].map(row => ({
+        mapping: row.querySelector('.mapping-target').value,
+        type: row.querySelector('.mapping-target').value === 'custom'
+          ? row.querySelector('.mapping-type').value : '',
+        options: row.querySelector('.mapping-options').value
+      }));
+      const values = this.formObject(form);
+      values.mapping = JSON.stringify(mapping);
+      this.saveDataset(values, 'mapping');
+    });
+  }
+
+  bindDatasetTransformModal() {
+    const modal = document.getElementById('dataset-transform-modal');
+    const form = document.getElementById('dataset-transform-form');
+    if (!modal || !form) {
+      return;
+    }
+    modal.querySelector('.modal-close')?.addEventListener('click', () => this.closeDatasetTransformModal());
+    modal.querySelector('.modal-cancel')?.addEventListener('click', () => this.closeDatasetTransformModal());
+    modal.addEventListener('click', event => {
+      if (event.target === modal) {
+        this.closeDatasetTransformModal();
+      }
+    });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      if (!this.datasetTransformActiveInput) {
+        return;
+      }
+      this.datasetTransformActiveInput.value = this.selectedDatasetTransforms();
+      this.datasetTransformActiveInput.dispatchEvent(new Event('input', { bubbles: true }));
+      this.dirty();
+      this.closeDatasetTransformModal();
+    });
+  }
+
+  openDatasetTransformModal(input) {
+    const modal = document.getElementById('dataset-transform-modal');
+    if (!modal) {
+      return;
+    }
+    const parsed = this.parseDatasetMappingTransforms(input.value);
+    const transforms = this.datasetMappingTransforms();
+    const orderedTransforms = [
+      ...parsed.map(option => ({
+        definition: transforms.find(transform => transform.name === (option.name || 'custom')),
+        values: option.values || [],
+        custom: option.name ? '' : option.token,
+        selected: true
+      })),
+      ...transforms.filter(transform => !parsed.some(option => option.name === transform.name)).map(definition => ({
+        definition,
+        values: [],
+        custom: '',
+        selected: false
+      }))
+    ];
+    document.getElementById('dataset-transform-options').innerHTML = orderedTransforms
+      .filter(item => item.definition)
+      .map(item => this.datasetTransformRowHtml(item.definition, item.values, item.custom, item.selected))
+      .join('');
+    this.datasetTransformActiveInput = input;
+    this.modalReturnFocus = document.activeElement;
+    modal.classList.add('active');
+    modal.setAttribute('aria-hidden', 'false');
+    modal.querySelectorAll('.dataset-transform-option').forEach(row => this.bindDatasetTransformRow(row));
+    this.updateDatasetTransformOrderControls();
+    this.updateDatasetTransformPreview();
+    requestAnimationFrame(() => modal.querySelector('.dataset-transform-select')?.focus());
+  }
+
+  datasetTransformRowHtml(option, values = [], custom = '', selected = false) {
+    const valueInputs = option.custom
+      ? `<label>Option<input class="dataset-transform-custom property-input" type="text" value="${this.escapeAttribute(custom)}" placeholder="Custom transformation"></label>`
+      : (option.values || []).map((label, valueIndex) =>
+        `<label>${this.escape(label)}<input class="dataset-transform-value property-input" type="text" data-value-index="${valueIndex}" value="${this.escapeAttribute(values[valueIndex] || '')}" placeholder="${this.escape(label)}"></label>`
+      ).join('');
+    return `<label class="dataset-transform-option" data-transform="${option.name}">
+      <input type="checkbox" class="dataset-transform-select" ${selected ? 'checked' : ''}>
+      <span class="dataset-transform-name"><strong>${this.escape(option.label)}</strong><small>${this.escape(option.name)}${option.skip ? ' · Row filter' : ''}</small></span>
+      <span class="dataset-transform-values" ${selected ? '' : 'hidden'}>${valueInputs}</span>
+      <span class="dataset-transform-order" ${selected ? '' : 'hidden'}>
+        <button class="button tiny secondary radius dataset-transform-move-up" type="button" aria-label="Move ${this.escape(option.label)} earlier"><i class="fa fa-arrow-up"></i></button>
+        <button class="button tiny secondary radius dataset-transform-move-down" type="button" aria-label="Move ${this.escape(option.label)} later"><i class="fa fa-arrow-down"></i></button>
+        <button class="button tiny secondary radius dataset-transform-add-another" type="button" aria-label="Add another ${this.escape(option.label)}"><i class="fa fa-plus"></i></button>
+      </span>
+    </label>`;
+  }
+
+  bindDatasetTransformRow(row) {
+    const control = row.querySelector('.dataset-transform-select');
+    control.addEventListener('change', () => {
+      row.querySelector('.dataset-transform-values').hidden = !control.checked;
+      row.querySelector('.dataset-transform-order').hidden = !control.checked;
+      if (control.checked) {
+        const selectedRows = [...row.parentElement.querySelectorAll('.dataset-transform-option')]
+          .filter(item => item !== row && item.querySelector('.dataset-transform-select').checked);
+        const lastSelected = selectedRows[selectedRows.length - 1];
+        row.parentElement.insertBefore(row, lastSelected ? lastSelected.nextSibling : row.parentElement.firstChild);
+      }
+      this.updateDatasetTransformOrderControls();
+      this.updateDatasetTransformPreview();
+    });
+    row.querySelectorAll('.dataset-transform-move-up, .dataset-transform-move-down').forEach(button => {
+      button.addEventListener('click', event => {
+        event.preventDefault();
+        this.moveDatasetTransform(button.closest('.dataset-transform-option'), button.classList.contains('dataset-transform-move-up') ? -1 : 1);
+      });
+    });
+    row.querySelector('.dataset-transform-add-another').addEventListener('click', event => {
+      event.preventDefault();
+      const option = this.datasetMappingTransforms().find(item => item.name === row.dataset.transform);
+      const wrapper = document.createElement('div');
+      wrapper.innerHTML = this.datasetTransformRowHtml(option, [], '', true);
+      const duplicate = wrapper.firstElementChild;
+      row.parentElement.insertBefore(duplicate, row.nextSibling);
+      this.bindDatasetTransformRow(duplicate);
+      this.updateDatasetTransformOrderControls();
+      this.updateDatasetTransformPreview();
+      duplicate.querySelector('.dataset-transform-value, .dataset-transform-custom')?.focus();
+    });
+    row.querySelectorAll('.dataset-transform-value, .dataset-transform-custom').forEach(control =>
+      control.addEventListener('input', () => this.updateDatasetTransformPreview()));
+  }
+
+  closeDatasetTransformModal() {
+    const modal = document.getElementById('dataset-transform-modal');
+    if (!modal) {
+      return;
+    }
+    modal.classList.remove('active');
+    modal.setAttribute('aria-hidden', 'true');
+    if (this.modalReturnFocus instanceof HTMLElement) {
+      this.modalReturnFocus.focus();
+    }
+    this.modalReturnFocus = null;
+    this.datasetTransformActiveInput = null;
+  }
+
+  selectedDatasetTransforms() {
+    return [...document.querySelectorAll('.dataset-transform-option')]
+      .filter(row => row.querySelector('.dataset-transform-select').checked)
+      .map(row => this.serializeDatasetTransform(row))
+      .filter(Boolean)
+      .join(';');
+  }
+
+  moveDatasetTransform(row, direction) {
+    const rows = [...row.parentElement.querySelectorAll('.dataset-transform-option')]
+      .filter(item => item.querySelector('.dataset-transform-select').checked);
+    const index = rows.indexOf(row);
+    const target = rows[index + direction];
+    if (!target) {
+      return;
+    }
+    if (direction < 0) {
+      row.parentElement.insertBefore(row, target);
+    } else {
+      row.parentElement.insertBefore(target, row);
+    }
+    this.updateDatasetTransformOrderControls();
+    this.updateDatasetTransformPreview();
+  }
+
+  updateDatasetTransformOrderControls() {
+    const rows = [...document.querySelectorAll('.dataset-transform-option')]
+      .filter(row => row.querySelector('.dataset-transform-select').checked);
+    rows.forEach((row, index) => {
+      row.querySelector('.dataset-transform-move-up').disabled = index === 0;
+      row.querySelector('.dataset-transform-move-down').disabled = index === rows.length - 1;
+    });
+  }
+
+  updateDatasetTransformPreview() {
+    const preview = document.getElementById('dataset-transform-preview');
+    if (preview) {
+      preview.textContent = this.selectedDatasetTransforms() || 'No transformations';
     }
   }
 
-  async reloadData() {
-    if (this.viewMode === 'collections') {
+  autoMapDatasetColumns() {
+    const aliases = {
+      title: 'name', itemname: 'name', displayname: 'name', name: 'name', description: 'description',
+      summary: 'summary', email: 'email', emailaddress: 'email', phone: 'phoneNumber', phonenumber: 'phoneNumber',
+      city: 'city', state: 'state', zip: 'postalCode', zipcode: 'postalCode', postalcode: 'postalCode',
+      street: 'street', address: 'street', country: 'country', url: 'url', website: 'url', image: 'imageUrl',
+      imageurl: 'imageUrl', latitude: 'latitude', longitude: 'longitude', lat: 'latitude', lon: 'longitude',
+      lng: 'longitude', category: 'category', tags: 'tags', keywords: 'keywords', cost: 'cost'
+    };
+    let mapped = 0;
+    document.querySelectorAll('.mapping-row').forEach(row => {
+      const column = row.querySelector('.mapping-source strong').textContent;
+      const normalized = column.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const target = aliases[normalized];
+      if (target) {
+        row.querySelector('.mapping-target').value = target;
+        mapped++;
+      }
+    });
+    this.dirty();
+    this.updateDatasetMappingReadiness();
+    this.notify(mapped ? `Matched ${mapped} column${mapped === 1 ? '' : 's'}` : 'No automatic matches found');
+  }
+
+  updateDatasetMappingReadiness() {
+    const form = document.getElementById('dataset-mapping-form');
+    if (!form) {
+      return;
+    }
+    const targets = [...form.querySelectorAll('.mapping-target')].map(input => input.value);
+    const mapped = targets.filter(Boolean).length;
+    const collectionUniqueId = form.querySelector('[name="collectionUniqueId"]').value;
+    const hasCollection = Boolean(collectionUniqueId && collectionUniqueId !== '__new_collection__');
+    const hasName = targets.includes('name');
+    const summary = document.getElementById('dataset-mapping-summary');
+    summary.innerHTML = `<span><strong>${mapped}</strong> of ${targets.length} columns mapped</span><span class="${hasName ? 'ready' : 'attention'}"><i class="fa ${hasName ? 'fa-check' : 'fa-exclamation-circle'}"></i>${hasName ? 'Name mapped' : 'Name field required'}</span>`;
+    const readiness = document.getElementById('dataset-mapping-readiness');
+    readiness.className = `dataset-mapping-readiness ${hasName ? 'ready' : 'attention'}`;
+    readiness.innerHTML = hasName
+      ? `<i class="fa fa-check-circle"></i>${hasCollection ? 'Ready to connect this dataset' : 'Mappings ready; choose a collection before syncing'}`
+      : '<i class="fa fa-circle-info"></i>Map Name to continue';
+  }
+
+  bindDatasetSync() {
+    document.getElementById('dataset-sync-form').addEventListener('submit', event => this.saveDatasetForm(event, 'schedule'));
+    document.getElementById('sync-now-btn').addEventListener('click', async () => {
+      if (!this.selectedItem.collectionUniqueId) {
+        this.notify('Choose a target collection before syncing', true);
+        return;
+      }
+      if (!confirm('Start synchronizing this dataset now?')) {
+        return;
+      }
+      const form = new FormData();
+      form.set('token', this.token);
+      form.set('datasetId', this.selectedItem.id);
+      form.set('collectionUniqueId', this.selectedItem.collectionUniqueId || '');
+      await this.postAndReload('/json/datasetSync', form, 'Synchronization started');
+    });
+    document.getElementById('remove-synced-btn').addEventListener('click', async () => {
+      if (!confirm('Remove all records created by this dataset?')) {
+        return;
+      }
+      const form = new FormData();
+      form.set('token', this.token);
+      form.set('datasetId', this.selectedItem.id);
+      form.set('removeAll', 'true');
+      await this.postAndReload('/json/datasetSync', form, 'Synced records removed');
+    });
+  }
+
+  async saveDatasetForm(event, action) {
+    event.preventDefault();
+    await this.saveDataset(this.formObject(event.currentTarget), action);
+  }
+
+  async saveDataset(values, action) {
+    const form = new FormData();
+    form.set('token', this.token);
+    form.set('id', this.selectedItem.id);
+    form.set('action', action);
+    Object.entries(values).forEach(([key, value]) => form.set(key, value));
+    await this.postAndReload('/json/saveDataset', form, 'Dataset saved successfully');
+  }
+
+  newCollection() {
+    this.openModal('new-collection-modal', '#collection-name');
+  }
+
+  newDataset() {
+    this.openModal('import-dataset-modal', '#dataset-name');
+  }
+
+  openModal(id, focusSelector) {
+    const modal = document.getElementById(id);
+    if (!modal) {
+      return;
+    }
+    modal.querySelector('form')?.reset();
+    this.modalReturnFocus = document.activeElement;
+    modal.classList.add('active');
+    modal.setAttribute('aria-hidden', 'false');
+    if (id === 'import-dataset-modal') {
+      document.getElementById('import-request-headers-container').innerHTML = '<div class="empty-headers">No headers configured</div>';
+      this.updateImportSource();
+    }
+    requestAnimationFrame(() => modal.querySelector(focusSelector)?.focus());
+  }
+
+  closeModal(modal) {
+    modal.classList.remove('active');
+    modal.setAttribute('aria-hidden', 'true');
+    if (modal.id === 'new-collection-modal' && this.datasetCollectionCreation) {
+      const { select, previousValue } = this.datasetCollectionCreation;
+      this.datasetCollectionCreation = null;
+      if (select.isConnected) {
+        select.value = previousValue;
+        select.dataset.previousValue = previousValue;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+    if (this.modalReturnFocus instanceof HTMLElement) {
+      this.modalReturnFocus.focus();
+    }
+    this.modalReturnFocus = null;
+  }
+
+  async createCollection(event) {
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    const datasetCreation = this.datasetCollectionCreation;
+    if (!formElement.reportValidity() || (!datasetCreation && !this.canLeave())) {
+      return;
+    }
+    const form = new FormData(formElement);
+    form.set('token', this.token);
+    form.set('action', 'settings');
+    form.set('guestPrivacyType', form.get('allowsGuests') ? '3000' : '-1');
+    form.delete('allowsGuests');
+    const submit = formElement.querySelector('[type="submit"]');
+    submit.disabled = true;
+    try {
+      const result = await this.post('/json/saveCollection', form);
+      if (!datasetCreation) {
+        this.isDirty = false;
+      }
+      this.datasetCollectionCreation = null;
+      this.closeModal(document.getElementById('new-collection-modal'));
       await this.loadCollections();
+      let created = this.collections.find(item => item.id === result.collection?.id);
+      if (!created && result.collection?.uniqueId) {
+        created = result.collection;
+        this.collections.push(created);
+      }
+      if (datasetCreation && created?.uniqueId) {
+        this.notify(`Collection "${created.name}" created${datasetCreation.select.isConnected ? ' and selected' : ''}`);
+        if (!datasetCreation.select.isConnected) {
+          return;
+        }
+        datasetCreation.select.innerHTML = this.datasetCollectionOptions(created.uniqueId);
+        datasetCreation.select.value = created.uniqueId;
+        datasetCreation.select.dataset.previousValue = created.uniqueId;
+        this.selectedItem.collectionUniqueId = created.uniqueId;
+        datasetCreation.select.dispatchEvent(new Event('change', { bubbles: true }));
+      } else {
+        this.setLibraryTab('collections-tab');
+        this.notify('Collection created successfully');
+        if (created) {
+          await this.selectCollection(created);
+        }
+      }
+    } finally {
+      submit.disabled = false;
+    }
+  }
+
+  async importDataset(event) {
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    if (!formElement.reportValidity() || !this.canLeave()) {
+      return;
+    }
+    const kind = formElement.querySelector('input[name="import-source"]:checked')?.value || 'file';
+    const form = new FormData(formElement);
+    if (kind === 'file') {
+      const file = form.get('file');
+      form.delete('sourceUrl');
+      if (!file || !file.size) {
+        this.notify('Choose a dataset file', true);
+        return;
+      }
+      form.set('fileType', this.datasetFileType(form.get('fileType'), file.name));
+    } else {
+      const sourceUrl = String(form.get('sourceUrl') || '').trim();
+      form.delete('file');
+      if (!sourceUrl) {
+        this.notify('Enter a source URL', true);
+        return;
+      }
+      form.set('sourceUrl', sourceUrl);
+      form.set('fileType', this.datasetFileType(form.get('fileType'), sourceUrl));
+      const requestConfig = this.importRequestConfig();
+      if (requestConfig) {
+        form.set('requestConfig', requestConfig);
+      }
+    }
+    if (!form.get('fileType')) {
+      this.notify('Choose a file format for this dataset', true);
+      return;
+    }
+    form.delete('import-source');
+    form.set('token', this.token);
+    const submit = formElement.querySelector('[type="submit"]');
+    submit.disabled = true;
+    try {
+      const result = await this.post('/json/datasetImport', form);
+      this.isDirty = false;
+      this.closeModal(document.getElementById('import-dataset-modal'));
+      this.setLibraryTab('datasets-tab');
+      await this.loadDatasets();
+      this.notify('Dataset imported successfully');
+      if (result.datasetId) {
+        this.activeTab = 'verify';
+        await this.selectDataset(result.datasetId, true);
+      }
+    } finally {
+      submit.disabled = false;
+    }
+  }
+
+  updateImportSource() {
+    const kind = document.querySelector('input[name="import-source"]:checked')?.value || 'file';
+    const fileSection = document.getElementById('file-upload-section');
+    const urlSection = document.getElementById('url-section');
+    if (fileSection) {
+      fileSection.style.display = kind === 'file' ? '' : 'none';
+    }
+    if (urlSection) {
+      urlSection.style.display = kind === 'url' ? '' : 'none';
+    }
+    const file = document.getElementById('dataset-file');
+    const url = document.getElementById('dataset-url');
+    if (file) {
+      file.required = kind === 'file';
+    }
+    if (url) {
+      url.required = kind === 'url';
+    }
+  }
+
+  datasetFileType(selected, source) {
+    if (selected) {
+      return selected;
+    }
+    const path = String(source || '').split(/[?#]/)[0].toLowerCase();
+    if (path.endsWith('.csv')) {
+      return 'text/csv';
+    }
+    if (path.endsWith('.tsv')) {
+      return 'text/tab-separated-values';
+    }
+    if (path.endsWith('.geojson')) {
+      return 'application/vnd.geo+json';
+    }
+    if (path.endsWith('.json')) {
+      return 'application/json';
+    }
+    if (path.endsWith('.xml') || path.endsWith('.rss')) {
+      return 'application/rss+xml';
+    }
+    return '';
+  }
+
+  addImportRequestHeader(name = '', value = '') {
+    const container = document.getElementById('import-request-headers-container');
+    if (!container) {
+      return;
+    }
+    container.querySelector('.empty-headers')?.remove();
+    const row = document.createElement('div');
+    row.className = 'import-request-header-row';
+    row.innerHTML = `<input type="text" class="request-header-name property-input" aria-label="Header name" placeholder="Header name" value="${this.escape(name)}">
+      <input type="text" class="request-header-value property-input" aria-label="Header value" placeholder="Header value" value="${this.escape(value)}">
+      <button type="button" class="button tiny secondary radius remove-request-header" aria-label="Remove request header"><i class="fa fa-times"></i></button>`;
+    row.querySelector('.remove-request-header').addEventListener('click', () => {
+      row.remove();
+      if (!container.querySelector('.import-request-header-row')) {
+        container.innerHTML = '<div class="empty-headers">No headers configured</div>';
+      }
+    });
+    container.appendChild(row);
+  }
+
+  importRequestConfig() {
+    const headers = {};
+    document.querySelectorAll('.import-request-header-row').forEach(row => {
+      const name = row.querySelector('.request-header-name')?.value.trim();
+      const value = row.querySelector('.request-header-value')?.value.trim();
+      if (name && value) {
+        headers[name] = value;
+      }
+    });
+    return Object.keys(headers).length ? JSON.stringify({ headers }) : '';
+  }
+
+  async loadCollectionRecords() {
+    const data = await this.request(`/json/collectionItems?uniqueId=${encodeURIComponent(this.selectedItem.uniqueId)}&limit=50&offset=0`);
+    this.renderRecords(data.items || [], 'collection', 'records-tab-content');
+  }
+
+  async loadDatasetRecords() {
+    try {
+      const data = await this.request(`/json/datasetRecords?datasetId=${this.selectedItem.id}&limit=50&offset=0`);
+      this.datasetRecords = data.records || [];
+      const hasTransformations = (this.selectedItem.fieldOptions || []).some(Boolean);
+      this.renderRecords(data.transformedRecords || this.datasetRecords, 'dataset', 'records-tab-content', hasTransformations);
+      this.renderSource(data.sourceText || '');
+      this.renderDatasetVerificationPreview(this.datasetRecords);
+      document.querySelectorAll('[data-sample-index]').forEach(sample => {
+        sample.textContent = this.datasetSampleValue(Number(sample.dataset.sampleIndex)) || 'No sample value';
+      });
+    } catch (error) {
+      this.datasetRecords = [];
+      document.getElementById('records-tab-content').innerHTML = '<div class="data-empty-records error">Parsed records could not be loaded.</div>';
+      this.renderDatasetVerificationPreview(this.datasetRecords);
+      this.notify(error.message, true);
+    }
+  }
+
+  renderRecords(records, type, targetId, transformed = false) {
+    const target = document.getElementById(targetId);
+    if (!target) {
+      return;
+    }
+    if (!records.length) {
+      target.innerHTML = '<div class="data-empty-records"><i class="fa fa-inbox"></i><p>No records found.</p></div>';
+      return;
+    }
+    const keys = type === 'dataset' ? [...new Set(records.flatMap(Object.keys))] : ['id', 'name', 'uniqueId', 'summary'];
+    const transformedNotice = transformed
+      ? '<div class="data-records-preview-notice"><i class="fa fa-wand-magic-sparkles"></i> Transformation preview</div>'
+      : '';
+    target.innerHTML = `${transformedNotice}<div class="data-records-table-wrap"><table class="data-records-table"><thead><tr><th>#</th>${keys.map(key => `<th>${this.escape(this.title(key))}</th>`).join('')}</tr></thead>
+      <tbody>${records.map((record, index) => `<tr><td>${index + 1}</td>${keys.map(key => `<td>${this.escape(record[key] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  }
+
+  renderSource(sourceText) {
+    const target = document.getElementById('source-tab-content');
+    if (!target) {
+      return;
+    }
+    if (!sourceText) {
+      target.innerHTML = '<p class="data-panel-placeholder">Source content is unavailable.</p>';
+      return;
+    }
+    target.innerHTML = `<p class="data-panel-placeholder">File content preview (up to 12,000 characters)</p><pre class="data-source-preview">${this.escape(sourceText)}</pre>`;
+  }
+
+  editorShell(title, icon, tabs) {
+    return `<div class="data-native-editor">
+      <header class="data-native-header"><div><i class="fa ${icon}"></i><h3>${this.escape(title)}</h3></div></header>
+      <nav class="data-native-tabs">${tabs.map(([key, label, tabIcon]) => `<button type="button" class="${key === this.activeTab ? 'active' : ''}" data-native-tab="${key}"><i class="fa ${tabIcon}"></i>${label}</button>`).join('')}</nav>
+      <div id="data-native-content" class="data-native-content"></div>
+    </div>`;
+  }
+
+  bindEditorTabs(renderer) {
+    document.querySelectorAll('[data-native-tab]').forEach(button => button.addEventListener('click', () => {
+      this.showEditorTab(button.dataset.nativeTab, renderer);
+    }));
+  }
+
+  showEditorTab(name, renderer) {
+    if (!this.canLeave()) {
+      return;
+    }
+    this.activeTab = name;
+    document.querySelectorAll('[data-native-tab]').forEach(tab => tab.classList.toggle('active', tab.dataset.nativeTab === name));
+    this.updateUrl();
+    renderer();
+    document.getElementById('data-native-content').scrollTop = 0;
+  }
+
+  activateAvailableTab(tabs) {
+    if (!tabs.some(([name]) => name === this.activeTab)) {
+      this.activeTab = 'overview';
+    }
+  }
+
+  bindRemoveRows(container) {
+    container.querySelectorAll('.remove-row').forEach(button => button.onclick = () => {
+      button.closest('.data-editor-row').remove();
+      this.dirty();
+    });
+  }
+
+  bindDirty() {
+    document.querySelectorAll('#data-editor-canvas input, #data-editor-canvas select, #data-editor-canvas textarea').forEach(input => {
+      input.addEventListener('input', () => this.dirty());
+      input.addEventListener('change', () => this.dirty());
+    });
+    document.querySelectorAll('[data-color-target]').forEach(color => color.addEventListener('input', () => {
+      color.closest('label').querySelector(`input[name="${color.dataset.colorTarget}"]`).value = color.value;
+    }));
+  }
+
+  async postAndReload(path, form, message) {
+    const result = await this.post(path, form);
+    this.isDirty = false;
+    this.notify(message);
+    if (this.selectedType === 'collection') {
+      const collectionId = result.collection?.id || this.selectedItem.id;
+      await this.loadCollections();
+      const collection = this.collections.find(item => item.id === collectionId) || this.selectedItem;
+      await this.selectCollection(collection, true);
     } else {
       await this.loadDatasets();
+      await this.selectDataset(this.selectedItem.id, true);
     }
   }
 
-  showLoading(show) {
-    const indicator = document.getElementById('loading-indicator');
-    if (indicator) {
-      indicator.style.display = show ? 'block' : 'none';
+  async post(path, form) {
+    this.loading(true);
+    try {
+      return await this.request(path, { method: 'POST', body: form });
+    } catch (error) {
+      this.notify(error.message, true);
+      throw error;
+    } finally {
+      this.loading(false);
     }
+  }
+
+  async request(path, options) {
+    const response = await fetch(this.url(path), options);
+    let data;
+    try {
+      data = await response.json();
+    } catch (error) {
+      throw new Error(`Invalid server response (${response.status})`);
+    }
+    if (!response.ok || data.error || data.success === false) {
+      throw new Error(data.message || data.error || `Request failed (${response.status})`);
+    }
+    return data;
+  }
+
+  async reload() {
+    if (!this.canLeave()) {
+      return;
+    }
+    await Promise.all([this.loadCollections(), this.loadDatasets()]);
+    if (this.selectedType === 'collection' && this.selectedItem) {
+      this.selectCollection(this.selectedItem, true);
+    } else if (this.selectedType === 'dataset' && this.selectedItem) {
+      this.selectDataset(this.selectedItem.id, true);
+    }
+  }
+
+  url(path) {
+    return `${this.contextPath}${path}`;
+  }
+
+  requestedTab() {
+    if (typeof window === 'undefined') {
+      return '';
+    }
+    return new URL(window.location.href).searchParams.get('tab') || '';
+  }
+
+  updateUrl(view) {
+    if (typeof window === 'undefined' || !window.history?.replaceState) {
+      return;
+    }
+    const url = new URL(window.location.href);
+    const selectedView = this.selectedType === 'collection' ? 'collections' : this.selectedType === 'dataset' ? 'datasets' : view;
+    if (selectedView) {
+      url.searchParams.set('view', selectedView);
+    }
+    url.searchParams.delete('collectionId');
+    url.searchParams.delete('datasetId');
+    url.searchParams.delete('uniqueId');
+    url.searchParams.delete('tab');
+    if (this.selectedType === 'collection' && this.selectedItem?.id) {
+      url.searchParams.set('collectionId', this.selectedItem.id);
+      url.searchParams.set('tab', this.activeTab);
+    } else if (this.selectedType === 'dataset' && this.selectedItem?.id) {
+      url.searchParams.set('datasetId', this.selectedItem.id);
+      url.searchParams.set('tab', this.activeTab);
+    }
+    window.history.replaceState(window.history.state, '', url);
+  }
+
+  canLeave() {
+    if (!this.isDirty) {
+      return true;
+    }
+    if (confirm('You have unsaved changes. Continue without saving?')) {
+      this.isDirty = false;
+      return true;
+    }
+    return false;
+  }
+
+  dirty() {
+    this.isDirty = true;
+  }
+
+  markActive() {
+    document.querySelectorAll('#collections-list .data-list-item').forEach(row => row.classList.toggle('active', this.selectedType === 'collection' && Number(row.dataset.id) === Number(this.selectedItem?.id)));
+    document.querySelectorAll('#datasets-list .data-list-item').forEach(row => row.classList.toggle('active', this.selectedType === 'dataset' && Number(row.dataset.id) === Number(this.selectedItem?.id)));
+  }
+
+  setCurrentLabel(label) {
+    document.getElementById('editor-current-label').textContent = label;
+  }
+
+  formObject(form) {
+    const values = {};
+    new FormData(form).forEach((value, key) => {
+      values[key] = value;
+    });
+    return values;
+  }
+
+  input(label, name, value = '', required = false, type = 'text') {
+    return `<label>${label}${required ? ' <span class="required">*</span>' : ''}<input type="${type}" name="${name}" value="${this.escape(value || '')}" ${required ? 'required' : ''}></label>`;
+  }
+
+  textarea(label, name, value = '', rows = 4) {
+    return `<label>${label}<textarea name="${name}" rows="${rows}">${this.escape(value || '')}</textarea></label>`;
+  }
+
+  checkbox(name, label, checked) {
+    return `<label class="native-checkbox"><input type="checkbox" name="${name}" value="true" ${checked ? 'checked' : ''}>${label}</label>`;
+  }
+
+  options(values, selected, empty = false) {
+    return `${empty ? '<option value="">Choose...</option>' : ''}${Object.entries(values).map(([value, label]) => `<option value="${this.escape(value)}" ${value === selected ? 'selected' : ''}>${this.escape(label)}</option>`).join('')}`;
+  }
+
+  stat(label, value, icon) {
+    return `<div class="stat-card"><div class="stat-icon"><i class="fa ${icon}"></i></div><div><div class="stat-value">${this.escape(value ?? 0)}</div><div class="stat-label">${label}</div></div></div>`;
+  }
+
+  detail(label, value) {
+    return `<div class="data-detail-row"><span>${label}</span><strong>${this.escape(value ?? '')}</strong></div>`;
+  }
+
+  info(label, value) {
+    return `<div class="data-info-row"><span>${label}</span><strong>${value ?? ''}</strong></div>`;
+  }
+
+  loading(show) {
+    this.loadingRequests = Math.max(0, this.loadingRequests + (show ? 1 : -1));
+    document.getElementById('loading-indicator').style.display = this.loadingRequests ? 'block' : 'none';
   }
 
   showError(section, message) {
-    const errorDiv = document.getElementById(`${section}-error`);
-    if (errorDiv) {
-      errorDiv.textContent = message;
-      errorDiv.style.display = 'block';
+    const target = document.getElementById(`${section}-error`);
+    target.textContent = message;
+    target.style.display = 'block';
+  }
+
+  hideError(section) {
+    const target = document.getElementById(`${section}-error`);
+    target.textContent = '';
+    target.style.display = 'none';
+  }
+
+  notify(message, error = false) {
+    let notification = document.getElementById('data-editor-notification');
+    if (!notification) {
+      notification = document.createElement('div');
+      notification.id = 'data-editor-notification';
+      notification.setAttribute('role', 'status');
+      document.body.appendChild(notification);
     }
+    notification.textContent = message;
+    notification.classList.toggle('error', error);
+    notification.classList.add('visible');
+    clearTimeout(this.notificationTimer);
+    this.notificationTimer = setTimeout(() => notification.classList.remove('visible'), 5000);
   }
 
-  showNotification(message) {
-    // TODO: Implement notification system
-    console.log('Notification:', message);
+  bytes(value) {
+    const bytes = Number(value) || 0;
+    if (!bytes) {
+      return '0 B';
+    }
+    const unit = Math.min(3, Math.floor(Math.log(bytes) / Math.log(1024)));
+    return `${Math.round(bytes / Math.pow(1024, unit) * 10) / 10} ${['B', 'KB', 'MB', 'GB'][unit]}`;
   }
 
-  escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
+  number(value) {
+    return Number(value || 0).toLocaleString();
+  }
+
+  title(value) {
+    return value.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]/g, ' ').replace(/\b\w/g, letter => letter.toUpperCase());
+  }
+
+  color(value) {
+    return /^#[0-9a-f]{6}$/i.test(value || '') ? value : '#000000';
+  }
+
+  escape(value) {
+    const element = document.createElement('div');
+    element.textContent = value == null ? '' : String(value);
+    return element.innerHTML;
+  }
+
+  escapeAttribute(value) {
+    return this.escape(value).replaceAll('"', '&quot;').replaceAll("'", '&#39;');
   }
 }
 
-// Export for use in JSP
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = VisualDataEditor;
 }

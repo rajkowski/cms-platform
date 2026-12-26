@@ -1,4 +1,5 @@
 /*
+ * Copyright 2026 Matt Rajkowski (https://github.com/rajkowski)
  * Copyright 2022 SimIS Inc. (https://www.simiscms.com)
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -122,6 +123,13 @@ public class DatasetColumnJSONCommand {
           sb.append("\"").append("field").append("\"").append(":").append("\"").append(JsonCommand.toJson(fieldMapping)).append("\"");
         }
       }
+      if (record.getFieldTypes() != null && i < record.getFieldTypes().length) {
+        String fieldType = record.getFieldTypes()[i];
+        if (StringUtils.isNotBlank(fieldType)) {
+          sb.append(",");
+          sb.append("\"").append("type").append("\"").append(":").append("\"").append(JsonCommand.toJson(fieldType)).append("\"");
+        }
+      }
       if (record.getFieldOptions() != null && i < record.getFieldOptions().length) {
         String fieldOptions = record.getFieldOptions()[i];
         if (StringUtils.isNotBlank(fieldOptions)) {
@@ -170,6 +178,7 @@ public class DatasetColumnJSONCommand {
       }
       List<String> columnNamesList = new ArrayList<>();
       List<String> fieldMappingsList = new ArrayList<>();
+      List<String> fieldTypesList = new ArrayList<>();
       List<String> optionsList = new ArrayList<>();
       List<String> titlesList = new ArrayList<>();
       // Determine the values
@@ -196,6 +205,12 @@ public class DatasetColumnJSONCommand {
           fieldMappingsList.add("");
         }
 
+        if (node.has("type")) {
+          fieldTypesList.add(node.get("type").asText());
+        } else {
+          fieldTypesList.add("");
+        }
+
         if (node.has("options")) {
           optionsList.add(node.get("options").asText());
         } else {
@@ -206,6 +221,7 @@ public class DatasetColumnJSONCommand {
       record.setColumnNames(columnNamesList.toArray(new String[0]));
       record.setFieldTitles(titlesList.toArray(new String[0]));
       record.setFieldMappings(fieldMappingsList.toArray(new String[0]));
+      record.setFieldTypes(fieldTypesList.toArray(new String[0]));
       record.setFieldOptions(optionsList.toArray(new String[0]));
     } catch (Exception e) {
       throw new SQLException("Could not convert from JSON", e.getMessage());
@@ -232,6 +248,7 @@ public class DatasetColumnJSONCommand {
       String columnName = record.getColumnNames()[i];
       String title = record.getFieldTitles()[i];
       String field = record.getFieldMappings()[i];
+      String type = record.getFieldTypes() != null && i < record.getFieldTypes().length ? record.getFieldTypes()[i] : "";
       String options = record.getFieldOptions()[i];
 
       sb.append(columnName);
@@ -240,6 +257,9 @@ public class DatasetColumnJSONCommand {
       }
       if (StringUtils.isNotBlank(field)) {
         sb.append(" | ").append("field=").append(field);
+      }
+      if (StringUtils.isNotBlank(type)) {
+        sb.append(" | ").append("type=").append(type);
       }
       if (StringUtils.isNotBlank(options)) {
         sb.append(" | ").append("options=").append(options);
@@ -260,6 +280,7 @@ public class DatasetColumnJSONCommand {
     // column_name=title;field=the_field;options=the_option_string
     List<String> columnNamesList = new ArrayList<>();
     List<String> fieldMappingsList = new ArrayList<>();
+    List<String> fieldTypesList = new ArrayList<>();
     List<String> optionsList = new ArrayList<>();
     List<String> titlesList = new ArrayList<>();
 
@@ -277,6 +298,7 @@ public class DatasetColumnJSONCommand {
           String column = "";
           String title = "";
           String field = "";
+          String type = "";
           String options = "";
           int count = -1;
           for (String value : elements) {
@@ -287,11 +309,15 @@ public class DatasetColumnJSONCommand {
               if (columnInfo.length > 1) {
                 column = columnInfo[0].trim();
                 title = columnInfo[1].trim();
+              } else {
+                title = column;
               }
               continue;
             }
             if (value.trim().startsWith("field=")) {
               field = value.substring(value.indexOf("field=") + "field=".length()).trim();
+            } else if (value.trim().startsWith("type=")) {
+              type = value.substring(value.indexOf("type=") + "type=".length()).trim();
             } else if (value.trim().startsWith("options=")) {
               options = value.substring(value.indexOf("options=") + "options=".length()).trim();
             }
@@ -301,6 +327,7 @@ public class DatasetColumnJSONCommand {
           columnNamesList.add(column);
           titlesList.add(title);
           fieldMappingsList.add(field);
+          fieldTypesList.add(type);
           optionsList.add(options);
         }
       }
@@ -311,6 +338,7 @@ public class DatasetColumnJSONCommand {
     record.setColumnNames(columnNamesList.toArray(new String[0]));
     record.setFieldTitles(titlesList.toArray(new String[0]));
     record.setFieldMappings(fieldMappingsList.toArray(new String[0]));
+    record.setFieldTypes(fieldTypesList.toArray(new String[0]));
     record.setFieldOptions(optionsList.toArray(new String[0]));
   }
 

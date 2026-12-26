@@ -19,6 +19,7 @@
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="url" uri="/WEB-INF/tlds/url-functions.tld" %>
 <%@ taglib prefix="text" uri="/WEB-INF/tlds/text-functions.tld" %>
+<%@ taglib prefix="item" uri="/WEB-INF/tlds/item-functions.tld" %>
 <jsp:useBean id="userSession" class="com.simisinc.platform.presentation.controller.UserSession" scope="session"/>
 <jsp:useBean id="widgetContext" class="com.simisinc.platform.presentation.controller.WidgetContext" scope="request"/>
 <jsp:useBean id="fieldList" class="java.util.ArrayList" scope="request"/>
@@ -48,8 +49,8 @@
           </c:forEach>
         </p>
       </c:when>
-      <c:when test="${'url' eq field.type && (fn:startsWith(field.value, 'http://') || fn:startsWith(field.value, 'https://'))}">
-        <p><a class="button small no-gap" href="${url:encode(field.value)}" target="_blank" rel="nofollow">${field.label} <i class="fa fa-external-link"></i></a></p>
+      <c:when test="${'url' eq field.type && (fn:startsWith(item:customFieldValue(field), 'http://') || fn:startsWith(item:customFieldValue(field), 'https://'))}">
+        <p><a class="button small no-gap" href="${url:encode(item:customFieldValue(field))}" target="_blank" rel="nofollow">${field.label} <i class="fa fa-external-link"></i></a></p>
       </c:when>
       <c:when test="${'url' eq field.type && fn:startsWith(field.value, '/')}">
         <p><a class="button small no-gap" href="${url:encode(field.value)}" target="_blank" rel="nofollow"><c:out value="${field.label}" /> <i class="fa fa-external-link"></i></a></p>
@@ -58,7 +59,7 @@
         <c:if test="${!empty field.label}">
           <p class="no-gap"><strong><c:out value="${field.label}"/>:</strong></p>
         </c:if>
-        <p><c:out value="${field.value}"/></p>
+        <p><c:out value="${item:customFieldValue(field)}"/></p>
       </c:otherwise>
     </c:choose>
   </c:if>

@@ -19,6 +19,7 @@ package com.simisinc.platform.presentation.widgets.editor;
 import com.simisinc.platform.application.json.JsonCommand;
 import com.simisinc.platform.domain.model.items.Collection;
 import com.simisinc.platform.infrastructure.persistence.items.CollectionRepository;
+import com.simisinc.platform.infrastructure.persistence.items.ItemRepository;
 import com.simisinc.platform.presentation.controller.WidgetContext;
 import com.simisinc.platform.presentation.widgets.GenericWidget;
 import org.apache.commons.logging.Log;
@@ -66,7 +67,7 @@ public class DataCollectionsAjax extends GenericWidget {
       sb.append("\"name\":\"").append(JsonCommand.toJson(collection.getName())).append("\",");
       sb.append("\"uniqueId\":\"").append(JsonCommand.toJson(collection.getUniqueId())).append("\",");
       sb.append("\"description\":\"").append(JsonCommand.toJson(collection.getDescription() != null ? collection.getDescription() : "")).append("\",");
-      sb.append("\"itemCount\":").append(collection.getItemCount());
+      sb.append("\"itemCount\":").append(ItemRepository.countByCollectionId(collection.getId()));
       sb.append("}");
       first = false;
     }
