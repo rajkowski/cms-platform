@@ -620,9 +620,12 @@ class VisualDataEditor {
     this.setCurrentLabel(`Dataset: ${item.name}`);
     this.markActive();
     const tabs = [
-      ['overview', 'Overview', 'fa-info-circle'], ['verify', 'Verify Data', 'fa-clipboard-check'],
-      ['mapping', 'Connect & Map', 'fa-random'], ['details', 'Details', 'fa-edit'],
-      ['source', 'Source & Upload', 'fa-cloud-download-alt'], ['sync', 'Schedule & Sync', 'fa-sync']
+      ['overview', 'Overview', 'fa-info-circle'],
+      ['details', 'Details', 'fa-edit'],
+      ['verify', 'Verify Data', 'fa-clipboard-check'],
+      ['mapping', 'Connect & Map', 'fa-random'],
+      ['source', 'Source', 'fa-cloud-download-alt'],
+      ['sync', 'Sync', 'fa-sync']
     ];
     this.activateAvailableTab(tabs);
     document.getElementById('data-editor-canvas').innerHTML = this.editorShell(item.name, 'fa-database', tabs);
