@@ -77,12 +77,16 @@ describe('Visual data editor state', () => {
     editor.selectedItem = { id: 42 };
     editor.request = jest.fn(async () => ({
       records: [{ name: 'Example' }],
+      transformedRecords: [{ name: 'EXAMPLE' }],
       sourceText: 'name\nExample'
     }));
+    editor.selectedItem.fieldOptions = ['uppercase'];
 
     await editor.loadDatasetRecords();
 
-    expect(document.getElementById('records-tab-content').textContent).toContain('Example');
+    expect(document.getElementById('records-tab-content').textContent).toContain('Transformation preview');
+    expect(document.getElementById('records-tab-content').textContent).toContain('EXAMPLE');
+    expect(document.getElementById('records-tab-content').textContent).not.toContain('Example');
     expect(document.getElementById('source-tab-content').textContent).toContain('name');
     expect(document.getElementById('source-tab-content').textContent).toContain('Example');
   });

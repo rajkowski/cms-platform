@@ -85,36 +85,17 @@ public class DatasetRecordsAjax extends GenericWidget {
     // Load dataset records from file or storage
     try {
       List<String[]> rows = DatasetFileCommand.loadRows(dataset, offset, limit, false);
+      List<String[]> transformedRows = DatasetFileCommand.loadRows(dataset, offset, limit, true);
 
       int totalCount = dataset.getRowCount();
 
       // Build JSON response with records
       StringBuilder sb = new StringBuilder();
-      sb.append("{\"records\":[");
-      boolean first = true;
-      if (rows != null) {
-        for (String[] record : rows) {
-          if (!first)
-            sb.append(",");
-          sb.append("{");
-          boolean firstField = true;
-          for (int i = 0; i < record.length; i++) {
-            if (!firstField) {
-              sb.append(",");
-            }
-            String columnName = "column_" + (i + 1);
-            if (dataset.getColumnNamesList() != null && i < dataset.getColumnNamesList().size()) {
-              columnName = dataset.getColumnNamesList().get(i);
-            }
-            sb.append("\"").append(JsonCommand.toJson(columnName)).append("\":");
-            sb.append("\"").append(JsonCommand.toJson(record[i])).append("\"");
-            firstField = false;
-          }
-          sb.append("}");
-          first = false;
-        }
-      }
-      sb.append("],");
+      sb.append("{\"records\":");
+      appendRecords(sb, dataset, rows);
+      sb.append(",\"transformedRecords\":");
+      appendRecords(sb, dataset, transformedRows);
+      sb.append(",");
       sb.append("\"sourceText\":\"").append(JsonCommand.toJson(loadSourceText(dataset))).append("\",");
       sb.append("\"count\":").append(rows != null ? rows.size() : 0).append(",");
       sb.append("\"offset\":").append(offset).append(",");
@@ -133,6 +114,35 @@ public class DatasetRecordsAjax extends GenericWidget {
       context.setSuccess(false);
     }
     return context;
+  }
+
+  private static void appendRecords(StringBuilder sb, Dataset dataset, List<String[]> rows) {
+    sb.append("[");
+    boolean first = true;
+    if (rows != null) {
+      for (String[] record : rows) {
+        if (!first) {
+          sb.append(",");
+        }
+        sb.append("{");
+        boolean firstField = true;
+        for (int i = 0; i < record.length; i++) {
+          if (!firstField) {
+            sb.append(",");
+          }
+          String columnName = "column_" + (i + 1);
+          if (dataset.getColumnNamesList() != null && i < dataset.getColumnNamesList().size()) {
+            columnName = dataset.getColumnNamesList().get(i);
+          }
+          sb.append("\"").append(JsonCommand.toJson(columnName)).append("\":");
+          sb.append("\"").append(JsonCommand.toJson(record[i])).append("\"");
+          firstField = false;
+        }
+        sb.append("}");
+        first = false;
+      }
+    }
+    sb.append("]");
   }
 
   private static String loadSourceText(Dataset dataset) throws IOException {

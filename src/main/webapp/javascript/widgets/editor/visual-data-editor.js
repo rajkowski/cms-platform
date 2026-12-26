@@ -1502,7 +1502,8 @@ class VisualDataEditor {
     try {
       const data = await this.request(`/json/datasetRecords?datasetId=${this.selectedItem.id}&limit=50&offset=0`);
       this.datasetRecords = data.records || [];
-      this.renderRecords(this.datasetRecords, 'dataset', 'records-tab-content');
+      const hasTransformations = (this.selectedItem.fieldOptions || []).some(Boolean);
+      this.renderRecords(data.transformedRecords || this.datasetRecords, 'dataset', 'records-tab-content', hasTransformations);
       this.renderSource(data.sourceText || '');
       this.renderDatasetVerificationPreview(this.datasetRecords);
       document.querySelectorAll('[data-sample-index]').forEach(sample => {
@@ -1516,7 +1517,7 @@ class VisualDataEditor {
     }
   }
 
-  renderRecords(records, type, targetId) {
+  renderRecords(records, type, targetId, transformed = false) {
     const target = document.getElementById(targetId);
     if (!target) {
       return;
@@ -1526,7 +1527,10 @@ class VisualDataEditor {
       return;
     }
     const keys = type === 'dataset' ? [...new Set(records.flatMap(Object.keys))] : ['id', 'name', 'uniqueId', 'summary'];
-    target.innerHTML = `<div class="data-records-table-wrap"><table class="data-records-table"><thead><tr>${keys.map(key => `<th>${this.escape(this.title(key))}</th>`).join('')}</tr></thead>
+    const transformedNotice = transformed
+      ? '<div class="data-records-preview-notice"><i class="fa fa-wand-magic-sparkles"></i> Transformation preview</div>'
+      : '';
+    target.innerHTML = `${transformedNotice}<div class="data-records-table-wrap"><table class="data-records-table"><thead><tr>${keys.map(key => `<th>${this.escape(this.title(key))}</th>`).join('')}</tr></thead>
       <tbody>${records.map(record => `<tr>${keys.map(key => `<td>${this.escape(record[key] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
 
