@@ -71,6 +71,7 @@ public class Dataset extends Entity {
   private String[] columnNames = null;
   private String[] fieldTitles = null;
   private String[] fieldMappings = null;
+  private String[] fieldTypes = null;
   private String[] fieldOptions = null;
   private String uniqueColumnName = null;
   // Schedule
@@ -252,6 +253,21 @@ public class Dataset extends Entity {
       return null;
     }
     return Arrays.asList(fieldMappings);
+  }
+
+  public String[] getFieldTypes() {
+    return fieldTypes;
+  }
+
+  public void setFieldTypes(String[] fieldTypes) {
+    this.fieldTypes = fieldTypes;
+  }
+
+  public List<String> getFieldTypesList() {
+    if (fieldTypes == null) {
+      return null;
+    }
+    return Arrays.asList(fieldTypes);
   }
 
   public String[] getFieldOptions() {

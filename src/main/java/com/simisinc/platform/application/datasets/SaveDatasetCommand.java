@@ -83,6 +83,7 @@ public class SaveDatasetCommand {
     // @todo Try to auto-map fields to known column names
     dataset.setFieldTitles(datasetBean.getFieldTitles());
     dataset.setFieldMappings(datasetBean.getFieldMappings());
+    dataset.setFieldTypes(datasetBean.getFieldTypes());
     dataset.setFieldOptions(datasetBean.getFieldOptions());
     dataset.setSourceUrl(datasetBean.getSourceUrl());
     dataset.setSourceInfo(datasetBean.getSourceInfo());

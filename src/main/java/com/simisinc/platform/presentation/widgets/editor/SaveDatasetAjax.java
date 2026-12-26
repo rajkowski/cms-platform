@@ -16,6 +16,8 @@
 
 package com.simisinc.platform.presentation.widgets.editor;
 
+import java.util.Objects;
+
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
@@ -23,16 +25,19 @@ import org.apache.commons.logging.LogFactory;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.simisinc.platform.application.datasets.DatasetColumnJSONCommand;
 import com.simisinc.platform.application.datasets.DatasetDownloadRemoteFileCommand;
+import com.simisinc.platform.application.datasets.DatasetFieldTypeCommand;
 import com.simisinc.platform.application.datasets.DatasetFileCommand;
 import com.simisinc.platform.application.datasets.LoadJsonCommand;
 import com.simisinc.platform.application.datasets.SaveDatasetCommand;
 import com.simisinc.platform.application.items.LoadCollectionCommand;
 import com.simisinc.platform.application.json.JsonCommand;
+import com.simisinc.platform.domain.model.CustomField;
 import com.simisinc.platform.domain.model.datasets.Dataset;
 import com.simisinc.platform.domain.model.items.Category;
 import com.simisinc.platform.domain.model.items.Collection;
 import com.simisinc.platform.infrastructure.persistence.datasets.DatasetRepository;
 import com.simisinc.platform.infrastructure.persistence.items.CategoryRepository;
+import com.simisinc.platform.infrastructure.persistence.items.CollectionRepository;
 import com.simisinc.platform.presentation.controller.WidgetContext;
 import com.simisinc.platform.presentation.widgets.GenericWidget;
 
@@ -149,8 +154,9 @@ public class SaveDatasetAjax extends GenericWidget {
     String collectionUniqueId = StringUtils.trimToNull(context.getParameter("collectionUniqueId"));
     dataset.setCollectionUniqueId(collectionUniqueId);
     dataset.setCategoryId(-1);
+    Collection collection = null;
     if (collectionUniqueId != null) {
-      Collection collection = LoadCollectionCommand.loadCollectionByUniqueId(collectionUniqueId);
+      collection = LoadCollectionCommand.loadCollectionByUniqueId(collectionUniqueId);
       if (collection == null) {
         throw new IllegalArgumentException("Collection not found");
       }
@@ -165,23 +171,72 @@ public class SaveDatasetAjax extends GenericWidget {
 
     JsonNode root = JsonCommand.fromString(StringUtils.defaultIfBlank(context.getParameter("mapping"), "[]"));
     String[] mappings = new String[dataset.getColumnCount()];
+    String[] fieldTypes = new String[dataset.getColumnCount()];
     String[] options = new String[dataset.getColumnCount()];
     for (int i = 0; i < dataset.getColumnCount(); i++) {
       JsonNode node = root.path(i);
       mappings[i] = node.path("mapping").asText("");
+      fieldTypes[i] = node.path("type").asText("");
+      if ("custom".equals(mappings[i])) {
+        String normalizedType = DatasetFieldTypeCommand.normalizeType(fieldTypes[i]);
+        if (normalizedType == null) {
+          throw new IllegalArgumentException("A custom field has an unsupported field type");
+        }
+        fieldTypes[i] = normalizedType;
+      } else {
+        fieldTypes[i] = "";
+      }
       options[i] = node.path("options").asText("");
       if (options[i].contains("|")) {
         throw new IllegalArgumentException("A mapping option contains an invalid character");
       }
     }
     dataset.setFieldMappings(mappings);
+    dataset.setFieldTypes(fieldTypes);
     dataset.setFieldOptions(options);
     String uniqueColumnName = context.getParameter("uniqueColumnName");
     dataset.setUniqueColumnName(dataset.getFieldTitlesList() != null && dataset.getFieldTitlesList().contains(uniqueColumnName) ? uniqueColumnName : null);
     dataset.setModifiedBy(context.getUserId());
+    if (collection != null && registerCustomFields(collection, dataset)) {
+      if (CollectionRepository.updateCustomFields(collection) == null) {
+        throw new IllegalStateException("Collection custom fields could not be saved");
+      }
+    }
     if (DatasetRepository.updateMapping(dataset) == null) {
       throw new IllegalStateException("Dataset mapping could not be saved");
     }
+  }
+
+  private boolean registerCustomFields(Collection collection, Dataset dataset) {
+    boolean changed = false;
+    for (int i = 0; i < dataset.getFieldMappings().length; i++) {
+      if (!"custom".equals(dataset.getFieldMappings()[i])) {
+        continue;
+      }
+      String name = dataset.getColumnNames()[i];
+      if (dataset.getFieldTitles() != null && i < dataset.getFieldTitles().length &&
+          StringUtils.isNotBlank(dataset.getFieldTitles()[i])) {
+        name = dataset.getFieldTitles()[i];
+      }
+      if (StringUtils.isBlank(name)) {
+        continue;
+      }
+      java.util.Map<String, CustomField> customFields = collection.getCustomFieldList();
+      if (customFields == null) {
+        customFields = new java.util.LinkedHashMap<>();
+        collection.setCustomFieldList(customFields);
+      }
+      CustomField field = customFields.get(name);
+      if (field == null) {
+        field = new CustomField(name, name, dataset.getFieldTypes()[i], null);
+        customFields.put(name, field);
+        changed = true;
+      } else if (!Objects.equals(field.getType(), dataset.getFieldTypes()[i])) {
+        field.setType(dataset.getFieldTypes()[i]);
+        changed = true;
+      }
+    }
+    return changed;
   }
 
   private void saveSchedule(Dataset dataset, WidgetContext context) throws Exception {

@@ -440,6 +440,31 @@
   max-width: 760px;
 }
 
+.dataset-sync-progress .help-text {
+  margin-bottom: 10px;
+}
+
+.dataset-sync-progress-track {
+  height: 10px;
+  overflow: hidden;
+  background: var(--editor-hover-bg);
+  border: 1px solid var(--editor-border);
+  border-radius: 6px;
+}
+
+.dataset-sync-progress-track > div {
+  height: 100%;
+  background: var(--editor-primary);
+  border-radius: inherit;
+  transition: width 250ms ease;
+}
+
+.dataset-sync-progress small {
+  display: block;
+  margin-top: 8px;
+  color: var(--editor-text-muted);
+}
+
 .dataset-setup-step {
   position: relative;
   display: flex;
@@ -690,6 +715,25 @@
 .dataset-mapping-table select,
 .dataset-mapping-table input {
   margin: 0;
+}
+
+.mapping-target-wrap {
+  display: grid;
+  gap: 7px;
+}
+
+.mapping-type-control {
+  display: grid;
+  grid-template-columns: auto minmax(100px, 1fr);
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  color: var(--editor-text-muted);
+  font-size: 11px;
+}
+
+.mapping-type-control[hidden] {
+  display: none;
 }
 
 .mapping-options-wrap {

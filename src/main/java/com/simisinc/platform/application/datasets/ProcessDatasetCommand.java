@@ -30,6 +30,7 @@ import org.apache.commons.logging.LogFactory;
 import org.jobrunr.scheduling.BackgroundJobRequest;
 
 import java.util.List;
+import java.sql.Timestamp;
 
 /**
  * Handles the dataset to collection item conversion
@@ -90,8 +91,21 @@ public class ProcessDatasetCommand {
       throw new DataException("File is not valid");
     }
 
-    // Start the background job
-    BackgroundJobRequest.enqueue(new ProcessDatasetJob(dataset));
+    // Expose the queued job as running before the worker begins so clients can track it.
+    DatasetRepository.markAsProcessStarted(dataset);
+    dataset.setRowsProcessed(0);
+    DatasetRepository.updateRowsProcessed(dataset);
+    DatasetRepository.resetSyncTimestamp(dataset, new Timestamp(System.currentTimeMillis()));
+    try {
+      BackgroundJobRequest.enqueue(new ProcessDatasetJob(dataset));
+    } catch (RuntimeException e) {
+      String message = "The dataset synchronization could not be queued";
+      dataset.setTotalProcessTime(0);
+      DatasetRepository.saveSyncResult(dataset, message);
+      DatasetRepository.markAsProcessFinished(dataset, message);
+      LOG.error(message, e);
+      throw new DataException(message);
+    }
   }
 
 }

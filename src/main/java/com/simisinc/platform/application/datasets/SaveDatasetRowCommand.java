@@ -287,7 +287,14 @@ public class SaveDatasetRowCommand {
         if (StringUtils.isNotBlank(title)) {
           columnName = title;
         }
-        CustomField customField = new CustomField(columnName, columnName, value);
+        String fieldType = dataset.getFieldTypesList() != null && i < dataset.getFieldTypesList().size()
+            ? dataset.getFieldTypesList().get(i) : DatasetFieldTypeCommand.TEXT;
+        String normalizedType = DatasetFieldTypeCommand.normalizeType(fieldType);
+        if (normalizedType == null) {
+          normalizedType = DatasetFieldTypeCommand.TEXT;
+        }
+        CustomField customField = new CustomField(columnName, columnName, normalizedType,
+            DatasetFieldTypeCommand.normalizeValue(normalizedType, value));
         item.addCustomField(customField);
       }
     }

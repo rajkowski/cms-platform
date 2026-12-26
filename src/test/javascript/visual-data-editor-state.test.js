@@ -212,6 +212,172 @@ describe('Visual data editor state', () => {
     expect(document.getElementById('dataset-mapping-readiness').textContent).toContain('Ready to connect');
   });
 
+  test('syncs to the newly selected collection instead of the persisted target', async () => {
+    document.body.innerHTML = `
+      <div id="data-native-content"></div>
+      <form id="dataset-sync-form"></form>
+      <button id="sync-now-btn"></button>
+      <button id="remove-synced-btn"></button>`;
+    const editor = new VisualDataEditor({});
+    editor.token = 'token';
+    editor.selectedType = 'dataset';
+    editor.selectedItem = {
+      id: 42,
+      collectionUniqueId: 'old-collection',
+      categoryId: 12,
+      columnNames: ['Name'],
+      fieldTitles: ['Name'],
+      fieldMappings: ['name'],
+      fieldOptions: []
+    };
+    editor.collections = [
+      { id: 1, name: 'Old', uniqueId: 'old-collection' },
+      { id: 2, name: 'New', uniqueId: 'new-collection' }
+    ];
+    editor.collectionDetails.set('old-collection', { categories: [] });
+    editor.collectionDetails.set('new-collection', { categories: [] });
+    editor.postAndReload = jest.fn();
+    window.confirm = jest.fn(() => true);
+    document.getElementById('data-native-content').innerHTML = editor.datasetMapping();
+    editor.bindDatasetMapping();
+    const mappingSelect = document.querySelector('[name="collectionUniqueId"]');
+    mappingSelect.value = 'new-collection';
+    mappingSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    editor.bindDatasetSync();
+
+    document.getElementById('sync-now-btn').click();
+    await Promise.resolve();
+
+    const submitted = editor.postAndReload.mock.calls[0][1];
+    expect(submitted.get('collectionUniqueId')).toBe('new-collection');
+    expect(editor.selectedItem.categoryId).toBe(-1);
+  });
+
+  test('saves mappings without a collection and blocks sync until one is selected', async () => {
+    document.body.innerHTML = `
+      <div id="data-native-content"></div>
+      <form id="dataset-sync-form"></form>
+      <button id="sync-now-btn"></button>
+      <button id="remove-synced-btn"></button>`;
+    const editor = new VisualDataEditor({});
+    editor.selectedItem = {
+      id: 42,
+      collectionUniqueId: null,
+      columnNames: ['Name'],
+      fieldTitles: ['Name'],
+      fieldMappings: ['name'],
+      fieldOptions: []
+    };
+    editor.collections = [];
+    editor.saveDataset = jest.fn();
+    editor.postAndReload = jest.fn();
+    editor.notify = jest.fn();
+    window.confirm = jest.fn(() => true);
+    document.getElementById('data-native-content').innerHTML = editor.datasetMapping();
+    editor.bindDatasetMapping();
+
+    document.getElementById('dataset-mapping-form').dispatchEvent(new Event('submit', {
+      bubbles: true,
+      cancelable: true
+    }));
+
+    expect(editor.saveDataset).toHaveBeenCalledWith(
+      expect.objectContaining({ collectionUniqueId: '' }),
+      'mapping'
+    );
+    expect(editor.notify).not.toHaveBeenCalledWith('Choose a target collection', true);
+
+    editor.bindDatasetSync();
+    document.getElementById('sync-now-btn').click();
+
+    expect(editor.notify).toHaveBeenCalledWith('Choose a target collection before syncing', true);
+    expect(editor.postAndReload).not.toHaveBeenCalled();
+    expect(window.confirm).not.toHaveBeenCalled();
+  });
+
+  test('shows synchronization progress and refreshes until completion', async () => {
+    jest.useFakeTimers();
+    document.body.innerHTML = `
+      <div id="data-native-content"></div>
+      <span id="datasets-count"></span>
+      <input id="datasets-search" value="">
+      <div id="datasets-empty"></div>
+      <ul id="datasets-list"></ul>`;
+    const editor = new VisualDataEditor({});
+    editor.selectedType = 'dataset';
+    editor.activeTab = 'overview';
+    editor.selectedItem = {
+      id: 42,
+      rowCount: 200,
+      rowsProcessed: 50,
+      processStatus: 1,
+      syncStatus: 1,
+      syncMessage: ''
+    };
+    editor.datasets = [{ id: 42, name: 'Customers', rowCount: 200, rowsProcessed: 50 }];
+    editor.renderDatasetTab = jest.fn();
+    editor.request = jest.fn(async () => ({
+      ...editor.selectedItem,
+      rowsProcessed: 200,
+      processStatus: 0,
+      syncStatus: 0,
+      syncMessage: 'Synchronized 200 records'
+    }));
+
+    document.getElementById('data-native-content').innerHTML = editor.datasetOverview();
+    expect(document.querySelector('.dataset-sync-progress-track').getAttribute('aria-valuenow')).toBe('25');
+    expect(document.querySelector('.dataset-sync-progress').textContent).toContain('50 of 200');
+
+    editor.startDatasetStatusRefresh();
+    jest.advanceTimersByTime(1500);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(editor.request).toHaveBeenCalledWith('/json/datasetDetails?id=42');
+    expect(editor.renderDatasetTab).toHaveBeenCalled();
+    expect(editor.datasetSynchronizationRunning()).toBe(false);
+    expect(editor.datasetStatusRefreshTimer).toBeNull();
+    expect(editor.datasets[0].rowsProcessed).toBe(200);
+    expect(document.getElementById('datasets-list').textContent).toContain('200 / 200 records');
+    jest.useRealTimers();
+  });
+
+  test('shows and refreshes synchronization progress on the Sync tab', async () => {
+    jest.useFakeTimers();
+    document.body.innerHTML = '<div id="data-native-content"></div>';
+    const editor = new VisualDataEditor({});
+    editor.selectedType = 'dataset';
+    editor.activeTab = 'sync';
+    editor.selectedItem = {
+      id: 42,
+      rowCount: 10,
+      rowsProcessed: 4,
+      processStatus: 1,
+      syncStatus: 1,
+      syncMessage: ''
+    };
+    editor.renderDatasetTab = jest.fn();
+    editor.request = jest.fn(async () => ({
+      ...editor.selectedItem,
+      rowsProcessed: 10,
+      processStatus: 0,
+      syncStatus: 0,
+      syncMessage: 'Synchronized 10 records'
+    }));
+
+    document.getElementById('data-native-content').innerHTML = editor.datasetSync();
+    expect(document.querySelector('.dataset-sync-progress').textContent).toContain('4 of 10');
+
+    editor.startDatasetStatusRefresh();
+    jest.advanceTimersByTime(1500);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(editor.renderDatasetTab).toHaveBeenCalledTimes(1);
+    expect(editor.datasetSynchronizationRunning()).toBe(false);
+    jest.useRealTimers();
+  });
+
   test('configures multiple dataset transformations with values in a modal', () => {
     document.body.innerHTML = '<div id="data-native-content"></div>';
     const editor = new VisualDataEditor({});
@@ -277,6 +443,38 @@ describe('Visual data editor state', () => {
       .querySelector('option[value="custom"]').outerHTML).toContain('Internal &lt;note&gt;');
   });
 
+  test('lets custom mappings choose and preserve a field type', () => {
+    const editor = new VisualDataEditor({});
+    editor.selectedItem = {
+      columnNames: ['Active', 'Price'],
+      fieldTitles: ['Active', 'Price'],
+      fieldMappings: ['custom', 'custom'],
+      fieldTypes: ['boolean', 'money'],
+      fieldOptions: ['', '']
+    };
+    document.body.innerHTML = editor.datasetMapping();
+
+    const typeSelects = [...document.querySelectorAll('.mapping-type')];
+    expect(typeSelects.map(select => select.value)).toEqual(['boolean', 'money']);
+    expect(typeSelects.every(select => !select.disabled)).toBe(true);
+    expect(typeSelects.map(select => select.closest('label').hidden)).toEqual([false, false]);
+  });
+
+  test('infers friendly custom field types from sample values', () => {
+    const editor = new VisualDataEditor({});
+    editor.datasetRecords = [{
+      active: 'yes',
+      ratio: '12.5%',
+      price: '$42.10',
+      website: 'https://example.com'
+    }];
+
+    expect(editor.datasetSampleType(0)).toBe('boolean');
+    expect(editor.datasetSampleType(1)).toBe('percent');
+    expect(editor.datasetSampleType(2)).toBe('money');
+    expect(editor.datasetSampleType(3)).toBe('url');
+  });
+
   test('preserves repeated transformations entered through custom options', () => {
     document.body.innerHTML = '<div id="data-native-content"></div>';
     const editor = new VisualDataEditor({});
@@ -335,5 +533,64 @@ describe('Visual data editor state', () => {
     expect(submitted.get('guestPrivacyType')).toBe('3000');
     expect(submitted.has('allowsGuests')).toBe(false);
     expect(editor.selectCollection).toHaveBeenCalledWith({ id: 9, name: 'Public Directory' });
+  });
+
+  test('creates and selects a new target collection without leaving the dataset mapping', async () => {
+    document.body.innerHTML = `
+      <div id="data-editor-canvas"></div>
+      <div id="new-collection-modal" class="data-editor-modal" aria-hidden="true">
+        <form id="new-collection-form">
+          <input id="collection-name" name="name" value="Imported Customers" required>
+          <button type="submit">Create</button>
+        </form>
+      </div>`;
+    const editor = new VisualDataEditor({});
+    editor.selectedItem = {
+      id: 42,
+      name: 'Customers import',
+      collectionUniqueId: 'leads',
+      columnNames: ['Name'],
+      fieldTitles: ['Name'],
+      fieldMappings: ['name'],
+      fieldOptions: []
+    };
+    editor.collections = [{ id: 7, name: 'Leads', uniqueId: 'leads' }];
+    editor.collectionDetails.set('leads', { categories: [] });
+    editor.isDirty = true;
+    editor.canLeave = jest.fn(() => false);
+    editor.post = jest.fn(async () => ({
+      collection: { id: 9, name: 'Imported Customers', uniqueId: 'imported-customers' }
+    }));
+    editor.loadCollections = jest.fn(async () => {
+      editor.collections = [
+        ...editor.collections,
+        { id: 9, name: 'Imported Customers', uniqueId: 'imported-customers' }
+      ];
+    });
+    editor.notify = jest.fn();
+    editor.setLibraryTab = jest.fn();
+    editor.selectCollection = jest.fn();
+    editor.request = jest.fn(async () => ({ categories: [] }));
+    document.getElementById('data-editor-canvas').innerHTML = editor.datasetMapping();
+    editor.bindDatasetMapping();
+
+    const select = document.querySelector('[name="collectionUniqueId"]');
+    select.value = '__new_collection__';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+
+    expect(document.getElementById('new-collection-modal').classList.contains('active')).toBe(true);
+    expect(editor.canLeave).not.toHaveBeenCalled();
+
+    await editor.createCollection({
+      preventDefault: jest.fn(),
+      currentTarget: document.getElementById('new-collection-form')
+    });
+
+    expect(select.value).toBe('imported-customers');
+    expect(select.options[select.selectedIndex].textContent).toBe('Imported Customers');
+    expect(editor.selectedItem.collectionUniqueId).toBe('imported-customers');
+    expect(editor.isDirty).toBe(true);
+    expect(editor.setLibraryTab).not.toHaveBeenCalled();
+    expect(editor.selectCollection).not.toHaveBeenCalled();
   });
 });

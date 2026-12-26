@@ -100,6 +100,31 @@ class SaveDatasetRowCommandTest {
   }
 
   @Test
+  void constructItemNormalizesTypedCustomFields() {
+    Item item = new Item();
+    Dataset dataset = new Dataset();
+    dataset.setFieldTypes(new String[] { "boolean", "money", "url" });
+    Collection collection = new Collection();
+    collection.setId(1L);
+
+    SaveDatasetRowCommand.constructItem(
+        item,
+        new String[] { "Yes", "$1,250.50", "example.com/product" },
+        dataset,
+        collection,
+        Arrays.asList("enabled", "price", "website"),
+        Arrays.asList("Enabled", "Price", "Website"),
+        Arrays.asList("custom", "custom", "custom"),
+        Arrays.asList("", "", ""));
+
+    Assertions.assertEquals("true", item.getCustomField("Enabled").getValue());
+    Assertions.assertEquals("boolean", item.getCustomField("Enabled").getType());
+    Assertions.assertEquals("1250.50", item.getCustomField("Price").getValue());
+    Assertions.assertEquals("money", item.getCustomField("Price").getType());
+    Assertions.assertEquals("http://example.com/product", item.getCustomField("Website").getValue());
+  }
+
+  @Test
   void saveRecordTracksAddedRecords() {
     Dataset dataset = datasetForNameMapping();
     Collection collection = collection();

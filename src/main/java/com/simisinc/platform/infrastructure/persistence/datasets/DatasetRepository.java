@@ -387,6 +387,7 @@ public class DatasetRepository {
         .SET("sync_status", STATUS_RUNNING)
         .SET("sync_date", timestamp)
         .SET("sync_message", (String) null)
+        .SET("rows_processed", 0)
         .SET("sync_record_count", 0)
         .SET("sync_add_count", 0)
         .SET("sync_update_count", 0)
@@ -397,6 +398,7 @@ public class DatasetRepository {
       record.setSyncStatus(STATUS_RUNNING);
       record.setSyncDate(timestamp);
       record.setSyncMessage(null);
+      record.setRowsProcessed(0);
       record.setSyncRecordCount(0);
       record.setSyncAddCount(0);
       record.setSyncUpdateCount(0);

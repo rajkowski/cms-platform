@@ -19,8 +19,10 @@ package com.simisinc.platform.presentation.widgets.editor;
 import com.simisinc.platform.application.DataException;
 import com.simisinc.platform.application.datasets.ProcessDatasetCommand;
 import com.simisinc.platform.application.datasets.DeleteDatasetItemsCommand;
+import com.simisinc.platform.application.items.LoadCollectionCommand;
 import com.simisinc.platform.application.json.JsonCommand;
 import com.simisinc.platform.domain.model.datasets.Dataset;
+import com.simisinc.platform.domain.model.items.Collection;
 import com.simisinc.platform.infrastructure.persistence.datasets.DatasetRepository;
 import com.simisinc.platform.presentation.controller.WidgetContext;
 import com.simisinc.platform.presentation.widgets.GenericWidget;
@@ -78,6 +80,22 @@ public class DatasetSyncAjax extends GenericWidget {
       }
     }
     try {
+      String requestedCollectionUniqueId = context.getParameter("collectionUniqueId");
+      String collectionUniqueId = StringUtils.trimToNull(requestedCollectionUniqueId);
+      if (requestedCollectionUniqueId != null && collectionUniqueId == null) {
+        throw new DataException("Please choose a collection to save the records into");
+      }
+      if (collectionUniqueId != null && !collectionUniqueId.equals(dataset.getCollectionUniqueId())) {
+        Collection collection = LoadCollectionCommand.loadCollectionByUniqueId(collectionUniqueId);
+        if (collection == null) {
+          throw new DataException("The specific collection was not found, try another?");
+        }
+        dataset.setCollectionUniqueId(collection.getUniqueId());
+        dataset.setCategoryId(-1);
+        if (DatasetRepository.updateCollectionUniqueId(dataset) == null) {
+          throw new DataException("The target collection could not be saved");
+        }
+      }
       ProcessDatasetCommand.startProcess(dataset);
     } catch (DataException e) {
       LOG.warn("Dataset sync could not be started", e);

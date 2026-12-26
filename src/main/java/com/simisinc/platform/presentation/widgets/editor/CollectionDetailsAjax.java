@@ -38,6 +38,7 @@ import com.simisinc.platform.infrastructure.persistence.GroupRepository;
 import com.simisinc.platform.infrastructure.persistence.items.CategoryRepository;
 import com.simisinc.platform.infrastructure.persistence.items.CollectionRepository;
 import com.simisinc.platform.infrastructure.persistence.items.CollectionTabRepository;
+import com.simisinc.platform.infrastructure.persistence.items.ItemRepository;
 import com.simisinc.platform.presentation.controller.WidgetContext;
 import com.simisinc.platform.presentation.widgets.GenericWidget;
 
@@ -88,8 +89,8 @@ public class CollectionDetailsAjax extends GenericWidget {
     sb.append("\"allowsGuests\":").append(collection.getAllowsGuests()).append(",");
     sb.append("\"guestPrivacyType\":").append(collection.getGuestPrivacyType()).append(",");
     sb.append("\"hasAllowedGroups\":").append(collection.doAllowedGroupsCheck()).append(",");
-    sb.append("\"itemCount\":").append(collection.getItemCount()).append(",");
-    sb.append("\"categoryCount\":").append(collection.getCategoryCount()).append(",");
+    sb.append("\"itemCount\":").append(ItemRepository.countByCollectionId(collection.getId())).append(",");
+    sb.append("\"categoryCount\":").append(CategoryRepository.countByCollectionId(collection.getId())).append(",");
     sb.append("\"showSearch\":").append(collection.getShowSearch()).append(",");
     sb.append("\"showListingsLink\":").append(collection.getShowListingsLink()).append(",");
     sb.append("\"icon\":\"").append(JsonCommand.toJson(StringUtils.defaultString(collection.getIcon()))).append("\",");

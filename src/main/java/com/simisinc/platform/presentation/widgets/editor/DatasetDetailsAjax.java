@@ -86,12 +86,14 @@ public class DatasetDetailsAjax extends GenericWidget {
     sb.append("\"processStatus\":").append(dataset.getProcessStatus()).append(",");
     sb.append("\"syncEnabled\":").append(dataset.getSyncEnabled()).append(",");
     sb.append("\"syncStatus\":").append(dataset.getSyncStatus()).append(",");
+    sb.append("\"syncMessage\":\"").append(JsonCommand.toJson(StringUtils.defaultString(dataset.getSyncMessage()))).append("\",");
     sb.append("\"syncMergeType\":\"").append(JsonCommand.toJson(StringUtils.defaultString(dataset.getSyncMergeType()))).append("\",");
     sb.append("\"uniqueColumnName\":\"").append(JsonCommand.toJson(StringUtils.defaultString(dataset.getUniqueColumnName()))).append("\",");
     sb.append("\"categoryId\":").append(dataset.getCategoryId()).append(",");
     sb.append("\"columnNames\":").append(StringUtils.defaultIfBlank(JsonCommand.toJsonArray(dataset.getColumnNames()), "[]")).append(",");
     sb.append("\"fieldTitles\":").append(StringUtils.defaultIfBlank(JsonCommand.toJsonArray(dataset.getFieldTitles()), "[]")).append(",");
     sb.append("\"fieldMappings\":").append(StringUtils.defaultIfBlank(JsonCommand.toJsonArray(dataset.getFieldMappings()), "[]")).append(",");
+    sb.append("\"fieldTypes\":").append(StringUtils.defaultIfBlank(JsonCommand.toJsonArray(dataset.getFieldTypes()), "[]")).append(",");
     sb.append("\"fieldOptions\":").append(StringUtils.defaultIfBlank(JsonCommand.toJsonArray(dataset.getFieldOptions()), "[]")).append(",");
     
     // Collection mapping

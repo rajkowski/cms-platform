@@ -71,6 +71,9 @@ public class ItemCustomFieldCommand {
           CustomField field = item.getCustomField(customFieldName);
           if (field != null) {
             value = field.getValue();
+            if (StringUtils.isBlank(customField.getType())) {
+              customField.setType(field.getType());
+            }
           }
         } else if ("categoryList".equals(objectParameter)) {
           List<Category> categoryList = CategoryRepository.findAllByItemId(item.getId());
