@@ -37,6 +37,7 @@ class VisualDataEditor {
   init() {
     this.setupEvents();
     this.setupDarkMode();
+    this.setupPanelVisibility();
     this.setupResize();
     this.setLibraryTab(this.viewMode === 'datasets' ? 'datasets-tab' : 'collections-tab');
     this.loadInitialData();
@@ -135,6 +136,44 @@ class VisualDataEditor {
       localStorage.setItem('editor-theme', 'light');
       icon?.classList.replace('fa-sun', 'fa-moon');
     }
+  }
+
+  setupPanelVisibility() {
+    const container = document.getElementById('visual-data-editor-container');
+    if (!container) {
+      return;
+    }
+    const toggles = [
+      {
+        button: document.getElementById('toggle-left-panel'),
+        hiddenClass: 'left-panel-hidden',
+        storageKey: 'editor-left-panel-hidden',
+        panelName: 'Left Panel'
+      },
+      {
+        button: document.getElementById('toggle-right-panel'),
+        hiddenClass: 'right-panel-hidden',
+        storageKey: 'editor-right-panel-hidden',
+        panelName: 'Right Panel'
+      }
+    ];
+    toggles.forEach(toggle => {
+      if (!toggle.button) {
+        return;
+      }
+      const update = isHidden => {
+        container.classList.toggle(toggle.hiddenClass, isHidden);
+        toggle.button.setAttribute('aria-pressed', String(!isHidden));
+        toggle.button.setAttribute('aria-label', `${isHidden ? 'Show' : 'Hide'} ${toggle.panelName}`);
+        toggle.button.setAttribute('title', `${isHidden ? 'Show' : 'Hide'} ${toggle.panelName}`);
+      };
+      update(localStorage.getItem(toggle.storageKey) === 'true');
+      toggle.button.addEventListener('click', () => {
+        const isHidden = !container.classList.contains(toggle.hiddenClass);
+        update(isHidden);
+        localStorage.setItem(toggle.storageKey, String(isHidden));
+      });
+    });
   }
 
   setupResize() {
@@ -1107,8 +1146,8 @@ class VisualDataEditor {
       return;
     }
     const keys = [...new Set(records.flatMap(Object.keys))];
-    target.innerHTML = `<div class="dataset-preview-scroll"><table class="dataset-preview-table"><thead><tr>${keys.map(key => `<th><span>${this.escape(key)}</span><small>Text</small></th>`).join('')}</tr></thead>
-      <tbody>${records.slice(0, 8).map(record => `<tr>${keys.map(key => `<td title="${this.escape(record[key] ?? '')}">${this.escape(record[key] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    target.innerHTML = `<div class="dataset-preview-scroll"><table class="dataset-preview-table"><thead><tr><th><span>#</span><small>Record</small></th>${keys.map(key => `<th><span>${this.escape(key)}</span><small>Text</small></th>`).join('')}</tr></thead>
+      <tbody>${records.slice(0, 8).map((record, index) => `<tr><td>${index + 1}</td>${keys.map(key => `<td title="${this.escape(record[key] ?? '')}">${this.escape(record[key] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
       <div class="dataset-preview-footer"><span><i class="fa fa-eye"></i> Previewing ${Math.min(records.length, 8)} of ${this.number(this.selectedItem.rowCount)}</span><span>${keys.length} parsed columns</span></div>`;
   }
 
@@ -1718,8 +1757,8 @@ class VisualDataEditor {
     const transformedNotice = transformed
       ? '<div class="data-records-preview-notice"><i class="fa fa-wand-magic-sparkles"></i> Transformation preview</div>'
       : '';
-    target.innerHTML = `${transformedNotice}<div class="data-records-table-wrap"><table class="data-records-table"><thead><tr>${keys.map(key => `<th>${this.escape(this.title(key))}</th>`).join('')}</tr></thead>
-      <tbody>${records.map(record => `<tr>${keys.map(key => `<td>${this.escape(record[key] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    target.innerHTML = `${transformedNotice}<div class="data-records-table-wrap"><table class="data-records-table"><thead><tr><th>#</th>${keys.map(key => `<th>${this.escape(this.title(key))}</th>`).join('')}</tr></thead>
+      <tbody>${records.map((record, index) => `<tr><td>${index + 1}</td>${keys.map(key => `<td>${this.escape(record[key] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
 
   renderSource(sourceText) {

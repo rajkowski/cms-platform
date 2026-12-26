@@ -1029,6 +1029,11 @@
   overflow: hidden;
 }
 
+#visual-data-editor-container.left-panel-hidden #data-library-panel,
+#visual-data-editor-container.right-panel-hidden #data-properties-panel {
+  display: none;
+}
+
 /* Data Lists */
 .data-list {
   list-style: none;

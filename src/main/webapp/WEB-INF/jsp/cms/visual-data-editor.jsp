@@ -65,6 +65,20 @@
     </div>
 
     <div class="titlebar-right">
+      <button type="button" id="toggle-left-panel" class="titlebar-btn panel-toggle-btn" title="Hide Left Panel" aria-label="Hide Left Panel" aria-controls="data-library-panel" aria-pressed="true">
+        <svg class="panel-toggle-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2.5" y="3.5" width="19" height="17" rx="2"></rect>
+          <path d="M8.5 4v16"></path>
+          <path class="panel-toggle-fill" d="M3.5 4.5h4v15h-4z"></path>
+        </svg>
+      </button>
+      <button type="button" id="toggle-right-panel" class="titlebar-btn panel-toggle-btn" title="Hide Right Panel" aria-label="Hide Right Panel" aria-controls="data-properties-panel" aria-pressed="true">
+        <svg class="panel-toggle-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2.5" y="3.5" width="19" height="17" rx="2"></rect>
+          <path d="M15.5 4v16"></path>
+          <path class="panel-toggle-fill" d="M16.5 4.5h4v15h-4z"></path>
+        </svg>
+      </button>
       <a href="#" id="dark-mode-toggle-menu" class="titlebar-btn apps-btn" title="Toggle Dark Mode">
         <i class="${font:far()} fa-moon"></i>
       </a>

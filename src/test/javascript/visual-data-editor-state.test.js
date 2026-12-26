@@ -20,6 +20,35 @@ describe('Visual data editor state', () => {
   beforeEach(() => {
     window.history.replaceState({}, '', '/data-editor');
     document.body.innerHTML = '';
+    localStorage.clear();
+  });
+
+  test('toggles side panel visibility and persists the preference', () => {
+    document.body.innerHTML = `
+      <div id="visual-data-editor-container"></div>
+      <button id="toggle-left-panel" aria-pressed="true"></button>
+      <button id="toggle-right-panel" aria-pressed="true"></button>`;
+    localStorage.setItem('editor-left-panel-hidden', 'true');
+    const editor = new VisualDataEditor({});
+
+    editor.setupPanelVisibility();
+
+    const container = document.getElementById('visual-data-editor-container');
+    const leftButton = document.getElementById('toggle-left-panel');
+    const rightButton = document.getElementById('toggle-right-panel');
+    expect(container.classList.contains('left-panel-hidden')).toBe(true);
+    expect(leftButton.getAttribute('aria-label')).toBe('Show Left Panel');
+    expect(leftButton.getAttribute('aria-pressed')).toBe('false');
+
+    leftButton.click();
+    rightButton.click();
+
+    expect(container.classList.contains('left-panel-hidden')).toBe(false);
+    expect(container.classList.contains('right-panel-hidden')).toBe(true);
+    expect(localStorage.getItem('editor-left-panel-hidden')).toBe('false');
+    expect(localStorage.getItem('editor-right-panel-hidden')).toBe('true');
+    expect(rightButton.getAttribute('aria-label')).toBe('Show Right Panel');
+    expect(rightButton.getAttribute('aria-pressed')).toBe('false');
   });
 
   test('restores the requested tab and bookmarks a selected dataset', async () => {
@@ -89,6 +118,7 @@ describe('Visual data editor state', () => {
     expect(document.getElementById('records-tab-content').textContent).not.toContain('Example');
     expect(document.getElementById('source-tab-content').textContent).toContain('name');
     expect(document.getElementById('source-tab-content').textContent).toContain('Example');
+    expect(document.querySelector('#records-tab-content tbody tr td:first-child').textContent).toBe('1');
   });
 
   test('detects supported dataset formats from local and remote filenames', () => {
@@ -129,7 +159,10 @@ describe('Visual data editor state', () => {
       columnConfiguration: '',
       requestConfig: { parser: { delimiter: ';', quote: '"', hasHeader: true } }
     };
-    editor.datasetRecords = [{ Name: 'Ada', Email: 'ada@example.com' }];
+    editor.datasetRecords = [
+      { Name: 'Ada', Email: 'ada@example.com' },
+      { Name: 'Grace', Email: 'grace@example.com' }
+    ];
 
     document.getElementById('data-native-content').innerHTML = editor.datasetVerification();
     editor.renderDatasetVerificationPreview(editor.datasetRecords);
@@ -137,6 +170,8 @@ describe('Visual data editor state', () => {
     expect(document.querySelector('.dataset-setup-progress').textContent).toContain('Verify data');
     expect(document.querySelector('[name="delimiter"]').value).toBe(';');
     expect(document.querySelector('#dataset-verification-preview').textContent).toContain('Ada');
+    expect([...document.querySelectorAll('#dataset-verification-preview tbody tr td:first-child')]
+      .map(cell => cell.textContent)).toEqual(['1', '2']);
   });
 
   test('selects the Connect and Map tab when data verification continues', () => {
