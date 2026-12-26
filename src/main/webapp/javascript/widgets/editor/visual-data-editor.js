@@ -29,6 +29,8 @@ class VisualDataEditor {
     this.activeTab = options.tab || this.requestedTab() || 'overview';
     this.isDirty = false;
     this.loadingRequests = 0;
+    this.datasetRecords = [];
+    this.collectionDetails = new Map();
   }
 
   init() {
@@ -301,6 +303,7 @@ class VisualDataEditor {
     if (!preserveTab) {
       this.activeTab = 'overview';
     }
+    this.datasetRecords = [];
     this.setLibraryTab('datasets-tab');
     try {
       this.selectedItem = await this.request(`/json/datasetDetails?id=${id}`);
@@ -617,9 +620,9 @@ class VisualDataEditor {
     this.setCurrentLabel(`Dataset: ${item.name}`);
     this.markActive();
     const tabs = [
-      ['overview', 'Overview', 'fa-info-circle'], ['details', 'Details', 'fa-edit'],
-      ['source', 'Source & Upload', 'fa-cloud-download-alt'], ['configuration', 'Configuration', 'fa-cog'],
-      ['mapping', 'Field Mapping', 'fa-random'], ['sync', 'Schedule & Sync', 'fa-sync']
+      ['overview', 'Overview', 'fa-info-circle'], ['verify', 'Verify Data', 'fa-clipboard-check'],
+      ['mapping', 'Connect & Map', 'fa-random'], ['details', 'Details', 'fa-edit'],
+      ['source', 'Source & Upload', 'fa-cloud-download-alt'], ['sync', 'Schedule & Sync', 'fa-sync']
     ];
     this.activateAvailableTab(tabs);
     document.getElementById('data-editor-canvas').innerHTML = this.editorShell(item.name, 'fa-database', tabs);
@@ -631,10 +634,10 @@ class VisualDataEditor {
   renderDatasetTab() {
     const item = this.selectedItem;
     const content = {
-      overview: () => `<div class="data-panel-body"><div class="data-stat-grid">${this.stat('Rows', item.rowCount, 'fa-table')}${this.stat('Columns', item.columnCount, 'fa-columns')}${this.stat('Synced Records', item.syncRecordCount, 'fa-check')}${this.stat('Size', this.bytes(item.fileLength), 'fa-file')}</div><section class="data-editor-card"><h4>Dataset Status</h4>${this.detail('File', item.filename)}${this.detail('Source', item.sourceUrl || 'Uploaded file')}${this.detail('Synchronization', item.syncEnabled ? 'Enabled' : 'Disabled')}${this.detail('Schedule', item.scheduleEnabled ? item.scheduleFrequency : 'Disabled')}<div class="data-form-actions">${item.webPath ? `<a class="button secondary radius" href="${this.escape(this.url(`/assets/dataset/${item.webPath}-${item.id}/${encodeURIComponent(item.filename)}`))}">Download File</a>` : ''}<button id="delete-dataset-btn" class="button alert radius" type="button">Delete Dataset</button></div></section></div>`,
+      overview: () => `<div class="data-panel-body"><div class="data-stat-grid">${this.stat('Rows', item.rowCount, 'fa-table')}${this.stat('Columns', item.columnCount, 'fa-columns')}${this.stat('Synced', item.syncRecordCount, 'fa-check')}${this.stat('Size', this.bytes(item.fileLength), 'fa-file')}</div><section class="data-editor-card"><h4>Dataset Status</h4>${this.detail('File', item.filename)}${this.detail('Source', item.sourceUrl || 'Uploaded file')}${this.detail('Synchronization', item.syncEnabled ? 'Enabled' : 'Disabled')}${this.detail('Schedule', item.scheduleEnabled ? item.scheduleFrequency : 'Disabled')}<div class="data-form-actions">${item.webPath ? `<a class="button secondary radius" href="${this.escape(this.url(`/assets/dataset/${item.webPath}-${item.id}/${encodeURIComponent(item.filename)}`))}">Download File</a>` : ''}<button id="delete-dataset-btn" class="button alert radius" type="button">Delete Dataset</button></div></section></div>`,
       details: () => `<form id="dataset-details-form" class="data-panel-body data-editor-form"><section class="data-editor-card"><h4>Dataset Details</h4>${this.input('Name', 'name', item.name, true)}${this.textarea('Description', 'sourceInfo', item.sourceInfo)}</section><div class="data-form-actions"><button class="button success radius" type="submit">Save Details</button></div></form>`,
       source: () => this.datasetSource(),
-      configuration: () => `<form id="dataset-configuration-form" class="data-panel-body data-editor-form"><section class="data-editor-card"><h4>Parsing Configuration</h4>${this.input('JSON Records Path', 'recordsPath', item.recordsPath)}${this.input('JSON Paging URL Path', 'pagingUrlPath', item.pagingUrlPath)}${this.textarea('JSON Column Configuration', 'columnConfiguration', item.columnConfiguration, 12)}<p class="help-text">Use dot notation such as example.data.summary=summary.</p></section><div class="data-form-actions"><button class="button success radius" type="submit">Save Configuration</button></div></form>`,
+      verify: () => this.datasetVerification(),
       mapping: () => this.datasetMapping(),
       sync: () => this.datasetSync()
     };
@@ -644,8 +647,8 @@ class VisualDataEditor {
       document.getElementById('dataset-details-form').addEventListener('submit', event => this.saveDatasetForm(event, 'details'));
     } else if (this.activeTab === 'source') {
       this.bindDatasetSource();
-    } else if (this.activeTab === 'configuration') {
-      document.getElementById('dataset-configuration-form').addEventListener('submit', event => this.saveDatasetForm(event, 'configuration'));
+    } else if (this.activeTab === 'verify') {
+      this.bindDatasetVerification();
     } else if (this.activeTab === 'mapping') {
       this.bindDatasetMapping();
     } else if (this.activeTab === 'sync') {
@@ -677,25 +680,131 @@ class VisualDataEditor {
     return `<div class="data-panel-body"><form id="dataset-source-form" class="data-editor-card data-editor-form"><h4>Remote Source</h4>
       ${this.input('Source URL', 'sourceUrl', item.sourceUrl, false, 'url')}<label>File Type<select name="fileType">${this.options({
         'text/csv': 'CSV', 'text/tab-separated-values': 'TSV', 'application/json': 'JSON', 'application/vnd.geo+json': 'GeoJSON', 'application/rss+xml': 'XML/RSS'
-      }, item.fileType)}</select></label>${this.textarea('Request Configuration (JSON)', 'requestConfig', JSON.stringify(item.requestConfig || {}, null, 2), 8)}
+      }, this.baseDatasetFileType(item.fileType))}</select></label>${this.textarea('Request Configuration (JSON)', 'requestConfig', JSON.stringify(item.requestConfig || {}, null, 2), 8)}
       <div class="data-form-actions"><button class="button success radius" type="submit">Save Source</button><button id="download-source-btn" class="button primary radius" type="button">Save & Download</button></div></form>
       <form id="dataset-upload-form" class="data-editor-card data-editor-form"><h4>Replace Uploaded File</h4><label>File<input type="file" name="file" accept=".csv,.tsv,.json,.geojson,.xml,.rss" required></label><div class="data-form-actions"><button class="button primary radius" type="submit">Upload & Process</button></div></form></div>`;
+  }
+
+  datasetVerification() {
+    const item = this.selectedItem;
+    const parser = this.datasetParserConfig(item);
+    const fileType = this.baseDatasetFileType(item.fileType);
+    const delimited = fileType === 'text/csv' || fileType === 'text/tab-separated-values';
+    const csvDelimited = fileType === 'text/csv';
+    const isJson = fileType.includes('json');
+    return `<div class="data-panel-body dataset-setup">
+      <div class="dataset-setup-progress">
+        <div class="dataset-setup-step complete"><span>1</span><strong>Import</strong></div>
+        <div class="dataset-setup-step active"><span>2</span><strong>Verify data</strong></div>
+        <div class="dataset-setup-step"><span>3</span><strong>Connect & map</strong></div>
+      </div>
+      <section class="data-editor-card dataset-verify-intro">
+        <div><h4>Does this data look right?</h4><p>Review the parsed columns and sample rows. If a file was interpreted incorrectly, adjust its processing settings and preview it again.</p></div>
+        <div class="dataset-quality-pill"><i class="fa fa-check-circle"></i>${this.number(item.rowCount)} rows detected</div>
+      </section>
+      <section class="data-editor-card"><div class="data-card-heading"><div><h4>Parsed data preview</h4><p class="help-text">${this.number(item.columnCount)} columns from ${this.escape(item.filename || 'the imported source')}</p></div><button id="refresh-dataset-preview" class="button tiny secondary radius" type="button"><i class="fa fa-sync"></i> Refresh</button></div>
+        <div id="dataset-verification-preview"><p class="data-panel-placeholder">Loading parsed data...</p></div>
+      </section>
+      <form id="dataset-configuration-form" class="data-editor-card data-editor-form dataset-parser-form">
+        <div class="data-card-heading"><div><h4>Parsing options</h4><p class="help-text">Change the processor or delimiter, then reprocess the preview.</p></div></div>
+        <div class="parser-settings-grid">
+          <label>Process file as<select name="fileType">${this.options({
+            'text/csv': 'Delimited CSV', 'text/tab-separated-values': 'Tab-separated values',
+            'application/json': 'JSON', 'application/vnd.geo+json': 'GeoJSON', 'application/rss+xml': 'XML / RSS'
+          }, fileType)}</select></label>
+          <label class="csv-parser-setting csv-delimiter-setting" ${csvDelimited ? '' : 'hidden'}>Delimiter<select name="delimiter">${this.options({
+            '': 'Comma (,)', ';': 'Semicolon (;)', '|': 'Pipe (|)', '\t': 'Tab', 'auto': 'Auto-detect'
+          }, parser.delimiter || '')}</select></label>
+          <label class="csv-parser-setting csv-delimiter-setting" ${csvDelimited ? '' : 'hidden'}>Quote character<select name="quote">${this.options({
+            '"': 'Double quote (")', "'": "Single quote (')"
+          }, parser.quote || '"')}</select></label>
+          <label class="csv-parser-setting native-checkbox" ${delimited ? '' : 'hidden'}><input type="checkbox" name="hasHeader" value="true" ${parser.hasHeader !== false ? 'checked' : ''}>First row contains column names</label>
+        </div>
+        <div class="json-parser-settings" ${isJson ? '' : 'hidden'}>
+          <label>JSON records path<input type="text" name="recordsPath" value="${this.escape(item.recordsPath || '')}" placeholder="/data/results"></label>
+          <label>JSON paging URL path<input type="text" name="pagingUrlPath" value="${this.escape(item.pagingUrlPath || '')}" placeholder="/next"></label>
+          <label class="json-columns-setting">Columns to extract<textarea name="columnConfiguration" rows="8" placeholder="profile.name=Name&#10;profile.email=Email">${this.escape(item.columnConfiguration || '')}</textarea><small class="help-text">One source path per line. Use path=label to rename a column.</small></label>
+        </div>
+        <div class="data-form-actions parser-actions">
+          <button id="auto-detect-json-columns" class="button secondary radius" type="button" ${isJson ? '' : 'hidden'}><i class="fa fa-magic"></i> Detect columns</button>
+          <button class="button primary radius" type="submit"><i class="fa fa-sync"></i> Reprocess preview</button>
+          <button id="continue-to-dataset-mapping" class="button success radius" type="button">Data looks good <i class="fa fa-arrow-right"></i></button>
+        </div>
+      </form>
+    </div>`;
   }
 
   datasetMapping() {
     const item = this.selectedItem;
     const mappings = item.fieldMappings || [];
     const values = item.fieldOptions || [];
-    return `<form id="dataset-mapping-form" class="data-panel-body data-editor-form"><section class="data-editor-card"><h4>Target Collection</h4>
-      <label>Collection<select name="collectionUniqueId"><option value="">No collection</option>${this.collections.map(collection => `<option value="${this.escape(collection.uniqueId)}" ${collection.uniqueId === item.collectionUniqueId ? 'selected' : ''}>${this.escape(collection.name)}</option>`).join('')}</select></label>
-      <label>Category<select name="categoryId" id="dataset-category-select"><option value="">No specific category</option></select></label>
-      <label>Unique Merge Column<select name="uniqueColumnName"><option value="">Choose...</option>${(item.fieldTitles || item.columnNames || []).map(value => `<option value="${this.escape(value)}" ${value === item.uniqueColumnName ? 'selected' : ''}>${this.escape(value)}</option>`).join('')}</select></label>
-      </section><section class="data-editor-card"><h4>Column Mapping</h4><div class="mapping-table native-mapping-table">
-        <div class="mapping-header"><strong>Dataset Column</strong><strong>Collection Field</strong><strong>Options</strong></div>
-        ${(item.columnNames || item.fieldTitles || []).map((column, index) => `<div class="mapping-row" data-index="${index}"><span title="${this.escape(column)}">${this.escape(column)}</span>
-          <input class="mapping-target" value="${this.escape(mappings[index] || '')}" placeholder="name, custom.field"><input class="mapping-options" value="${this.escape(values[index] || '')}" placeholder="caps; lowercase; skipDuplicates"></div>`).join('')}
-      </div><p class="help-text">Options support caps, uppercase, lowercase, split, setValue, prepend, append, replace, blank, uriEncode, validateUrl, conditions, and skipDuplicates.</p></section>
-      <div class="data-form-actions"><button class="button success radius" type="submit">Save Mapping</button></div></form>`;
+    return `<form id="dataset-mapping-form" class="data-panel-body data-editor-form dataset-setup">
+      <div class="dataset-setup-progress">
+        <div class="dataset-setup-step complete"><span>1</span><strong>Import</strong></div>
+        <div class="dataset-setup-step complete"><span>2</span><strong>Verify data</strong></div>
+        <div class="dataset-setup-step active"><span>3</span><strong>Connect & map</strong></div>
+      </div>
+      <section class="data-editor-card dataset-connection-card"><div class="data-card-heading"><div><h4>Connect to a collection</h4><p class="help-text">Choose where imported records will be created and updated.</p></div><i class="fa fa-folder-open dataset-connection-icon"></i></div>
+        <div class="dataset-connection-grid">
+          <label>Target collection<select name="collectionUniqueId" required><option value="">Choose a collection...</option>${this.collections.map(collection => `<option value="${this.escape(collection.uniqueId)}" ${collection.uniqueId === item.collectionUniqueId ? 'selected' : ''}>${this.escape(collection.name)}</option>`).join('')}</select></label>
+          <label>Category<select name="categoryId" id="dataset-category-select"><option value="">No specific category</option></select></label>
+          <label>Merge by column<select name="uniqueColumnName"><option value="">Do not merge by a column</option>${this.datasetColumns().map(value => `<option value="${this.escape(value)}" ${value === item.uniqueColumnName ? 'selected' : ''}>${this.escape(value)}</option>`).join('')}</select></label>
+        </div>
+        <p id="dataset-collection-description" class="dataset-collection-description"></p>
+      </section>
+      <section class="data-editor-card"><div class="data-card-heading"><div><h4>Map dataset columns</h4><p class="help-text">Connect each source column to the collection field that should receive it.</p></div><button id="auto-map-dataset-columns" class="button tiny secondary radius" type="button"><i class="fa fa-magic"></i> Auto-map matches</button></div>
+        <div class="dataset-mapping-summary" id="dataset-mapping-summary"></div>
+        <div class="mapping-table dataset-mapping-table">
+          <div class="mapping-header"><strong>Source column</strong><strong>Collection field</strong><strong>Transform & options</strong></div>
+          ${this.datasetColumns().map((column, index) => `<div class="mapping-row" data-index="${index}">
+            <div class="mapping-source"><strong title="${this.escape(column)}">${this.escape(column)}</strong><small data-sample-index="${index}">${this.escape(this.datasetSampleValue(index) || 'No sample value')}</small></div>
+            <select class="mapping-target" aria-label="Map ${this.escape(column)}">${this.datasetMappingOptions(mappings[index] || '')}</select>
+            <div class="mapping-options-wrap"><select class="mapping-option-preset" aria-label="Quick option for ${this.escape(column)}"><option value="">No transform</option><option value="caps">Capitalize</option><option value="uppercase">Uppercase</option><option value="lowercase">Lowercase</option><option value="split(;)">Split on ;</option><option value="skipDuplicates">Skip duplicates</option><option value="custom">Custom...</option></select><input class="mapping-options" aria-label="Options for ${this.escape(column)}" value="${this.escape(values[index] || '')}" placeholder="Advanced options"></div>
+          </div>`).join('')}
+        </div>
+      </section>
+      <div class="dataset-form-footer"><div id="dataset-mapping-readiness" class="dataset-mapping-readiness"></div><button class="button success radius" type="submit"><i class="fa fa-plug"></i> Save Connection</button></div>
+    </form>`;
+  }
+
+  datasetColumns() {
+    const columnNames = this.selectedItem.columnNames || [];
+    const titles = this.selectedItem.fieldTitles || [];
+    return columnNames.map((column, index) => titles[index] || column);
+  }
+
+  datasetSampleValue(index) {
+    if (!this.datasetRecords.length) {
+      return '';
+    }
+    return Object.values(this.datasetRecords[0])[index] ?? '';
+  }
+
+  datasetMappingOptions(selected) {
+    const fields = [
+      ['', 'Do not import'], ['name', 'Name (required)'], ['category', 'Category'], ['summary', 'HTML summary'],
+      ['textSummary', 'Text summary'], ['description', 'HTML description'], ['textDescription', 'Text description'],
+      ['keywords', 'Keywords'], ['tags', 'Tags'], ['geopoint', 'Geo point'], ['latitude', 'Latitude'],
+      ['longitude', 'Longitude'], ['location', 'Location'], ['street', 'Street'], ['addressLine2', 'Address line 2'],
+      ['addressLine3', 'Address line 3'], ['city', 'City'], ['state', 'State'], ['postalCode', 'Postal code'],
+      ['country', 'Country'], ['county', 'County'], ['phoneNumber', 'Phone'], ['email', 'Email'], ['cost', 'Cost'],
+      ['startDate', 'Start date'], ['endDate', 'End date'], ['expectedDate', 'Expected date'], ['expirationDate', 'Expiration date'],
+      ['url', 'URL'], ['imageUrl', 'Image URL'], ['barcode', 'Barcode'], ['assignedTo', 'Assigned to'],
+      ['privacyType', 'Privacy type'], ['custom', 'Custom field (source name)']
+    ];
+    return fields.map(([value, label]) => `<option value="${value}" ${value === selected ? 'selected' : ''}>${label}</option>`).join('');
+  }
+
+  baseDatasetFileType(fileType) {
+    return String(fileType || '').split(';')[0];
+  }
+
+  datasetParserConfig(item) {
+    const requestConfig = item.requestConfig;
+    if (!requestConfig || typeof requestConfig !== 'object' || !requestConfig.parser || typeof requestConfig.parser !== 'object') {
+      return {};
+    }
+    return requestConfig.parser;
   }
 
   datasetSync() {
@@ -730,22 +839,127 @@ class VisualDataEditor {
     });
   }
 
+  bindDatasetVerification() {
+    const form = document.getElementById('dataset-configuration-form');
+    const fileType = form.querySelector('[name="fileType"]');
+    const updateControls = () => {
+      const type = fileType.value;
+      const delimited = type === 'text/csv' || type === 'text/tab-separated-values';
+      form.querySelectorAll('.csv-parser-setting').forEach(control => {
+        control.hidden = !delimited;
+      });
+      form.querySelectorAll('.csv-delimiter-setting').forEach(control => {
+        control.hidden = type !== 'text/csv';
+      });
+      form.querySelectorAll('.json-parser-settings, #auto-detect-json-columns').forEach(control => {
+        control.hidden = !type.includes('json');
+      });
+    };
+    fileType.addEventListener('change', updateControls);
+    document.getElementById('refresh-dataset-preview')?.addEventListener('click', () => this.loadDatasetRecords());
+    document.getElementById('auto-detect-json-columns')?.addEventListener('click', () => {
+      form.querySelector('[name="columnConfiguration"]').value = '';
+      this.dirty();
+      this.notify('Column extraction will be detected when you reprocess the preview');
+    });
+    document.getElementById('continue-to-dataset-mapping')?.addEventListener('click', () => {
+      this.showEditorTab('mapping', () => this.renderDatasetTab());
+    });
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const values = this.formObject(form);
+      const requestConfig = this.selectedItem.requestConfig && typeof this.selectedItem.requestConfig === 'object'
+        ? { ...this.selectedItem.requestConfig } : {};
+      requestConfig.parser = {
+        delimiter: values.delimiter || '',
+        quote: values.quote || '"',
+        hasHeader: form.querySelector('[name="hasHeader"]').checked
+      };
+      values.requestConfig = JSON.stringify(requestConfig);
+      delete values.delimiter;
+      delete values.quote;
+      delete values.hasHeader;
+      if (!values.fileType.includes('json')) {
+        delete values.columnConfiguration;
+      }
+      await this.saveDataset(values, 'configuration');
+    });
+    this.renderDatasetVerificationPreview(this.datasetRecords);
+  }
+
+  renderDatasetVerificationPreview(records) {
+    const target = document.getElementById('dataset-verification-preview');
+    if (!target) {
+      return;
+    }
+    if (!records.length) {
+      target.innerHTML = '<div class="dataset-preview-empty"><i class="fa fa-table"></i><strong>No parsed rows yet</strong><p>Adjust the settings below, then reprocess the file.</p></div>';
+      return;
+    }
+    const keys = [...new Set(records.flatMap(Object.keys))];
+    target.innerHTML = `<div class="dataset-preview-scroll"><table class="dataset-preview-table"><thead><tr>${keys.map(key => `<th><span>${this.escape(key)}</span><small>Text</small></th>`).join('')}</tr></thead>
+      <tbody>${records.slice(0, 8).map(record => `<tr>${keys.map(key => `<td title="${this.escape(record[key] ?? '')}">${this.escape(record[key] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <div class="dataset-preview-footer"><span><i class="fa fa-eye"></i> Previewing ${Math.min(records.length, 8)} of ${this.number(this.selectedItem.rowCount)}</span><span>${keys.length} parsed columns</span></div>`;
+  }
+
   bindDatasetMapping() {
     const collectionSelect = document.querySelector('#dataset-mapping-form [name="collectionUniqueId"]');
     const categorySelect = document.getElementById('dataset-category-select');
     const loadCategories = async () => {
       const collection = this.collections.find(item => item.uniqueId === collectionSelect.value);
       categorySelect.innerHTML = '<option value="">No specific category</option>';
+      document.getElementById('dataset-collection-description').textContent = collection
+        ? `${collection.name} is ready to receive mapped dataset records.`
+        : 'Choose a collection to continue.';
       if (collection) {
-        const details = await this.request(`/json/collectionDetails?uniqueId=${encodeURIComponent(collection.uniqueId)}`);
-        categorySelect.innerHTML += (details.categories || []).map(category => `<option value="${category.id}" ${category.id === this.selectedItem.categoryId ? 'selected' : ''}>${this.escape(category.name)}</option>`).join('');
+        try {
+          let details = this.collectionDetails.get(collection.uniqueId);
+          if (!details) {
+            details = await this.request(`/json/collectionDetails?uniqueId=${encodeURIComponent(collection.uniqueId)}`);
+            this.collectionDetails.set(collection.uniqueId, details);
+          }
+          categorySelect.innerHTML += (details.categories || []).map(category => `<option value="${category.id}" ${category.id === this.selectedItem.categoryId ? 'selected' : ''}>${this.escape(category.name)}</option>`).join('');
+        } catch (error) {
+          document.getElementById('dataset-collection-description').textContent = 'Collection details could not be loaded.';
+          this.notify(error.message, true);
+        }
       }
+      this.updateDatasetMappingReadiness();
     };
     collectionSelect.addEventListener('change', loadCategories);
     loadCategories();
+    document.getElementById('auto-map-dataset-columns')?.addEventListener('click', () => this.autoMapDatasetColumns());
+    document.querySelectorAll('.mapping-option-preset').forEach(select => {
+      const input = select.closest('.mapping-options-wrap').querySelector('.mapping-options');
+      [...select.options].forEach(option => {
+        option.selected = option.value === input.value;
+      });
+      select.addEventListener('change', () => {
+        if (select.value !== 'custom') {
+          input.value = select.value;
+        } else {
+          input.focus();
+        }
+        this.dirty();
+      });
+    });
+    document.querySelectorAll('.mapping-target, .mapping-options').forEach(input => {
+      input.addEventListener('change', () => this.updateDatasetMappingReadiness());
+      input.addEventListener('input', () => this.updateDatasetMappingReadiness());
+    });
+    this.updateDatasetMappingReadiness();
     document.getElementById('dataset-mapping-form').addEventListener('submit', event => {
       event.preventDefault();
       const form = event.currentTarget;
+      const targets = [...form.querySelectorAll('.mapping-target')].map(input => input.value);
+      if (!form.querySelector('[name="collectionUniqueId"]').value) {
+        this.notify('Choose a target collection', true);
+        return;
+      }
+      if (!targets.includes('name')) {
+        this.notify('Map at least one dataset column to the required Name field', true);
+        return;
+      }
       const mapping = [...form.querySelectorAll('.mapping-row')].map(row => ({
         mapping: row.querySelector('.mapping-target').value,
         options: row.querySelector('.mapping-options').value
@@ -754,6 +968,46 @@ class VisualDataEditor {
       values.mapping = JSON.stringify(mapping);
       this.saveDataset(values, 'mapping');
     });
+  }
+
+  autoMapDatasetColumns() {
+    const aliases = {
+      title: 'name', itemname: 'name', displayname: 'name', name: 'name', description: 'description',
+      summary: 'summary', email: 'email', emailaddress: 'email', phone: 'phoneNumber', phonenumber: 'phoneNumber',
+      city: 'city', state: 'state', zip: 'postalCode', zipcode: 'postalCode', postalcode: 'postalCode',
+      street: 'street', address: 'street', country: 'country', url: 'url', website: 'url', image: 'imageUrl',
+      imageurl: 'imageUrl', latitude: 'latitude', longitude: 'longitude', lat: 'latitude', lon: 'longitude',
+      lng: 'longitude', category: 'category', tags: 'tags', keywords: 'keywords', cost: 'cost'
+    };
+    let mapped = 0;
+    document.querySelectorAll('.mapping-row').forEach(row => {
+      const column = row.querySelector('.mapping-source strong').textContent;
+      const normalized = column.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const target = aliases[normalized];
+      if (target) {
+        row.querySelector('.mapping-target').value = target;
+        mapped++;
+      }
+    });
+    this.dirty();
+    this.updateDatasetMappingReadiness();
+    this.notify(mapped ? `Matched ${mapped} column${mapped === 1 ? '' : 's'}` : 'No automatic matches found');
+  }
+
+  updateDatasetMappingReadiness() {
+    const form = document.getElementById('dataset-mapping-form');
+    if (!form) {
+      return;
+    }
+    const targets = [...form.querySelectorAll('.mapping-target')].map(input => input.value);
+    const mapped = targets.filter(Boolean).length;
+    const hasCollection = Boolean(form.querySelector('[name="collectionUniqueId"]').value);
+    const hasName = targets.includes('name');
+    const summary = document.getElementById('dataset-mapping-summary');
+    summary.innerHTML = `<span><strong>${mapped}</strong> of ${targets.length} columns mapped</span><span class="${hasName ? 'ready' : 'attention'}"><i class="fa ${hasName ? 'fa-check' : 'fa-exclamation-circle'}"></i>${hasName ? 'Name mapped' : 'Name field required'}</span>`;
+    const readiness = document.getElementById('dataset-mapping-readiness');
+    readiness.className = `dataset-mapping-readiness ${hasCollection && hasName ? 'ready' : 'attention'}`;
+    readiness.innerHTML = `<i class="fa ${hasCollection && hasName ? 'fa-check-circle' : 'fa-circle-info'}"></i>${hasCollection && hasName ? 'Ready to connect this dataset' : 'Choose a collection and map Name to continue'}`;
   }
 
   bindDatasetSync() {
@@ -901,7 +1155,8 @@ class VisualDataEditor {
       await this.loadDatasets();
       this.notify('Dataset imported successfully');
       if (result.datasetId) {
-        await this.selectDataset(result.datasetId);
+        this.activeTab = 'verify';
+        await this.selectDataset(result.datasetId, true);
       }
     } finally {
       submit.disabled = false;
@@ -989,9 +1244,21 @@ class VisualDataEditor {
   }
 
   async loadDatasetRecords() {
-    const data = await this.request(`/json/datasetRecords?datasetId=${this.selectedItem.id}&limit=50&offset=0`);
-    this.renderRecords(data.records || [], 'dataset', 'records-tab-content');
-    this.renderSource(data.sourceText || '');
+    try {
+      const data = await this.request(`/json/datasetRecords?datasetId=${this.selectedItem.id}&limit=50&offset=0`);
+      this.datasetRecords = data.records || [];
+      this.renderRecords(this.datasetRecords, 'dataset', 'records-tab-content');
+      this.renderSource(data.sourceText || '');
+      this.renderDatasetVerificationPreview(this.datasetRecords);
+      document.querySelectorAll('[data-sample-index]').forEach(sample => {
+        sample.textContent = this.datasetSampleValue(Number(sample.dataset.sampleIndex)) || 'No sample value';
+      });
+    } catch (error) {
+      this.datasetRecords = [];
+      document.getElementById('records-tab-content').innerHTML = '<div class="data-empty-records error">Parsed records could not be loaded.</div>';
+      this.renderDatasetVerificationPreview(this.datasetRecords);
+      this.notify(error.message, true);
+    }
   }
 
   renderRecords(records, type, targetId) {
@@ -1030,14 +1297,19 @@ class VisualDataEditor {
 
   bindEditorTabs(renderer) {
     document.querySelectorAll('[data-native-tab]').forEach(button => button.addEventListener('click', () => {
-      if (!this.canLeave()) {
-        return;
-      }
-      this.activeTab = button.dataset.nativeTab;
-      document.querySelectorAll('[data-native-tab]').forEach(tab => tab.classList.toggle('active', tab === button));
-      this.updateUrl();
-      renderer();
+      this.showEditorTab(button.dataset.nativeTab, renderer);
     }));
+  }
+
+  showEditorTab(name, renderer) {
+    if (!this.canLeave()) {
+      return;
+    }
+    this.activeTab = name;
+    document.querySelectorAll('[data-native-tab]').forEach(tab => tab.classList.toggle('active', tab.dataset.nativeTab === name));
+    this.updateUrl();
+    renderer();
+    document.getElementById('data-native-content').scrollTop = 0;
   }
 
   activateAvailableTab(tabs) {

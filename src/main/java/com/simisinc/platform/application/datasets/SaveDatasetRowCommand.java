@@ -1,4 +1,5 @@
 /*
+ * Copyright 2026 Matt Rajkowski (https://github.com/rajkowski)
  * Copyright 2022 SimIS Inc. (https://www.simiscms.com)
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -86,7 +87,16 @@ public class SaveDatasetRowCommand {
     item = constructItem(item, row, dataset, collection, columnNames, fieldTitles, fieldMappings, fieldOptions);
     if (item != null) {
       updateGeoPoint(item);
-      return SaveItemCommand.saveBatchItem(previousItem, item);
+      boolean saved = SaveItemCommand.saveBatchItem(previousItem, item);
+      if (saved) {
+        dataset.setSyncRecordCount(Math.max(0, dataset.getSyncRecordCount()) + 1);
+        if (previousItem == null) {
+          dataset.setSyncAddCount(Math.max(0, dataset.getSyncAddCount()) + 1);
+        } else {
+          dataset.setSyncUpdateCount(Math.max(0, dataset.getSyncUpdateCount()) + 1);
+        }
+      }
+      return saved;
     }
     // It was skipped on purpose
     return true;

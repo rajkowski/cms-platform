@@ -1,4 +1,5 @@
 /*
+ * Copyright 2026 Matt Rajkowski (https://github.com/rajkowski)
  * Copyright 2023 SimIS Inc. (https://www.simiscms.com)
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -68,13 +69,14 @@ public class ValidateTSVDatasetCommand {
       }
     }
     LOG.debug("MimeType: " + mimeType);
-    datasetBean.setFileType(mimeType);
 
     // Read the TSV file for columns and row counts
     TsvParserSettings parserSettings = new TsvParserSettings();
     parserSettings.setLineSeparatorDetectionEnabled(true);
+    Boolean configuredHeader = DatasetParserConfigCommand.hasHeader(datasetBean);
     boolean isSingleColumn = false;
     String[] headerRow = null;
+    int columnCount = 0;
     int rowCount = 0;
     TsvParser parser = new TsvParser(parserSettings);
     try (InputStream inputStream = new FileInputStream(datasetFile)) {
@@ -84,9 +86,10 @@ public class ValidateTSVDatasetCommand {
       while ((row = parser.parseNext()) != null) {
         if (!firstLineFound) {
           firstLineFound = true;
-          if (row.length == 1) {
+          if (Boolean.FALSE.equals(configuredHeader) || (configuredHeader == null && row.length == 1)) {
             isSingleColumn = true;
             ++rowCount;
+            columnCount = row.length;
           } else {
             headerRow = row;
           }
@@ -105,8 +108,14 @@ public class ValidateTSVDatasetCommand {
     // Determine the configuration
     if (isSingleColumn || headerRow == null) {
       datasetBean.setFileType("text/tab-separated-values;single");
-      datasetBean.setColumnCount(1);
-      datasetBean.setColumnNames(new String[] { "Item Name" });
+      int count = columnCount > 0 ? columnCount : 1;
+      String[] columns = new String[count];
+      for (int i = 0; i < count; i++) {
+        columns[i] = count == 1 ? "Item Name" : "Column " + (i + 1);
+      }
+      datasetBean.setColumnCount(count);
+      datasetBean.setColumnNames(columns);
+      datasetBean.setFieldTitles(columns);
     } else {
       datasetBean.setColumnCount(headerRow.length);
       datasetBean.setColumnNames(headerRow);
@@ -128,7 +137,8 @@ public class ValidateTSVDatasetCommand {
     // Determine the TSV configuration
     TsvParserSettings parserSettings = new TsvParserSettings();
     parserSettings.setLineSeparatorDetectionEnabled(true);
-    if ("text/tab-separated-values;single".equals(dataset.getFileType())
+    Boolean configuredHeader = DatasetParserConfigCommand.hasHeader(dataset);
+    if (Boolean.FALSE.equals(configuredHeader) || dataset.getFileType().endsWith(";single")
         || "text/plain".equals(dataset.getFileType())) {
       parserSettings.setHeaderExtractionEnabled(false);
     } else {

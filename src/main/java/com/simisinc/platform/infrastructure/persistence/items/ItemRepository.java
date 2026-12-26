@@ -639,6 +639,15 @@ public class ItemRepository {
         .returnRecord(ItemRepository::buildRecord));
   }
 
+  public static long countByDatasetId(long datasetId) {
+    if (datasetId == -1) {
+      return 0;
+    }
+    return DB.SELECT("COUNT(*)").FROM(TABLE_NAME)
+        .WHERE("dataset_id = ?", datasetId)
+        .returnValue(Long.class);
+  }
+
   public static List<Item> findAll(ItemSpecification specification, DataConstraints constraints) {
     if (constraints == null) {
       constraints = new DataConstraints();

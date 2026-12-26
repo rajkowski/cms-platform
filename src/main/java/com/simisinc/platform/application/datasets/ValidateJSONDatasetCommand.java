@@ -1,4 +1,5 @@
 /*
+ * Copyright 2026 Matt Rajkowski (https://github.com/rajkowski)
  * Copyright 2022 SimIS Inc. (https://www.simiscms.com)
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -97,6 +98,13 @@ public class ValidateJSONDatasetCommand {
       throw new DataException("File type is incorrect: " + e.getMessage());
     }
 
+    if ((datasetBean.getColumnNames() == null || datasetBean.getColumnNames().length == 0)
+        && StringUtils.isNotBlank(datasetBean.getRecordsPath())) {
+      String configuration = DatasetColumnJSONCommand.detectColumnsFromDataset(datasetBean);
+      if (StringUtils.isNotBlank(configuration)) {
+        DatasetColumnJSONCommand.populateFromPlainText(datasetBean, configuration);
+      }
+    }
     if (datasetBean.getColumnCount() == -1) {
       datasetBean.setColumnCount(0);
     }

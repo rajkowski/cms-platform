@@ -206,10 +206,15 @@
         <div class="data-modal-icon dataset"><i class="${font:far()} fa-file-import"></i></div>
         <div>
           <h4 id="import-dataset-title">Import Dataset</h4>
-          <p>Upload a file or download a public data source.</p>
+          <p>Import a source, verify its parsed data, then connect it to a collection.</p>
         </div>
       </div>
       <form id="import-dataset-form">
+        <div class="import-journey-summary" aria-label="Import workflow">
+          <span class="active"><strong>1</strong> Import</span>
+          <span><strong>2</strong> Verify data</span>
+          <span><strong>3</strong> Connect &amp; map</span>
+        </div>
         <div class="property-group">
           <label class="property-label" for="dataset-name">Dataset Name <span class="required">*</span></label>
           <input type="text" id="dataset-name" name="name" class="property-input" placeholder="Enter dataset name" required autocomplete="off" />

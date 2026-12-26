@@ -23,6 +23,7 @@ import org.apache.commons.logging.LogFactory;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.simisinc.platform.application.datasets.DatasetColumnJSONCommand;
 import com.simisinc.platform.application.datasets.DatasetDownloadRemoteFileCommand;
+import com.simisinc.platform.application.datasets.DatasetFileCommand;
 import com.simisinc.platform.application.datasets.LoadJsonCommand;
 import com.simisinc.platform.application.datasets.SaveDatasetCommand;
 import com.simisinc.platform.application.items.LoadCollectionCommand;
@@ -103,8 +104,23 @@ public class SaveDatasetAjax extends GenericWidget {
   }
 
   private void saveConfiguration(Dataset dataset, WidgetContext context) throws Exception {
+    String requestConfig = StringUtils.trimToNull(context.getParameter("requestConfig"));
+    if (requestConfig != null) {
+      JsonNode config = JsonCommand.fromString(requestConfig);
+      if (config == null || !config.isObject()) {
+        throw new IllegalArgumentException("Request configuration must be a JSON object");
+      }
+      dataset.setRequestConfig(requestConfig);
+    }
+    if (context.getParameter("fileType") != null) {
+      dataset.setFileType(StringUtils.trimToNull(context.getParameter("fileType")));
+    }
     dataset.setRecordsPath(StringUtils.trimToNull(context.getParameter("recordsPath")));
     dataset.setPagingUrlPath(StringUtils.trimToNull(context.getParameter("pagingUrlPath")));
+    int type = DatasetFileCommand.type(dataset.getFileType());
+    if (type == DatasetFileCommand.UNKNOWN || !DatasetFileCommand.isValidDatasetFile(dataset, type)) {
+      throw new IllegalArgumentException("The file could not be parsed with these settings");
+    }
     if ((dataset.getFileType() == null ? "" : dataset.getFileType().toLowerCase()).contains("json")) {
       String configuration = context.getParameter("columnConfiguration");
       if (StringUtils.isBlank(configuration)) {

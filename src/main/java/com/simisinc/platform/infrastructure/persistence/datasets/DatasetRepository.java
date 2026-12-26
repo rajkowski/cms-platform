@@ -201,10 +201,12 @@ public class DatasetRepository {
 
   public static Dataset updateConfiguration(Dataset record) {
     Update update = DB.UPDATE(TABLE_NAME)
+        .SET("file_type", record.getFileType())
         .SET("records_path", record.getRecordsPath())
         .SET("paging_url_path", record.getPagingUrlPath())
         .SET("column_count", record.getColumnCount() == -1 ? null : record.getColumnCount())
         .SET("row_count", record.getRowCount())
+        .SET("request_config", StringUtils.trimToNull(record.getRequestConfig()), CastType.JSONB)
         .SET("column_config", DatasetColumnJSONCommand.createColumnJSONString(record), CastType.JSONB)
         .WHERE("dataset_id = ?", record.getId());
     if (update.execute().booleanValue()) {
@@ -385,12 +387,20 @@ public class DatasetRepository {
         .SET("sync_status", STATUS_RUNNING)
         .SET("sync_date", timestamp)
         .SET("sync_message", (String) null)
+        .SET("sync_record_count", 0)
+        .SET("sync_add_count", 0)
+        .SET("sync_update_count", 0)
+        .SET("sync_delete_count", 0)
         .WHERE("dataset_id = ?", record.getId());
     boolean updated = update.execute().booleanValue();
     if (updated) {
       record.setSyncStatus(STATUS_RUNNING);
       record.setSyncDate(timestamp);
       record.setSyncMessage(null);
+      record.setSyncRecordCount(0);
+      record.setSyncAddCount(0);
+      record.setSyncUpdateCount(0);
+      record.setSyncDeleteCount(0);
     }
     return updated;
   }
@@ -399,6 +409,10 @@ public class DatasetRepository {
     Update update = DB.UPDATE(TABLE_NAME)
         .SET("sync_status", STATUS_READY)
         .SET("sync_message", message)
+        .SET("sync_record_count", Math.max(0, record.getSyncRecordCount()))
+        .SET("sync_add_count", Math.max(0, record.getSyncAddCount()))
+        .SET("sync_update_count", Math.max(0, record.getSyncUpdateCount()))
+        .SET("sync_delete_count", Math.max(0, record.getSyncDeleteCount()))
         .WHERE("dataset_id = ?", record.getId());
     boolean updated = update.execute().booleanValue();
     if (updated) {

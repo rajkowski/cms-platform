@@ -20,6 +20,7 @@ import com.simisinc.platform.application.json.JsonCommand;
 import com.simisinc.platform.application.datasets.DatasetColumnJSONCommand;
 import com.simisinc.platform.domain.model.datasets.Dataset;
 import com.simisinc.platform.infrastructure.persistence.datasets.DatasetRepository;
+import com.simisinc.platform.infrastructure.persistence.items.ItemRepository;
 import com.simisinc.platform.presentation.controller.WidgetContext;
 import com.simisinc.platform.presentation.widgets.GenericWidget;
 import org.apache.commons.lang3.StringUtils;
@@ -62,6 +63,7 @@ public class DatasetDetailsAjax extends GenericWidget {
       context.setJson("{\"error\":\"Dataset not found\"}");
       return context;
     }
+    long syncRecordCount = ItemRepository.countByDatasetId(dataset.getId());
 
     // Build JSON response
     StringBuilder sb = new StringBuilder();
@@ -104,7 +106,7 @@ public class DatasetDetailsAjax extends GenericWidget {
     }
     
     // Sync info
-    sb.append("\"syncRecordCount\":").append(dataset.getSyncRecordCount()).append(",");
+    sb.append("\"syncRecordCount\":").append(syncRecordCount).append(",");
     sb.append("\"syncAddCount\":").append(dataset.getSyncAddCount()).append(",");
     sb.append("\"syncUpdateCount\":").append(dataset.getSyncUpdateCount()).append(",");
     sb.append("\"syncDeleteCount\":").append(dataset.getSyncDeleteCount()).append(",");

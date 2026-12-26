@@ -111,6 +111,103 @@ describe('Visual data editor state', () => {
     });
   });
 
+  test('renders a first-class verification stage with parser controls and preview data', () => {
+    document.body.innerHTML = '<div id="data-native-content"></div>';
+    const editor = new VisualDataEditor({});
+    editor.selectedItem = {
+      id: 42,
+      filename: 'customers.csv',
+      fileType: 'text/csv',
+      rowCount: 2,
+      columnCount: 2,
+      columnNames: ['Name', 'Email'],
+      fieldTitles: ['Name', 'Email'],
+      columnConfiguration: '',
+      requestConfig: { parser: { delimiter: ';', quote: '"', hasHeader: true } }
+    };
+    editor.datasetRecords = [{ Name: 'Ada', Email: 'ada@example.com' }];
+
+    document.getElementById('data-native-content').innerHTML = editor.datasetVerification();
+    editor.renderDatasetVerificationPreview(editor.datasetRecords);
+
+    expect(document.querySelector('.dataset-setup-progress').textContent).toContain('Verify data');
+    expect(document.querySelector('[name="delimiter"]').value).toBe(';');
+    expect(document.querySelector('#dataset-verification-preview').textContent).toContain('Ada');
+  });
+
+  test('selects the Connect and Map tab when data verification continues', () => {
+    document.body.innerHTML = '<div id="data-editor-canvas"></div>';
+    const editor = new VisualDataEditor({ tab: 'verify' });
+    editor.selectedType = 'dataset';
+    editor.selectedItem = {
+      id: 42,
+      filename: 'customers.csv',
+      fileType: 'text/csv',
+      rowCount: 2,
+      columnCount: 2,
+      columnNames: ['Name', 'Email'],
+      requestConfig: {}
+    };
+    editor.renderDatasetTab = jest.fn();
+    editor.canLeave = jest.fn(() => true);
+    document.getElementById('data-editor-canvas').innerHTML = editor.editorShell('Customers', 'fa-database', [
+      ['overview', 'Overview', 'fa-info-circle'],
+      ['verify', 'Verify Data', 'fa-clipboard-check'],
+      ['mapping', 'Connect & Map', 'fa-random']
+    ]);
+    document.getElementById('data-native-content').innerHTML = editor.datasetVerification();
+    document.getElementById('data-native-content').scrollTop = 250;
+    editor.bindDatasetVerification();
+
+    document.getElementById('continue-to-dataset-mapping').click();
+
+    expect(editor.activeTab).toBe('mapping');
+    expect(document.querySelector('[data-native-tab="mapping"]').classList.contains('active')).toBe(true);
+    expect(document.querySelector('[data-native-tab="verify"]').classList.contains('active')).toBe(false);
+    expect(editor.renderDatasetTab).toHaveBeenCalledTimes(1);
+    expect(window.location.search).toContain('tab=mapping');
+    expect(document.getElementById('data-native-content').scrollTop).toBe(0);
+  });
+
+  test('scrolls tab content to the top when a tab is clicked', () => {
+    document.body.innerHTML = `
+      <button data-native-tab="overview"></button>
+      <button data-native-tab="mapping"></button>
+      <div id="data-native-content"></div>`;
+    const editor = new VisualDataEditor({});
+    const render = jest.fn();
+    editor.canLeave = jest.fn(() => true);
+    document.getElementById('data-native-content').scrollTop = 180;
+    editor.bindEditorTabs(render);
+
+    document.querySelector('[data-native-tab="mapping"]').click();
+
+    expect(editor.activeTab).toBe('mapping');
+    expect(render).toHaveBeenCalledTimes(1);
+    expect(document.getElementById('data-native-content').scrollTop).toBe(0);
+  });
+
+  test('maps matching columns and reports connection readiness', () => {
+    document.body.innerHTML = '<div id="data-native-content"></div>';
+    const editor = new VisualDataEditor({});
+    editor.selectedItem = {
+      id: 42,
+      collectionUniqueId: 'customers',
+      columnNames: ['Name', 'Email', 'Website'],
+      fieldTitles: ['Name', 'Email', 'Website'],
+      fieldMappings: [],
+      fieldOptions: []
+    };
+    editor.collections = [{ id: 7, uniqueId: 'customers', name: 'Customers' }];
+    editor.collectionDetails.set('customers', { categories: [] });
+
+    document.getElementById('data-native-content').innerHTML = editor.datasetMapping();
+    editor.autoMapDatasetColumns();
+
+    expect([...document.querySelectorAll('.mapping-target')].map(select => select.value)).toEqual(['name', 'email', 'url']);
+    expect(document.getElementById('dataset-mapping-readiness').textContent).toContain('Ready to connect');
+  });
+
   test('creates a collection with explicit guest privacy from the modal', async () => {
     document.body.innerHTML = `
       <div id="new-collection-modal">

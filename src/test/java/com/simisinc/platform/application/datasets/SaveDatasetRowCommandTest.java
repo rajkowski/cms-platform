@@ -19,11 +19,19 @@ package com.simisinc.platform.application.datasets;
 import com.simisinc.platform.domain.model.datasets.Dataset;
 import com.simisinc.platform.domain.model.items.Collection;
 import com.simisinc.platform.domain.model.items.Item;
+import com.simisinc.platform.application.items.SaveItemCommand;
+import com.simisinc.platform.infrastructure.persistence.items.ItemRepository;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
 
 import java.util.Arrays;
 import java.util.Collections;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.mockStatic;
 
 /**
  * @author matt rajkowski
@@ -89,5 +97,60 @@ class SaveDatasetRowCommandTest {
         Arrays.asList("split(\"|\")"));
 
     Assertions.assertArrayEquals(new String[] { "Tag A", "Tag B", "Tag C" }, item.getTags());
+  }
+
+  @Test
+  void saveRecordTracksAddedRecords() {
+    Dataset dataset = datasetForNameMapping();
+    Collection collection = collection();
+    try (MockedStatic<ItemRepository> items = mockStatic(ItemRepository.class);
+         MockedStatic<SaveItemCommand> saveItem = mockStatic(SaveItemCommand.class)) {
+      items.when(() -> ItemRepository.findByDatasetKeyValue("key-1", dataset.getId())).thenReturn(null);
+      saveItem.when(() -> SaveItemCommand.saveBatchItem(isNull(), any(Item.class))).thenReturn(true);
+
+      Assertions.assertTrue(SaveDatasetRowCommand.saveRecord(new String[] { "key-1", "Record" }, dataset, collection));
+      Assertions.assertEquals(1, dataset.getSyncRecordCount());
+      Assertions.assertEquals(1, dataset.getSyncAddCount());
+      Assertions.assertEquals(0, dataset.getSyncUpdateCount());
+    }
+  }
+
+  @Test
+  void saveRecordTracksUpdatedRecords() {
+    Dataset dataset = datasetForNameMapping();
+    Collection collection = collection();
+    Item existing = new Item();
+    existing.setId(10L);
+    try (MockedStatic<ItemRepository> items = mockStatic(ItemRepository.class);
+         MockedStatic<SaveItemCommand> saveItem = mockStatic(SaveItemCommand.class)) {
+      items.when(() -> ItemRepository.findByDatasetKeyValue("key-1", dataset.getId())).thenReturn(existing);
+      items.when(() -> ItemRepository.findById(existing.getId())).thenReturn(existing);
+      saveItem.when(() -> SaveItemCommand.saveBatchItem(eq(existing), any(Item.class))).thenReturn(true);
+
+      Assertions.assertTrue(SaveDatasetRowCommand.saveRecord(new String[] { "key-1", "Record" }, dataset, collection));
+      Assertions.assertEquals(1, dataset.getSyncRecordCount());
+      Assertions.assertEquals(0, dataset.getSyncAddCount());
+      Assertions.assertEquals(1, dataset.getSyncUpdateCount());
+    }
+  }
+
+  private static Dataset datasetForNameMapping() {
+    Dataset dataset = new Dataset();
+    dataset.setId(5L);
+    dataset.setUniqueColumnName("key");
+    dataset.setColumnNames(new String[] { "key", "name" });
+    dataset.setFieldTitles(new String[] { "Key", "Name" });
+    dataset.setFieldMappings(new String[] { "", "name" });
+    dataset.setFieldOptions(new String[] { "", "" });
+    dataset.setSyncRecordCount(0);
+    dataset.setSyncAddCount(0);
+    dataset.setSyncUpdateCount(0);
+    return dataset;
+  }
+
+  private static Collection collection() {
+    Collection collection = new Collection();
+    collection.setId(2L);
+    return collection;
   }
 }

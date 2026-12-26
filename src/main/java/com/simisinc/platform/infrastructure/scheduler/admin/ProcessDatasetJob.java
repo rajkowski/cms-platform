@@ -1,4 +1,5 @@
 /*
+ * Copyright 2026 Matt Rajkowski (https://github.com/rajkowski)
  * Copyright 2022 SimIS Inc. (https://www.simiscms.com)
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -105,6 +106,7 @@ public class ProcessDatasetJob extends TenantAwareJobRequest {
             // Remove/Hide inactive/stale records
             int deleteCount = DeleteDatasetItemsCommand.deleteItemsForDataset(dataset, timestamp);
             LOG.debug("Deleted stale dataset records: " + deleteCount);
+            dataset.setSyncDeleteCount(deleteCount);
           } else {
             LOG.debug("Conversion error, records processed: " + dataset.getRowsProcessed());
           }

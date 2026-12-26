@@ -433,6 +433,327 @@
   grid-template-columns: minmax(120px, 1fr) minmax(150px, 1fr) minmax(180px, 1.5fr);
 }
 
+.dataset-setup-progress {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0 auto 18px;
+  max-width: 760px;
+}
+
+.dataset-setup-step {
+  position: relative;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  color: var(--editor-text-muted);
+  font-size: 12px;
+}
+
+.dataset-setup-step:not(:last-child)::after {
+  position: absolute;
+  top: 20px;
+  right: -18%;
+  width: 36%;
+  height: 1px;
+  background: var(--editor-border);
+  content: "";
+}
+
+.dataset-setup-step span {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  color: var(--editor-text-muted);
+  background: var(--editor-hover-bg);
+  border: 1px solid var(--editor-border);
+  border-radius: 50%;
+  place-items: center;
+}
+
+.dataset-setup-step.complete span {
+  color: #ffffff;
+  background: #22a06b;
+  border-color: #22a06b;
+}
+
+.dataset-setup-step.active {
+  color: var(--editor-primary);
+}
+
+.dataset-setup-step.active span {
+  color: #ffffff;
+  background: var(--editor-primary);
+  border-color: var(--editor-primary);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--editor-primary) 16%, transparent);
+}
+
+.dataset-verify-intro {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  justify-content: space-between;
+  background: color-mix(in srgb, var(--editor-primary) 7%, var(--editor-panel-bg));
+}
+
+.dataset-verify-intro h4,
+.dataset-connection-card h4,
+.dataset-parser-form h4 {
+  margin-bottom: 5px;
+}
+
+.dataset-verify-intro p,
+.dataset-connection-card .help-text,
+.dataset-parser-form .help-text {
+  margin: 0;
+}
+
+.dataset-quality-pill {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 7px;
+  align-items: center;
+  padding: 8px 12px;
+  color: #087f5b;
+  background: rgba(34, 160, 107, 0.12);
+  border: 1px solid rgba(34, 160, 107, 0.3);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.dataset-preview-scroll {
+  overflow: auto;
+  border: 1px solid var(--editor-border);
+  border-radius: 7px;
+}
+
+.dataset-preview-table {
+  min-width: 100%;
+  margin: 0;
+  color: var(--editor-text);
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12px;
+}
+
+.dataset-preview-table th,
+.dataset-preview-table td {
+  min-width: 130px;
+  max-width: 240px;
+  padding: 10px 12px;
+  overflow: hidden;
+  border-right: 1px solid var(--editor-border);
+  border-bottom: 1px solid var(--editor-border);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dataset-preview-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  text-align: left;
+  background: var(--editor-hover-bg);
+}
+
+.dataset-preview-table th span,
+.dataset-preview-table th small {
+  display: block;
+}
+
+.dataset-preview-table th small {
+  margin-top: 3px;
+  color: var(--editor-text-muted);
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.dataset-preview-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.dataset-preview-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 2px 0;
+  color: var(--editor-text-muted);
+  font-size: 11px;
+}
+
+.dataset-preview-empty {
+  display: grid;
+  min-height: 160px;
+  padding: 25px;
+  color: var(--editor-text-muted);
+  text-align: center;
+  place-content: center;
+}
+
+.dataset-preview-empty i {
+  margin-bottom: 10px;
+  color: var(--editor-primary);
+  font-size: 28px;
+}
+
+.dataset-preview-empty p {
+  margin: 4px 0 0;
+}
+
+.parser-settings-grid,
+.dataset-connection-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.json-parser-settings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.json-columns-setting {
+  grid-column: 1 / -1;
+}
+
+.parser-actions {
+  flex-wrap: wrap;
+}
+
+.dataset-connection-icon {
+  color: var(--editor-primary);
+  font-size: 24px;
+}
+
+.dataset-connection-description {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  color: var(--editor-text-muted);
+  background: var(--editor-hover-bg);
+  border-left: 3px solid var(--editor-primary);
+  font-size: 12px;
+}
+
+.dataset-mapping-table {
+  margin-top: 14px;
+  overflow: hidden;
+  border: 1px solid var(--editor-border);
+  border-radius: 7px;
+}
+
+.dataset-mapping-table .mapping-header,
+.dataset-mapping-table .mapping-row {
+  display: grid;
+  grid-template-columns: minmax(170px, 0.9fr) minmax(190px, 1fr) minmax(240px, 1.2fr);
+  gap: 14px;
+  align-items: center;
+}
+
+.dataset-mapping-table .mapping-header {
+  padding: 10px 12px;
+  color: var(--editor-text-muted);
+  background: var(--editor-hover-bg);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.dataset-mapping-table .mapping-row {
+  min-height: 72px;
+  padding: 12px;
+  border-top: 1px solid var(--editor-border);
+}
+
+.mapping-source {
+  min-width: 0;
+}
+
+.mapping-source strong,
+.mapping-source small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mapping-source small {
+  margin-top: 4px;
+  color: var(--editor-text-muted);
+  font-size: 11px;
+}
+
+.dataset-mapping-table select,
+.dataset-mapping-table input {
+  margin: 0;
+}
+
+.mapping-options-wrap {
+  display: grid;
+  grid-template-columns: 132px minmax(90px, 1fr);
+  gap: 7px;
+}
+
+.dataset-mapping-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.dataset-mapping-summary span {
+  padding: 6px 9px;
+  color: var(--editor-text-muted);
+  background: var(--editor-hover-bg);
+  border-radius: 999px;
+  font-size: 11px;
+}
+
+.dataset-mapping-summary .ready,
+.dataset-mapping-readiness.ready {
+  color: #087f5b;
+}
+
+.dataset-mapping-summary .attention,
+.dataset-mapping-readiness.attention {
+  color: #b45309;
+}
+
+.dataset-form-footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 6px -20px -20px;
+  padding: 14px 20px;
+  background: var(--editor-panel-bg);
+  border-top: 1px solid var(--editor-border);
+  box-shadow: 0 -8px 18px rgba(0, 0, 0, 0.06);
+}
+
+.dataset-form-footer .button {
+  margin: 0;
+}
+
+.dataset-mapping-readiness {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  font-size: 12px;
+}
+
+.data-editor-card [hidden],
+[hidden].csv-parser-setting,
+[hidden].json-parser-settings {
+  display: none !important;
+}
+
 .data-panel-placeholder {
   margin: 0;
   padding: 15px;
@@ -834,6 +1155,44 @@
   margin: 0;
 }
 
+.import-journey-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--editor-border);
+}
+
+.import-journey-summary span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--editor-text-muted);
+  font-size: 11px;
+}
+
+.import-journey-summary strong {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  background: var(--editor-hover-bg);
+  border: 1px solid var(--editor-border);
+  border-radius: 50%;
+  place-items: center;
+}
+
+.import-journey-summary .active {
+  color: var(--editor-primary);
+  font-weight: 650;
+}
+
+.import-journey-summary .active strong {
+  color: #ffffff;
+  background: var(--editor-primary);
+  border-color: var(--editor-primary);
+}
+
 .import-request-header-row {
   display: grid;
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr) auto;
@@ -859,6 +1218,28 @@
 @keyframes data-modal-fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+
+@media (max-width: 900px) {
+  .dataset-mapping-table .mapping-header,
+  .dataset-mapping-table .mapping-row {
+    grid-template-columns: 1fr;
+  }
+
+  .dataset-mapping-table .mapping-header {
+    display: none;
+  }
+
+  .mapping-options-wrap,
+  .json-parser-settings {
+    grid-template-columns: 1fr;
+  }
+
+  .dataset-verify-intro,
+  .dataset-form-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
 }
 
 @keyframes data-modal-enter {

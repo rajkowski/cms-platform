@@ -63,6 +63,11 @@ public class DatasetSyncAjax extends GenericWidget {
     if ("true".equalsIgnoreCase(context.getParameter("removeAll"))) {
       try {
         long count = DeleteDatasetItemsCommand.deleteItemsForDataset(dataset, null);
+        dataset.setSyncRecordCount(0);
+        dataset.setSyncAddCount(0);
+        dataset.setSyncUpdateCount(0);
+        dataset.setSyncDeleteCount(Math.toIntExact(count));
+        DatasetRepository.saveSyncResult(dataset, "Removed " + count + " synchronized records");
         context.setJson("{\"success\":true,\"message\":\"Removed " + count + " synchronized records\",\"id\":" + dataset.getId() + "}");
         return context;
       } catch (Exception e) {
