@@ -56,6 +56,9 @@ public class SaveDatasetCommand {
         throw new DataException("The user modifying this dataset record was not set");
       }
       dataset = DatasetRepository.findById(datasetBean.getId());
+      if (dataset == null) {
+        throw new DataException("The existing dataset could not be found");
+      }
       dataset.setModifiedBy(datasetBean.getModifiedBy());
     } else {
       LOG.debug("Saving a new record... ");
@@ -65,9 +68,9 @@ public class SaveDatasetCommand {
       dataset = new Dataset();
       dataset.setCreatedBy(datasetBean.getCreatedBy());
       dataset.setModifiedBy(datasetBean.getModifiedBy());
-      dataset.setName(datasetBean.getName());
     }
 
+    dataset.setName(datasetBean.getName());
     dataset.setFilename(datasetBean.getFilename());
     dataset.setFileServerPath(datasetBean.getFileServerPath());
     dataset.setFileType(datasetBean.getFileType());
