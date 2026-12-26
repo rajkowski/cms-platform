@@ -624,11 +624,11 @@ class VisualDataEditor {
     this.markActive();
     const tabs = [
       ['overview', 'Overview', 'fa-info-circle'],
-      ['details', 'Details', 'fa-edit'],
+      ['details', 'Details', 'fa-pen-to-square'],
       ['verify', 'Verify Data', 'fa-clipboard-check'],
       ['mapping', 'Connect & Map', 'fa-random'],
-      ['source', 'Source', 'fa-cloud-download-alt'],
-      ['sync', 'Sync', 'fa-sync']
+      ['sync', 'Sync', 'fa-sync'],
+      ['source', 'Source', 'fa-cloud-download-alt']
     ];
     this.activateAvailableTab(tabs);
     document.getElementById('data-editor-canvas').innerHTML = this.editorShell(item.name, 'fa-database', tabs);
