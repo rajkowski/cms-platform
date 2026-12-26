@@ -412,7 +412,7 @@ class VisualDataEditor {
     } else if (this.activeTab === 'categories') {
       this.bindCategories();
     } else if (this.activeTab === 'columns') {
-      document.getElementById('collection-columns-form')?.addEventListener('submit', event => this.saveColumns(event));
+      this.bindCollectionColumns();
     } else if (this.activeTab === 'fields') {
       document.getElementById('collection-fields-form')?.addEventListener('submit', event => this.saveCustomFields(event));
     } else if (this.activeTab === 'relationships') {
@@ -570,15 +570,167 @@ class VisualDataEditor {
   }
 
   collectionColumns() {
-    const active = new Set(this.selectedItem.activeTableColumns || []);
-    const columns = (this.selectedItem.tableColumns || []).slice().sort((left, right) => {
-      const leftIndex = (this.selectedItem.activeTableColumns || []).indexOf(left.name);
-      const rightIndex = (this.selectedItem.activeTableColumns || []).indexOf(right.name);
-      return (leftIndex < 0 ? 999 : leftIndex) - (rightIndex < 0 ? 999 : rightIndex);
+    const activeNames = (this.selectedItem.activeTableColumns || []).map(name => String(name));
+    const activeSet = new Set(activeNames);
+    const columns = (this.selectedItem.tableColumns || []).map(column => ({
+      name: String(column.name || ''),
+      label: String(column.label || column.name || ''),
+      custom: Boolean(column.custom)
+    })).filter(column => column.name);
+    activeNames.forEach(name => {
+      if (!columns.some(column => column.name === name)) {
+        columns.push({ name, label: name, custom: false });
+      }
     });
-    return `<form id="collection-columns-form" class="data-panel-body data-editor-form"><section class="data-editor-card"><h4>Visible Table Columns</h4><p class="help-text">Choose the fields displayed in collection table views.</p>
-      <div class="data-checkbox-grid">${columns.map(column => `<label class="data-check-card"><input type="checkbox" name="column" value="${this.escape(column.name)}" ${active.has(column.name) ? 'checked' : ''}><span><strong>${this.escape(column.label || column.name)}</strong><small>${column.custom ? 'Custom field' : 'Standard field'}</small></span><input class="column-order" type="number" min="1" value="${active.has(column.name) ? (this.selectedItem.activeTableColumns.indexOf(column.name) + 1) : ''}" title="Display order"></label>`).join('')}</div>
-      </section><div class="data-form-actions"><button class="button success radius" type="submit">Save Columns</button></div></form>`;
+    const selected = activeNames.map(name => columns.find(column => column.name === name)).filter(Boolean);
+    const available = columns.filter(column => !activeSet.has(column.name));
+    return `<form id="collection-columns-form" class="data-panel-body data-editor-form"><section class="data-editor-card">
+      <div class="collection-columns-titlebar"><div><h4>Visible Table Columns</h4><p class="help-text">Choose the fields displayed in collection table views.</p></div><button class="button success radius" type="submit">Save Columns</button></div>
+      <div class="collection-columns-layout">
+        <section class="collection-columns-pane selected-columns-pane" aria-labelledby="selected-columns-title">
+          <div class="collection-columns-heading"><div><h5 id="selected-columns-title">Columns to include</h5><p>Drag rows or use the arrows to set the display order.</p></div><span class="collection-columns-count selected">${selected.length}</span></div>
+          <div id="selected-collection-columns" class="collection-columns-list selected" role="list" aria-label="Columns included in table views">
+            ${selected.map((column, index) => this.collectionColumnRow(column, true, index, selected.length)).join('')}
+            <p class="collection-columns-empty" ${selected.length ? 'hidden' : ''}>Add columns from the available fields.</p>
+          </div>
+        </section>
+        <section class="collection-columns-pane available-columns-pane" aria-labelledby="available-columns-title">
+          <div class="collection-columns-heading"><div><h5 id="available-columns-title">Available columns</h5><p>Add a field to include it in the table.</p></div><span class="collection-columns-count available">${available.length}</span></div>
+          <label class="collection-column-search"><i class="fa fa-search" aria-hidden="true"></i><input id="collection-column-search" type="search" placeholder="Search available columns..." aria-label="Search available columns" autocomplete="off"></label>
+          <div id="available-collection-columns" class="collection-columns-list available" role="list" aria-label="Available table columns">
+            ${available.map(column => this.collectionColumnRow(column, false)).join('')}
+            <p class="collection-columns-no-results" hidden>No columns match your search.</p>
+          </div>
+        </section>
+      </div>
+      </section></form>`;
+  }
+
+  collectionColumnRow(column, selected, index = 0, selectedCount = 0) {
+    const name = this.escapeAttribute(column.name);
+    const label = this.escape(column.label || column.name);
+    const ariaLabel = this.escapeAttribute(column.label || column.name);
+    const fieldType = column.custom ? 'Custom field' : 'Standard field';
+    if (!selected) {
+      return `<div class="collection-column-row available" role="listitem" data-column-name="${name}" data-column-label="${ariaLabel}" data-column-custom="${column.custom}">
+        <button type="button" class="collection-column-add" data-column-action="add" aria-label="Add ${ariaLabel}"><i class="fa fa-plus" aria-hidden="true"></i></button>
+        <span class="collection-column-details"><strong>${label}</strong><small>${fieldType}</small></span>
+      </div>`;
+    }
+    return `<div class="collection-column-row selected" role="listitem" draggable="true" data-column-name="${name}" data-column-label="${ariaLabel}" data-column-custom="${column.custom}">
+      <input type="hidden" name="column" value="${name}">
+      <span class="collection-column-grip" aria-hidden="true"><i class="fa fa-grip-vertical"></i></span>
+      <span class="collection-column-position" aria-hidden="true">${index + 1}</span>
+      <span class="collection-column-details"><strong>${label}</strong><small>${fieldType}</small></span>
+      <span class="collection-column-actions">
+        <button type="button" data-column-action="up" aria-label="Move ${ariaLabel} up" ${index === 0 ? 'disabled' : ''}><i class="fa fa-arrow-up" aria-hidden="true"></i></button>
+        <button type="button" data-column-action="down" aria-label="Move ${ariaLabel} down" ${index === selectedCount - 1 ? 'disabled' : ''}><i class="fa fa-arrow-down" aria-hidden="true"></i></button>
+        <button type="button" class="collection-column-remove" data-column-action="remove" aria-label="Remove ${ariaLabel}"><i class="fa fa-times" aria-hidden="true"></i></button>
+      </span>
+    </div>`;
+  }
+
+  bindCollectionColumns() {
+    const form = document.getElementById('collection-columns-form');
+    if (!form) {
+      return;
+    }
+    form.addEventListener('submit', event => this.saveColumns(event));
+
+    const selectedList = form.querySelector('#selected-collection-columns');
+    const availableList = form.querySelector('#available-collection-columns');
+    const search = form.querySelector('#collection-column-search');
+    let draggedRow = null;
+
+    const columnFromRow = row => ({
+      name: row.dataset.columnName || '',
+      label: row.dataset.columnLabel || row.dataset.columnName || '',
+      custom: row.dataset.columnCustom === 'true'
+    });
+    const refresh = () => {
+      const rows = [...selectedList.querySelectorAll('.collection-column-row.selected')];
+      rows.forEach((row, index) => {
+        row.querySelector('.collection-column-position').textContent = String(index + 1);
+        row.querySelector('[data-column-action="up"]').disabled = index === 0;
+        row.querySelector('[data-column-action="down"]').disabled = index === rows.length - 1;
+      });
+      form.querySelector('.collection-columns-count.selected').textContent = String(rows.length);
+      selectedList.querySelector('.collection-columns-empty').hidden = rows.length > 0;
+      const availableRows = [...availableList.querySelectorAll('.collection-column-row.available')];
+      form.querySelector('.collection-columns-count.available').textContent = String(availableRows.length);
+      const query = search.value.trim().toLocaleLowerCase();
+      let visibleCount = 0;
+      availableRows.forEach(row => {
+        const fieldType = row.dataset.columnCustom === 'true' ? 'custom field' : 'standard field';
+        const visible = !query || `${row.dataset.columnLabel} ${row.dataset.columnName} ${fieldType}`.toLocaleLowerCase().includes(query);
+        row.hidden = !visible;
+        if (visible) {
+          visibleCount += 1;
+        }
+      });
+      const noResults = availableList.querySelector('.collection-columns-no-results');
+      noResults.textContent = availableRows.length === 0 ? 'All available columns are included.' : 'No columns match your search.';
+      noResults.hidden = visibleCount > 0;
+    };
+
+    form.addEventListener('click', event => {
+      const action = event.target.closest('[data-column-action]');
+      if (!action) {
+        return;
+      }
+      const row = action.closest('.collection-column-row');
+      if (action.dataset.columnAction === 'add') {
+        const column = columnFromRow(row);
+        selectedList.querySelector('.collection-columns-empty').insertAdjacentHTML('beforebegin', this.collectionColumnRow(column, true));
+        row.remove();
+      } else if (action.dataset.columnAction === 'remove') {
+        const column = columnFromRow(row);
+        availableList.querySelector('.collection-columns-no-results').insertAdjacentHTML('beforebegin', this.collectionColumnRow(column, false));
+        row.remove();
+      } else {
+        const rows = [...selectedList.querySelectorAll('.collection-column-row.selected')];
+        const index = rows.indexOf(row);
+        const nextIndex = index + (action.dataset.columnAction === 'up' ? -1 : 1);
+        if (nextIndex >= 0 && nextIndex < rows.length) {
+          if (nextIndex < index) {
+            selectedList.insertBefore(row, rows[nextIndex]);
+          } else {
+            selectedList.insertBefore(row, rows[nextIndex].nextSibling);
+          }
+        }
+      }
+      refresh();
+      this.dirty();
+    });
+    search.addEventListener('input', refresh);
+    selectedList.addEventListener('dragstart', event => {
+      draggedRow = event.target.closest('.collection-column-row.selected');
+      if (draggedRow) {
+        draggedRow.classList.add('dragging');
+        event.dataTransfer.effectAllowed = 'move';
+      }
+    });
+    selectedList.addEventListener('dragover', event => {
+      if (!draggedRow) {
+        return;
+      }
+      event.preventDefault();
+      const target = event.target.closest('.collection-column-row.selected');
+      if (!target || target === draggedRow) {
+        return;
+      }
+      const bounds = target.getBoundingClientRect();
+      selectedList.insertBefore(draggedRow, event.clientY < bounds.top + bounds.height / 2 ? target : target.nextSibling);
+    });
+    selectedList.addEventListener('dragend', () => {
+      if (draggedRow) {
+        draggedRow.classList.remove('dragging');
+        draggedRow = null;
+        refresh();
+        this.dirty();
+      }
+    });
+    refresh();
   }
 
   collectionFields() {
@@ -683,10 +835,8 @@ class VisualDataEditor {
 
   async saveColumns(event) {
     event.preventDefault();
-    const columns = [...event.currentTarget.querySelectorAll('.data-check-card')]
-      .filter(card => card.querySelector('input[name="column"]').checked)
-      .sort((left, right) => Number(left.querySelector('.column-order').value || 999) - Number(right.querySelector('.column-order').value || 999))
-      .map(card => card.querySelector('input[name="column"]').value);
+    const columns = [...event.currentTarget.querySelectorAll('#selected-collection-columns .collection-column-row.selected')]
+      .map(row => row.querySelector('input[name="column"]').value);
     this.postCollection('columns', { columns: JSON.stringify(columns) });
   }
 

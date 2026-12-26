@@ -107,6 +107,45 @@ describe('Visual data editor state', () => {
     expect(markup).toMatch(/name="uniqueId"[^>]*required/);
   });
 
+  test('adds, filters, reorders, removes, and saves collection table columns', () => {
+    document.body.innerHTML = '<div id="data-editor-canvas"></div>';
+    const editor = new VisualDataEditor({});
+    editor.selectedItem = {
+      activeTableColumns: ['name', 'summary'],
+      tableColumns: [
+        { name: 'name', label: 'Name' },
+        { name: 'summary', label: 'Text Summary' },
+        { name: 'category', label: 'Category', custom: true },
+        { name: 'description', label: 'Description' }
+      ]
+    };
+    editor.postCollection = jest.fn();
+    document.getElementById('data-editor-canvas').innerHTML = editor.collectionColumns();
+    editor.bindCollectionColumns();
+
+    const search = document.getElementById('collection-column-search');
+    search.value = 'custom';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(document.querySelector('[data-column-name="category"]').hidden).toBe(false);
+    expect(document.querySelector('[data-column-name="description"]').hidden).toBe(true);
+    search.value = '';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+
+    document.querySelector('[data-column-name="category"] [data-column-action="add"]').click();
+    const selectedCategory = document.querySelector('#selected-collection-columns [data-column-name="category"]');
+    selectedCategory.querySelector('[data-column-action="up"]').click();
+    selectedCategory.querySelector('[data-column-action="remove"]').click();
+    document.querySelector('[data-column-name="description"] [data-column-action="add"]').click();
+    document.querySelector('#selected-collection-columns [data-column-name="summary"] [data-column-action="up"]').click();
+
+    document.querySelector('#collection-columns-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+
+    expect(editor.postCollection).toHaveBeenCalledWith('columns', {
+      columns: JSON.stringify(['summary', 'name', 'description'])
+    });
+    expect(editor.isDirty).toBe(true);
+  });
+
   test('provides an icon browser and color choosers when editing a category', () => {
     document.body.innerHTML = `
       <div id="data-editor-canvas">
