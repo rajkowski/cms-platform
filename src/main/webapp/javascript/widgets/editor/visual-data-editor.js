@@ -253,12 +253,17 @@ class VisualDataEditor {
     empty.style.display = this.collections.length ? 'none' : 'block';
     list.innerHTML = this.collections.map(item => `
       <li class="data-list-item" data-id="${item.id}">
+        <span class="collection-color-swatch" title="Header background color" aria-label="Header background color: ${this.escapeAttribute(item.headerBgColor || 'Default')}"></span>
         <div class="data-list-item-icon"><i class="fa fa-folder"></i></div>
         <div class="data-list-item-content">
           <div class="data-list-item-title">${this.escape(item.name)}</div>
           <div class="data-list-item-meta">${this.number(item.itemCount)} items</div>
         </div>
       </li>`).join('');
+    list.querySelectorAll('[data-id]').forEach(row => {
+      const collection = this.collections.find(item => item.id === Number(row.dataset.id));
+      row.querySelector('.collection-color-swatch').style.backgroundColor = collection?.headerBgColor || 'transparent';
+    });
     list.querySelectorAll('[data-id]').forEach(row => row.addEventListener('click', () => {
       const collection = this.collections.find(item => item.id === Number(row.dataset.id));
       if (collection) {
@@ -401,6 +406,7 @@ class VisualDataEditor {
       document.getElementById('collection-permissions-form')?.addEventListener('submit', event => this.submitCollection(event, 'permissions'));
     } else if (this.activeTab === 'theme') {
       document.getElementById('collection-theme-form')?.addEventListener('submit', event => this.submitCollection(event, 'theme'));
+      this.bindCollectionThemePreview();
     } else if (this.activeTab === 'tabs') {
       this.bindCollectionTabs();
     } else if (this.activeTab === 'categories') {
@@ -457,6 +463,7 @@ class VisualDataEditor {
     return `<form id="collection-settings-form" class="data-panel-body data-editor-form">
       <section class="data-editor-card"><h4>Details</h4>
         ${this.input('Name', 'name', item.name, true)}
+        ${this.input('Unique ID', 'uniqueId', item.uniqueId, true)}
         ${this.input('Icon', 'icon', item.icon)}
         ${this.input('Listings Link', 'listingsLink', item.listingsLink)}
         ${this.input('Default Item Link Text', 'itemUrlText', item.itemUrlText)}
@@ -498,7 +505,32 @@ class VisualDataEditor {
       ['menuBorderColor', 'Menu Border'], ['menuActiveBgColor', 'Active Background'], ['menuActiveTextColor', 'Active Text'], ['menuActiveBorderColor', 'Active Border'],
       ['menuHoverBgColor', 'Hover Background'], ['menuHoverTextColor', 'Hover Text'], ['menuHoverBorderColor', 'Hover Border']
     ];
+    const tabs = (this.selectedItem.tabs || []).filter(tab => tab.enabled !== false).sort((left, right) => Number(left.order || 0) - Number(right.order || 0));
+    const previewTabs = tabs.length ? tabs.slice(0, 4) : [{ name: 'Overview' }, { name: 'Details' }, { name: 'Related' }];
     return `<form id="collection-theme-form" class="data-panel-body data-editor-form"><section class="data-editor-card"><h4>Collection Theme</h4>
+      <div class="collection-theme-preview" aria-label="Live collection header preview">
+        <div class="collection-theme-preview-heading">
+          <span>Header Preview</span>
+          <small>Hover the navigation to preview hover colors</small>
+        </div>
+        <div class="collection-theme-preview-header item-menu menu-bar">
+          <div class="collection-theme-preview-main">
+            <div class="collection-theme-preview-logo"><i class="fa fa-folder"></i></div>
+            <div class="collection-theme-preview-title">
+              <strong>Example Item</strong>
+              ${this.selectedItem.showListingsLink !== false ? `<a href="#">${this.escape(this.selectedItem.name || 'Collection')}</a>` : ''}
+            </div>
+            <nav aria-label="Preview collection navigation">
+              <ul>${previewTabs.map((tab, index) => `<li class="${index === 0 ? 'is-selected' : ''}"><a href="#">${this.escape(tab.name || `Tab ${index + 1}`)}</a></li>`).join('')}</ul>
+            </nav>
+          </div>
+          <div class="collection-theme-preview-tools">
+            ${this.selectedItem.allowsGuests === false ? '<span class="collection-theme-preview-private">PRIVATE</span>' : ''}
+            ${this.selectedItem.showSearch ? '<div class="collection-theme-preview-search"><input type="search" placeholder="Search" tabindex="-1"><button type="button">Search</button></div>' : ''}
+            <button type="button" class="collection-theme-preview-admin" aria-label="Collection settings"><i class="fa fa-cog"></i></button>
+          </div>
+        </div>
+      </div>
       <div class="data-color-grid">${fields.map(([name, label]) => `<label>${label}<span class="data-color-field"><input type="color" value="${this.color(this.selectedItem[name])}" data-color-target="${name}"><input name="${name}" type="text" value="${this.escape(this.selectedItem[name] || '')}" placeholder="#000000"></span></label>`).join('')}</div>
       </section><div class="data-form-actions"><button class="button success radius" type="submit">Save Theme</button></div></form>`;
   }
@@ -525,8 +557,14 @@ class VisualDataEditor {
   }
 
   categoryCard(category = {}) {
+    const icon = category.icon
+      ? `<span class="category-card-icon" title="Category icon"><i class="fa ${this.escapeAttribute(category.icon)}"></i></span>`
+      : '';
+    const swatch = category.headerBgColor && /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(category.headerBgColor)
+      ? `<span class="category-card-color" style="background-color:${category.headerBgColor}" title="Header background ${this.escapeAttribute(category.headerBgColor)}" aria-label="Header background ${this.escapeAttribute(category.headerBgColor)}"></span>`
+      : '';
     return `<div class="data-editor-row category-card" data-category-id="${category.id || -1}">
-      <div><strong>${this.escape(category.name || 'New category')}</strong><small>${this.escape(category.description || '')}</small></div>
+      <div class="category-card-summary">${swatch}${icon}<div><strong>${this.escape(category.name || 'New category')}</strong><small>${this.escape(category.description || '')}</small></div></div>
       <button class="button tiny secondary edit-category" type="button">Edit</button><button class="button tiny alert delete-category" type="button">Delete</button>
     </div>`;
   }
@@ -586,9 +624,18 @@ class VisualDataEditor {
     const showForm = category => {
       document.getElementById('category-form-host').innerHTML = `<form id="category-form" class="data-editor-card data-editor-form"><h4>${category.id ? 'Edit Category' : 'Add Category'}</h4>
         ${this.input('Name', 'name', category.name, true)}${this.input('Unique ID', 'uniqueId', category.uniqueId)}${this.textarea('Description', 'categoryDescription', category.description)}
-        ${this.input('Icon', 'icon', category.icon)}${this.input('Header Background', 'headerBgColor', category.headerBgColor)}${this.input('Header Text', 'headerTextColor', category.headerTextColor)}
+        ${this.iconInput('Icon', 'icon', category.icon)}${this.colorInput('Header Background', 'headerBgColor', category.headerBgColor)}${this.colorInput('Header Text', 'headerTextColor', category.headerTextColor)}
         ${this.input('Default Item Link Text', 'itemUrlText', category.itemUrlText)}<div class="data-form-actions"><button class="button success radius" type="submit">Save Category</button></div></form>`;
       this.bindDirty();
+      document.querySelectorAll('#category-form [data-browse-icon]').forEach(button => button.addEventListener('click', () => {
+        const field = button.closest('label');
+        const input = field.querySelector('input[name="icon"]');
+        window.iconPickerModal?.show(icon => {
+          input.value = icon;
+          field.querySelector('.data-icon-preview').innerHTML = icon ? `<i class="fa ${this.escapeAttribute(icon)}"></i>` : '';
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        }, input.value);
+      }));
       document.getElementById('category-form').addEventListener('submit', event => {
         event.preventDefault();
         const data = this.formObject(event.currentTarget);
@@ -1821,6 +1868,47 @@ class VisualDataEditor {
     }));
   }
 
+  bindCollectionThemePreview() {
+    const form = document.getElementById('collection-theme-form');
+    if (!form) {
+      return;
+    }
+    const update = () => this.updateCollectionThemePreview(form);
+    form.querySelectorAll('[name], [data-color-target]').forEach(input => {
+      input.addEventListener('input', update);
+      input.addEventListener('change', update);
+    });
+    update();
+  }
+
+  updateCollectionThemePreview(form) {
+    const preview = form.querySelector('.collection-theme-preview-header');
+    if (!preview) {
+      return;
+    }
+    const properties = {
+      headerBgColor: '--collection-preview-header-bg',
+      headerTextColor: '--collection-preview-header-text',
+      menuBgColor: '--collection-preview-menu-bg',
+      menuTextColor: '--collection-preview-menu-text',
+      menuBorderColor: '--collection-preview-menu-border',
+      menuActiveBgColor: '--collection-preview-active-bg',
+      menuActiveTextColor: '--collection-preview-active-text',
+      menuActiveBorderColor: '--collection-preview-active-border',
+      menuHoverBgColor: '--collection-preview-hover-bg',
+      menuHoverTextColor: '--collection-preview-hover-text',
+      menuHoverBorderColor: '--collection-preview-hover-border'
+    };
+    Object.entries(properties).forEach(([name, property]) => {
+      const value = form.elements.namedItem(name)?.value?.trim();
+      if (value) {
+        preview.style.setProperty(property, value);
+      } else {
+        preview.style.removeProperty(property);
+      }
+    });
+  }
+
   async postAndReload(path, form, message) {
     const result = await this.post(path, form);
     this.isDirty = false;
@@ -1942,6 +2030,23 @@ class VisualDataEditor {
 
   input(label, name, value = '', required = false, type = 'text') {
     return `<label>${label}${required ? ' <span class="required">*</span>' : ''}<input type="${type}" name="${name}" value="${this.escape(value || '')}" ${required ? 'required' : ''}></label>`;
+  }
+
+  iconInput(label, name, value = '') {
+    const icon = value || '';
+    return `<label>${label}<span class="data-icon-field">
+      <span class="data-icon-preview">${icon ? `<i class="fa ${this.escapeAttribute(icon)}"></i>` : ''}</span>
+      <input type="text" name="${name}" value="${this.escapeAttribute(icon)}">
+      <button type="button" class="button tiny secondary radius" data-browse-icon title="Browse ${label.toLowerCase()}"><i class="fa fa-icons"></i> Browse</button>
+    </span></label>`;
+  }
+
+  colorInput(label, name, value = '') {
+    const color = value || '';
+    return `<label>${label}<span class="data-color-field">
+      <input type="color" value="${this.color(color)}" data-color-target="${name}" aria-label="${this.escapeAttribute(label)}">
+      <input name="${name}" type="text" value="${this.escapeAttribute(color)}" placeholder="#000000">
+    </span></label>`;
   }
 
   textarea(label, name, value = '', rows = 4) {

@@ -40,6 +40,7 @@ class DataCollectionsAjaxTest {
     when(context.hasRole("admin")).thenReturn(true);
 
     Collection first = collection(7L, "First", 99L);
+    first.setHeaderBgColor("#123456");
     Collection second = collection(9L, "Second", 2L);
 
     try (var collections = mockStatic(CollectionRepository.class);
@@ -53,7 +54,7 @@ class DataCollectionsAjaxTest {
 
     ArgumentCaptor<String> json = ArgumentCaptor.forClass(String.class);
     verify(context).setJson(json.capture());
-    assertTrue(json.getValue().contains("\"name\":\"First\",\"uniqueId\":\"first\",\"description\":\"\",\"itemCount\":3"));
+    assertTrue(json.getValue().contains("\"name\":\"First\",\"uniqueId\":\"first\",\"description\":\"\",\"itemCount\":3,\"headerBgColor\":\"#123456\""));
     assertTrue(json.getValue().contains("\"name\":\"Second\",\"uniqueId\":\"second\",\"description\":\"\",\"itemCount\":8"));
   }
 

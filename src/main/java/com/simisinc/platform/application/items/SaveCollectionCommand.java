@@ -32,6 +32,7 @@ import org.apache.commons.logging.LogFactory;
 public class SaveCollectionCommand {
 
   private static final String allowedChars = "abcdefghijklmnopqrstuvwyxz";
+  private static final String allowedFinalChars = "abcdefghijklmnopqrstuvwxyz0123456789-";
   private static Log LOG = LogFactory.getLog(SaveCollectionCommand.class);
 
   public static Collection saveCollection(Collection collectionBean) throws DataException {
@@ -54,6 +55,23 @@ public class SaveCollectionCommand {
         errorMessages.append(", ");
       }
       errorMessages.append("A unique name is required");
+    }
+
+    if (StringUtils.isNotBlank(collectionBean.getUniqueId())) {
+      if (!StringUtils.containsOnly(collectionBean.getUniqueId(), allowedFinalChars)) {
+        if (errorMessages.length() > 0) {
+          errorMessages.append(", ");
+        }
+        errorMessages.append("The unique ID contains invalid characters");
+      } else {
+        Collection collectionWithUniqueId = CollectionRepository.findByUniqueId(collectionBean.getUniqueId());
+        if (collectionWithUniqueId != null && collectionWithUniqueId.getId() != collectionBean.getId()) {
+          if (errorMessages.length() > 0) {
+            errorMessages.append(", ");
+          }
+          errorMessages.append("A unique ID is required");
+        }
+      }
     }
 
     if (errorMessages.length() > 0) {
@@ -91,10 +109,14 @@ public class SaveCollectionCommand {
 
     // Use an existing uniqueId
     if (previousItem.getUniqueId() != null) {
-      // See if the name changed
-      if (previousItem.getName().equals(item.getName())) {
+      if (previousItem.getUniqueId().equals(item.getUniqueId()) ||
+          (StringUtils.isBlank(item.getUniqueId()) && previousItem.getName().equals(item.getName()))) {
         return previousItem.getUniqueId();
       }
+    }
+
+    if (StringUtils.isNotBlank(item.getUniqueId()) && CollectionRepository.findByUniqueId(item.getUniqueId()) == null) {
+      return item.getUniqueId();
     }
 
     // Create a new one

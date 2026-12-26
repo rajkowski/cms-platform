@@ -297,6 +297,7 @@
 <!-- JavaScript for Data Editor -->
 <g:compress>
   <script src="${ctx}/javascript/apps-menu-controller.js"></script>
+  <script src="${ctx}/javascript/icon-picker-modal.js"></script>
 </g:compress>
 <g:compress>
   <script src="${ctx}/javascript/widgets/editor/visual-data-editor.js"></script>

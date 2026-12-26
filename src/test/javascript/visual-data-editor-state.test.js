@@ -68,6 +68,85 @@ describe('Visual data editor state', () => {
     expect(window.location.search).toContain('tab=mapping');
   });
 
+  test('shows collection header swatches and previews theme changes live', () => {
+    document.body.innerHTML = `
+      <ul id="collections-list"></ul>
+      <div id="collections-empty"></div>
+      <span id="collections-count"></span>
+      <input id="collections-search">
+      <div id="data-native-content"></div>`;
+    const editor = new VisualDataEditor({});
+    editor.collections = [{ id: 7, name: 'Products', itemCount: 3, headerBgColor: '#123456' }];
+    editor.selectedItem = {
+      name: 'Products',
+      allowsGuests: true,
+      showListingsLink: true,
+      showSearch: true,
+      tabs: [{ name: 'Overview', enabled: true }]
+    };
+
+    editor.renderCollections();
+    document.getElementById('data-native-content').innerHTML = editor.collectionTheme();
+    editor.bindCollectionThemePreview();
+    const headerBackground = document.querySelector('[name="headerBgColor"]');
+    headerBackground.value = '#abcdef';
+    headerBackground.dispatchEvent(new Event('input', { bubbles: true }));
+
+    expect(document.querySelector('.collection-color-swatch').style.backgroundColor).toBe('rgb(18, 52, 86)');
+    expect(document.querySelector('.collection-theme-preview-header').style.getPropertyValue('--collection-preview-header-bg')).toBe('#abcdef');
+  });
+
+  test('shows the collection unique id as an editable settings field', () => {
+    const editor = new VisualDataEditor({});
+    editor.selectedItem = { name: 'Products', uniqueId: 'featured-products' };
+
+    const markup = editor.collectionSettings();
+
+    expect(markup).toContain('name="uniqueId"');
+    expect(markup).toContain('value="featured-products"');
+    expect(markup).toMatch(/name="uniqueId"[^>]*required/);
+  });
+
+  test('provides an icon browser and color choosers when editing a category', () => {
+    document.body.innerHTML = `
+      <div id="data-editor-canvas">
+        <button id="new-category-btn" type="button">Add Category</button>
+        <div id="category-form-host"></div>
+      </div>`;
+    const editor = new VisualDataEditor({});
+    window.iconPickerModal = {
+      show: jest.fn((callback, currentIcon) => {
+        expect(currentIcon).toBe('');
+        callback('fa-tags');
+      })
+    };
+
+    editor.bindCategories();
+    document.getElementById('new-category-btn').click();
+    document.querySelector('[data-browse-icon]').click();
+
+    expect(window.iconPickerModal.show).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('[name="icon"]').value).toBe('fa-tags');
+    expect(document.querySelector('.data-icon-preview').innerHTML).toContain('fa-tags');
+    expect(document.querySelector('[data-color-target="headerBgColor"]')).not.toBeNull();
+    expect(document.querySelector('[data-color-target="headerTextColor"]')).not.toBeNull();
+  });
+
+  test('shows a configured icon and color swatch in category rows', () => {
+    const editor = new VisualDataEditor({});
+
+    document.body.innerHTML = editor.categoryCard({
+      id: 9,
+      name: 'Featured',
+      icon: 'fa-star',
+      headerBgColor: '#123456'
+    });
+
+    expect(document.querySelector('.category-card-icon i').classList.contains('fa-star')).toBe(true);
+    expect(document.querySelector('.category-card-color').style.backgroundColor).toBe('rgb(18, 52, 86)');
+    expect(editor.categoryCard({ id: 10, name: 'Plain' })).not.toContain('category-card-color');
+  });
+
   test('preserves the active tab while saving and reselecting', async () => {
     const editor = new VisualDataEditor({ tab: 'theme' });
     editor.selectedType = 'collection';
