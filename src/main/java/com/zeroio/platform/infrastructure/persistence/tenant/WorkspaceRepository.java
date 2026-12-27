@@ -91,7 +91,7 @@ public class WorkspaceRepository {
   public static List<Workspace> findAll(WorkspaceSpecification specification) {
     return WorkspaceContextManager.withoutWorkspace(
         () -> query(specification)
-            .ORDER_BY("w.workspace_id")
+            .ORDER_BY("w.name")
             .returnDataResult(WorkspaceRepository::buildRecord).getRecords());
   }
 

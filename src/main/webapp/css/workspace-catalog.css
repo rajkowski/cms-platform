@@ -14,6 +14,14 @@
   margin-bottom: 1rem;
 }
 
+.workspace-catalog-request .workspace-catalog-title {
+  text-align: left;
+}
+
+.workspace-catalog-request .workspace-catalog-title h3 {
+  font-size: 1.15rem;
+}
+
 .workspace-catalog-heading h2 {
   margin: 0;
 }
@@ -56,6 +64,10 @@
 .workspace-catalog-list {
   display: grid;
   gap: 0.85rem;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+}
+
+.workspace-catalog-request-list {
   grid-template-columns: repeat(auto-fit, minmax(17.25rem, 1fr));
 }
 
@@ -167,7 +179,6 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  overflow: hidden;
   transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
 
@@ -179,16 +190,26 @@
 }
 
 .workspace-catalog-card-main {
+  align-items: center;
   display: flex;
   flex-direction: column;
   flex: 1;
+  min-width: 0;
+  padding: 1.25rem 0.75rem 1rem;
+}
+
+.workspace-catalog-request .workspace-catalog-card-main {
+  align-items: stretch;
   padding: 1rem;
 }
 
 .workspace-catalog-identity {
-  align-items: flex-start;
+  align-items: center;
   display: flex;
+  flex-direction: column;
   gap: 0.7rem;
+  min-width: 0;
+  width: 100%;
 }
 
 .workspace-catalog-monogram {
@@ -198,31 +219,40 @@
   border-radius: 0.6rem;
   color: #155d93;
   display: flex;
-  flex: 0 0 2.5rem;
-  font-size: 1.15rem;
+  flex: 0 0 4.75rem;
+  font-size: 1.8rem;
   font-weight: 700;
-  height: 2.5rem;
+  height: 4.75rem;
   justify-content: center;
   text-transform: uppercase;
-  width: 2.5rem;
+  width: 4.75rem;
+}
+
+.workspace-catalog-launch-link:focus-visible {
+  outline: 2px solid #1779ba;
+  outline-offset: 3px;
 }
 
 .workspace-catalog-title {
   flex: 1;
   min-width: 0;
+  text-align: center;
+  width: 100%;
 }
 
 .workspace-catalog-title-row {
-  align-items: baseline;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
+  align-items: center;
+  display: grid;
+  grid-template-columns: minmax(1.75rem, 1fr) auto minmax(1.75rem, 1fr);
+  min-width: 0;
 }
 
 .workspace-catalog-title h3 {
-  font-size: 1.15rem;
+  font-size: 1rem;
+  grid-column: 2;
   line-height: 1.25;
-  margin: 0.1rem 0 0.25rem;
+  margin: 0;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
@@ -233,6 +263,70 @@
 .workspace-catalog-title-link:hover {
   color: #1779ba;
   text-decoration: underline;
+}
+
+.workspace-catalog-card-menu {
+  grid-column: 3;
+  justify-self: start;
+  position: relative;
+}
+
+.workspace-catalog-card-menu summary {
+  align-items: center;
+  border-radius: 0.25rem;
+  color: #647180;
+  cursor: pointer;
+  display: flex;
+  height: 1.75rem;
+  justify-content: center;
+  list-style: none;
+  width: 1.75rem;
+}
+
+.workspace-catalog-card-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.workspace-catalog-card-menu summary:hover,
+.workspace-catalog-card-menu[open] summary {
+  background: #e8f2fb;
+  color: #1779ba;
+}
+
+.workspace-catalog-card-menu summary:focus-visible {
+  outline: 2px solid #1779ba;
+  outline-offset: 1px;
+}
+
+.workspace-catalog-card-menu-items {
+  background: #fff;
+  border: 1px solid #dce2e8;
+  border-radius: 0.4rem;
+  box-shadow: 0 0.5rem 1.5rem rgba(31, 45, 61, 0.16);
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100vw - 1rem);
+  min-width: min(12rem, calc(100vw - 1rem));
+  padding: 0.3rem;
+  position: fixed;
+  z-index: 20;
+}
+
+.workspace-catalog-card-menu-items a {
+  align-items: center;
+  border-radius: 0.25rem;
+  color: inherit;
+  display: flex;
+  font-size: 0.82rem;
+  gap: 0.5rem;
+  padding: 0.55rem 0.65rem;
+  white-space: nowrap;
+}
+
+.workspace-catalog-card-menu-items a:hover,
+.workspace-catalog-card-menu-items a:focus {
+  background: #e8f2fb;
+  color: #155d93;
 }
 
 .workspace-catalog-edit {
@@ -263,6 +357,28 @@
   text-overflow: ellipsis;
   vertical-align: bottom;
   white-space: nowrap;
+}
+
+.workspace-catalog-list:not(.workspace-catalog-list-view) .workspace-catalog-card:not(.workspace-catalog-request) .workspace-catalog-eyebrow,
+.workspace-catalog-list:not(.workspace-catalog-list-view) .workspace-catalog-card:not(.workspace-catalog-request) .workspace-catalog-domain,
+.workspace-catalog-list:not(.workspace-catalog-list-view) .workspace-catalog-card:not(.workspace-catalog-request) .workspace-catalog-description,
+.workspace-catalog-list:not(.workspace-catalog-list-view) .workspace-catalog-card:not(.workspace-catalog-request) .workspace-catalog-meta,
+.workspace-catalog-list-actions {
+  display: none;
+}
+
+.workspace-catalog-list:not(.workspace-catalog-list-view) .workspace-catalog-card:not(.workspace-catalog-request) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.workspace-catalog-list:not(.workspace-catalog-list-view) .workspace-catalog-card:not(.workspace-catalog-request):hover,
+.workspace-catalog-list:not(.workspace-catalog-list-view) .workspace-catalog-card:not(.workspace-catalog-request):focus-within {
+  background: rgba(255, 255, 255, 0.65);
+  border-color: #dce2e8;
+  box-shadow: none;
+  transform: none;
 }
 
 .workspace-catalog-description {
@@ -350,27 +466,87 @@
 }
 
 .workspace-catalog-list-view .workspace-catalog-card-main {
+  align-items: center;
   display: grid;
   gap: 0.6rem 1rem;
-  grid-template-columns: minmax(14rem, 1.25fr) minmax(10rem, 1fr) 19rem;
-  align-items: center;
+  grid-template-columns: minmax(14rem, 1.25fr) minmax(10rem, 1fr) minmax(16rem, 1fr) auto;
   padding: 0.65rem 0.85rem;
 }
 
 .workspace-catalog-list-view .workspace-catalog-identity {
+  align-items: flex-start;
+  flex-direction: row;
   grid-column: 1;
+  width: auto;
+}
+
+.workspace-catalog-list-view .workspace-catalog-monogram {
+  flex-basis: 2.5rem;
+  font-size: 1.15rem;
+  height: 2.5rem;
+  width: 2.5rem;
+}
+
+.workspace-catalog-list-view .workspace-catalog-title {
+  text-align: left;
+}
+
+.workspace-catalog-list-view .workspace-catalog-title-row {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.workspace-catalog-list-view .workspace-catalog-title h3 {
+  font-size: 1.15rem;
+}
+
+.workspace-catalog-list-view .workspace-catalog-card-menu {
+  display: none;
 }
 
 .workspace-catalog-list-view .workspace-catalog-description {
+  display: -webkit-box;
   grid-column: 2;
   margin: 0;
 }
 
 .workspace-catalog-list-view .workspace-catalog-meta {
   border-top: 0;
+  display: grid;
   grid-column: 3;
   margin-top: 0;
   padding-top: 0;
+}
+
+.workspace-catalog-list-view .workspace-catalog-eyebrow,
+.workspace-catalog-list-view .workspace-catalog-domain {
+  display: inline-block;
+}
+
+.workspace-catalog-list-view .workspace-catalog-list-actions {
+  align-items: flex-end;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  grid-column: 4;
+  justify-content: center;
+  min-width: 7.5rem;
+}
+
+.workspace-catalog-list-action {
+  color: #1779ba;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.workspace-catalog-list-action i {
+  margin-right: 0.25rem;
+}
+
+.workspace-catalog-list-action:hover {
+  text-decoration: underline;
 }
 
 .workspace-catalog-list-view .workspace-catalog-request .workspace-catalog-card-main {
@@ -1115,7 +1291,7 @@
 
   .workspace-catalog-list-view .workspace-catalog-card-main {
     gap: 0.35rem 1rem;
-    grid-template-columns: minmax(0, 1fr) 17rem;
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, 17rem) auto;
   }
 
   .workspace-catalog-list-view .workspace-catalog-identity {
@@ -1130,6 +1306,11 @@
 
   .workspace-catalog-list-view .workspace-catalog-meta {
     grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .workspace-catalog-list-view .workspace-catalog-list-actions {
+    grid-column: 3;
     grid-row: 1 / span 2;
   }
 
@@ -1177,6 +1358,10 @@
   }
 
   .workspace-catalog-list {
+    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  }
+
+  .workspace-catalog-request-list {
     grid-template-columns: 1fr;
   }
 
@@ -1219,7 +1404,8 @@
 
   .workspace-catalog-list-view .workspace-catalog-identity,
   .workspace-catalog-list-view .workspace-catalog-description,
-  .workspace-catalog-list-view .workspace-catalog-meta {
+  .workspace-catalog-list-view .workspace-catalog-meta,
+  .workspace-catalog-list-view .workspace-catalog-list-actions {
     grid-column: auto;
     grid-row: auto;
   }
@@ -1227,6 +1413,15 @@
   .workspace-catalog-list-view .workspace-catalog-meta {
     border-top: 1px solid #edf0f3;
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    padding-top: 0.65rem;
+  }
+
+  .workspace-catalog-list-view .workspace-catalog-list-actions {
+    align-items: flex-start;
+    border-top: 1px solid #edf0f3;
+    flex-direction: row;
+    flex-wrap: wrap;
+    min-width: 0;
     padding-top: 0.65rem;
   }
 
@@ -1367,6 +1562,24 @@ html[data-theme="dark"] .workspace-user-edit-reveal {
   color: var(--workspace-text);
 }
 
+.workspace-catalog-card-menu summary {
+  color: var(--workspace-muted);
+}
+
+.workspace-catalog-card-menu summary:hover,
+.workspace-catalog-card-menu[open] summary,
+.workspace-catalog-card-menu-items a:hover,
+.workspace-catalog-card-menu-items a:focus {
+  background: color-mix(in srgb, var(--workspace-accent) 14%, var(--workspace-surface));
+  color: var(--workspace-accent);
+}
+
+.workspace-catalog-card-menu-items {
+  background: var(--workspace-surface);
+  border-color: var(--workspace-border-strong);
+  color: var(--workspace-text);
+}
+
 .workspace-catalog-view-button:hover,
 .workspace-catalog-view-button.is-active {
   background: var(--theme-primary-background-color, Highlight);
@@ -1387,6 +1600,7 @@ html[data-theme="dark"] .workspace-user-edit-reveal {
 .workspace-catalog-title-link,
 .workspace-catalog-title-link:hover,
 .workspace-catalog-edit,
+.workspace-catalog-list-action,
 .workspace-catalog-meta-link .workspace-catalog-meta-label,
 .workspace-manage-nav a:hover,
 .workspace-manage-nav a.is-active,
@@ -1396,6 +1610,7 @@ html[data-theme="dark"] .workspace-user-edit-reveal {
 }
 
 .workspace-catalog-meta,
+.workspace-catalog-list-view .workspace-catalog-list-actions,
 .workspace-manage-nav,
 .workspace-manage-list-header,
 .workspace-manage-table th,
@@ -1407,6 +1622,16 @@ html[data-theme="dark"] .workspace-user-edit-reveal {
 
 .workspace-catalog-list-view .workspace-catalog-meta {
   border-top-color: var(--workspace-border);
+}
+
+.workspace-catalog-list-view .workspace-catalog-list-actions {
+  border-top-color: var(--workspace-border);
+}
+
+.workspace-catalog-list:not(.workspace-catalog-list-view) .workspace-catalog-card:not(.workspace-catalog-request):hover,
+.workspace-catalog-list:not(.workspace-catalog-list-view) .workspace-catalog-card:not(.workspace-catalog-request):focus-within {
+  background: color-mix(in srgb, var(--workspace-surface) 65%, transparent);
+  border-color: var(--workspace-border);
 }
 
 .workspace-catalog-meta-value,

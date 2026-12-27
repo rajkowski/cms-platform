@@ -124,9 +124,21 @@
             <article class="workspace-catalog-card">
               <div class="workspace-catalog-card-main">
                 <div class="workspace-catalog-identity">
-                  <div class="workspace-catalog-monogram" aria-hidden="true">
-                    <i class="fa fa-building"></i>
-                  </div>
+                  <c:choose>
+                    <c:when test="${workspaceCanLaunch[workspace.id] && !empty workspace.uniqueId}">
+                      <a class="workspace-catalog-monogram workspace-catalog-launch-link"
+                         href="${ctx}/workspace-launch?workspace=${workspace.uniqueId}"
+                         target="_blank" rel="noopener noreferrer"
+                         aria-label="Launch <c:out value='${workspace.name}'/>">
+                        <i class="fa fa-cube" aria-hidden="true"></i>
+                      </a>
+                    </c:when>
+                    <c:otherwise>
+                      <div class="workspace-catalog-monogram" aria-hidden="true">
+                        <i class="fa fa-cube"></i>
+                      </div>
+                    </c:otherwise>
+                  </c:choose>
                   <div class="workspace-catalog-title">
                     <c:if test="${!empty workspace.department}">
                       <span class="workspace-catalog-eyebrow"><c:out value="${workspace.department}"/></span>
@@ -145,10 +157,19 @@
                         </c:choose>
                       </h3>
                       <c:if test="${workspaceCanManage[workspace.id]}">
-                        <a class="workspace-catalog-meta-link"
-                           href="${ctx}/workspaces/manage?workspaceId=${workspace.id}">
-                          <span class="workspace-catalog-meta-label">Edit</span>
-                        </a>
+                        <details class="workspace-catalog-card-menu">
+                          <summary aria-label="Actions for <c:out value='${workspace.name}'/>">
+                            <i class="fa fa-caret-down" aria-hidden="true"></i>
+                          </summary>
+                          <div class="workspace-catalog-card-menu-items">
+                            <a href="${ctx}/workspaces/manage?workspaceId=${workspace.id}">
+                              <i class="fa fa-sliders" aria-hidden="true"></i> Configure Settings
+                            </a>
+                            <a href="${ctx}/workspaces/users?workspaceId=${workspace.id}">
+                              <i class="fa fa-users" aria-hidden="true"></i> Manage Users
+                            </a>
+                          </div>
+                        </details>
                       </c:if>
                     </div>
                     <c:choose>
@@ -175,14 +196,11 @@
                   <div class="workspace-catalog-meta-item">
                     <c:choose>
                       <c:when test="${workspaceCanManage[workspace.id]}">
-                        <a class="workspace-catalog-meta-link"
-                           href="${ctx}/workspaces/users?workspaceId=${workspace.id}">
-                          <span class="workspace-catalog-meta-label">Users</span>
-                          <span class="workspace-catalog-meta-value">
-                            <i class="fa fa-users" aria-hidden="true"></i>
-                            <c:out value="${workspace.userCount}"/>
-                          </span>
-                        </a>
+                        <span class="workspace-catalog-meta-label">Users</span>
+                        <span class="workspace-catalog-meta-value">
+                          <i class="fa fa-users" aria-hidden="true"></i>
+                          <c:out value="${workspace.userCount}"/>
+                        </span>
                       </c:when>
                       <c:otherwise>
                         <span class="workspace-catalog-meta-label">Users</span>
@@ -199,6 +217,18 @@
                     </div>
                   </c:if>
                 </div>
+                <c:if test="${workspaceCanManage[workspace.id]}">
+                  <div class="workspace-catalog-list-actions" aria-label="Actions for <c:out value='${workspace.name}'/>">
+                    <a class="workspace-catalog-list-action"
+                       href="${ctx}/workspaces/manage?workspaceId=${workspace.id}">
+                      <i class="fa fa-pencil" aria-hidden="true"></i> Edit
+                    </a>
+                    <a class="workspace-catalog-list-action"
+                       href="${ctx}/workspaces/users?workspaceId=${workspace.id}">
+                      <i class="fa fa-users" aria-hidden="true"></i> Manage Users
+                    </a>
+                  </div>
+                </c:if>
               </div>
             </article>
           </c:forEach>
@@ -214,6 +244,7 @@
         var storageKey = 'workspaceCatalog.view';
         var catalog = document.querySelector('[data-workspace-catalog]');
         var buttons = document.querySelectorAll('[data-workspace-view]');
+        var cardMenus = document.querySelectorAll('.workspace-catalog-card-menu');
         var view = 'cards';
         try {
           var saved = localStorage.getItem(storageKey);
@@ -225,6 +256,7 @@
         }
         function applyView(nextView) {
           view = nextView === 'list' ? 'list' : 'cards';
+          closeCardMenus();
           if (catalog) {
             catalog.classList.toggle('workspace-catalog-list-view', view === 'list');
           }
@@ -239,6 +271,66 @@
             // The selected view still applies for this page when storage is unavailable.
           }
         }
+        function positionCardMenu(menu) {
+          var summary = menu.querySelector('summary');
+          var panel = menu.querySelector('.workspace-catalog-card-menu-items');
+          if (!summary || !panel) {
+            return;
+          }
+          panel.style.left = '0';
+          panel.style.top = '0';
+          var summaryRect = summary.getBoundingClientRect();
+          var panelRect = panel.getBoundingClientRect();
+          var gutter = 8;
+          var left = summaryRect.right - panelRect.width;
+          left = Math.max(gutter, Math.min(left, window.innerWidth - panelRect.width - gutter));
+          var top = summaryRect.bottom + 4;
+          if (top + panelRect.height > window.innerHeight - gutter) {
+            top = summaryRect.top - panelRect.height - 4;
+          }
+          top = Math.max(gutter, top);
+          panel.style.left = left + 'px';
+          panel.style.top = top + 'px';
+        }
+        function closeCardMenus(exceptMenu) {
+          cardMenus.forEach(function (menu) {
+            if (menu !== exceptMenu) {
+              menu.removeAttribute('open');
+            }
+          });
+        }
+        cardMenus.forEach(function (menu) {
+          menu.addEventListener('toggle', function () {
+            if (!menu.open) {
+              return;
+            }
+            closeCardMenus(menu);
+            positionCardMenu(menu);
+          });
+        });
+        document.addEventListener('click', function (event) {
+          var selectedMenu = event.target.closest('.workspace-catalog-card-menu');
+          if (!selectedMenu) {
+            closeCardMenus();
+          }
+        });
+        document.addEventListener('keydown', function (event) {
+          if (event.key === 'Escape') {
+            closeCardMenus();
+          }
+        });
+        window.addEventListener('resize', function () {
+          var openMenu = document.querySelector('.workspace-catalog-card-menu[open]');
+          if (openMenu) {
+            positionCardMenu(openMenu);
+          }
+        });
+        window.addEventListener('scroll', function () {
+          var openMenu = document.querySelector('.workspace-catalog-card-menu[open]');
+          if (openMenu) {
+            positionCardMenu(openMenu);
+          }
+        }, true);
         buttons.forEach(function (button) {
           button.addEventListener('click', function () {
             applyView(button.getAttribute('data-workspace-view'));

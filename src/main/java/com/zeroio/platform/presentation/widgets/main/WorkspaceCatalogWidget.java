@@ -176,17 +176,24 @@ public class WorkspaceCatalogWidget extends GenericWidget {
     if (!FILTER_REQUESTED.equals(filter) && !FILTER_ALL.equals(filter)) {
       filter = FILTER_MINE;
     }
+    // Get the search query parameter from the request
     String query = StringUtils.trimToEmpty(context.getParameter("q"));
     boolean administrator = context.hasRole("admin");
+    
+    // Determine query specification
     WorkspaceSpecification accessibleSpecification = new WorkspaceSpecification();
     accessibleSpecification.setActiveOnly(true);
     accessibleSpecification.setMainTenantUserId(context.getUserId());
+    
+    // Find all workspaces accessible to the current user
     List<Workspace> accessibleWorkspaces = WorkspaceRepository.findAll(accessibleSpecification);
     WorkspaceSpecification allSpecification = new WorkspaceSpecification();
     allSpecification.setActiveOnly(true);
     if (!administrator) {
       allSpecification.setShowInCatalog(true);
     }
+
+    // Find all workspaces in the catalog
     List<Workspace> allWorkspaces = WorkspaceRepository.findAll(allSpecification);
     List<WorkspaceProvisioningRequest> requests = administrator
         ? WorkspaceProvisioningRequestRepository.findAll()
@@ -206,6 +213,7 @@ public class WorkspaceCatalogWidget extends GenericWidget {
       return;
     }
 
+    // Determine which workspaces to display based on the filter
     List<Workspace> workspaces = FILTER_ALL.equals(filter)
         ? allWorkspaces
         : accessibleWorkspaces;
