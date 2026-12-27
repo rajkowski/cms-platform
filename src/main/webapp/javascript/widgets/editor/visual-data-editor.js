@@ -1477,16 +1477,16 @@ class VisualDataEditor {
         <div class="dataset-connection-grid">
           <label>Target collection<select name="collectionUniqueId">${this.datasetCollectionOptions(item.collectionUniqueId)}</select></label>
           <label>Category<select name="categoryId" id="dataset-category-select"><option value="">No specific category</option></select></label>
-          <label>Merge by column<select name="uniqueColumnName"><option value="">Do not merge by a column</option>${this.datasetColumns().map(value => `<option value="${this.escape(value)}" ${value === item.uniqueColumnName ? 'selected' : ''}>${this.escape(value)}</option>`).join('')}</select></label>
+          <label>Merge by column<select name="uniqueColumnName"><option value="">Do not merge by a column</option>${this.datasetColumns().map((value, index) => `<option value="${this.escapeAttribute(value)}" data-column-index="${index}" ${value === item.uniqueColumnName ? 'selected' : ''}>${this.escape(value)}</option>`).join('')}</select></label>
         </div>
         <p id="dataset-collection-description" class="dataset-collection-description"></p>
       </section>
       <section class="data-editor-card"><div class="data-card-heading"><div><h4>Map dataset columns</h4><p class="help-text">Connect each source column to the collection field that should receive it.</p></div><button id="auto-map-dataset-columns" class="button tiny secondary radius" type="button"><i class="fa fa-magic"></i> Auto-map matches</button></div>
         <div class="dataset-mapping-summary" id="dataset-mapping-summary"></div>
         <div class="mapping-table dataset-mapping-table">
-          <div class="mapping-header"><strong>Source column</strong><strong>Collection field</strong><strong>Transform & options</strong></div>
-          ${this.datasetColumns().map((column, index) => `<div class="mapping-row" data-index="${index}">
-            <div class="mapping-source"><strong title="${this.escape(column)}">${this.escape(column)}</strong><small data-sample-index="${index}">${this.escape(this.datasetSampleValue(index) || 'No sample value')}</small></div>
+          <div class="mapping-header"><strong>Column name</strong><strong>Collection field</strong><strong>Transform & options</strong></div>
+          ${this.datasetColumns().map((column, index) => `<div class="mapping-row" data-index="${index}" data-source-column="${this.escapeAttribute(this.selectedItem.columnNames?.[index] || column)}">
+            <div class="mapping-source"><label class="mapping-title-label"><span class="show-for-sr">Column name</span><input class="mapping-title" type="text" value="${this.escapeAttribute(column)}" maxlength="250" required aria-label="Rename ${this.escapeAttribute(column)}"></label><small>Source: ${this.escape(this.selectedItem.columnNames?.[index] || column)}</small><small data-sample-index="${index}">${this.escape(this.datasetSampleValue(index) || 'No sample value')}</small></div>
             <div class="mapping-target-wrap"><select class="mapping-target" aria-label="Map ${this.escape(column)}">${this.datasetMappingOptions(mappings[index] || '', column)}</select>
               <label class="mapping-type-control" ${mappings[index] === 'custom' ? '' : 'hidden'}><span>Use as</span><select class="mapping-type" aria-label="Type for ${this.escape(column)}" ${mappings[index] === 'custom' ? '' : 'disabled'}>${this.datasetMappingTypeOptions(types[index] || this.datasetSampleType(index))}</select></label>
             </div>
@@ -1572,7 +1572,7 @@ class VisualDataEditor {
     const displaySourceName = this.escape(String(sourceName || 'source name').trim() || 'source name');
     const fields = [
       ['', ''],
-      ['custom', `&lt;${displaySourceName}&gt;`],
+      ['custom', `Custom field (${displaySourceName})`],
       ['name', 'Name (required)'], ['category', 'Category'], ['summary', 'HTML summary'],
       ['textSummary', 'Text summary'], ['description', 'HTML description'], ['textDescription', 'Text description'],
       ['keywords', 'Keywords'], ['tags', 'Tags'], ['geopoint', 'Geo point'], ['latitude', 'Latitude'],
@@ -1834,6 +1834,31 @@ class VisualDataEditor {
       input.addEventListener('change', () => this.updateDatasetMappingReadiness());
       input.addEventListener('input', () => this.updateDatasetMappingReadiness());
     });
+    document.querySelectorAll('.mapping-title').forEach(input => {
+      input.addEventListener('input', () => {
+        const row = input.closest('.mapping-row');
+        const index = Number(row.dataset.index);
+        const title = input.value.trim();
+        if (!Array.isArray(this.selectedItem.fieldTitles)) {
+          this.selectedItem.fieldTitles = [];
+        }
+        this.selectedItem.fieldTitles[index] = title;
+        const customOption = row.querySelector('.mapping-target option[value="custom"]');
+        customOption.textContent = `Custom field (${title || row.dataset.sourceColumn || 'column'})`;
+        row.querySelector('.mapping-target').setAttribute('aria-label', `Map ${title || row.dataset.sourceColumn}`);
+        row.querySelector('.mapping-type').setAttribute('aria-label', `Type for ${title || row.dataset.sourceColumn}`);
+        const mergeOption = document.querySelector(`#dataset-mapping-form [name="uniqueColumnName"] option[data-column-index="${index}"]`);
+        if (mergeOption) {
+          mergeOption.value = title;
+          mergeOption.textContent = title || row.dataset.sourceColumn;
+        }
+        const previewHeader = document.querySelector(`#records-tab-content th[data-column-index="${index}"]`);
+        if (previewHeader) {
+          previewHeader.textContent = title || row.dataset.sourceColumn;
+        }
+        this.dirty();
+      });
+    });
     this.updateDatasetMappingReadiness();
     document.getElementById('dataset-mapping-form').addEventListener('submit', event => {
       event.preventDefault();
@@ -1843,7 +1868,13 @@ class VisualDataEditor {
         this.notify('Map at least one dataset column to the required Name field', true);
         return;
       }
+      const titles = [...form.querySelectorAll('.mapping-title')].map(input => input.value.trim());
+      if (titles.some(title => !title)) {
+        this.notify('Every dataset column needs a name', true);
+        return;
+      }
       const mapping = [...form.querySelectorAll('.mapping-row')].map(row => ({
+        title: row.querySelector('.mapping-title').value.trim(),
         mapping: row.querySelector('.mapping-target').value,
         type: row.querySelector('.mapping-target').value === 'custom'
           ? row.querySelector('.mapping-type').value : '',
@@ -2035,7 +2066,7 @@ class VisualDataEditor {
     };
     let mapped = 0;
     document.querySelectorAll('.mapping-row').forEach(row => {
-      const column = row.querySelector('.mapping-source strong').textContent;
+      const column = row.querySelector('.mapping-title').value;
       const normalized = column.toLowerCase().replace(/[^a-z0-9]/g, '');
       const target = aliases[normalized];
       if (target) {
@@ -2386,12 +2417,19 @@ class VisualDataEditor {
       return;
     }
     const columns = type === 'dataset'
-      ? [...new Set(records.flatMap(Object.keys))].map(name => ({ name, label: this.title(name) }))
+      ? [...new Set(records.flatMap(Object.keys))].map(name => {
+        const index = (this.selectedItem.columnNames || []).indexOf(name);
+        return {
+          name,
+          index,
+          label: index >= 0 ? this.datasetColumns()[index] : this.title(name)
+        };
+      })
       : this.collectionRecordColumns();
     const transformedNotice = transformed
       ? '<div class="data-records-preview-notice"><i class="fa fa-wand-magic-sparkles"></i> Transformation preview</div>'
       : '';
-    target.innerHTML = `${transformedNotice}<div class="data-records-table-wrap"><table class="data-records-table"><thead><tr><th>#</th>${columns.map(column => `<th>${this.escape(column.label)}</th>`).join('')}</tr></thead>
+    target.innerHTML = `${transformedNotice}<div class="data-records-table-wrap"><table class="data-records-table"><thead><tr><th>#</th>${columns.map(column => `<th${column.index >= 0 ? ` data-column-index="${column.index}"` : ''}>${this.escape(column.label)}</th>`).join('')}</tr></thead>
       <tbody>${records.map((record, index) => `<tr><td>${index + 1}</td>${columns.map(column => `<td>${this.escape(this.recordValue(record, column.name))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
 

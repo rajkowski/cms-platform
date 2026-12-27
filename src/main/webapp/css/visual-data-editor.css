@@ -1144,6 +1144,16 @@
   min-width: 0;
 }
 
+.mapping-source .mapping-title-label {
+  display: block;
+  margin: 0;
+}
+
+.mapping-source .mapping-title {
+  width: 100%;
+  font-weight: 600;
+}
+
 .mapping-source strong,
 .mapping-source small {
   display: block;

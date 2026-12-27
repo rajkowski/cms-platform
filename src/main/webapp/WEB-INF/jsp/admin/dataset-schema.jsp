@@ -70,7 +70,8 @@
       <c:forEach items="${dataset.fieldTitlesList}" var="column" varStatus="status">
       <tr>
         <td>
-          <c:out value="${column}" /><br />
+          <input type="text" name="columnTitle${status.index}" value="<c:out value="${column}" />" aria-label="Rename <c:out value="${column}" />" maxlength="250" required /><br />
+          <small class="subheader">Source: <c:out value="${dataset.columnNames[status.index]}" /></small><br />
           <small class="subheader"><c:out value="${text:trim(sampleRow[status.index], 30, true)}" /></small>
         </td>
         <td>

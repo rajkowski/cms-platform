@@ -482,6 +482,41 @@ describe('Visual data editor state', () => {
     expect(document.querySelector('#records-tab-content tbody tr td:first-child').textContent).toBe('1');
   });
 
+  test('uses renamed columns in the transformation preview and updates them live', async () => {
+    document.body.innerHTML = `
+      <div id="data-native-content"></div>
+      <div id="records-tab-content"></div>
+      <div id="source-tab-content"></div>`;
+    const editor = new VisualDataEditor({});
+    editor.selectedItem = {
+      id: 42,
+      collectionUniqueId: 'customers',
+      columnNames: ['raw_name'],
+      fieldTitles: ['Name'],
+      fieldMappings: ['name'],
+      fieldOptions: ['uppercase']
+    };
+    editor.collections = [{ id: 7, uniqueId: 'customers', name: 'Customers' }];
+    editor.collectionDetails.set('customers', { categories: [] });
+    editor.request = jest.fn(async () => ({
+      records: [{ raw_name: 'Ada' }],
+      transformedRecords: [{ raw_name: 'ADA' }]
+    }));
+
+    document.getElementById('data-native-content').innerHTML = editor.datasetMapping();
+    editor.bindDatasetMapping();
+    await editor.loadDatasetRecords();
+
+    expect(document.querySelector('#records-tab-content th[data-column-index="0"]').textContent)
+      .toBe('Name');
+    const input = document.querySelector('.mapping-title');
+    input.value = 'Customer Name';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+
+    expect(document.querySelector('#records-tab-content th[data-column-index="0"]').textContent)
+      .toBe('Customer Name');
+  });
+
   test('detects supported dataset formats from local and remote filenames', () => {
     const editor = new VisualDataEditor({});
 
@@ -837,6 +872,46 @@ describe('Visual data editor state', () => {
     ]);
     expect(document.querySelectorAll('.mapping-target')[1]
       .querySelector('option[value="custom"]').outerHTML).toContain('Internal &lt;note&gt;');
+  });
+
+  test('renames mapping columns without changing their source names', async () => {
+    document.body.innerHTML = '<div id="data-native-content"></div>';
+    const editor = new VisualDataEditor({});
+    editor.selectedItem = {
+      id: 42,
+      collectionUniqueId: 'customers',
+      categoryId: -1,
+      columnNames: ['raw_company'],
+      fieldTitles: ['Company'],
+      fieldMappings: ['name'],
+      fieldTypes: [],
+      fieldOptions: []
+    };
+    editor.collections = [{ id: 7, uniqueId: 'customers', name: 'Customers' }];
+    editor.collectionDetails.set('customers', { categories: [] });
+    editor.saveDataset = jest.fn();
+    editor.dirty = jest.fn();
+
+    document.getElementById('data-native-content').innerHTML = editor.datasetMapping();
+    editor.bindDatasetMapping();
+    const input = document.querySelector('.mapping-title');
+    input.value = 'Customer name';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    document.getElementById('dataset-mapping-form').dispatchEvent(new Event('submit', {
+      bubbles: true,
+      cancelable: true
+    }));
+
+    const values = editor.saveDataset.mock.calls[0][0];
+    expect(input.value).toBe('Customer name');
+    expect(document.querySelector('.mapping-source').textContent).toContain('Source: raw_company');
+    expect(document.querySelector('[name="uniqueColumnName"] option[data-column-index="0"]').value)
+      .toBe('Customer name');
+    expect(JSON.parse(values.mapping)[0]).toEqual(expect.objectContaining({
+      title: 'Customer name',
+      mapping: 'name'
+    }));
+    expect(editor.selectedItem.columnNames).toEqual(['raw_company']);
   });
 
   test('lets custom mappings choose and preserve a field type', () => {

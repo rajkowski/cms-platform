@@ -160,10 +160,25 @@ public class DatasetMapperWidget extends GenericWidget {
       }
     }
 
+    String[] fieldTitles = new String[dataset.getColumnCount()];
+    boolean titlesSubmitted = context.getParameter("columnTitle0") != null;
+    if (titlesSubmitted) {
+      for (int i = 0; i < dataset.getColumnCount(); i++) {
+        fieldTitles[i] = StringUtils.trimToNull(context.getParameter("columnTitle" + i));
+        if (fieldTitles[i] == null) {
+          context.setErrorMessage("A column name cannot be blank");
+          return context;
+        }
+      }
+      dataset.setFieldTitles(fieldTitles);
+    }
+
     // Determine the unique column and validate input
     String uniqueColumnName = context.getParameter("uniqueColumnName");
     if (dataset.getFieldTitlesList().contains(uniqueColumnName)) {
       dataset.setUniqueColumnName(uniqueColumnName);
+    } else {
+      dataset.setUniqueColumnName(null);
     }
 
     // Look for the column field array
