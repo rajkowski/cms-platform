@@ -1270,7 +1270,7 @@ class VisualDataEditor {
     this.markActive();
     const tabs = [
       ['overview', 'Overview', 'fa-info-circle'],
-      ['details', 'Details', 'fa-pen-to-square'],
+      ['details', 'Settings', 'fa-cog'],
       ['verify', 'Verify Data', 'fa-clipboard-check'],
       ['mapping', 'Connect & Map', 'fa-random'],
       ['sync', 'Sync', 'fa-sync'],
