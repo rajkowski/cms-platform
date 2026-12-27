@@ -115,7 +115,7 @@ class ViewportManager {
 
     this.previewSettleFrame = requestAnimationFrame(() => {
       this.previewSettleFrame = null;
-      this.applyPreviewViewportStyles();
+      this.applyViewportStyles();
       if (previewContainer) {
         previewContainer.getBoundingClientRect();
         previewContainer.classList.remove('preview-initializing');
