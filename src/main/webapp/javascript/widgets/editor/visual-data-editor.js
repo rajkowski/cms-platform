@@ -109,6 +109,7 @@ class VisualDataEditor {
     });
 
     document.getElementById('new-collection-form')?.addEventListener('submit', event => this.createCollection(event));
+    this.setupCollectionNameGeneration();
     document.getElementById('import-dataset-form')?.addEventListener('submit', event => this.importDataset(event));
     document.querySelectorAll('input[name="import-source"]').forEach(input => {
       input.addEventListener('change', () => this.updateImportSource());
@@ -254,7 +255,7 @@ class VisualDataEditor {
     list.innerHTML = this.collections.map(item => `
       <li class="data-list-item" data-id="${item.id}">
         <span class="collection-color-swatch" title="Header background color" aria-label="Header background color: ${this.escapeAttribute(item.headerBgColor || 'Default')}"></span>
-        <div class="data-list-item-icon"><i class="fa fa-folder"></i></div>
+        <div class="data-list-item-icon"><i class="fa ${this.escapeAttribute(this.fontAwesomeIconClass(item.icon) || 'fa-folder')}"></i></div>
         <div class="data-list-item-content">
           <div class="data-list-item-title">${this.escape(item.name)}</div>
           <div class="data-list-item-meta">${this.number(item.itemCount)} items</div>
@@ -371,15 +372,15 @@ class VisualDataEditor {
       ['overview', 'Overview', 'fa-info-circle'],
       ['settings', 'Settings', 'fa-cog'],
       ['permissions', 'Permissions', 'fa-lock'],
+      ['categories', 'Categories', 'fa-tags'],
+      ['fields', 'Fields', 'fa-th'],
       ['theme', 'Theme', 'fa-palette'],
       ['tabs', 'Tabs', 'fa-th-list'],
-      ['categories', 'Categories', 'fa-tags'],
       ['columns', 'Columns', 'fa-columns'],
-      ['fields', 'Fields', 'fa-th'],
       ['relationships', 'Relationships', 'fa-link']
     ];
     this.activateAvailableTab(tabs);
-    canvas.innerHTML = this.editorShell(item.name, 'fa-folder', tabs);
+    canvas.innerHTML = this.editorShell(item.name, this.fontAwesomeIconClass(item.icon) || 'fa-folder', tabs);
     this.bindEditorTabs(() => this.renderCollectionTab());
     this.renderCollectionTab();
     this.renderCollectionSidePanel();
@@ -401,6 +402,7 @@ class VisualDataEditor {
     document.getElementById('data-native-content').innerHTML = methods[this.activeTab]();
     this.bindDirty();
     if (this.activeTab === 'settings') {
+      this.bindCollectionSettings();
       document.getElementById('collection-settings-form')?.addEventListener('submit', event => this.submitCollection(event, 'settings'));
     } else if (this.activeTab === 'permissions') {
       document.getElementById('collection-permissions-form')?.addEventListener('submit', event => this.submitCollection(event, 'permissions'));
@@ -464,15 +466,42 @@ class VisualDataEditor {
       <section class="data-editor-card"><h4>Details</h4>
         ${this.input('Name', 'name', item.name, true)}
         ${this.input('Unique ID', 'uniqueId', item.uniqueId, true)}
-        ${this.input('Icon', 'icon', item.icon)}
-        ${this.input('Listings Link', 'listingsLink', item.listingsLink)}
+        ${this.iconInput('Icon', 'icon', item.icon, true)}
+        ${this.linkInput('Listings Link', 'listingsLink', item.listingsLink)}
         ${this.input('Default Item Link Text', 'itemUrlText', item.itemUrlText)}
         ${this.textarea('Description', 'description', item.description)}
-        <div class="data-form-toggles">${this.checkbox('showSearch', 'Show search', item.showSearch)}
-        ${this.checkbox('showListingsLink', 'Show listings link', item.showListingsLink)}</div>
+        <div class="data-form-toggles">${this.checkbox('showSearch', 'Show search on the item page', item.showSearch)}
+        ${this.checkbox('showListingsLink', 'Show listings link to return to the records', item.showListingsLink)}</div>
       </section>
       <div class="data-form-actions"><button class="button success radius" type="submit">Save Settings</button></div>
     </form>`;
+  }
+
+  bindCollectionSettings() {
+    const form = document.getElementById('collection-settings-form');
+    if (!form) {
+      return;
+    }
+    form.querySelectorAll('[data-browse-icon]').forEach(button => button.addEventListener('click', () => {
+      const field = button.closest('.data-icon-field');
+      const input = field.querySelector('input[name="icon"]');
+      const currentIcon = this.fontAwesomeIconClass(input.value);
+      window.iconPickerModal?.show(icon => {
+        input.value = button.dataset.iconValueFormat === 'name' ? this.fontAwesomeIconName(icon) : icon;
+        field.querySelector('.data-icon-preview').innerHTML = this.iconPreview(input.value);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }, currentIcon);
+    }));
+    form.querySelector('[name="icon"]')?.addEventListener('input', event => {
+      event.target.closest('.data-icon-field').querySelector('.data-icon-preview').innerHTML = this.iconPreview(event.target.value);
+    });
+    form.querySelectorAll('[data-browse-link]').forEach(button => button.addEventListener('click', () => {
+      const input = button.closest('.data-link-field').querySelector('input[name="listingsLink"]');
+      window.pageLinkPickerModal?.show(link => {
+        input.value = link;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }, input.value);
+    }));
   }
 
   collectionPermissions() {
@@ -484,7 +513,8 @@ class VisualDataEditor {
           <option value="3000" ${item.guestPrivacyType === 3000 ? 'selected' : ''}>All Records (Read-Only)</option>
           <option value="4000" ${item.guestPrivacyType === 4000 ? 'selected' : ''}>Summary Only</option>
         </select></label>
-        <h5>Group Permissions</h5>
+      </section>
+      <section class="data-editor-card"><h4>Group Permissions</h4>
         <div class="data-permissions-table"><div class="data-permissions-head"><span>Group</span><span>Access</span><span>Add</span><span>Edit</span><span>Delete</span></div>
           ${(item.groups || []).map(group => `<div class="data-permissions-row" data-group-id="${group.id}">
             <strong>${this.escape(group.name)}</strong>
@@ -536,7 +566,7 @@ class VisualDataEditor {
   }
 
   collectionTabs() {
-    return `<section class="data-panel-body data-editor-card"><div class="data-card-heading"><h4>Navigation Tabs</h4><button id="add-collection-tab" class="button tiny primary radius" type="button">Add Tab</button></div>
+    return `<section class="data-panel-body data-editor-card"><div class="data-card-heading"><h4>Navigation Menu Tabs</h4><button id="add-collection-tab" class="button tiny primary radius no-gap" type="button">Add Tab</button></div>
       <div id="collection-tabs-list">${(this.selectedItem.tabs || []).map(tab => this.collectionTabRow(tab)).join('')}</div>
       <div class="data-form-actions"><button id="save-collection-tabs" class="button success radius" type="button">Save Tabs</button></div></section>`;
   }
@@ -547,12 +577,12 @@ class VisualDataEditor {
       <input class="tab-order" type="number" min="0" value="${tab.order || ''}" title="Order">
       <input class="tab-name" type="text" value="${this.escape(tab.name || '')}" placeholder="Tab name">
       <input class="tab-link" type="text" value="${this.escape(tab.link || '')}" placeholder="/tab-link">
-      <button class="button tiny alert remove-row" type="button"><i class="fa fa-trash"></i></button>
+      <button class="button tiny alert remove-row no-gap" type="button"><i class="fa fa-trash"></i></button>
     </div>`;
   }
 
   collectionCategories() {
-    return `<div class="data-panel-body"><section class="data-editor-card"><div class="data-card-heading"><h4>Categories</h4><button id="new-category-btn" class="button tiny primary radius" type="button">Add Category</button></div>
+    return `<div class="data-panel-body"><section class="data-editor-card"><div class="data-card-heading"><h4>Categories</h4><button id="new-category-btn" class="button tiny primary radius no-gap" type="button">Add Category</button></div>
       <div id="category-list">${(this.selectedItem.categories || []).map(category => this.categoryCard(category)).join('')}</div></section><section id="category-form-host"></section></div>`;
   }
 
@@ -565,7 +595,7 @@ class VisualDataEditor {
       : '';
     return `<div class="data-editor-row category-card" data-category-id="${category.id || -1}">
       <div class="category-card-summary">${swatch}${icon}<div><strong>${this.escape(category.name || 'New category')}</strong><small>${this.escape(category.description || '')}</small></div></div>
-      <button class="button tiny secondary edit-category" type="button">Edit</button><button class="button tiny alert delete-category" type="button">Delete</button>
+      <button class="button tiny secondary edit-category no-gap" type="button">Edit</button><button class="button tiny alert delete-category no-gap" type="button">Delete</button>
     </div>`;
   }
 
@@ -699,6 +729,11 @@ class VisualDataEditor {
           }
         }
       }
+      if (event.target.classList.contains('custom-field-label') && row.querySelector('.custom-field-name')) {
+        row.querySelector('.field-item-reference').textContent = row.querySelector('.custom-field-name').value.trim() || 'reference-name';
+      } else if (event.target.classList.contains('custom-field-name')) {
+        row.querySelector('.field-item-reference').textContent = event.target.value.trim() || 'reference-name';
+      }
       refresh();
       this.dirty();
     });
@@ -771,13 +806,15 @@ class VisualDataEditor {
     ];
     const usesList = type === 'list' || type === 'multi-select list';
     const supportedType = types.some(([value]) => value === type) ? type : 'text';
-    return `<article class="field-item" data-field-index="${index}" draggable="true">
+    return `<article class="field-item" data-field-index="${index}" data-generate-field-name="${field.name ? 'false' : 'true'}" draggable="true">
       <div class="field-item-header">
         <span class="field-item-handle" aria-label="Drag to reorder field" title="Drag to reorder"><i class="fa fa-grip-vertical"></i></span>
-        <div class="field-item-title">
+        <button class="field-item-title" type="button" data-field-action="toggle" aria-expanded="false">
           <strong class="field-item-label">${this.escape(field.label || 'New field')}</strong>
           <span class="field-type-badge">${this.escape(types.find(([value]) => value === supportedType)?.[1] || supportedType)}</span>
-        </div>
+          <code class="field-item-reference">${this.escape(field.name || 'reference-name')}</code>
+          <i class="fa fa-chevron-down field-item-chevron"></i>
+        </button>
         <div class="field-item-actions">
           <button class="button tiny secondary no-gap" type="button" data-field-action="up" aria-label="Move field up" title="Move up"><i class="fa fa-arrow-up"></i></button>
           <button class="button tiny secondary no-gap" type="button" data-field-action="down" aria-label="Move field down" title="Move down"><i class="fa fa-arrow-down"></i></button>
@@ -786,7 +823,7 @@ class VisualDataEditor {
       </div>
       <div class="field-item-details">
         <label>Display label <span class="required">*</span><input class="custom-field-label" type="text" value="${this.escapeAttribute(field.label || '')}" placeholder="e.g. Open" required></label>
-        <label>Form name <span class="required">*</span><input class="custom-field-name" type="text" value="${this.escapeAttribute(field.name || '')}" placeholder="e.g. open" required></label>
+        <label>Reference name <span class="required">*</span><input class="custom-field-name" type="text" maxlength="255" value="${this.escapeAttribute(field.name || '')}" placeholder="generated-from-label" required></label>
         <label>Field type<select class="custom-field-type">${types.map(([value, label]) => `<option value="${value}" ${value === supportedType ? 'selected' : ''}>${this.escape(label)}</option>`).join('')}</select></label>
         <label class="custom-field-options" ${usesList ? '' : 'hidden'}>List choices <span class="required">*</span>
           <input class="custom-field-list" type="text" value="${this.escapeAttribute(field.list || '')}" placeholder="choice1=Choice 1, choice2=Choice 2" ${usesList ? 'required' : 'disabled'}>
@@ -809,6 +846,8 @@ class VisualDataEditor {
       list.insertAdjacentHTML('beforeend', this.collectionFieldRow({}, list.children.length));
       this.dirty();
       refresh();
+      list.lastElementChild.querySelector('[data-field-action="toggle"]').setAttribute('aria-expanded', 'true');
+      list.lastElementChild.classList.add('expanded');
       list.lastElementChild.querySelector('.custom-field-label').focus();
     });
     list.addEventListener('input', event => {
@@ -818,6 +857,11 @@ class VisualDataEditor {
       }
       if (event.target.classList.contains('custom-field-label')) {
         row.querySelector('.field-item-label').textContent = event.target.value.trim() || 'New field';
+        if (row.dataset.generateFieldName === 'true') {
+          row.querySelector('.custom-field-name').value = this.generateReferenceName(event.target.value);
+        }
+      } else if (event.target.classList.contains('custom-field-name')) {
+        row.dataset.generateFieldName = 'false';
       }
       refresh();
     });
@@ -839,7 +883,11 @@ class VisualDataEditor {
         return;
       }
       const row = action.closest('.field-item');
-      if (action.dataset.fieldAction === 'remove') {
+      if (action.dataset.fieldAction === 'toggle') {
+        const expanded = !row.classList.contains('expanded');
+        row.classList.toggle('expanded', expanded);
+        action.setAttribute('aria-expanded', String(expanded));
+      } else if (action.dataset.fieldAction === 'remove') {
         row.remove();
       } else {
         const sibling = action.dataset.fieldAction === 'up' ? row.previousElementSibling : row.nextElementSibling;
@@ -897,6 +945,20 @@ class VisualDataEditor {
       const bounds = target.getBoundingClientRect();
       list.insertBefore(draggedRow, event.clientY < bounds.top + bounds.height / 2 ? target : target.nextSibling);
     });
+    list.addEventListener('drop', event => {
+      if (!draggedRow) {
+        return;
+      }
+      event.preventDefault();
+      if (event.dataTransfer) {
+        event.dataTransfer.dropEffect = 'move';
+      }
+      draggedRow.classList.remove('dragging');
+      draggedRow = null;
+      dragHandleRow = null;
+      this.dirty();
+      refresh();
+    });
     list.addEventListener('dragend', () => {
       if (!draggedRow) {
         return;
@@ -934,6 +996,7 @@ class VisualDataEditor {
       row.querySelector('[data-field-action="down"]').disabled = index === rows.length - 1;
       const selectedType = row.querySelector('.custom-field-type').selectedOptions[0];
       row.querySelector('.field-type-badge').textContent = selectedType.textContent;
+      row.querySelector('.field-item-reference').textContent = row.querySelector('.custom-field-name').value.trim() || 'reference-name';
     });
     const names = new Set();
     let duplicateName = '';
@@ -958,8 +1021,8 @@ class VisualDataEditor {
     return `<div class="data-panel-body"><section class="data-editor-card"><h4>Relationships</h4>
       <form id="add-relationship-form" class="inline-form"><select name="relatedCollectionId" required><option value="">Choose a collection...</option>
         ${this.collections.filter(item => !relatedIds.has(item.id)).map(item => `<option value="${item.id}">${this.escape(item.name)}</option>`).join('')}</select>
-        <button class="button primary radius" type="submit">Add Relationship</button></form>
-      <div id="relationship-list">${(this.selectedItem.relationships || []).map(item => `<div class="data-editor-row relationship-row" data-relationship-id="${item.id}"><i class="fa fa-folder"></i><strong>${this.escape(item.relatedName)}</strong><button class="button tiny alert delete-relationship" type="button">Remove</button></div>`).join('')}</div>
+        <button class="button primary radius no-gap" type="submit">Add Relationship</button></form>
+      <div id="relationship-list">${(this.selectedItem.relationships || []).map(item => `<div class="data-editor-row relationship-row" data-relationship-id="${item.id}"><i class="fa fa-folder"></i><strong>${this.escape(item.relatedName)}</strong><button class="button tiny alert delete-relationship no-gap" type="button">Remove</button></div>`).join('')}</div>
       </section></div>`;
   }
 
@@ -991,7 +1054,21 @@ class VisualDataEditor {
       document.getElementById('category-form-host').innerHTML = `<form id="category-form" class="data-editor-card data-editor-form"><h4>${category.id ? 'Edit Category' : 'Add Category'}</h4>
         ${this.input('Name', 'name', category.name, true)}${this.input('Unique ID', 'uniqueId', category.uniqueId)}${this.textarea('Description', 'categoryDescription', category.description)}
         ${this.iconInput('Icon', 'icon', category.icon)}${this.colorInput('Header Background', 'headerBgColor', category.headerBgColor)}${this.colorInput('Header Text', 'headerTextColor', category.headerTextColor)}
-        ${this.input('Default Item Link Text', 'itemUrlText', category.itemUrlText)}<div class="data-form-actions"><button class="button success radius" type="submit">Save Category</button></div></form>`;
+        ${this.input('Default Item Link Text', 'itemUrlText', category.itemUrlText, false, 'text', 'View Site')}<div class="data-form-actions"><button class="button success radius" type="submit">Save Category</button></div></form>`;
+      const categoryForm = document.getElementById('category-form');
+      const nameInput = categoryForm.querySelector('[name="name"]');
+      const uniqueIdInput = categoryForm.querySelector('[name="uniqueId"]');
+      if (!category.id) {
+        nameInput.addEventListener('input', () => {
+          if (uniqueIdInput.dataset.edited !== 'true') {
+            uniqueIdInput.value = this.generateReferenceName(nameInput.value);
+          }
+        });
+        uniqueIdInput.addEventListener('input', () => {
+          uniqueIdInput.dataset.edited = 'true';
+          uniqueIdInput.value = this.generateReferenceName(uniqueIdInput.value, true);
+        });
+      }
       this.bindDirty();
       document.querySelectorAll('#category-form [data-browse-icon]').forEach(button => button.addEventListener('click', () => {
         const field = button.closest('label');
@@ -1002,7 +1079,7 @@ class VisualDataEditor {
           input.dispatchEvent(new Event('input', { bubbles: true }));
         }, input.value);
       }));
-      document.getElementById('category-form').addEventListener('submit', event => {
+      categoryForm.addEventListener('submit', event => {
         event.preventDefault();
         const data = this.formObject(event.currentTarget);
         data.categoryId = category.id || -1;
@@ -1915,6 +1992,23 @@ class VisualDataEditor {
     await this.postAndReload('/json/saveDataset', form, 'Dataset saved successfully');
   }
 
+  setupCollectionNameGeneration() {
+    const nameInput = document.getElementById('collection-name');
+    const uniqueIdInput = document.getElementById('collection-unique-id');
+    if (!nameInput || !uniqueIdInput) {
+      return;
+    }
+    nameInput.addEventListener('input', () => {
+      if (uniqueIdInput.dataset.edited !== 'true') {
+        uniqueIdInput.value = this.generateReferenceName(nameInput.value);
+      }
+    });
+    uniqueIdInput.addEventListener('input', () => {
+      uniqueIdInput.dataset.edited = 'true';
+      uniqueIdInput.value = this.generateReferenceName(uniqueIdInput.value, true);
+    });
+  }
+
   newCollection() {
     this.openModal('new-collection-modal', '#collection-name');
   }
@@ -1929,6 +2023,10 @@ class VisualDataEditor {
       return;
     }
     modal.querySelector('form')?.reset();
+    if (id === 'new-collection-modal') {
+      const uniqueIdInput = document.getElementById('collection-unique-id');
+      delete uniqueIdInput?.dataset.edited;
+    }
     this.modalReturnFocus = document.activeElement;
     modal.classList.add('active');
     modal.setAttribute('aria-hidden', 'false');
@@ -2396,16 +2494,23 @@ class VisualDataEditor {
     return values;
   }
 
-  input(label, name, value = '', required = false, type = 'text') {
-    return `<label>${label}${required ? ' <span class="required">*</span>' : ''}<input type="${type}" name="${name}" value="${this.escape(value || '')}" ${required ? 'required' : ''}></label>`;
+  input(label, name, value = '', required = false, type = 'text', placeholder = '') {
+    return `<label>${label}${required ? ' <span class="required">*</span>' : ''}<input type="${type}" name="${name}" value="${this.escape(value || '')}" placeholder="${this.escapeAttribute(placeholder)}" ${required ? 'required' : ''}></label>`;
   }
 
-  iconInput(label, name, value = '') {
+  iconInput(label, name, value = '', useIconName = false) {
     const icon = value || '';
     return `<label>${label}<span class="data-icon-field">
-      <span class="data-icon-preview">${icon ? `<i class="fa ${this.escapeAttribute(icon)}"></i>` : ''}</span>
+      <span class="data-icon-preview">${this.iconPreview(icon)}</span>
       <input type="text" name="${name}" value="${this.escapeAttribute(icon)}">
-      <button type="button" class="button tiny secondary radius" data-browse-icon title="Browse ${label.toLowerCase()}"><i class="fa fa-icons"></i> Browse</button>
+      <button type="button" class="button tiny secondary radius" data-browse-icon data-icon-value-format="${useIconName ? 'name' : 'class'}" title="Browse ${label.toLowerCase()}"><i class="fa fa-icons"></i> Browse</button>
+    </span></label>`;
+  }
+
+  linkInput(label, name, value = '') {
+    return `<label>${label}<span class="data-link-field">
+      <input type="text" name="${name}" value="${this.escapeAttribute(value || '')}" placeholder="/page">
+      <button type="button" class="button tiny secondary radius" data-browse-link title="Browse ${label.toLowerCase()}"><i class="fa fa-search"></i> Browse</button>
     </span></label>`;
   }
 
@@ -2490,8 +2595,32 @@ class VisualDataEditor {
     return value.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]/g, ' ').replace(/\b\w/g, letter => letter.toUpperCase());
   }
 
+  generateReferenceName(value, preserveTrailingHyphen = false) {
+    const referenceName = String(value || '').toLowerCase()
+      .trim()
+      .replace(/\s+/g, '-')
+      .replace(/[^a-z0-9-]/g, '')
+      .replace(/-+/g, '-')
+      .replace(/^-/, '');
+    return preserveTrailingHyphen ? referenceName : referenceName.replace(/-$/, '');
+  }
+
   color(value) {
     return /^#[0-9a-f]{6}$/i.test(value || '') ? value : '#000000';
+  }
+
+  fontAwesomeIconName(icon) {
+    return String(icon || '').trim().replace(/^fa-/, '');
+  }
+
+  fontAwesomeIconClass(icon) {
+    const value = this.fontAwesomeIconName(icon);
+    return value ? `fa-${value}` : '';
+  }
+
+  iconPreview(icon) {
+    const iconClass = this.fontAwesomeIconClass(icon);
+    return iconClass ? `<i class="fa ${this.escapeAttribute(iconClass)}"></i>` : '';
   }
 
   escape(value) {

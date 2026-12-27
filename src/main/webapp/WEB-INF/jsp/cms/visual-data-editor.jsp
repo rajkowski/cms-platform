@@ -194,7 +194,7 @@
         </div>
         <div class="property-group">
           <label class="property-label" for="collection-unique-id">Unique ID</label>
-          <input type="text" id="collection-unique-id" name="uniqueId" class="property-input" placeholder="Auto-generated from the name" autocomplete="off" />
+          <input type="text" id="collection-unique-id" name="uniqueId" class="property-input" maxlength="255" pattern="[a-z0-9-]+" title="Use only lowercase letters, numbers, and dashes" placeholder="Auto-generated from the name" autocomplete="off" />
           <small class="help-text">Leave blank to generate a unique, URL-safe ID.</small>
         </div>
         <div class="property-group">
@@ -298,6 +298,7 @@
 <g:compress>
   <script src="${ctx}/javascript/apps-menu-controller.js"></script>
   <script src="${ctx}/javascript/icon-picker-modal.js"></script>
+  <script src="${ctx}/javascript/page-link-picker-modal.js"></script>
 </g:compress>
 <g:compress>
   <script src="${ctx}/javascript/widgets/editor/visual-data-editor.js"></script>

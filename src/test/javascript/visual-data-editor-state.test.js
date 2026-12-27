@@ -76,7 +76,10 @@ describe('Visual data editor state', () => {
       <input id="collections-search">
       <div id="data-native-content"></div>`;
     const editor = new VisualDataEditor({});
-    editor.collections = [{ id: 7, name: 'Products', itemCount: 3, headerBgColor: '#123456' }];
+    editor.collections = [
+      { id: 7, name: 'Products', itemCount: 3, icon: 'box', headerBgColor: '#123456' },
+      { id: 8, name: 'Services', itemCount: 2 }
+    ];
     editor.selectedItem = {
       name: 'Products',
       allowsGuests: true,
@@ -93,7 +96,31 @@ describe('Visual data editor state', () => {
     headerBackground.dispatchEvent(new Event('input', { bubbles: true }));
 
     expect(document.querySelector('.collection-color-swatch').style.backgroundColor).toBe('rgb(18, 52, 86)');
+    expect(document.querySelectorAll('.data-list-item-icon i')[0].classList.contains('fa-box')).toBe(true);
+    expect(document.querySelectorAll('.data-list-item-icon i')[1].classList.contains('fa-folder')).toBe(true);
     expect(document.querySelector('.collection-theme-preview-header').style.getPropertyValue('--collection-preview-header-bg')).toBe('#abcdef');
+  });
+
+  test('shows the collection icon in the editor header with a folder fallback', async () => {
+    document.body.innerHTML = `
+      <span id="editor-current-label"></span>
+      <div id="data-editor-canvas"></div>
+      <div id="records-tab-content"></div>
+      <div id="source-tab-content"></div>`;
+    const editor = new VisualDataEditor({});
+    editor.selectedItem = {
+      id: 7,
+      name: 'Products',
+      icon: 'car',
+      tabs: []
+    };
+
+    await editor.renderCollection();
+    expect(document.querySelector('.data-native-header i').classList.contains('fa-car')).toBe(true);
+
+    editor.selectedItem.icon = '';
+    await editor.renderCollection();
+    expect(document.querySelector('.data-native-header i').classList.contains('fa-folder')).toBe(true);
   });
 
   test('shows the collection unique id as an editable settings field', () => {
@@ -105,6 +132,55 @@ describe('Visual data editor state', () => {
     expect(markup).toContain('name="uniqueId"');
     expect(markup).toContain('value="featured-products"');
     expect(markup).toMatch(/name="uniqueId"[^>]*required/);
+  });
+
+  test('separates collection privacy and group permissions with one save action', () => {
+    document.body.innerHTML = '<div id="data-editor-canvas"></div>';
+    const editor = new VisualDataEditor({});
+    editor.selectedItem = { groups: [{ id: 1, name: 'Editors' }] };
+
+    document.getElementById('data-editor-canvas').innerHTML = editor.collectionPermissions();
+
+    const form = document.getElementById('collection-permissions-form');
+    const cards = form.querySelectorAll(':scope > .data-editor-card');
+    expect(cards).toHaveLength(2);
+    expect(cards[0].querySelector('h4').textContent).toBe('Guest Privacy');
+    expect(cards[1].querySelector('h4').textContent).toBe('Group Permissions');
+    expect(form.querySelectorAll('button[type="submit"]')).toHaveLength(1);
+  });
+
+  test('provides collection icon and listings page link choosers', () => {
+    document.body.innerHTML = '<div id="data-editor-canvas"><div id="data-native-content"></div></div>';
+    const editor = new VisualDataEditor({});
+    editor.selectedItem = {
+      name: 'Products',
+      uniqueId: 'products',
+      icon: 'box',
+      listingsLink: '/products'
+    };
+    window.iconPickerModal = {
+      show: jest.fn((callback, currentIcon) => {
+        expect(currentIcon).toBe('fa-box');
+        callback('fa-briefcase');
+      })
+    };
+    window.pageLinkPickerModal = {
+      show: jest.fn((callback, currentLink) => {
+        expect(currentLink).toBe('/products');
+        callback('/catalog/products');
+      })
+    };
+    document.getElementById('data-native-content').innerHTML = editor.collectionSettings();
+    editor.bindDirty();
+    editor.bindCollectionSettings();
+
+    document.querySelector('[data-browse-icon]').click();
+    document.querySelector('[data-browse-link]').click();
+
+    expect(document.querySelector('[name="icon"]').value).toBe('briefcase');
+    expect(document.querySelector('.data-icon-preview').innerHTML).toContain('fa-briefcase');
+    expect(document.querySelector('[name="listingsLink"]').value).toBe('/catalog/products');
+    expect(editor.isDirty).toBe(true);
   });
 
   test('adds, filters, reorders, removes, and saves collection table columns', () => {
@@ -169,6 +245,32 @@ describe('Visual data editor state', () => {
     expect(document.querySelector('.data-icon-preview').innerHTML).toContain('fa-tags');
     expect(document.querySelector('[data-color-target="headerBgColor"]')).not.toBeNull();
     expect(document.querySelector('[data-color-target="headerTextColor"]')).not.toBeNull();
+    expect(document.querySelector('[name="itemUrlText"]').getAttribute('placeholder')).toBe('View Site');
+  });
+
+  test('generates a new category unique id until it is manually edited', () => {
+    document.body.innerHTML = `
+      <div id="data-editor-canvas">
+        <button id="new-category-btn" type="button">Add Category</button>
+        <div id="category-form-host"></div>
+      </div>`;
+    const editor = new VisualDataEditor({});
+
+    editor.bindCategories();
+    document.getElementById('new-category-btn').click();
+    const nameInput = document.querySelector('#category-form [name="name"]');
+    const uniqueIdInput = document.querySelector('#category-form [name="uniqueId"]');
+
+    nameInput.value = 'Featured Products!';
+    nameInput.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(uniqueIdInput.value).toBe('featured-products');
+
+    uniqueIdInput.value = 'Custom.Category';
+    uniqueIdInput.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(uniqueIdInput.value).toBe('customcategory');
+    nameInput.value = 'Different Category';
+    nameInput.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(uniqueIdInput.value).toBe('customcategory');
   });
 
   test('visually manages all collection custom field types and serializes their JSON', () => {
@@ -187,11 +289,15 @@ describe('Visual data editor state', () => {
       'text', 'textarea', 'html', 'list', 'multi-select list'
     ]);
     expect(document.querySelector('.custom-field-options').hidden).toBe(false);
+    expect(document.querySelector('.field-item').classList.contains('expanded')).toBe(false);
+    expect(document.querySelector('[data-field-action="toggle"]').getAttribute('aria-expanded')).toBe('false');
 
     document.getElementById('add-custom-field').click();
     const added = document.querySelector('.field-item:last-child');
+    expect(added.classList.contains('expanded')).toBe(true);
     added.querySelector('.custom-field-label').value = 'Notes';
-    added.querySelector('.custom-field-name').value = 'notes';
+    added.querySelector('.custom-field-label').dispatchEvent(new Event('input', { bubbles: true }));
+    expect(added.querySelector('.custom-field-name').value).toBe('notes');
     const type = added.querySelector('.custom-field-type');
     type.value = 'textarea';
     type.dispatchEvent(new Event('change', { bubbles: true }));
@@ -200,7 +306,8 @@ describe('Visual data editor state', () => {
     firstField.querySelector('.field-item-handle').dispatchEvent(new Event('pointerdown', { bubbles: true }));
     firstField.dispatchEvent(new Event('dragstart', { bubbles: true, cancelable: true }));
     added.dispatchEvent(new Event('dragover', { bubbles: true, cancelable: true }));
-    firstField.dispatchEvent(new Event('dragend', { bubbles: true }));
+    added.dispatchEvent(new Event('drop', { bubbles: true, cancelable: true }));
+    expect(firstField.classList.contains('dragging')).toBe(false);
 
     document.getElementById('collection-fields-form').dispatchEvent(
       new Event('submit', { bubbles: true, cancelable: true })
@@ -212,6 +319,48 @@ describe('Visual data editor state', () => {
         { label: 'Status', name: 'status', type: 'list', list: 'open=Open, closed=Closed' }
       ], null, 2)
     });
+  });
+
+  test('generates collection and new custom field reference names until manually edited', () => {
+    document.body.innerHTML = `
+      <form id="new-collection-form">
+        <input id="collection-name">
+        <input id="collection-unique-id">
+      </form>
+      <div id="data-editor-canvas"></div>`;
+    const editor = new VisualDataEditor({});
+    editor.setupCollectionNameGeneration();
+    editor.selectedItem = { customFields: [] };
+    document.getElementById('data-editor-canvas').innerHTML = editor.collectionFields();
+    editor.bindCollectionFields();
+
+    const collectionName = document.getElementById('collection-name');
+    const uniqueId = document.getElementById('collection-unique-id');
+    collectionName.value = 'Featured Products!';
+    collectionName.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(uniqueId.value).toBe('featured-products');
+
+    uniqueId.value = 'custom';
+    uniqueId.dispatchEvent(new Event('input', { bubbles: true }));
+    collectionName.value = 'Different Name';
+    collectionName.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(uniqueId.value).toBe('custom');
+
+    document.getElementById('add-custom-field').click();
+    const label = document.querySelector('.custom-field-label');
+    const referenceName = document.querySelector('.custom-field-name');
+    label.value = 'Opening Hours';
+    label.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(referenceName.value).toBe('opening-hours');
+    label.value = 'Business Hours';
+    label.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(referenceName.value).toBe('business-hours');
+    referenceName.value = 'Store.Hours';
+    referenceName.dispatchEvent(new Event('input', { bubbles: true }));
+    label.value = 'Hours';
+    label.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(referenceName.value).toBe('Store.Hours');
+    expect(referenceName.checkValidity()).toBe(true);
   });
 
   test('shows a configured icon and color swatch in category rows', () => {

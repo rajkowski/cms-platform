@@ -68,6 +68,7 @@ public class DataCollectionsAjax extends GenericWidget {
       sb.append("\"uniqueId\":\"").append(JsonCommand.toJson(collection.getUniqueId())).append("\",");
       sb.append("\"description\":\"").append(JsonCommand.toJson(collection.getDescription() != null ? collection.getDescription() : "")).append("\",");
       sb.append("\"itemCount\":").append(ItemRepository.countByCollectionId(collection.getId())).append(",");
+      sb.append("\"icon\":\"").append(JsonCommand.toJson(collection.getIcon() != null ? collection.getIcon() : "")).append("\",");
       sb.append("\"headerBgColor\":\"").append(JsonCommand.toJson(collection.getHeaderBgColor() != null ? collection.getHeaderBgColor() : "")).append("\"");
       sb.append("}");
       first = false;
