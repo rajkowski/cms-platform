@@ -199,6 +199,9 @@ public class WebContainerCommand implements Serializable {
           WidgetContext widgetContext = new WidgetContext(webContainerContext.getApplicationURL(), pageRequest, httpRequest, response,
               thisWidgetUniqueId,
               containerRenderInfo.getName());
+          widgetContext.setRenderEngine(httpRequest == null
+              ? WidgetContext.RenderEngine.TEMPLATE
+              : WidgetContext.RenderEngine.JSP);
           widgetContext.setParameterMap(pageRequest.getParameterMap());
           widgetContext.setCoreData(coreData);
           widgetContext.setUserSession(userSession);

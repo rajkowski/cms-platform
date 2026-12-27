@@ -46,13 +46,19 @@ public class WidgetContext implements Serializable {
 
   private static final long serialVersionUID = 215434482513634196L;
 
+  public enum RenderEngine {
+    JSP,
+    TEMPLATE
+  }
+
+  private RenderEngine renderEngine = RenderEngine.JSP;
   private URL applicationUrl = null;
   private PageRequest pageRequest = null;
   private UserSession userSession = null;
 
   private HttpServletRequest httpRequest = null;
   private HttpServletResponse response = null;
-  
+
   private String uniqueId = null;
   private String resourcePath = null;
   private Map<String, String> preferences = null;
@@ -85,7 +91,8 @@ public class WidgetContext implements Serializable {
   public WidgetContext() {
   }
 
-  public WidgetContext(URL applicationUrl, PageRequest pageRequest, HttpServletRequest httpRequest, HttpServletResponse response, String widgetUniqueId,
+  public WidgetContext(URL applicationUrl, PageRequest pageRequest, HttpServletRequest httpRequest, HttpServletResponse response,
+      String widgetUniqueId,
       String resourcePath) {
     this.applicationUrl = applicationUrl;
     this.pageRequest = pageRequest;
@@ -93,6 +100,18 @@ public class WidgetContext implements Serializable {
     this.response = response;
     this.uniqueId = widgetUniqueId;
     this.resourcePath = resourcePath;
+  }
+
+  public RenderEngine getRenderEngine() {
+    return renderEngine;
+  }
+
+  public void setRenderEngine(RenderEngine renderEngine) {
+    this.renderEngine = renderEngine;
+  }
+
+  public boolean isTemplateEngine() {
+    return RenderEngine.TEMPLATE.equals(renderEngine);
   }
 
   public ServletContext getServletContext() {
