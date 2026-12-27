@@ -47,7 +47,7 @@
 
     <!-- Left Section -->
     <div class="toolbar-section left">
-      <button id="new-collection-btn" class="button tiny success no-gap radius"><i class="${font:far()} fa-folder-plus"></i> New Collection</button>
+      <button id="new-collection-btn" class="button tiny primary no-gap radius"><i class="${font:far()} fa-folder-plus"></i> New Collection</button>
       <button id="new-dataset-btn" class="button tiny primary no-gap radius"><i class="${font:far()} fa-file-import"></i> New Dataset</button>
       <button id="reload-btn" class="button tiny secondary no-gap radius"><i class="${font:far()} fa-sync"></i> Reload</button>
     </div>

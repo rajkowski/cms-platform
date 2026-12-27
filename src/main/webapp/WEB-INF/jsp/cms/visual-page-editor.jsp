@@ -57,7 +57,7 @@
 
     <!-- Left Section -->
     <div class="toolbar-section left">
-      <button id="add-page-btn" class="button tiny secondary no-gap toolbar-action" title="Add a page">
+      <button id="add-page-btn" class="button tiny primary no-gap toolbar-action" title="Add a page">
         <i class="${font:far()} fa-file-circle-plus" aria-hidden="true"></i><span>Add Page</span>
       </button>
       <button id="add-row-btn" class="button tiny primary no-gap toolbar-action" title="Add a row">
@@ -69,10 +69,10 @@
     <div class="toolbar-section center">
       <div class="toolbar-history button-group" role="group" aria-label="Edit history">
         <button id="undo-btn" type="button" class="button tiny secondary no-gap left toolbar-icon-action" title="Undo" aria-label="Undo" disabled>
-          <i class="${font:far()} fa-undo" aria-hidden="true"></i><span>Undo</span>
+          <i class="${font:far()} fa-undo" aria-hidden="true"></i>
         </button>
         <button id="redo-btn" type="button" class="button tiny secondary no-gap right toolbar-icon-action" title="Redo" aria-label="Redo" disabled>
-          <i class="${font:far()} fa-redo" aria-hidden="true"></i><span>Redo</span>
+          <i class="${font:far()} fa-redo" aria-hidden="true"></i>
         </button>
       </div>
       <div id="preview-state-group" class="button-group" role="group" aria-label="Editor view">

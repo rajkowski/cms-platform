@@ -348,12 +348,13 @@
 }
 
 #editor-toolbar .toolbar-history {
-  padding-right: 12px;
+  padding-right: 0;
   border-right: 1px solid var(--editor-header-border, rgba(255, 255, 255, 0.22));
+  gap: 5px;
 }
 
 #editor-toolbar .toolbar-icon-action {
-  min-width: 76px;
+  min-width: 45px;
 }
 
 #editor-toolbar .toolbar-publish {
