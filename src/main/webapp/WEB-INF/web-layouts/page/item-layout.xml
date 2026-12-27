@@ -139,34 +139,28 @@
   </page>
 
   <page name="/show/*/chat" itemUniqueId="/show/*/chat">
-    <!-- Move background to the item/collection background header color -->
     <section class="margin-bottom-15">
       <column class="small-12 cell">
         <widget name="itemMenu" />
       </column>
-      <column class="small-12 cell">
-        <widget name="content" class="padding-top-15 padding-left-15 no-gap-all">
-          <html><![CDATA[<p><a href="${ctx}/show/${item.uniqueId}">&larr; Back to content</a></p>]]></html>
-        </widget>
-      </column>
     </section>
-    <section>
-      <column class="auto cell">
-        <widget name="activityList">
+    <section class="item-chat-hub margin-bottom-15">
+      <column class="small-12 medium-8 large-9 cell item-chat-main">
+        <widget name="activityList" class="item-chat-stream">
+          <title>Chat about ${item.name}</title>
+          <icon>fa-comments</icon>
           <uniqueId>${item.uniqueId}</uniqueId>
         </widget>
-        <widget name="activityForm">
+        <widget name="activityForm" class="item-chat-composer">
           <uniqueId>${item.uniqueId}</uniqueId>
         </widget>
       </column>
-      <column class="small-3 cell show-for-medium">
-        <widget name="itemMembersList" class="callout box">
+      <column class="small-12 medium-4 large-3 cell item-chat-sidebar">
+        <widget name="itemMembersList" class="item-chat-participants">
           <title>Participants</title>
+          <icon>fa-users</icon>
           <showWhenEmpty>true</showWhenEmpty>
         </widget>
-<!--        <widget name="itemMemberForm" class="callout box" role="admin">-->
-<!--          <title>Add a user</title>-->
-<!--        </widget>-->
       </column>
     </section>
   </page>

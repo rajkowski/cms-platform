@@ -1,4 +1,5 @@
 <%--
+  ~ Copyright 2026 Matt Rajkowski (https://github.com/rajkowski)
   ~ Copyright 2022 SimIS Inc.
   ~
   ~ Licensed under the Apache License, Version 2.0 (the "License");
@@ -25,28 +26,51 @@
 <jsp:useBean id="recordPaging" class="com.github.rajkowski.database.DataConstraints" scope="request"/>
 <jsp:useBean id="canDelete" class="java.lang.String" scope="request"/>
 <c:if test="${!empty title}">
-  <h4><c:if test="${!empty icon}"><i class="fa ${icon}"></i> </c:if><c:out value="${title}" /></h4>
+  <div class="item-members-heading">
+    <span class="item-members-heading-icon" aria-hidden="true"><c:if test="${!empty icon}"><i class="fa ${icon}"></i></c:if></span>
+    <div>
+      <span class="item-chat-panel-kicker">Following this item</span>
+      <h2><c:out value="${title}" /></h2>
+    </div>
+    <c:if test="${!empty memberList}"><span class="item-members-count">${fn:length(memberList)}</span></c:if>
+  </div>
 </c:if>
 <%@include file="../page_messages.jspf" %>
 <c:if test="${empty memberList}">
-  <p class="subheader">
-    No members were found
-  </p>
+  <div class="item-members-empty">
+    <i class="fa fa-users" aria-hidden="true"></i>
+    <p>No participants yet</p>
+  </div>
 </c:if>
 <c:if test="${!empty memberList}">
-  <ul class="no-bullet">
+  <ul class="no-bullet item-members-list">
     <c:forEach items="${memberList}" var="member">
       <c:set var="user" scope="request" value="${user:userById(member.userId)}"/>
-      <li>
-        <c:out value="${user:name(member.userId)}" />
-        <c:if test="${!empty member.roleList}">
-          <c:forEach items="${member.roleList}" var="memberRole" varStatus="status">
-            <span class="label primary"><c:out value="${memberRole.title}" /></span>
-          </c:forEach>
-        </c:if>
-        <c:if test="${!empty user.city}"><small class="subheader"><c:out value="${user.city}" /></small></c:if>
+      <li class="item-members-person">
+        <span class="item-members-avatar" aria-hidden="true">
+          <c:choose>
+            <c:when test="${!empty user.firstName}"><c:out value="${fn:substring(user.firstName, 0, 1)}"/><c:if test="${!empty user.lastName}"><c:out value="${fn:substring(user.lastName, 0, 1)}"/></c:if></c:when>
+            <c:otherwise><i class="fa fa-user"></i></c:otherwise>
+          </c:choose>
+        </span>
+        <span class="item-members-details">
+          <strong><c:out value="${user:name(member.userId)}" /></strong>
+          <c:if test="${!empty user.title}"><small><c:out value="${user.title}" /></small></c:if>
+          <c:if test="${empty user.title && !empty user.city}"><small><c:out value="${user.city}" /></small></c:if>
+          <c:if test="${!empty member.roleList}">
+            <span class="item-members-roles">
+              <c:forEach items="${member.roleList}" var="memberRole">
+                <span class="item-member-role"><c:out value="${memberRole.title}" /></span>
+              </c:forEach>
+            </span>
+          </c:if>
+        </span>
         <c:if test="${canDelete eq 'true'}">
-          <a title="Remove member" href="${widgetContext.uri}?command=delete&widget=${widgetContext.uniqueId}&token=${userSession.formToken}&memberId=${member.id}" onclick="return confirm('Are you sure you want to remove <c:out value="${js:escape(user:name(member.userId))}" />?');"><i class="fa fa-remove"></i></a>
+          <a class="item-members-remove" title="Remove member" aria-label="Remove <c:out value="${user:name(member.userId)}" />"
+              href="${widgetContext.uri}?command=delete&amp;widget=${widgetContext.uniqueId}&amp;token=${userSession.formToken}&amp;memberId=${member.id}"
+              onclick="return confirm('Are you sure you want to remove <c:out value="${js:escape(user:name(member.userId))}" />?');">
+            <i class="fa fa-times" aria-hidden="true"></i>
+          </a>
         </c:if>
       </li>
     </c:forEach>
