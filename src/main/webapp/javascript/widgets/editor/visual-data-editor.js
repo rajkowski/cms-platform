@@ -566,8 +566,14 @@ class VisualDataEditor {
   }
 
   collectionTabs() {
+    const tabs = Array.isArray(this.selectedItem.tabs) ? this.selectedItem.tabs : [];
     return `<section class="data-panel-body data-editor-card"><div class="data-card-heading"><h4>Navigation Menu Tabs</h4><button id="add-collection-tab" class="button tiny primary radius no-gap" type="button">Add Tab</button></div>
-      <div id="collection-tabs-list">${(this.selectedItem.tabs || []).map(tab => this.collectionTabRow(tab)).join('')}</div>
+      <div id="collection-tabs-list">${tabs.map(tab => this.collectionTabRow(tab)).join('')}</div>
+      <div id="collection-tabs-empty" class="collection-tabs-empty" ${tabs.length ? 'hidden' : ''}>
+        <i class="fa fa-th-list"></i>
+        <strong>No collection tabs yet</strong>
+        <span>Add a tab to create navigation for this collection.</span>
+      </div>
       <div class="data-form-actions"><button id="save-collection-tabs" class="button success radius" type="button">Save Tabs</button></div></section>`;
   }
 
@@ -582,8 +588,14 @@ class VisualDataEditor {
   }
 
   collectionCategories() {
+    const categories = Array.isArray(this.selectedItem.categories) ? this.selectedItem.categories : [];
     return `<div class="data-panel-body"><section class="data-editor-card"><div class="data-card-heading"><h4>Categories</h4><button id="new-category-btn" class="button tiny primary radius no-gap" type="button">Add Category</button></div>
-      <div id="category-list">${(this.selectedItem.categories || []).map(category => this.categoryCard(category)).join('')}</div></section><section id="category-form-host"></section></div>`;
+      <div id="category-list">${categories.map(category => this.categoryCard(category)).join('')}</div>
+      <div id="collection-categories-empty" class="collection-categories-empty" ${categories.length ? 'hidden' : ''}>
+        <i class="fa fa-tags"></i>
+        <strong>No categories yet</strong>
+        <span>Add a category to organize the records in this collection.</span>
+      </div></section><section id="category-form-host"></section></div>`;
   }
 
   categoryCard(category = {}) {
@@ -888,6 +900,9 @@ class VisualDataEditor {
         row.classList.toggle('expanded', expanded);
         action.setAttribute('aria-expanded', String(expanded));
       } else if (action.dataset.fieldAction === 'remove') {
+        if (!confirm('Delete this custom field?')) {
+          return;
+        }
         row.remove();
       } else {
         const sibling = action.dataset.fieldAction === 'up' ? row.previousElementSibling : row.nextElementSibling;
@@ -1017,12 +1032,18 @@ class VisualDataEditor {
   }
 
   collectionRelationships() {
-    const relatedIds = new Set((this.selectedItem.relationships || []).map(item => item.collectionId === this.selectedItem.id ? item.relatedCollectionId : item.collectionId));
+    const relationships = Array.isArray(this.selectedItem.relationships) ? this.selectedItem.relationships : [];
+    const relatedIds = new Set(relationships.map(item => item.collectionId === this.selectedItem.id ? item.relatedCollectionId : item.collectionId));
     return `<div class="data-panel-body"><section class="data-editor-card"><h4>Relationships</h4>
       <form id="add-relationship-form" class="inline-form"><select name="relatedCollectionId" required><option value="">Choose a collection...</option>
         ${this.collections.filter(item => !relatedIds.has(item.id)).map(item => `<option value="${item.id}">${this.escape(item.name)}</option>`).join('')}</select>
         <button class="button primary radius no-gap" type="submit">Add Relationship</button></form>
-      <div id="relationship-list">${(this.selectedItem.relationships || []).map(item => `<div class="data-editor-row relationship-row" data-relationship-id="${item.id}"><i class="fa fa-folder"></i><strong>${this.escape(item.relatedName)}</strong><button class="button tiny alert delete-relationship no-gap" type="button">Remove</button></div>`).join('')}</div>
+      <div id="relationship-list">${relationships.map(item => `<div class="data-editor-row relationship-row" data-relationship-id="${item.id}"><i class="fa fa-folder"></i><strong>${this.escape(item.relatedName)}</strong><button class="button tiny alert delete-relationship no-gap" type="button">Remove</button></div>`).join('')}</div>
+      <div id="collection-relationships-empty" class="collection-relationships-empty" ${relationships.length ? 'hidden' : ''}>
+        <i class="fa fa-link"></i>
+        <strong>No collection relationships yet</strong>
+        <span>Add a relationship to connect this collection with another collection.</span>
+      </div>
       </section></div>`;
   }
 
@@ -1032,13 +1053,17 @@ class VisualDataEditor {
   }
 
   bindCollectionTabs() {
+    const list = document.getElementById('collection-tabs-list');
+    const refresh = () => {
+      document.getElementById('collection-tabs-empty').hidden = list.children.length > 0;
+    };
     document.getElementById('add-collection-tab').addEventListener('click', () => {
-      const list = document.getElementById('collection-tabs-list');
       list.insertAdjacentHTML('beforeend', this.collectionTabRow({ id: -1, order: list.children.length + 1, enabled: true }));
-      this.bindRemoveRows(list);
+      this.bindRemoveRows(list, refresh);
+      refresh();
       this.dirty();
     });
-    this.bindRemoveRows(document.getElementById('collection-tabs-list'));
+    this.bindRemoveRows(list, refresh);
     document.getElementById('save-collection-tabs').addEventListener('click', () => {
       const tabs = [...document.querySelectorAll('.collection-tab-row')].map(row => ({
         id: Number(row.dataset.id), enabled: row.querySelector('.tab-enabled').checked,
@@ -2317,9 +2342,13 @@ class VisualDataEditor {
     }
   }
 
-  bindRemoveRows(container) {
+  bindRemoveRows(container, refresh = () => {}) {
     container.querySelectorAll('.remove-row').forEach(button => button.onclick = () => {
+      if (!confirm('Delete this tab?')) {
+        return;
+      }
       button.closest('.data-editor-row').remove();
+      refresh();
       this.dirty();
     });
   }

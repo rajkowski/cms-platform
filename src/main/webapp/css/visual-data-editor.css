@@ -3163,7 +3163,10 @@ body.dark-mode {
   grid-column: 1 / -1;
 }
 
-.custom-fields-empty {
+.custom-fields-empty,
+.collection-categories-empty,
+.collection-tabs-empty,
+.collection-relationships-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -3175,13 +3178,19 @@ body.dark-mode {
   text-align: center;
 }
 
-.custom-fields-empty i {
+.custom-fields-empty i,
+.collection-categories-empty i,
+.collection-tabs-empty i,
+.collection-relationships-empty i {
   margin-bottom: 4px;
   font-size: 26px;
   color: var(--editor-primary);
 }
 
-.custom-fields-empty strong {
+.custom-fields-empty strong,
+.collection-categories-empty strong,
+.collection-tabs-empty strong,
+.collection-relationships-empty strong {
   color: var(--editor-text);
 }
 
