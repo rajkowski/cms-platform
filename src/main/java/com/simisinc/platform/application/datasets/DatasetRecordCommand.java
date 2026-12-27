@@ -44,6 +44,10 @@ public class DatasetRecordCommand {
    * @return
    */
   public static String validateRow(String[] row, List<String> fieldMappings) {
+    if (!hasRequiredColumns(row, fieldMappings)) {
+      return null;
+    }
+
     // Name is required
     int nameIdx = fieldMappings.indexOf("name");
     if (nameIdx == -1) {
@@ -185,6 +189,13 @@ public class DatasetRecordCommand {
     }
 
     return null;
+  }
+
+  public static boolean hasRequiredColumns(String[] row, List<String> fieldMappings) {
+    if (row == null || fieldMappings == null) {
+      return false;
+    }
+    return row.length >= fieldMappings.size();
   }
 }
 

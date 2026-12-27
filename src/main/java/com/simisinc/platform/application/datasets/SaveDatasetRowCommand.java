@@ -63,6 +63,10 @@ public class SaveDatasetRowCommand {
     List<String> fieldMappings = dataset.getFieldMappingsList();
     List<String> fieldOptions = dataset.getFieldOptionsList();
 
+    if (!DatasetRecordCommand.hasRequiredColumns(row, fieldMappings)) {
+      return true;
+    }
+
     // If the dataset specifies a unique column name, then find the value
     String datasetKeyValue = null;
     if (StringUtils.isNotBlank(dataset.getUniqueColumnName())) {
@@ -70,6 +74,9 @@ public class SaveDatasetRowCommand {
       for (int i = 0; i < columnNames.size(); i++) {
         String columnName = columnNames.get(i);
         if (columnName.equals(dataset.getUniqueColumnName())) {
+          if (i >= row.length) {
+            return true;
+          }
           datasetKeyValue = row[i];
           // Now try to load the previous item
           item = ItemRepository.findByDatasetKeyValue(datasetKeyValue, dataset.getId());
@@ -118,7 +125,7 @@ public class SaveDatasetRowCommand {
     String splitValue = null;
 
     for (int i = 0; i < fieldMappings.size(); i++) {
-      if (row.length == i) {
+      if (i >= row.length) {
         continue;
       }
       // Simplify the value
