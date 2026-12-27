@@ -571,7 +571,7 @@ class VisualDataEditor {
       <div id="collection-tabs-list">${tabs.map(tab => this.collectionTabRow(tab)).join('')}</div>
       <div id="collection-tabs-empty" class="collection-tabs-empty" ${tabs.length ? 'hidden' : ''}>
         <i class="fa fa-th-list"></i>
-        <strong>No collection tabs yet</strong>
+        <strong>No menu tabs yet</strong>
         <span>Add a tab to create navigation for this collection.</span>
       </div>
       <div class="data-form-actions"><button id="save-collection-tabs" class="button success radius" type="button">Save Tabs</button></div></section>`;
@@ -1131,7 +1131,7 @@ class VisualDataEditor {
       <div id="relationship-list">${relationships.map(item => `<div class="data-editor-row relationship-row" data-relationship-id="${item.id}"><i class="fa fa-folder"></i><strong>${this.escape(item.relatedName)}</strong><button class="button tiny alert delete-relationship no-gap" type="button">Remove</button></div>`).join('')}</div>
       <div id="collection-relationships-empty" class="collection-relationships-empty" ${relationships.length ? 'hidden' : ''}>
         <i class="fa fa-link"></i>
-        <strong>No collection relationships yet</strong>
+        <strong>No relationships yet</strong>
         <span>Add a relationship to connect this collection with another collection.</span>
       </div>
       </section></div>`;
@@ -2350,7 +2350,9 @@ class VisualDataEditor {
 
   async loadCollectionRecords() {
     const data = await this.request(`/json/collectionItems?uniqueId=${encodeURIComponent(this.selectedItem.uniqueId)}&limit=50&offset=0`);
-    this.renderRecords(data.items || [], 'collection', 'records-tab-content');
+    const records = data.items || [];
+    this.renderRecords(records, 'collection', 'records-tab-content');
+    this.renderCollectionSource(records);
   }
 
   async loadDatasetRecords() {
@@ -2381,15 +2383,49 @@ class VisualDataEditor {
       target.innerHTML = '<div class="data-empty-records"><i class="fa fa-inbox"></i><p>No records found.</p></div>';
       return;
     }
-    const keys = type === 'dataset' ? [...new Set(records.flatMap(Object.keys))] : ['id', 'name', 'uniqueId', 'summary'];
+    const columns = type === 'dataset'
+      ? [...new Set(records.flatMap(Object.keys))].map(name => ({ name, label: this.title(name) }))
+      : this.collectionRecordColumns();
     const transformedNotice = transformed
       ? '<div class="data-records-preview-notice"><i class="fa fa-wand-magic-sparkles"></i> Transformation preview</div>'
       : '';
-    target.innerHTML = `${transformedNotice}<div class="data-records-table-wrap"><table class="data-records-table"><thead><tr><th>#</th>${keys.map(key => `<th>${this.escape(this.title(key))}</th>`).join('')}</tr></thead>
-      <tbody>${records.map((record, index) => `<tr><td>${index + 1}</td>${keys.map(key => `<td>${this.escape(record[key] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    target.innerHTML = `${transformedNotice}<div class="data-records-table-wrap"><table class="data-records-table"><thead><tr><th>#</th>${columns.map(column => `<th>${this.escape(column.label)}</th>`).join('')}</tr></thead>
+      <tbody>${records.map((record, index) => `<tr><td>${index + 1}</td>${columns.map(column => `<td>${this.escape(this.recordValue(record, column.name))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
 
-  renderSource(sourceText) {
+  collectionRecordColumns() {
+    const configured = Array.isArray(this.selectedItem?.activeTableColumns)
+      ? this.selectedItem.activeTableColumns.filter(name => String(name).toLowerCase() !== 'id')
+      : [];
+    const names = configured.length ? configured : ['name'];
+    const available = Array.isArray(this.selectedItem?.tableColumns) ? this.selectedItem.tableColumns : [];
+    return names.map(name => {
+      const match = available.find(column => column.name === name);
+      return {
+        name,
+        label: match?.label || this.title(name)
+      };
+    });
+  }
+
+  recordValue(record, name) {
+    const value = record[name] ?? record.customFields?.[name] ?? '';
+    if (Array.isArray(value)) {
+      return value.join(', ');
+    }
+    return String(value);
+  }
+
+  renderCollectionSource(records) {
+    const preview = records.slice(0, 2);
+    if (!preview.length) {
+      this.renderSource('');
+      return;
+    }
+    this.renderSource(JSON.stringify(preview, null, 2), 'Collection records preview (first 2 accessible records)');
+  }
+
+  renderSource(sourceText, description = 'File content preview (up to 12,000 characters)') {
     const target = document.getElementById('source-tab-content');
     if (!target) {
       return;
@@ -2398,7 +2434,7 @@ class VisualDataEditor {
       target.innerHTML = '<p class="data-panel-placeholder">Source content is unavailable.</p>';
       return;
     }
-    target.innerHTML = `<p class="data-panel-placeholder">File content preview (up to 12,000 characters)</p><pre class="data-source-preview">${this.escape(sourceText)}</pre>`;
+    target.innerHTML = `<p class="data-panel-placeholder">${this.escape(description)}</p><pre class="data-source-preview">${this.escape(sourceText)}</pre>`;
   }
 
   editorShell(title, icon, tabs) {

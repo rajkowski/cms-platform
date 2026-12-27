@@ -222,6 +222,57 @@ describe('Visual data editor state', () => {
     expect(editor.isDirty).toBe(true);
   });
 
+  test('uses configured collection table columns and keeps the record number column', () => {
+    document.body.innerHTML = '<div id="records-tab-content"></div>';
+    const editor = new VisualDataEditor({});
+    editor.selectedItem = {
+      activeTableColumns: ['id', 'name', 'sku'],
+      tableColumns: [
+        { name: 'id', label: 'Id' },
+        { name: 'name', label: 'Product' },
+        { name: 'sku', label: 'SKU', custom: true }
+      ]
+    };
+
+    editor.renderRecords([
+      { id: 12, name: 'Widget', customFields: { sku: 'W-12' } }
+    ], 'collection', 'records-tab-content');
+
+    const headers = [...document.querySelectorAll('th')].map(header => header.textContent);
+    const cells = [...document.querySelectorAll('td')].map(cell => cell.textContent);
+    expect(headers).toEqual(['#', 'Product', 'SKU']);
+    expect(cells).toEqual(['1', 'Widget', 'W-12']);
+    expect(headers).not.toContain('Id');
+  });
+
+  test('falls back to the name column when a collection has no table column setting', () => {
+    document.body.innerHTML = '<div id="records-tab-content"></div>';
+    const editor = new VisualDataEditor({});
+    editor.selectedItem = {
+      activeTableColumns: [],
+      tableColumns: [{ name: 'name', label: 'Record name' }]
+    };
+
+    editor.renderRecords([{ id: 4, name: 'Example' }], 'collection', 'records-tab-content');
+
+    expect([...document.querySelectorAll('th')].map(header => header.textContent)).toEqual(['#', 'Record name']);
+  });
+
+  test('shows only the first two complete collection records in the source preview', () => {
+    document.body.innerHTML = '<div id="source-tab-content"></div>';
+    const editor = new VisualDataEditor({});
+    const records = [
+      { id: 1, name: 'One', description: 'First', customFields: { color: 'Red' } },
+      { id: 2, name: 'Two', description: 'Second', customFields: { color: 'Blue' } },
+      { id: 3, name: 'Three', description: 'Third', customFields: { color: 'Green' } }
+    ];
+
+    editor.renderCollectionSource(records);
+
+    expect(JSON.parse(document.querySelector('.data-source-preview').textContent)).toEqual(records.slice(0, 2));
+    expect(document.querySelector('.data-panel-placeholder').textContent).toContain('first 2 accessible records');
+  });
+
   test('provides an icon browser and color choosers when editing a category', () => {
     document.body.innerHTML = `
       <div id="data-editor-canvas">
