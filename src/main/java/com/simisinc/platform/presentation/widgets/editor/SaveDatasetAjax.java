@@ -173,8 +173,21 @@ public class SaveDatasetAjax extends GenericWidget {
     String[] mappings = new String[dataset.getColumnCount()];
     String[] fieldTypes = new String[dataset.getColumnCount()];
     String[] options = new String[dataset.getColumnCount()];
+    String[] titles = null;
+    if (root.isArray() && root.size() > 0 && root.path(0).has("title")) {
+      titles = new String[dataset.getColumnCount()];
+    }
     for (int i = 0; i < dataset.getColumnCount(); i++) {
       JsonNode node = root.path(i);
+      if (titles != null) {
+        if (!node.has("title")) {
+          throw new IllegalArgumentException("A dataset column name is missing");
+        }
+        titles[i] = StringUtils.trimToNull(node.path("title").asText(""));
+        if (titles[i] == null) {
+          throw new IllegalArgumentException("A dataset column name cannot be blank");
+        }
+      }
       mappings[i] = node.path("mapping").asText("");
       fieldTypes[i] = node.path("type").asText("");
       if ("custom".equals(mappings[i])) {
@@ -190,6 +203,9 @@ public class SaveDatasetAjax extends GenericWidget {
       if (options[i].contains("|")) {
         throw new IllegalArgumentException("A mapping option contains an invalid character");
       }
+    }
+    if (titles != null) {
+      dataset.setFieldTitles(titles);
     }
     dataset.setFieldMappings(mappings);
     dataset.setFieldTypes(fieldTypes);

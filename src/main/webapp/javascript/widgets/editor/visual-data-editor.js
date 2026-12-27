@@ -32,6 +32,8 @@ class VisualDataEditor {
     this.datasetRecords = [];
     this.collectionDetails = new Map();
     this.datasetStatusRefreshTimer = null;
+    this.observedDatasetSynchronizations = new Set();
+    this.dismissedDatasetSynchronizations = new Set();
   }
 
   init() {
@@ -109,6 +111,7 @@ class VisualDataEditor {
     });
 
     document.getElementById('new-collection-form')?.addEventListener('submit', event => this.createCollection(event));
+    this.setupCollectionNameGeneration();
     document.getElementById('import-dataset-form')?.addEventListener('submit', event => this.importDataset(event));
     document.querySelectorAll('input[name="import-source"]').forEach(input => {
       input.addEventListener('change', () => this.updateImportSource());
@@ -253,12 +256,17 @@ class VisualDataEditor {
     empty.style.display = this.collections.length ? 'none' : 'block';
     list.innerHTML = this.collections.map(item => `
       <li class="data-list-item" data-id="${item.id}">
-        <div class="data-list-item-icon"><i class="fa fa-folder"></i></div>
+        <span class="collection-color-swatch" title="Header background color" aria-label="Header background color: ${this.escapeAttribute(item.headerBgColor || 'Default')}"></span>
+        <div class="data-list-item-icon"><i class="fa ${this.escapeAttribute(this.fontAwesomeIconClass(item.icon) || 'fa-folder')}"></i></div>
         <div class="data-list-item-content">
           <div class="data-list-item-title">${this.escape(item.name)}</div>
           <div class="data-list-item-meta">${this.number(item.itemCount)} items</div>
         </div>
       </li>`).join('');
+    list.querySelectorAll('[data-id]').forEach(row => {
+      const collection = this.collections.find(item => item.id === Number(row.dataset.id));
+      row.querySelector('.collection-color-swatch').style.backgroundColor = collection?.headerBgColor || 'transparent';
+    });
     list.querySelectorAll('[data-id]').forEach(row => row.addEventListener('click', () => {
       const collection = this.collections.find(item => item.id === Number(row.dataset.id));
       if (collection) {
@@ -366,15 +374,15 @@ class VisualDataEditor {
       ['overview', 'Overview', 'fa-info-circle'],
       ['settings', 'Settings', 'fa-cog'],
       ['permissions', 'Permissions', 'fa-lock'],
-      ['theme', 'Theme', 'fa-palette'],
-      ['tabs', 'Tabs', 'fa-th-list'],
       ['categories', 'Categories', 'fa-tags'],
-      ['columns', 'Columns', 'fa-columns'],
       ['fields', 'Fields', 'fa-th'],
+      ['columns', 'Columns', 'fa-columns'],
+      ['theme', 'Theme', 'fa-palette'],
+      ['tabs', 'Menu', 'fa-th-list'],
       ['relationships', 'Relationships', 'fa-link']
     ];
     this.activateAvailableTab(tabs);
-    canvas.innerHTML = this.editorShell(item.name, 'fa-folder', tabs);
+    canvas.innerHTML = this.editorShell(item.name, this.fontAwesomeIconClass(item.icon) || 'fa-folder', tabs);
     this.bindEditorTabs(() => this.renderCollectionTab());
     this.renderCollectionTab();
     this.renderCollectionSidePanel();
@@ -396,19 +404,21 @@ class VisualDataEditor {
     document.getElementById('data-native-content').innerHTML = methods[this.activeTab]();
     this.bindDirty();
     if (this.activeTab === 'settings') {
+      this.bindCollectionSettings();
       document.getElementById('collection-settings-form')?.addEventListener('submit', event => this.submitCollection(event, 'settings'));
     } else if (this.activeTab === 'permissions') {
       document.getElementById('collection-permissions-form')?.addEventListener('submit', event => this.submitCollection(event, 'permissions'));
     } else if (this.activeTab === 'theme') {
       document.getElementById('collection-theme-form')?.addEventListener('submit', event => this.submitCollection(event, 'theme'));
+      this.bindCollectionThemePreview();
     } else if (this.activeTab === 'tabs') {
       this.bindCollectionTabs();
     } else if (this.activeTab === 'categories') {
       this.bindCategories();
     } else if (this.activeTab === 'columns') {
-      document.getElementById('collection-columns-form')?.addEventListener('submit', event => this.saveColumns(event));
+      this.bindCollectionColumns();
     } else if (this.activeTab === 'fields') {
-      document.getElementById('collection-fields-form')?.addEventListener('submit', event => this.saveCustomFields(event));
+      this.bindCollectionFields();
     } else if (this.activeTab === 'relationships') {
       this.bindRelationships();
     } else if (this.activeTab === 'overview') {
@@ -457,15 +467,43 @@ class VisualDataEditor {
     return `<form id="collection-settings-form" class="data-panel-body data-editor-form">
       <section class="data-editor-card"><h4>Details</h4>
         ${this.input('Name', 'name', item.name, true)}
-        ${this.input('Icon', 'icon', item.icon)}
-        ${this.input('Listings Link', 'listingsLink', item.listingsLink)}
+        ${this.input('Unique ID', 'uniqueId', item.uniqueId, true)}
+        ${this.iconInput('Icon', 'icon', item.icon, true)}
+        ${this.linkInput('Listings Link', 'listingsLink', item.listingsLink)}
         ${this.input('Default Item Link Text', 'itemUrlText', item.itemUrlText)}
         ${this.textarea('Description', 'description', item.description)}
-        <div class="data-form-toggles">${this.checkbox('showSearch', 'Show search', item.showSearch)}
-        ${this.checkbox('showListingsLink', 'Show listings link', item.showListingsLink)}</div>
+        <div class="data-form-toggles">${this.checkbox('showSearch', 'Show search on the item page', item.showSearch)}
+        ${this.checkbox('showListingsLink', 'Show listings link to return to the records', item.showListingsLink)}</div>
       </section>
       <div class="data-form-actions"><button class="button success radius" type="submit">Save Settings</button></div>
     </form>`;
+  }
+
+  bindCollectionSettings() {
+    const form = document.getElementById('collection-settings-form');
+    if (!form) {
+      return;
+    }
+    form.querySelectorAll('[data-browse-icon]').forEach(button => button.addEventListener('click', () => {
+      const field = button.closest('.data-icon-field');
+      const input = field.querySelector('input[name="icon"]');
+      const currentIcon = this.fontAwesomeIconClass(input.value);
+      window.iconPickerModal?.show(icon => {
+        input.value = button.dataset.iconValueFormat === 'name' ? this.fontAwesomeIconName(icon) : icon;
+        field.querySelector('.data-icon-preview').innerHTML = this.iconPreview(input.value);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }, currentIcon);
+    }));
+    form.querySelector('[name="icon"]')?.addEventListener('input', event => {
+      event.target.closest('.data-icon-field').querySelector('.data-icon-preview').innerHTML = this.iconPreview(event.target.value);
+    });
+    form.querySelectorAll('[data-browse-link]').forEach(button => button.addEventListener('click', () => {
+      const input = button.closest('.data-link-field').querySelector('input[name="listingsLink"]');
+      window.pageLinkPickerModal?.show(link => {
+        input.value = link;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }, input.value);
+    }));
   }
 
   collectionPermissions() {
@@ -477,7 +515,8 @@ class VisualDataEditor {
           <option value="3000" ${item.guestPrivacyType === 3000 ? 'selected' : ''}>All Records (Read-Only)</option>
           <option value="4000" ${item.guestPrivacyType === 4000 ? 'selected' : ''}>Summary Only</option>
         </select></label>
-        <h5>Group Permissions</h5>
+      </section>
+      <section class="data-editor-card"><h4>Group Permissions</h4>
         <div class="data-permissions-table"><div class="data-permissions-head"><span>Group</span><span>Access</span><span>Add</span><span>Edit</span><span>Delete</span></div>
           ${(item.groups || []).map(group => `<div class="data-permissions-row" data-group-id="${group.id}">
             <strong>${this.escape(group.name)}</strong>
@@ -498,14 +537,45 @@ class VisualDataEditor {
       ['menuBorderColor', 'Menu Border'], ['menuActiveBgColor', 'Active Background'], ['menuActiveTextColor', 'Active Text'], ['menuActiveBorderColor', 'Active Border'],
       ['menuHoverBgColor', 'Hover Background'], ['menuHoverTextColor', 'Hover Text'], ['menuHoverBorderColor', 'Hover Border']
     ];
+    const tabs = (this.selectedItem.tabs || []).filter(tab => tab.enabled !== false).sort((left, right) => Number(left.order || 0) - Number(right.order || 0));
+    const previewTabs = tabs.length ? tabs.slice(0, 4) : [{ name: 'Overview' }, { name: 'Details' }, { name: 'Related' }];
     return `<form id="collection-theme-form" class="data-panel-body data-editor-form"><section class="data-editor-card"><h4>Collection Theme</h4>
+      <div class="collection-theme-preview" aria-label="Live collection header preview">
+        <div class="collection-theme-preview-heading">
+          <span>Header Preview</span>
+          <small>Hover the navigation to preview hover colors</small>
+        </div>
+        <div class="collection-theme-preview-header item-menu menu-bar">
+          <div class="collection-theme-preview-main">
+            <div class="collection-theme-preview-logo"><i class="fa fa-folder"></i></div>
+            <div class="collection-theme-preview-title">
+              <strong>Example Item</strong>
+              ${this.selectedItem.showListingsLink !== false ? `<a href="#">${this.escape(this.selectedItem.name || 'Collection')}</a>` : ''}
+            </div>
+            <nav aria-label="Preview collection navigation">
+              <ul>${previewTabs.map((tab, index) => `<li class="${index === 0 ? 'is-selected' : ''}"><a href="#">${this.escape(tab.name || `Tab ${index + 1}`)}</a></li>`).join('')}</ul>
+            </nav>
+          </div>
+          <div class="collection-theme-preview-tools">
+            ${this.selectedItem.allowsGuests === false ? '<span class="collection-theme-preview-private">PRIVATE</span>' : ''}
+            ${this.selectedItem.showSearch ? '<div class="collection-theme-preview-search"><input type="search" placeholder="Search" tabindex="-1"><button type="button">Search</button></div>' : ''}
+            <button type="button" class="collection-theme-preview-admin" aria-label="Collection settings"><i class="fa fa-cog"></i></button>
+          </div>
+        </div>
+      </div>
       <div class="data-color-grid">${fields.map(([name, label]) => `<label>${label}<span class="data-color-field"><input type="color" value="${this.color(this.selectedItem[name])}" data-color-target="${name}"><input name="${name}" type="text" value="${this.escape(this.selectedItem[name] || '')}" placeholder="#000000"></span></label>`).join('')}</div>
       </section><div class="data-form-actions"><button class="button success radius" type="submit">Save Theme</button></div></form>`;
   }
 
   collectionTabs() {
-    return `<section class="data-panel-body data-editor-card"><div class="data-card-heading"><h4>Navigation Tabs</h4><button id="add-collection-tab" class="button tiny primary radius" type="button">Add Tab</button></div>
-      <div id="collection-tabs-list">${(this.selectedItem.tabs || []).map(tab => this.collectionTabRow(tab)).join('')}</div>
+    const tabs = Array.isArray(this.selectedItem.tabs) ? this.selectedItem.tabs : [];
+    return `<section class="data-panel-body data-editor-card"><div class="data-card-heading"><h4>Collection Item Menu Tabs</h4><button id="add-collection-tab" class="button tiny primary radius no-gap" type="button">Add Tab</button></div>
+      <div id="collection-tabs-list">${tabs.map(tab => this.collectionTabRow(tab)).join('')}</div>
+      <div id="collection-tabs-empty" class="collection-tabs-empty" ${tabs.length ? 'hidden' : ''}>
+        <i class="fa fa-th-list"></i>
+        <strong>No menu tabs yet</strong>
+        <span>Add a tab to create navigation for this collection.</span>
+      </div>
       <div class="data-form-actions"><button id="save-collection-tabs" class="button success radius" type="button">Save Tabs</button></div></section>`;
   }
 
@@ -514,48 +584,558 @@ class VisualDataEditor {
       <input class="tab-enabled" type="checkbox" title="Enabled" ${tab.enabled !== false ? 'checked' : ''}>
       <input class="tab-order" type="number" min="0" value="${tab.order || ''}" title="Order">
       <input class="tab-name" type="text" value="${this.escape(tab.name || '')}" placeholder="Tab name">
-      <input class="tab-link" type="text" value="${this.escape(tab.link || '')}" placeholder="/tab-link">
-      <button class="button tiny alert remove-row" type="button"><i class="fa fa-trash"></i></button>
+      <input class="tab-link" type="text" value="${this.escape(tab.link || '')}" placeholder="/documents, /videos, /chat, /members">
+      <button class="button tiny alert remove-row no-gap" type="button"><i class="fa fa-trash"></i></button>
     </div>`;
   }
 
   collectionCategories() {
-    return `<div class="data-panel-body"><section class="data-editor-card"><div class="data-card-heading"><h4>Categories</h4><button id="new-category-btn" class="button tiny primary radius" type="button">Add Category</button></div>
-      <div id="category-list">${(this.selectedItem.categories || []).map(category => this.categoryCard(category)).join('')}</div></section><section id="category-form-host"></section></div>`;
+    const categories = Array.isArray(this.selectedItem.categories) ? this.selectedItem.categories : [];
+    return `<div class="data-panel-body"><section class="data-editor-card"><div class="data-card-heading"><h4>Categories</h4><button id="new-category-btn" class="button tiny primary radius no-gap" type="button">Add Category</button></div>
+      <div id="category-list">${categories.map(category => this.categoryCard(category)).join('')}</div>
+      <div id="collection-categories-empty" class="collection-categories-empty" ${categories.length ? 'hidden' : ''}>
+        <i class="fa fa-tags"></i>
+        <strong>No categories yet</strong>
+        <span>Add a category to organize the records in this collection.</span>
+      </div></section><section id="category-form-host"></section></div>`;
   }
 
   categoryCard(category = {}) {
+    const icon = category.icon
+      ? `<span class="category-card-icon" title="Category icon"><i class="fa ${this.escapeAttribute(category.icon)}"></i></span>`
+      : '';
+    const swatch = category.headerBgColor && /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(category.headerBgColor)
+      ? `<span class="category-card-color" style="background-color:${category.headerBgColor}" title="Header background ${this.escapeAttribute(category.headerBgColor)}" aria-label="Header background ${this.escapeAttribute(category.headerBgColor)}"></span>`
+      : '';
     return `<div class="data-editor-row category-card" data-category-id="${category.id || -1}">
-      <div><strong>${this.escape(category.name || 'New category')}</strong><small>${this.escape(category.description || '')}</small></div>
-      <button class="button tiny secondary edit-category" type="button">Edit</button><button class="button tiny alert delete-category" type="button">Delete</button>
+      <div class="category-card-summary">${swatch}${icon}<div><strong>${this.escape(category.name || 'New category')}</strong><small>${this.escape(category.description || '')}</small></div></div>
+      <button class="button tiny secondary edit-category no-gap" type="button">Edit</button><button class="button tiny alert delete-category no-gap" type="button">Delete</button>
     </div>`;
   }
 
   collectionColumns() {
-    const active = new Set(this.selectedItem.activeTableColumns || []);
-    const columns = (this.selectedItem.tableColumns || []).slice().sort((left, right) => {
-      const leftIndex = (this.selectedItem.activeTableColumns || []).indexOf(left.name);
-      const rightIndex = (this.selectedItem.activeTableColumns || []).indexOf(right.name);
-      return (leftIndex < 0 ? 999 : leftIndex) - (rightIndex < 0 ? 999 : rightIndex);
+    const activeNames = (this.selectedItem.activeTableColumns || []).map(name => String(name));
+    const activeSet = new Set(activeNames);
+    const columns = (this.selectedItem.tableColumns || []).map(column => ({
+      name: String(column.name || ''),
+      label: String(column.label || column.name || ''),
+      custom: Boolean(column.custom)
+    })).filter(column => column.name);
+    activeNames.forEach(name => {
+      if (!columns.some(column => column.name === name)) {
+        columns.push({ name, label: name, custom: false });
+      }
     });
-    return `<form id="collection-columns-form" class="data-panel-body data-editor-form"><section class="data-editor-card"><h4>Visible Table Columns</h4><p class="help-text">Choose the fields displayed in collection table views.</p>
-      <div class="data-checkbox-grid">${columns.map(column => `<label class="data-check-card"><input type="checkbox" name="column" value="${this.escape(column.name)}" ${active.has(column.name) ? 'checked' : ''}><span><strong>${this.escape(column.label || column.name)}</strong><small>${column.custom ? 'Custom field' : 'Standard field'}</small></span><input class="column-order" type="number" min="1" value="${active.has(column.name) ? (this.selectedItem.activeTableColumns.indexOf(column.name) + 1) : ''}" title="Display order"></label>`).join('')}</div>
-      </section><div class="data-form-actions"><button class="button success radius" type="submit">Save Columns</button></div></form>`;
+    const selected = activeNames.map(name => columns.find(column => column.name === name)).filter(Boolean);
+    const available = columns.filter(column => !activeSet.has(column.name));
+    return `<form id="collection-columns-form" class="data-panel-body data-editor-form"><section class="data-editor-card">
+      <div class="collection-columns-titlebar"><div><h4>Visible Table Columns</h4><p class="help-text">Choose the fields displayed in collection table views.</p></div><button class="button success radius" type="submit">Save Columns</button></div>
+      <div class="collection-columns-layout">
+        <section class="collection-columns-pane selected-columns-pane" aria-labelledby="selected-columns-title">
+          <div class="collection-columns-heading"><div><h5 id="selected-columns-title">Columns to include</h5><p>Drag rows or use the arrows to set the display order.</p></div><span class="collection-columns-count selected">${selected.length}</span></div>
+          <div id="selected-collection-columns" class="collection-columns-list selected" role="list" aria-label="Columns included in table views">
+            ${selected.map((column, index) => this.collectionColumnRow(column, true, index, selected.length)).join('')}
+            <p class="collection-columns-empty" ${selected.length ? 'hidden' : ''}>Add columns from the available fields.</p>
+          </div>
+        </section>
+        <section class="collection-columns-pane available-columns-pane" aria-labelledby="available-columns-title">
+          <div class="collection-columns-heading"><div><h5 id="available-columns-title">Available columns</h5><p>Add a field to include it in the table.</p></div><span class="collection-columns-count available">${available.length}</span></div>
+          <label class="collection-column-search"><i class="fa fa-search" aria-hidden="true"></i><input id="collection-column-search" type="search" placeholder="Search available columns..." aria-label="Search available columns" autocomplete="off"></label>
+          <div id="available-collection-columns" class="collection-columns-list available" role="list" aria-label="Available table columns">
+            ${available.map(column => this.collectionColumnRow(column, false)).join('')}
+            <p class="collection-columns-no-results" hidden>No columns match your search.</p>
+          </div>
+        </section>
+      </div>
+      </section></form>`;
+  }
+
+  collectionColumnRow(column, selected, index = 0, selectedCount = 0) {
+    const name = this.escapeAttribute(column.name);
+    const label = this.escape(column.label || column.name);
+    const ariaLabel = this.escapeAttribute(column.label || column.name);
+    const fieldType = column.custom ? 'Custom field' : 'Standard field';
+    if (!selected) {
+      return `<div class="collection-column-row available" role="listitem" data-column-name="${name}" data-column-label="${ariaLabel}" data-column-custom="${column.custom}">
+        <button type="button" class="collection-column-add" data-column-action="add" aria-label="Add ${ariaLabel}"><i class="fa fa-plus" aria-hidden="true"></i></button>
+        <span class="collection-column-details"><strong>${label}</strong><small>${fieldType}</small></span>
+      </div>`;
+    }
+    return `<div class="collection-column-row selected" role="listitem" draggable="true" data-column-name="${name}" data-column-label="${ariaLabel}" data-column-custom="${column.custom}">
+      <input type="hidden" name="column" value="${name}">
+      <span class="collection-column-grip" aria-hidden="true"><i class="fa fa-grip-vertical"></i></span>
+      <span class="collection-column-position" aria-hidden="true">${index + 1}</span>
+      <span class="collection-column-details"><strong>${label}</strong><small>${fieldType}</small></span>
+      <span class="collection-column-actions">
+        <button type="button" data-column-action="up" aria-label="Move ${ariaLabel} up" ${index === 0 ? 'disabled' : ''}><i class="fa fa-arrow-up" aria-hidden="true"></i></button>
+        <button type="button" data-column-action="down" aria-label="Move ${ariaLabel} down" ${index === selectedCount - 1 ? 'disabled' : ''}><i class="fa fa-arrow-down" aria-hidden="true"></i></button>
+        <button type="button" class="collection-column-remove" data-column-action="remove" aria-label="Remove ${ariaLabel}"><i class="fa fa-times" aria-hidden="true"></i></button>
+      </span>
+    </div>`;
+  }
+
+  bindCollectionColumns() {
+    const form = document.getElementById('collection-columns-form');
+    if (!form) {
+      return;
+    }
+    form.addEventListener('submit', event => this.saveColumns(event));
+
+    const selectedList = form.querySelector('#selected-collection-columns');
+    const availableList = form.querySelector('#available-collection-columns');
+    const search = form.querySelector('#collection-column-search');
+    let draggedRow = null;
+
+    const columnFromRow = row => ({
+      name: row.dataset.columnName || '',
+      label: row.dataset.columnLabel || row.dataset.columnName || '',
+      custom: row.dataset.columnCustom === 'true'
+    });
+    const refresh = () => {
+      const rows = [...selectedList.querySelectorAll('.collection-column-row.selected')];
+      rows.forEach((row, index) => {
+        row.querySelector('.collection-column-position').textContent = String(index + 1);
+        row.querySelector('[data-column-action="up"]').disabled = index === 0;
+        row.querySelector('[data-column-action="down"]').disabled = index === rows.length - 1;
+      });
+      form.querySelector('.collection-columns-count.selected').textContent = String(rows.length);
+      selectedList.querySelector('.collection-columns-empty').hidden = rows.length > 0;
+      const availableRows = [...availableList.querySelectorAll('.collection-column-row.available')];
+      form.querySelector('.collection-columns-count.available').textContent = String(availableRows.length);
+      const query = search.value.trim().toLocaleLowerCase();
+      let visibleCount = 0;
+      availableRows.forEach(row => {
+        const fieldType = row.dataset.columnCustom === 'true' ? 'custom field' : 'standard field';
+        const visible = !query || `${row.dataset.columnLabel} ${row.dataset.columnName} ${fieldType}`.toLocaleLowerCase().includes(query);
+        row.hidden = !visible;
+        if (visible) {
+          visibleCount += 1;
+        }
+      });
+      const noResults = availableList.querySelector('.collection-columns-no-results');
+      noResults.textContent = availableRows.length === 0 ? 'All available columns are included.' : 'No columns match your search.';
+      noResults.hidden = visibleCount > 0;
+    };
+
+    form.addEventListener('click', event => {
+      const action = event.target.closest('[data-column-action]');
+      if (!action) {
+        return;
+      }
+      const row = action.closest('.collection-column-row');
+      if (action.dataset.columnAction === 'add') {
+        const column = columnFromRow(row);
+        selectedList.querySelector('.collection-columns-empty').insertAdjacentHTML('beforebegin', this.collectionColumnRow(column, true));
+        row.remove();
+      } else if (action.dataset.columnAction === 'remove') {
+        const column = columnFromRow(row);
+        availableList.querySelector('.collection-columns-no-results').insertAdjacentHTML('beforebegin', this.collectionColumnRow(column, false));
+        row.remove();
+      } else {
+        const rows = [...selectedList.querySelectorAll('.collection-column-row.selected')];
+        const index = rows.indexOf(row);
+        const nextIndex = index + (action.dataset.columnAction === 'up' ? -1 : 1);
+        if (nextIndex >= 0 && nextIndex < rows.length) {
+          if (nextIndex < index) {
+            selectedList.insertBefore(row, rows[nextIndex]);
+          } else {
+            selectedList.insertBefore(row, rows[nextIndex].nextSibling);
+          }
+        }
+      }
+      if (event.target.classList.contains('custom-field-label') && row.querySelector('.custom-field-name')) {
+        row.querySelector('.field-item-reference').textContent = row.querySelector('.custom-field-name').value.trim() || 'reference-name';
+      } else if (event.target.classList.contains('custom-field-name')) {
+        row.querySelector('.field-item-reference').textContent = event.target.value.trim() || 'reference-name';
+      }
+      refresh();
+      this.dirty();
+    });
+    search.addEventListener('input', refresh);
+    selectedList.addEventListener('dragstart', event => {
+      draggedRow = event.target.closest('.collection-column-row.selected');
+      if (draggedRow) {
+        draggedRow.classList.add('dragging');
+        event.dataTransfer.effectAllowed = 'move';
+      }
+    });
+    selectedList.addEventListener('dragover', event => {
+      if (!draggedRow) {
+        return;
+      }
+      event.preventDefault();
+      const target = event.target.closest('.collection-column-row.selected');
+      if (!target || target === draggedRow) {
+        return;
+      }
+      const bounds = target.getBoundingClientRect();
+      selectedList.insertBefore(draggedRow, event.clientY < bounds.top + bounds.height / 2 ? target : target.nextSibling);
+    });
+    selectedList.addEventListener('dragend', () => {
+      if (draggedRow) {
+        draggedRow.classList.remove('dragging');
+        draggedRow = null;
+        refresh();
+        this.dirty();
+      }
+    });
+    refresh();
   }
 
   collectionFields() {
-    return `<form id="collection-fields-form" class="data-panel-body data-editor-form"><section class="data-editor-card"><h4>Custom Fields</h4>
-      <p class="help-text">Define custom fields using the collection JSON schema.</p><textarea name="customFields" class="json-editor" rows="18">${this.escape(JSON.stringify(this.selectedItem.customFields || {}, null, 2))}</textarea>
-      </section><div class="data-form-actions"><button class="button success radius" type="submit">Save Custom Fields</button></div></form>`;
+    const fields = Array.isArray(this.selectedItem.customFields) ? this.selectedItem.customFields : [];
+    return `<form id="collection-fields-form" class="data-panel-body data-editor-form">
+      <section class="data-editor-card">
+        <div class="data-card-heading">
+          <div><h4>Custom Fields</h4><p class="help-text">Add fields to the forms used when creating and editing collection records.</p></div>
+          <div class="data-card-heading-actions">
+            <button id="discover-custom-fields" class="button tiny secondary radius" type="button"><i class="fa fa-magic"></i> Find Fields in Records</button>
+            <button id="add-custom-field" class="button tiny primary radius" type="button"><i class="fa fa-plus"></i> Add Field</button>
+          </div>
+        </div>
+        <div id="custom-fields-list" class="fields-list">
+          ${fields.map((field, index) => this.collectionFieldRow(field, index)).join('')}
+        </div>
+        <div id="custom-fields-empty" class="custom-fields-empty" ${fields.length ? 'hidden' : ''}>
+          <i class="fa fa-list-ul"></i>
+          <strong>No custom fields yet</strong>
+          <span>Add a field to collect additional information for each record.</span>
+        </div>
+        <section id="custom-field-discovery" class="custom-field-discovery" aria-live="polite" hidden>
+          <div class="custom-field-discovery-heading">
+            <div><h5>Fields found in records</h5><p class="help-text">Choose the fields to add to this collection. Your existing records will not be changed.</p></div>
+            <label class="native-checkbox"><input id="select-all-discovered-fields" type="checkbox" checked>Select all</label>
+          </div>
+          <div id="discovered-custom-fields-list" class="discovered-custom-fields-list"></div>
+          <div class="custom-field-discovery-actions"><button id="add-discovered-custom-fields" class="button tiny success radius" type="button"><i class="fa fa-plus"></i> Add Selected Fields</button></div>
+        </section>
+        <div id="custom-fields-error" class="custom-fields-error" role="alert" hidden></div>
+        <details class="custom-fields-json-preview">
+          <summary>JSON preview</summary>
+          <pre id="custom-fields-json-preview"></pre>
+        </details>
+        <textarea name="customFields" id="custom-fields-json" hidden>${this.escape(JSON.stringify(fields))}</textarea>
+      </section>
+      <div class="data-form-actions"><button class="button success radius" type="submit">Save Custom Fields</button></div>
+    </form>`;
+  }
+
+  collectionFieldRow(field = {}, index = 0) {
+    const type = field.type || 'text';
+    const types = [
+      ['text', 'Single-line text'],
+      ['textarea', 'Multi-line text'],
+      ['html', 'HTML / rich text'],
+      ['list', 'Select list'],
+      ['multi-select list', 'Multi-select list']
+    ];
+    const usesList = type === 'list' || type === 'multi-select list';
+    const supportedType = types.some(([value]) => value === type) ? type : 'text';
+    return `<article class="field-item" data-field-index="${index}" data-generate-field-name="${field.name ? 'false' : 'true'}" draggable="true">
+      <div class="field-item-header">
+        <span class="field-item-handle" aria-label="Drag to reorder field" title="Drag to reorder"><i class="fa fa-grip-vertical"></i></span>
+        <button class="field-item-title" type="button" data-field-action="toggle" aria-expanded="false">
+          <strong class="field-item-label">${this.escape(field.label || 'New field')}</strong>
+          <span class="field-type-badge">${this.escape(types.find(([value]) => value === supportedType)?.[1] || supportedType)}</span>
+          <code class="field-item-reference">${this.escape(field.name || 'reference-name')}</code>
+          <i class="fa fa-chevron-down field-item-chevron"></i>
+        </button>
+        <div class="field-item-actions">
+          <button class="button tiny secondary no-gap" type="button" data-field-action="up" aria-label="Move field up" title="Move up"><i class="fa fa-arrow-up"></i></button>
+          <button class="button tiny secondary no-gap" type="button" data-field-action="down" aria-label="Move field down" title="Move down"><i class="fa fa-arrow-down"></i></button>
+          <button class="button tiny alert no-gap" type="button" data-field-action="remove" aria-label="Remove field" title="Remove"><i class="fa fa-trash"></i></button>
+        </div>
+      </div>
+      <div class="field-item-details">
+        <label>Display label <span class="required">*</span><input class="custom-field-label" type="text" value="${this.escapeAttribute(field.label || '')}" placeholder="e.g. Open" required></label>
+        <label>Reference name <span class="required">*</span><input class="custom-field-name" type="text" maxlength="255" value="${this.escapeAttribute(field.name || '')}" placeholder="generated-from-label" required></label>
+        <label>Field type<select class="custom-field-type">${types.map(([value, label]) => `<option value="${value}" ${value === supportedType ? 'selected' : ''}>${this.escape(label)}</option>`).join('')}</select></label>
+        <label class="custom-field-options" ${usesList ? '' : 'hidden'}>List choices <span class="required">*</span>
+          <input class="custom-field-list" type="text" value="${this.escapeAttribute(field.list || '')}" placeholder="choice1=Choice 1, choice2=Choice 2" ${usesList ? 'required' : 'disabled'}>
+          <small class="help-text">Comma-separated values, or use <code>value=Display Name</code>.</small>
+        </label>
+      </div>
+    </article>`;
+  }
+
+  bindCollectionFields() {
+    const form = document.getElementById('collection-fields-form');
+    if (!form) {
+      return;
+    }
+    const list = form.querySelector('#custom-fields-list');
+    const refresh = () => this.refreshCollectionFields(form);
+    let draggedRow = null;
+    let dragHandleRow = null;
+    form.querySelector('#add-custom-field').addEventListener('click', () => {
+      list.insertAdjacentHTML('beforeend', this.collectionFieldRow({}, list.children.length));
+      this.dirty();
+      refresh();
+      list.lastElementChild.querySelector('[data-field-action="toggle"]').setAttribute('aria-expanded', 'true');
+      list.lastElementChild.classList.add('expanded');
+      list.lastElementChild.querySelector('.custom-field-label').focus();
+    });
+    form.querySelector('#discover-custom-fields').addEventListener('click', () => this.discoverCustomFields(form));
+    form.querySelector('#select-all-discovered-fields').addEventListener('change', event => {
+      form.querySelectorAll('input[name="discoveredCustomField"]').forEach(input => {
+        input.checked = event.currentTarget.checked;
+      });
+    });
+    form.querySelector('#add-discovered-custom-fields').addEventListener('click', () => this.addDiscoveredCustomFields(form));
+    list.addEventListener('input', event => {
+      const row = event.target.closest('.field-item');
+      if (!row) {
+        return;
+      }
+      if (event.target.classList.contains('custom-field-label')) {
+        row.querySelector('.field-item-label').textContent = event.target.value.trim() || 'New field';
+        if (row.dataset.generateFieldName === 'true') {
+          row.querySelector('.custom-field-name').value = this.generateReferenceName(event.target.value);
+        }
+      } else if (event.target.classList.contains('custom-field-name')) {
+        row.dataset.generateFieldName = 'false';
+      }
+      refresh();
+    });
+    list.addEventListener('change', event => {
+      if (event.target.classList.contains('custom-field-type')) {
+        const row = event.target.closest('.field-item');
+        const usesList = event.target.value === 'list' || event.target.value === 'multi-select list';
+        const options = row.querySelector('.custom-field-options');
+        const optionsInput = row.querySelector('.custom-field-list');
+        options.hidden = !usesList;
+        optionsInput.disabled = !usesList;
+        optionsInput.required = usesList;
+        refresh();
+      }
+    });
+    list.addEventListener('click', event => {
+      const action = event.target.closest('[data-field-action]');
+      if (!action) {
+        return;
+      }
+      const row = action.closest('.field-item');
+      if (action.dataset.fieldAction === 'toggle') {
+        const expanded = !row.classList.contains('expanded');
+        row.classList.toggle('expanded', expanded);
+        action.setAttribute('aria-expanded', String(expanded));
+      } else if (action.dataset.fieldAction === 'remove') {
+        if (!confirm('Delete this custom field?')) {
+          return;
+        }
+        row.remove();
+      } else {
+        const sibling = action.dataset.fieldAction === 'up' ? row.previousElementSibling : row.nextElementSibling;
+        if (sibling) {
+          if (action.dataset.fieldAction === 'up') {
+            list.insertBefore(row, sibling);
+          } else {
+            list.insertBefore(sibling, row);
+          }
+        }
+      }
+      this.dirty();
+      refresh();
+    });
+    list.addEventListener('pointerdown', event => {
+      dragHandleRow = event.target.closest('.field-item-handle')?.closest('.field-item') || null;
+    });
+    list.addEventListener('pointerup', () => {
+      if (!draggedRow) {
+        dragHandleRow = null;
+      }
+    });
+    list.addEventListener('dragstart', event => {
+      const sourceRow = event.target.closest('.field-item');
+      if (!dragHandleRow || sourceRow !== dragHandleRow) {
+        event.preventDefault();
+        dragHandleRow = null;
+        return;
+      }
+      draggedRow = dragHandleRow;
+      draggedRow.classList.add('dragging');
+      event.dataTransfer?.setData('text/plain', draggedRow.dataset.fieldIndex);
+      if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = 'move';
+        const bounds = draggedRow.getBoundingClientRect();
+        event.dataTransfer.setDragImage(
+          draggedRow,
+          Math.max(0, Math.min(event.clientX - bounds.left, bounds.width)),
+          Math.max(0, Math.min(event.clientY - bounds.top, bounds.height))
+        );
+      }
+    });
+    list.addEventListener('dragover', event => {
+      if (!draggedRow) {
+        return;
+      }
+      const target = event.target.closest('.field-item');
+      if (!target || target === draggedRow) {
+        return;
+      }
+      event.preventDefault();
+      if (event.dataTransfer) {
+        event.dataTransfer.dropEffect = 'move';
+      }
+      const bounds = target.getBoundingClientRect();
+      list.insertBefore(draggedRow, event.clientY < bounds.top + bounds.height / 2 ? target : target.nextSibling);
+    });
+    list.addEventListener('drop', event => {
+      if (!draggedRow) {
+        return;
+      }
+      event.preventDefault();
+      if (event.dataTransfer) {
+        event.dataTransfer.dropEffect = 'move';
+      }
+      draggedRow.classList.remove('dragging');
+      draggedRow = null;
+      dragHandleRow = null;
+      this.dirty();
+      refresh();
+    });
+    list.addEventListener('dragend', () => {
+      if (!draggedRow) {
+        return;
+      }
+      draggedRow.classList.remove('dragging');
+      draggedRow = null;
+      dragHandleRow = null;
+      this.dirty();
+      refresh();
+    });
+    form.addEventListener('submit', event => this.saveCustomFields(event));
+    refresh();
+  }
+
+  async discoverCustomFields(form) {
+    const button = form.querySelector('#discover-custom-fields');
+    const discovery = form.querySelector('#custom-field-discovery');
+    const resultList = form.querySelector('#discovered-custom-fields-list');
+    button.disabled = true;
+    button.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Finding Fields...';
+    try {
+      const details = await this.request(`/json/collectionDetails?uniqueId=${encodeURIComponent(this.selectedItem.uniqueId)}&includeRecordCustomFields=true`);
+      this.selectedItem.recordCustomFields = details.recordCustomFields || [];
+      const configuredNames = new Set([...form.querySelectorAll('.custom-field-name')]
+        .map(input => input.value.trim().toLocaleLowerCase()).filter(Boolean));
+      const candidates = this.selectedItem.recordCustomFields.filter(field =>
+        field?.name && !configuredNames.has(field.name.trim().toLocaleLowerCase()));
+      if (!candidates.length) {
+        discovery.hidden = true;
+        this.notify('No additional fields were found in the collection records.');
+        return;
+      }
+      resultList.innerHTML = candidates.map((field, index) => {
+        const label = field.label?.trim() || this.title(field.name);
+        const type = field.type || 'text';
+        return `<label class="discovered-custom-field">
+          <input type="checkbox" name="discoveredCustomField" value="${index}" checked>
+          <span><strong>${this.escape(label)}</strong><code>${this.escape(field.name)}</code></span>
+          <small>${this.escape(type)}</small>
+        </label>`;
+      }).join('');
+      form.querySelector('#select-all-discovered-fields').checked = true;
+      discovery.dataset.candidates = JSON.stringify(candidates);
+      discovery.hidden = false;
+      discovery.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } catch (error) {
+      discovery.hidden = true;
+      this.notify(error.message, true);
+    } finally {
+      button.disabled = false;
+      button.innerHTML = '<i class="fa fa-magic"></i> Find Fields in Records';
+    }
+  }
+
+  addDiscoveredCustomFields(form) {
+    const discovery = form.querySelector('#custom-field-discovery');
+    const candidates = JSON.parse(discovery.dataset.candidates || '[]');
+    const selectedIndexes = [...form.querySelectorAll('input[name="discoveredCustomField"]:checked')]
+      .map(input => Number(input.value));
+    const list = form.querySelector('#custom-fields-list');
+    const configuredNames = new Set([...form.querySelectorAll('.custom-field-name')]
+      .map(input => input.value.trim().toLocaleLowerCase()).filter(Boolean));
+    let added = 0;
+    selectedIndexes.forEach(index => {
+      const candidate = candidates[index];
+      if (!candidate || configuredNames.has(candidate.name.trim().toLocaleLowerCase())) {
+        return;
+      }
+      list.insertAdjacentHTML('beforeend', this.collectionFieldRow({
+        label: candidate.label?.trim() || this.title(candidate.name),
+        name: candidate.name,
+        type: candidate.type || 'text'
+      }, list.children.length));
+      configuredNames.add(candidate.name.trim().toLocaleLowerCase());
+      added += 1;
+    });
+    if (!added) {
+      this.notify('Choose at least one field to add.');
+      return;
+    }
+    discovery.hidden = true;
+    this.dirty();
+    this.refreshCollectionFields(form);
+    this.notify(`${added} custom field${added === 1 ? '' : 's'} added. Review and save the changes.`);
+  }
+
+  refreshCollectionFields(form) {
+    const rows = [...form.querySelectorAll('#custom-fields-list .field-item')];
+    const fields = rows.map(row => {
+      const field = {
+        label: row.querySelector('.custom-field-label').value.trim(),
+        name: row.querySelector('.custom-field-name').value.trim(),
+        type: row.querySelector('.custom-field-type').value
+      };
+      if (field.type === 'list' || field.type === 'multi-select list') {
+        field.list = row.querySelector('.custom-field-list').value.trim();
+      }
+      return field;
+    });
+    const json = JSON.stringify(fields, null, 2);
+    form.querySelector('#custom-fields-json').value = json;
+    form.querySelector('#custom-fields-json-preview').textContent = json;
+    form.querySelector('#custom-fields-empty').hidden = rows.length > 0;
+    rows.forEach((row, index) => {
+      row.dataset.fieldIndex = String(index);
+      row.querySelector('[data-field-action="up"]').disabled = index === 0;
+      row.querySelector('[data-field-action="down"]').disabled = index === rows.length - 1;
+      const selectedType = row.querySelector('.custom-field-type').selectedOptions[0];
+      row.querySelector('.field-type-badge').textContent = selectedType.textContent;
+      row.querySelector('.field-item-reference').textContent = row.querySelector('.custom-field-name').value.trim() || 'reference-name';
+    });
+    const names = new Set();
+    let duplicateName = '';
+    rows.forEach(row => {
+      const input = row.querySelector('.custom-field-name');
+      const name = input.value.trim().toLocaleLowerCase();
+      if (name && names.has(name)) {
+        duplicateName = input.value.trim();
+        input.setCustomValidity('Field names must be unique.');
+      } else {
+        input.setCustomValidity('');
+      }
+      names.add(name);
+    });
+    const error = form.querySelector('#custom-fields-error');
+    error.hidden = !duplicateName;
+    error.textContent = duplicateName ? `The form name "${duplicateName}" is used more than once.` : '';
   }
 
   collectionRelationships() {
-    const relatedIds = new Set((this.selectedItem.relationships || []).map(item => item.collectionId === this.selectedItem.id ? item.relatedCollectionId : item.collectionId));
+    const relationships = Array.isArray(this.selectedItem.relationships) ? this.selectedItem.relationships : [];
+    const relatedIds = new Set(relationships.map(item => item.collectionId === this.selectedItem.id ? item.relatedCollectionId : item.collectionId));
     return `<div class="data-panel-body"><section class="data-editor-card"><h4>Relationships</h4>
       <form id="add-relationship-form" class="inline-form"><select name="relatedCollectionId" required><option value="">Choose a collection...</option>
         ${this.collections.filter(item => !relatedIds.has(item.id)).map(item => `<option value="${item.id}">${this.escape(item.name)}</option>`).join('')}</select>
-        <button class="button primary radius" type="submit">Add Relationship</button></form>
-      <div id="relationship-list">${(this.selectedItem.relationships || []).map(item => `<div class="data-editor-row relationship-row" data-relationship-id="${item.id}"><i class="fa fa-folder"></i><strong>${this.escape(item.relatedName)}</strong><button class="button tiny alert delete-relationship" type="button">Remove</button></div>`).join('')}</div>
+        <button class="button primary radius no-gap" type="submit">Add Relationship</button></form>
+      <div id="relationship-list">${relationships.map(item => `<div class="data-editor-row relationship-row" data-relationship-id="${item.id}"><i class="fa fa-folder"></i><strong>${this.escape(item.relatedName)}</strong><button class="button tiny alert delete-relationship no-gap" type="button">Remove</button></div>`).join('')}</div>
+      <div id="collection-relationships-empty" class="collection-relationships-empty" ${relationships.length ? 'hidden' : ''}>
+        <i class="fa fa-link"></i>
+        <strong>No relationships yet</strong>
+        <span>Add a relationship to connect this collection with another collection.</span>
+      </div>
       </section></div>`;
   }
 
@@ -565,13 +1145,17 @@ class VisualDataEditor {
   }
 
   bindCollectionTabs() {
+    const list = document.getElementById('collection-tabs-list');
+    const refresh = () => {
+      document.getElementById('collection-tabs-empty').hidden = list.children.length > 0;
+    };
     document.getElementById('add-collection-tab').addEventListener('click', () => {
-      const list = document.getElementById('collection-tabs-list');
       list.insertAdjacentHTML('beforeend', this.collectionTabRow({ id: -1, order: list.children.length + 1, enabled: true }));
-      this.bindRemoveRows(list);
+      this.bindRemoveRows(list, refresh);
+      refresh();
       this.dirty();
     });
-    this.bindRemoveRows(document.getElementById('collection-tabs-list'));
+    this.bindRemoveRows(list, refresh);
     document.getElementById('save-collection-tabs').addEventListener('click', () => {
       const tabs = [...document.querySelectorAll('.collection-tab-row')].map(row => ({
         id: Number(row.dataset.id), enabled: row.querySelector('.tab-enabled').checked,
@@ -586,10 +1170,33 @@ class VisualDataEditor {
     const showForm = category => {
       document.getElementById('category-form-host').innerHTML = `<form id="category-form" class="data-editor-card data-editor-form"><h4>${category.id ? 'Edit Category' : 'Add Category'}</h4>
         ${this.input('Name', 'name', category.name, true)}${this.input('Unique ID', 'uniqueId', category.uniqueId)}${this.textarea('Description', 'categoryDescription', category.description)}
-        ${this.input('Icon', 'icon', category.icon)}${this.input('Header Background', 'headerBgColor', category.headerBgColor)}${this.input('Header Text', 'headerTextColor', category.headerTextColor)}
-        ${this.input('Default Item Link Text', 'itemUrlText', category.itemUrlText)}<div class="data-form-actions"><button class="button success radius" type="submit">Save Category</button></div></form>`;
+        ${this.iconInput('Icon', 'icon', category.icon)}${this.colorInput('Header Background', 'headerBgColor', category.headerBgColor)}${this.colorInput('Header Text', 'headerTextColor', category.headerTextColor)}
+        ${this.input('Default Item Link Text', 'itemUrlText', category.itemUrlText, false, 'text', 'View Site')}<div class="data-form-actions"><button class="button success radius" type="submit">Save Category</button></div></form>`;
+      const categoryForm = document.getElementById('category-form');
+      const nameInput = categoryForm.querySelector('[name="name"]');
+      const uniqueIdInput = categoryForm.querySelector('[name="uniqueId"]');
+      if (!category.id) {
+        nameInput.addEventListener('input', () => {
+          if (uniqueIdInput.dataset.edited !== 'true') {
+            uniqueIdInput.value = this.generateReferenceName(nameInput.value);
+          }
+        });
+        uniqueIdInput.addEventListener('input', () => {
+          uniqueIdInput.dataset.edited = 'true';
+          uniqueIdInput.value = this.generateReferenceName(uniqueIdInput.value, true);
+        });
+      }
       this.bindDirty();
-      document.getElementById('category-form').addEventListener('submit', event => {
+      document.querySelectorAll('#category-form [data-browse-icon]').forEach(button => button.addEventListener('click', () => {
+        const field = button.closest('label');
+        const input = field.querySelector('input[name="icon"]');
+        window.iconPickerModal?.show(icon => {
+          input.value = icon;
+          field.querySelector('.data-icon-preview').innerHTML = icon ? `<i class="fa ${this.escapeAttribute(icon)}"></i>` : '';
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        }, input.value);
+      }));
+      categoryForm.addEventListener('submit', event => {
         event.preventDefault();
         const data = this.formObject(event.currentTarget);
         data.categoryId = category.id || -1;
@@ -636,15 +1243,17 @@ class VisualDataEditor {
 
   async saveColumns(event) {
     event.preventDefault();
-    const columns = [...event.currentTarget.querySelectorAll('.data-check-card')]
-      .filter(card => card.querySelector('input[name="column"]').checked)
-      .sort((left, right) => Number(left.querySelector('.column-order').value || 999) - Number(right.querySelector('.column-order').value || 999))
-      .map(card => card.querySelector('input[name="column"]').value);
+    const columns = [...event.currentTarget.querySelectorAll('#selected-collection-columns .collection-column-row.selected')]
+      .map(row => row.querySelector('input[name="column"]').value);
     this.postCollection('columns', { columns: JSON.stringify(columns) });
   }
 
   async saveCustomFields(event) {
     event.preventDefault();
+    this.refreshCollectionFields(event.currentTarget);
+    if (!event.currentTarget.reportValidity()) {
+      return;
+    }
     this.postCollection('customFields', this.formObject(event.currentTarget));
   }
 
@@ -663,7 +1272,7 @@ class VisualDataEditor {
     this.markActive();
     const tabs = [
       ['overview', 'Overview', 'fa-info-circle'],
-      ['details', 'Details', 'fa-pen-to-square'],
+      ['details', 'Settings', 'fa-cog'],
       ['verify', 'Verify Data', 'fa-clipboard-check'],
       ['mapping', 'Connect & Map', 'fa-random'],
       ['sync', 'Sync', 'fa-sync'],
@@ -689,6 +1298,7 @@ class VisualDataEditor {
     };
     document.getElementById('data-native-content').innerHTML = content[this.activeTab]();
     this.bindDirty();
+    this.bindDatasetSynchronizationDismissal();
     if (this.activeTab === 'details') {
       document.getElementById('dataset-details-form').addEventListener('submit', event => this.saveDatasetForm(event, 'details'));
     } else if (this.activeTab === 'source') {
@@ -738,22 +1348,47 @@ class VisualDataEditor {
 
   datasetSynchronizationProgress() {
     const item = this.selectedItem;
+    if (this.dismissedDatasetSynchronizations.has(item.id)) {
+      return '';
+    }
     const running = this.datasetSynchronizationRunning();
+    if (running) {
+      this.observedDatasetSynchronizations.add(item.id);
+    }
     const total = Math.max(0, Number(item.rowCount) || 0);
     const processed = Math.min(total, Math.max(0, Number(item.rowsProcessed) || 0));
     const percent = total > 0 ? Math.round((processed / total) * 100) : 0;
     if (running) {
       return `<section class="data-editor-card dataset-sync-progress" aria-live="polite">
-        <div class="data-card-heading"><h4>Synchronization in progress</h4><span class="status-badge syncing">Syncing</span></div>
+        <div class="data-card-heading"><h4>Synchronization in progress</h4><div class="data-card-heading-actions"><span class="status-badge syncing">Syncing</span>${this.datasetSynchronizationDismissButton()}</div></div>
         <p class="help-text">${this.number(processed)} of ${this.number(total)} rows processed</p>
         <div class="dataset-sync-progress-track" role="progressbar" aria-label="Synchronization progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><div style="width:${percent}%"></div></div>
         <small>${percent}% complete. This page refreshes automatically.</small>
       </section>`;
     }
-    if (item.syncMessage) {
-      return `<section class="data-editor-card dataset-sync-progress complete"><div class="data-card-heading"><h4>Synchronization status</h4><span class="status-badge active">Complete</span></div><p>${this.escape(item.syncMessage)}</p></section>`;
+    if (item.syncMessage || this.observedDatasetSynchronizations.has(item.id)) {
+      const completedProcessed = total > 0 ? total : processed;
+      return `<section class="data-editor-card dataset-sync-progress complete" aria-live="polite">
+        <div class="data-card-heading"><h4>Synchronization complete</h4><div class="data-card-heading-actions"><span class="status-badge active">Complete</span>${this.datasetSynchronizationDismissButton()}</div></div>
+        <p class="help-text">${this.number(completedProcessed)} of ${this.number(total)} rows processed</p>
+        <div class="dataset-sync-progress-track" role="progressbar" aria-label="Synchronization progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div style="width:100%"></div></div>
+        <small>100% complete. ${this.escape(item.syncMessage || 'Synchronization finished.')}</small>
+      </section>`;
     }
     return '';
+  }
+
+  datasetSynchronizationDismissButton() {
+    return '<button class="dataset-sync-dismiss" type="button" aria-label="Dismiss synchronization status" title="Dismiss synchronization status"><i class="fa fa-times" aria-hidden="true"></i></button>';
+  }
+
+  bindDatasetSynchronizationDismissal() {
+    document.querySelector('.dataset-sync-dismiss')?.addEventListener('click', event => {
+      const card = event.currentTarget.closest('.dataset-sync-progress');
+      this.dismissedDatasetSynchronizations.add(this.selectedItem.id);
+      this.observedDatasetSynchronizations.delete(this.selectedItem.id);
+      card?.remove();
+    });
   }
 
   startDatasetStatusRefresh() {
@@ -870,16 +1505,16 @@ class VisualDataEditor {
         <div class="dataset-connection-grid">
           <label>Target collection<select name="collectionUniqueId">${this.datasetCollectionOptions(item.collectionUniqueId)}</select></label>
           <label>Category<select name="categoryId" id="dataset-category-select"><option value="">No specific category</option></select></label>
-          <label>Merge by column<select name="uniqueColumnName"><option value="">Do not merge by a column</option>${this.datasetColumns().map(value => `<option value="${this.escape(value)}" ${value === item.uniqueColumnName ? 'selected' : ''}>${this.escape(value)}</option>`).join('')}</select></label>
+          <label>Merge by column<select name="uniqueColumnName"><option value="">Do not merge by a column</option>${this.datasetColumns().map((value, index) => `<option value="${this.escapeAttribute(value)}" data-column-index="${index}" ${value === item.uniqueColumnName ? 'selected' : ''}>${this.escape(value)}</option>`).join('')}</select></label>
         </div>
         <p id="dataset-collection-description" class="dataset-collection-description"></p>
       </section>
       <section class="data-editor-card"><div class="data-card-heading"><div><h4>Map dataset columns</h4><p class="help-text">Connect each source column to the collection field that should receive it.</p></div><button id="auto-map-dataset-columns" class="button tiny secondary radius" type="button"><i class="fa fa-magic"></i> Auto-map matches</button></div>
         <div class="dataset-mapping-summary" id="dataset-mapping-summary"></div>
         <div class="mapping-table dataset-mapping-table">
-          <div class="mapping-header"><strong>Source column</strong><strong>Collection field</strong><strong>Transform & options</strong></div>
-          ${this.datasetColumns().map((column, index) => `<div class="mapping-row" data-index="${index}">
-            <div class="mapping-source"><strong title="${this.escape(column)}">${this.escape(column)}</strong><small data-sample-index="${index}">${this.escape(this.datasetSampleValue(index) || 'No sample value')}</small></div>
+          <div class="mapping-header"><strong>Column name</strong><strong>Collection field</strong><strong>Transform & options</strong></div>
+          ${this.datasetColumns().map((column, index) => `<div class="mapping-row" data-index="${index}" data-source-column="${this.escapeAttribute(this.selectedItem.columnNames?.[index] || column)}">
+            <div class="mapping-source"><label class="mapping-title-label"><span class="show-for-sr">Column name</span><input class="mapping-title" type="text" value="${this.escapeAttribute(column)}" maxlength="250" required aria-label="Rename ${this.escapeAttribute(column)}"></label><small>Source: ${this.escape(this.selectedItem.columnNames?.[index] || column)}</small><small data-sample-index="${index}">${this.escape(this.datasetSampleValue(index) || 'No sample value')}</small></div>
             <div class="mapping-target-wrap"><select class="mapping-target" aria-label="Map ${this.escape(column)}">${this.datasetMappingOptions(mappings[index] || '', column)}</select>
               <label class="mapping-type-control" ${mappings[index] === 'custom' ? '' : 'hidden'}><span>Use as</span><select class="mapping-type" aria-label="Type for ${this.escape(column)}" ${mappings[index] === 'custom' ? '' : 'disabled'}>${this.datasetMappingTypeOptions(types[index] || this.datasetSampleType(index))}</select></label>
             </div>
@@ -964,7 +1599,9 @@ class VisualDataEditor {
   datasetMappingOptions(selected, sourceName) {
     const displaySourceName = this.escape(String(sourceName || 'source name').trim() || 'source name');
     const fields = [
-      ['', ''], ['name', 'Name (required)'], ['category', 'Category'], ['summary', 'HTML summary'],
+      ['', ''],
+      ['custom', `Custom field (${displaySourceName})`],
+      ['name', 'Name (required)'], ['category', 'Category'], ['summary', 'HTML summary'],
       ['textSummary', 'Text summary'], ['description', 'HTML description'], ['textDescription', 'Text description'],
       ['keywords', 'Keywords'], ['tags', 'Tags'], ['geopoint', 'Geo point'], ['latitude', 'Latitude'],
       ['longitude', 'Longitude'], ['location', 'Location'], ['street', 'Street'], ['addressLine2', 'Address line 2'],
@@ -972,7 +1609,7 @@ class VisualDataEditor {
       ['country', 'Country'], ['county', 'County'], ['phoneNumber', 'Phone'], ['email', 'Email'], ['cost', 'Cost'],
       ['startDate', 'Start date'], ['endDate', 'End date'], ['expectedDate', 'Expected date'], ['expirationDate', 'Expiration date'],
       ['url', 'URL'], ['imageUrl', 'Image URL'], ['barcode', 'Barcode'], ['assignedTo', 'Assigned to'],
-      ['privacyType', 'Privacy type'], ['custom', `${displaySourceName} (custom)`]
+      ['privacyType', 'Privacy type']
     ];
     return fields.map(([value, label]) => `<option value="${value}" ${value === selected ? 'selected' : ''}>${value === 'custom' ? label : this.escape(label)}</option>`).join('');
   }
@@ -1225,6 +1862,31 @@ class VisualDataEditor {
       input.addEventListener('change', () => this.updateDatasetMappingReadiness());
       input.addEventListener('input', () => this.updateDatasetMappingReadiness());
     });
+    document.querySelectorAll('.mapping-title').forEach(input => {
+      input.addEventListener('input', () => {
+        const row = input.closest('.mapping-row');
+        const index = Number(row.dataset.index);
+        const title = input.value.trim();
+        if (!Array.isArray(this.selectedItem.fieldTitles)) {
+          this.selectedItem.fieldTitles = [];
+        }
+        this.selectedItem.fieldTitles[index] = title;
+        const customOption = row.querySelector('.mapping-target option[value="custom"]');
+        customOption.textContent = `Custom field (${title || row.dataset.sourceColumn || 'column'})`;
+        row.querySelector('.mapping-target').setAttribute('aria-label', `Map ${title || row.dataset.sourceColumn}`);
+        row.querySelector('.mapping-type').setAttribute('aria-label', `Type for ${title || row.dataset.sourceColumn}`);
+        const mergeOption = document.querySelector(`#dataset-mapping-form [name="uniqueColumnName"] option[data-column-index="${index}"]`);
+        if (mergeOption) {
+          mergeOption.value = title;
+          mergeOption.textContent = title || row.dataset.sourceColumn;
+        }
+        const previewHeader = document.querySelector(`#records-tab-content th[data-column-index="${index}"]`);
+        if (previewHeader) {
+          previewHeader.textContent = title || row.dataset.sourceColumn;
+        }
+        this.dirty();
+      });
+    });
     this.updateDatasetMappingReadiness();
     document.getElementById('dataset-mapping-form').addEventListener('submit', event => {
       event.preventDefault();
@@ -1234,7 +1896,13 @@ class VisualDataEditor {
         this.notify('Map at least one dataset column to the required Name field', true);
         return;
       }
+      const titles = [...form.querySelectorAll('.mapping-title')].map(input => input.value.trim());
+      if (titles.some(title => !title)) {
+        this.notify('Every dataset column needs a name', true);
+        return;
+      }
       const mapping = [...form.querySelectorAll('.mapping-row')].map(row => ({
+        title: row.querySelector('.mapping-title').value.trim(),
         mapping: row.querySelector('.mapping-target').value,
         type: row.querySelector('.mapping-target').value === 'custom'
           ? row.querySelector('.mapping-type').value : '',
@@ -1426,7 +2094,7 @@ class VisualDataEditor {
     };
     let mapped = 0;
     document.querySelectorAll('.mapping-row').forEach(row => {
-      const column = row.querySelector('.mapping-source strong').textContent;
+      const column = row.querySelector('.mapping-title').value;
       const normalized = column.toLowerCase().replace(/[^a-z0-9]/g, '');
       const target = aliases[normalized];
       if (target) {
@@ -1472,6 +2140,8 @@ class VisualDataEditor {
       form.set('token', this.token);
       form.set('datasetId', this.selectedItem.id);
       form.set('collectionUniqueId', this.selectedItem.collectionUniqueId || '');
+      this.observedDatasetSynchronizations.add(this.selectedItem.id);
+      this.dismissedDatasetSynchronizations.delete(this.selectedItem.id);
       await this.postAndReload('/json/datasetSync', form, 'Synchronization started');
     });
     document.getElementById('remove-synced-btn').addEventListener('click', async () => {
@@ -1500,6 +2170,23 @@ class VisualDataEditor {
     await this.postAndReload('/json/saveDataset', form, 'Dataset saved successfully');
   }
 
+  setupCollectionNameGeneration() {
+    const nameInput = document.getElementById('collection-name');
+    const uniqueIdInput = document.getElementById('collection-unique-id');
+    if (!nameInput || !uniqueIdInput) {
+      return;
+    }
+    nameInput.addEventListener('input', () => {
+      if (uniqueIdInput.dataset.edited !== 'true') {
+        uniqueIdInput.value = this.generateReferenceName(nameInput.value);
+      }
+    });
+    uniqueIdInput.addEventListener('input', () => {
+      uniqueIdInput.dataset.edited = 'true';
+      uniqueIdInput.value = this.generateReferenceName(uniqueIdInput.value, true);
+    });
+  }
+
   newCollection() {
     this.openModal('new-collection-modal', '#collection-name');
   }
@@ -1514,6 +2201,10 @@ class VisualDataEditor {
       return;
     }
     modal.querySelector('form')?.reset();
+    if (id === 'new-collection-modal') {
+      const uniqueIdInput = document.getElementById('collection-unique-id');
+      delete uniqueIdInput?.dataset.edited;
+    }
     this.modalReturnFocus = document.activeElement;
     modal.classList.add('active');
     modal.setAttribute('aria-hidden', 'false');
@@ -1722,7 +2413,9 @@ class VisualDataEditor {
 
   async loadCollectionRecords() {
     const data = await this.request(`/json/collectionItems?uniqueId=${encodeURIComponent(this.selectedItem.uniqueId)}&limit=50&offset=0`);
-    this.renderRecords(data.items || [], 'collection', 'records-tab-content');
+    const records = data.items || [];
+    this.renderRecords(records, 'collection', 'records-tab-content');
+    this.renderCollectionSource(records);
   }
 
   async loadDatasetRecords() {
@@ -1753,15 +2446,56 @@ class VisualDataEditor {
       target.innerHTML = '<div class="data-empty-records"><i class="fa fa-inbox"></i><p>No records found.</p></div>';
       return;
     }
-    const keys = type === 'dataset' ? [...new Set(records.flatMap(Object.keys))] : ['id', 'name', 'uniqueId', 'summary'];
+    const columns = type === 'dataset'
+      ? [...new Set(records.flatMap(Object.keys))].map(name => {
+        const index = (this.selectedItem.columnNames || []).indexOf(name);
+        return {
+          name,
+          index,
+          label: index >= 0 ? this.datasetColumns()[index] : this.title(name)
+        };
+      })
+      : this.collectionRecordColumns();
     const transformedNotice = transformed
       ? '<div class="data-records-preview-notice"><i class="fa fa-wand-magic-sparkles"></i> Transformation preview</div>'
       : '';
-    target.innerHTML = `${transformedNotice}<div class="data-records-table-wrap"><table class="data-records-table"><thead><tr><th>#</th>${keys.map(key => `<th>${this.escape(this.title(key))}</th>`).join('')}</tr></thead>
-      <tbody>${records.map((record, index) => `<tr><td>${index + 1}</td>${keys.map(key => `<td>${this.escape(record[key] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    target.innerHTML = `${transformedNotice}<div class="data-records-table-wrap"><table class="data-records-table"><thead><tr><th>#</th>${columns.map(column => `<th${column.index >= 0 ? ` data-column-index="${column.index}"` : ''}>${this.escape(column.label)}</th>`).join('')}</tr></thead>
+      <tbody>${records.map((record, index) => `<tr><td>${index + 1}</td>${columns.map(column => `<td>${this.escape(this.recordValue(record, column.name))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
 
-  renderSource(sourceText) {
+  collectionRecordColumns() {
+    const configured = Array.isArray(this.selectedItem?.activeTableColumns)
+      ? this.selectedItem.activeTableColumns.filter(name => String(name).toLowerCase() !== 'id')
+      : [];
+    const names = configured.length ? configured : ['name'];
+    const available = Array.isArray(this.selectedItem?.tableColumns) ? this.selectedItem.tableColumns : [];
+    return names.map(name => {
+      const match = available.find(column => column.name === name);
+      return {
+        name,
+        label: match?.label || this.title(name)
+      };
+    });
+  }
+
+  recordValue(record, name) {
+    const value = record[name] ?? record.customFields?.[name] ?? '';
+    if (Array.isArray(value)) {
+      return value.join(', ');
+    }
+    return String(value);
+  }
+
+  renderCollectionSource(records) {
+    const preview = records.slice(0, 2);
+    if (!preview.length) {
+      this.renderSource('');
+      return;
+    }
+    this.renderSource(JSON.stringify(preview, null, 2), 'Collection records preview (first 2 accessible records)');
+  }
+
+  renderSource(sourceText, description = 'File content preview (up to 12,000 characters)') {
     const target = document.getElementById('source-tab-content');
     if (!target) {
       return;
@@ -1770,7 +2504,7 @@ class VisualDataEditor {
       target.innerHTML = '<p class="data-panel-placeholder">Source content is unavailable.</p>';
       return;
     }
-    target.innerHTML = `<p class="data-panel-placeholder">File content preview (up to 12,000 characters)</p><pre class="data-source-preview">${this.escape(sourceText)}</pre>`;
+    target.innerHTML = `<p class="data-panel-placeholder">${this.escape(description)}</p><pre class="data-source-preview">${this.escape(sourceText)}</pre>`;
   }
 
   editorShell(title, icon, tabs) {
@@ -1804,9 +2538,13 @@ class VisualDataEditor {
     }
   }
 
-  bindRemoveRows(container) {
+  bindRemoveRows(container, refresh = () => {}) {
     container.querySelectorAll('.remove-row').forEach(button => button.onclick = () => {
+      if (!confirm('Delete this tab?')) {
+        return;
+      }
       button.closest('.data-editor-row').remove();
+      refresh();
       this.dirty();
     });
   }
@@ -1819,6 +2557,47 @@ class VisualDataEditor {
     document.querySelectorAll('[data-color-target]').forEach(color => color.addEventListener('input', () => {
       color.closest('label').querySelector(`input[name="${color.dataset.colorTarget}"]`).value = color.value;
     }));
+  }
+
+  bindCollectionThemePreview() {
+    const form = document.getElementById('collection-theme-form');
+    if (!form) {
+      return;
+    }
+    const update = () => this.updateCollectionThemePreview(form);
+    form.querySelectorAll('[name], [data-color-target]').forEach(input => {
+      input.addEventListener('input', update);
+      input.addEventListener('change', update);
+    });
+    update();
+  }
+
+  updateCollectionThemePreview(form) {
+    const preview = form.querySelector('.collection-theme-preview-header');
+    if (!preview) {
+      return;
+    }
+    const properties = {
+      headerBgColor: '--collection-preview-header-bg',
+      headerTextColor: '--collection-preview-header-text',
+      menuBgColor: '--collection-preview-menu-bg',
+      menuTextColor: '--collection-preview-menu-text',
+      menuBorderColor: '--collection-preview-menu-border',
+      menuActiveBgColor: '--collection-preview-active-bg',
+      menuActiveTextColor: '--collection-preview-active-text',
+      menuActiveBorderColor: '--collection-preview-active-border',
+      menuHoverBgColor: '--collection-preview-hover-bg',
+      menuHoverTextColor: '--collection-preview-hover-text',
+      menuHoverBorderColor: '--collection-preview-hover-border'
+    };
+    Object.entries(properties).forEach(([name, property]) => {
+      const value = form.elements.namedItem(name)?.value?.trim();
+      if (value) {
+        preview.style.setProperty(property, value);
+      } else {
+        preview.style.removeProperty(property);
+      }
+    });
   }
 
   async postAndReload(path, form, message) {
@@ -1940,8 +2719,32 @@ class VisualDataEditor {
     return values;
   }
 
-  input(label, name, value = '', required = false, type = 'text') {
-    return `<label>${label}${required ? ' <span class="required">*</span>' : ''}<input type="${type}" name="${name}" value="${this.escape(value || '')}" ${required ? 'required' : ''}></label>`;
+  input(label, name, value = '', required = false, type = 'text', placeholder = '') {
+    return `<label>${label}${required ? ' <span class="required">*</span>' : ''}<input type="${type}" name="${name}" value="${this.escape(value || '')}" placeholder="${this.escapeAttribute(placeholder)}" ${required ? 'required' : ''}></label>`;
+  }
+
+  iconInput(label, name, value = '', useIconName = false) {
+    const icon = value || '';
+    return `<label>${label}<span class="data-icon-field">
+      <span class="data-icon-preview">${this.iconPreview(icon)}</span>
+      <input type="text" name="${name}" value="${this.escapeAttribute(icon)}">
+      <button type="button" class="button tiny secondary radius" data-browse-icon data-icon-value-format="${useIconName ? 'name' : 'class'}" title="Browse ${label.toLowerCase()}"><i class="fa fa-icons"></i> Browse</button>
+    </span></label>`;
+  }
+
+  linkInput(label, name, value = '') {
+    return `<label>${label}<span class="data-link-field">
+      <input type="text" name="${name}" value="${this.escapeAttribute(value || '')}" placeholder="/page">
+      <button type="button" class="button tiny secondary radius" data-browse-link title="Browse ${label.toLowerCase()}"><i class="fa fa-search"></i> Browse</button>
+    </span></label>`;
+  }
+
+  colorInput(label, name, value = '') {
+    const color = value || '';
+    return `<label>${label}<span class="data-color-field">
+      <input type="color" value="${this.color(color)}" data-color-target="${name}" aria-label="${this.escapeAttribute(label)}">
+      <input name="${name}" type="text" value="${this.escapeAttribute(color)}" placeholder="#000000">
+    </span></label>`;
   }
 
   textarea(label, name, value = '', rows = 4) {
@@ -2017,8 +2820,32 @@ class VisualDataEditor {
     return value.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]/g, ' ').replace(/\b\w/g, letter => letter.toUpperCase());
   }
 
+  generateReferenceName(value, preserveTrailingHyphen = false) {
+    const referenceName = String(value || '').toLowerCase()
+      .trim()
+      .replace(/\s+/g, '-')
+      .replace(/[^a-z0-9-]/g, '')
+      .replace(/-+/g, '-')
+      .replace(/^-/, '');
+    return preserveTrailingHyphen ? referenceName : referenceName.replace(/-$/, '');
+  }
+
   color(value) {
     return /^#[0-9a-f]{6}$/i.test(value || '') ? value : '#000000';
+  }
+
+  fontAwesomeIconName(icon) {
+    return String(icon || '').trim().replace(/^fa-/, '');
+  }
+
+  fontAwesomeIconClass(icon) {
+    const value = this.fontAwesomeIconName(icon);
+    return value ? `fa-${value}` : '';
+  }
+
+  iconPreview(icon) {
+    const iconClass = this.fontAwesomeIconClass(icon);
+    return iconClass ? `<i class="fa ${this.escapeAttribute(iconClass)}"></i>` : '';
   }
 
   escape(value) {

@@ -98,27 +98,6 @@
         "node_modules/js-cookie/dist/js.cookie.min.js"
       ]
     },
-    "jspreadsheet": {
-      "package": "jspreadsheet-ce",
-      "version": "5.0.4",
-      "paths": [
-        "node_modules/jspreadsheet-ce/dist/index.js",
-        "node_modules/jspreadsheet-ce/dist/index.d.ts",
-        "node_modules/jspreadsheet-ce/dist/jspreadsheet.css",
-        "node_modules/jspreadsheet-ce/dist/jspreadsheet.datatables.css",
-        "node_modules/jspreadsheet-ce/dist/jspreadsheet.theme.css"
-      ]
-    },
-    "jsuites": {
-      "version": "6.7.0",
-      "paths": [
-        "node_modules/jsuites/dist/jsuites.css",
-        "node_modules/jsuites/dist/jsuites.d.ts",
-        "node_modules/jsuites/dist/jsuites.js",
-        "node_modules/jsuites/dist/jsuites.webcomponents.js",
-        "node_modules/jsuites/dist/types"
-      ]
-    },
     "leaflet": {
       "version": "1.9.4",
       "paths": [

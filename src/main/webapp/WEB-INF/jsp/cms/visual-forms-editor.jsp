@@ -64,10 +64,10 @@
             <div class="forms-heading"><div>
               <div class="forms-name-control">
                 <h1><label for="form-name">
-                  <span class="forms-name-accessible-label">Form Name</span>
-                  <input id="form-name" name="name" value="<c:out value='${formValues.name}'/>" required maxlength="255" placeholder="Form Name" ${empty form ? 'autofocus' : ''}/>
+                  <span class="forms-name-accessible-label">Form Reference Name</span>
+                  <input id="form-name" name="name" value="<c:out value='${formValues.name}'/>" required maxlength="255" placeholder="Form Reference Name" ${empty form ? 'autofocus' : ''}/>
                 </label></h1>
-                <button type="button" class="forms-name-edit js-edit-form-name" title="Edit form name" aria-label="Edit form name"><i class="${font:fas()} fa-pen"></i></button>
+                <button type="button" class="forms-name-edit js-edit-form-name" title="Edit reference name" aria-label="Edit reference name"><i class="${font:fas()} fa-pen"></i></button>
               </div>
               <label class="forms-id-control" for="form-unique-id">
                 <span>Form ID:</span>

@@ -30,8 +30,6 @@
     "jquery": "3.8.0",
     "jquery-formatcurrency": "1.6.3",
     "js-cookie": "3.0.8",
-    "jspreadsheet-ce": "5.0.4",
-    "jsuites": "6.7.0",
     "leaflet": "1.9.4",
     "leaflet.markercluster": "2.0.0",
     "mermaid": "13.0.0",

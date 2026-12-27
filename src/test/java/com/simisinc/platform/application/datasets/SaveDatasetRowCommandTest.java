@@ -125,6 +125,26 @@ class SaveDatasetRowCommandTest {
   }
 
   @Test
+  void validateRowSkipsRowsMissingMappedColumns() {
+    String[] row = new String[] { "Footer" };
+
+    Assertions.assertNull(DatasetRecordCommand.validateRow(row, Arrays.asList("name", "", "", "url")));
+    Assertions.assertNull(DatasetRecordCommand.validateRow(row, Arrays.asList("name", "", "", "")));
+  }
+
+  @Test
+  void saveRecordSkipsRowsMissingMappedColumns() {
+    Dataset dataset = datasetForNameMapping();
+    dataset.setFieldMappings(new String[] { "name", "", "", "url" });
+    dataset.setFieldOptions(new String[] { "", "", "", "" });
+
+    try (MockedStatic<SaveItemCommand> saveItem = mockStatic(SaveItemCommand.class)) {
+      Assertions.assertTrue(SaveDatasetRowCommand.saveRecord(new String[] { "Footer" }, dataset, collection()));
+      saveItem.verifyNoInteractions();
+    }
+  }
+
+  @Test
   void saveRecordTracksAddedRecords() {
     Dataset dataset = datasetForNameMapping();
     Collection collection = collection();

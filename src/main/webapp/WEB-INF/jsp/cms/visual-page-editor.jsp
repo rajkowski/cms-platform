@@ -1100,6 +1100,9 @@
 
     // Listen for layout changes to keep preview in sync
     document.addEventListener('layoutChanged', function(e) {
+      if (window.pageEditor && window.pageEditor.getViewportManager) {
+        window.pageEditor.getViewportManager().settlePreviewLayout();
+      }
       if (isPreviewEnabled()) {
         clearTimeout(layoutPreviewRefreshTimer);
         layoutPreviewRefreshTimer = setTimeout(() => {

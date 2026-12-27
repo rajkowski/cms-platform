@@ -19,12 +19,15 @@ package com.simisinc.platform.infrastructure.persistence.items;
 
 import java.io.File;
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -48,6 +51,7 @@ import com.simisinc.platform.application.cms.HtmlCommand;
 import com.simisinc.platform.application.filesystem.FileSystemCommand;
 import com.simisinc.platform.application.json.JsonCommand;
 import com.simisinc.platform.application.maps.ValidateGeoRegion;
+import com.simisinc.platform.domain.model.CustomField;
 import com.simisinc.platform.domain.model.User;
 import com.simisinc.platform.domain.model.items.Collection;
 import com.simisinc.platform.domain.model.items.Item;
@@ -660,6 +664,51 @@ public class ItemRepository {
     return DB.SELECT("COUNT(*)").FROM(TABLE_NAME)
         .WHERE("collection_id = ?", collectionId)
         .returnValue(Long.class);
+  }
+
+  public static Map<String, CustomField> findCustomFieldsByCollectionId(long collectionId) {
+    Map<String, CustomField> fields = new LinkedHashMap<>();
+    if (collectionId == -1) {
+      return fields;
+    }
+    String sql = "SELECT DISTINCT ON (LOWER(BTRIM(field->>'name'))) field::text AS field_json " +
+        "FROM " + TABLE_NAME + " " +
+        "CROSS JOIN LATERAL jsonb_array_elements(" +
+        "CASE WHEN jsonb_typeof(items.field_values) = 'array' THEN items.field_values ELSE '[]'::jsonb END) AS field " +
+        "WHERE collection_id = ? AND field_values IS NOT NULL " +
+        "AND NULLIF(BTRIM(field->>'name'), '') IS NOT NULL " +
+        "ORDER BY LOWER(BTRIM(field->>'name')), modified DESC NULLS LAST, item_id DESC";
+    try (Connection connection = DB.getConnection();
+        PreparedStatement pst = connection.prepareStatement(sql)) {
+      pst.setLong(1, collectionId);
+      try (ResultSet rs = pst.executeQuery()) {
+        while (rs.next()) {
+          Map<String, CustomField> parsedFields = CustomFieldListJSONCommand
+              .populateFromJSONString("[" + rs.getString("field_json") + "]");
+          if (parsedFields == null || parsedFields.isEmpty()) {
+            continue;
+          }
+          CustomField source = parsedFields.values().iterator().next();
+          String name = StringUtils.trimToNull(source.getName());
+          if (name == null) {
+            continue;
+          }
+          String normalizedName = name.toLowerCase(Locale.ROOT);
+          if (fields.containsKey(normalizedName)) {
+            continue;
+          }
+          CustomField field = new CustomField();
+          field.setName(name);
+          field.setLabel(StringUtils.defaultIfBlank(source.getLabel(), name));
+          field.setType(StringUtils.trimToNull(source.getType()));
+          field.setListOfOptions(source.getListOfOptions());
+          fields.put(normalizedName, field);
+        }
+      }
+    } catch (SQLException se) {
+      LOG.error("findCustomFieldsByCollectionId", se);
+    }
+    return fields;
   }
 
   public static List<Item> findAll(ItemSpecification specification, DataConstraints constraints) {

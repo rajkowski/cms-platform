@@ -173,8 +173,16 @@ public class CollectionDetailsAjax extends GenericWidget {
 
     sb.append("\"customFields\":");
     String customFieldsJson = CustomFieldListJSONCommand.createJSONString(collection.getCustomFieldList());
-    sb.append(StringUtils.defaultIfBlank(customFieldsJson, "{}"));
+    sb.append(StringUtils.defaultIfBlank(customFieldsJson, "[]"));
     sb.append(",");
+
+    if (context.getParameterAsBoolean("includeRecordCustomFields")) {
+      Map<String, CustomField> recordCustomFields = ItemRepository.findCustomFieldsByCollectionId(collection.getId());
+      String recordCustomFieldsJson = CustomFieldListJSONCommand.createJSONString(recordCustomFields);
+      sb.append("\"recordCustomFields\":");
+      sb.append(StringUtils.defaultIfBlank(recordCustomFieldsJson, "[]"));
+      sb.append(",");
+    }
 
     sb.append("\"groups\":[");
     boolean firstGroup = true;
