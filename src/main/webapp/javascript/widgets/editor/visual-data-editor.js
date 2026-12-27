@@ -374,9 +374,9 @@ class VisualDataEditor {
       ['permissions', 'Permissions', 'fa-lock'],
       ['categories', 'Categories', 'fa-tags'],
       ['fields', 'Fields', 'fa-th'],
-      ['theme', 'Theme', 'fa-palette'],
-      ['tabs', 'Tabs', 'fa-th-list'],
       ['columns', 'Columns', 'fa-columns'],
+      ['theme', 'Theme', 'fa-palette'],
+      ['tabs', 'Menu', 'fa-th-list'],
       ['relationships', 'Relationships', 'fa-link']
     ];
     this.activateAvailableTab(tabs);
@@ -786,7 +786,10 @@ class VisualDataEditor {
       <section class="data-editor-card">
         <div class="data-card-heading">
           <div><h4>Custom Fields</h4><p class="help-text">Add fields to the forms used when creating and editing collection records.</p></div>
-          <button id="add-custom-field" class="button tiny primary radius" type="button"><i class="fa fa-plus"></i> Add Field</button>
+          <div class="data-card-heading-actions">
+            <button id="discover-custom-fields" class="button tiny secondary radius" type="button"><i class="fa fa-magic"></i> Find Fields in Records</button>
+            <button id="add-custom-field" class="button tiny primary radius" type="button"><i class="fa fa-plus"></i> Add Field</button>
+          </div>
         </div>
         <div id="custom-fields-list" class="fields-list">
           ${fields.map((field, index) => this.collectionFieldRow(field, index)).join('')}
@@ -796,6 +799,14 @@ class VisualDataEditor {
           <strong>No custom fields yet</strong>
           <span>Add a field to collect additional information for each record.</span>
         </div>
+        <section id="custom-field-discovery" class="custom-field-discovery" aria-live="polite" hidden>
+          <div class="custom-field-discovery-heading">
+            <div><h5>Fields found in records</h5><p class="help-text">Choose the fields to add to this collection. Your existing records will not be changed.</p></div>
+            <label class="native-checkbox"><input id="select-all-discovered-fields" type="checkbox" checked>Select all</label>
+          </div>
+          <div id="discovered-custom-fields-list" class="discovered-custom-fields-list"></div>
+          <div class="custom-field-discovery-actions"><button id="add-discovered-custom-fields" class="button tiny success radius" type="button"><i class="fa fa-plus"></i> Add Selected Fields</button></div>
+        </section>
         <div id="custom-fields-error" class="custom-fields-error" role="alert" hidden></div>
         <details class="custom-fields-json-preview">
           <summary>JSON preview</summary>
@@ -862,6 +873,13 @@ class VisualDataEditor {
       list.lastElementChild.classList.add('expanded');
       list.lastElementChild.querySelector('.custom-field-label').focus();
     });
+    form.querySelector('#discover-custom-fields').addEventListener('click', () => this.discoverCustomFields(form));
+    form.querySelector('#select-all-discovered-fields').addEventListener('change', event => {
+      form.querySelectorAll('input[name="discoveredCustomField"]').forEach(input => {
+        input.checked = event.currentTarget.checked;
+      });
+    });
+    form.querySelector('#add-discovered-custom-fields').addEventListener('click', () => this.addDiscoveredCustomFields(form));
     list.addEventListener('input', event => {
       const row = event.target.closest('.field-item');
       if (!row) {
@@ -986,6 +1004,78 @@ class VisualDataEditor {
     });
     form.addEventListener('submit', event => this.saveCustomFields(event));
     refresh();
+  }
+
+  async discoverCustomFields(form) {
+    const button = form.querySelector('#discover-custom-fields');
+    const discovery = form.querySelector('#custom-field-discovery');
+    const resultList = form.querySelector('#discovered-custom-fields-list');
+    button.disabled = true;
+    button.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Finding Fields...';
+    try {
+      const details = await this.request(`/json/collectionDetails?uniqueId=${encodeURIComponent(this.selectedItem.uniqueId)}&includeRecordCustomFields=true`);
+      this.selectedItem.recordCustomFields = details.recordCustomFields || [];
+      const configuredNames = new Set([...form.querySelectorAll('.custom-field-name')]
+        .map(input => input.value.trim().toLocaleLowerCase()).filter(Boolean));
+      const candidates = this.selectedItem.recordCustomFields.filter(field =>
+        field?.name && !configuredNames.has(field.name.trim().toLocaleLowerCase()));
+      if (!candidates.length) {
+        discovery.hidden = true;
+        this.notify('No additional fields were found in the collection records.');
+        return;
+      }
+      resultList.innerHTML = candidates.map((field, index) => {
+        const label = field.label?.trim() || this.title(field.name);
+        const type = field.type || 'text';
+        return `<label class="discovered-custom-field">
+          <input type="checkbox" name="discoveredCustomField" value="${index}" checked>
+          <span><strong>${this.escape(label)}</strong><code>${this.escape(field.name)}</code></span>
+          <small>${this.escape(type)}</small>
+        </label>`;
+      }).join('');
+      form.querySelector('#select-all-discovered-fields').checked = true;
+      discovery.dataset.candidates = JSON.stringify(candidates);
+      discovery.hidden = false;
+      discovery.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } catch (error) {
+      discovery.hidden = true;
+      this.notify(error.message, true);
+    } finally {
+      button.disabled = false;
+      button.innerHTML = '<i class="fa fa-magic"></i> Find Fields in Records';
+    }
+  }
+
+  addDiscoveredCustomFields(form) {
+    const discovery = form.querySelector('#custom-field-discovery');
+    const candidates = JSON.parse(discovery.dataset.candidates || '[]');
+    const selectedIndexes = [...form.querySelectorAll('input[name="discoveredCustomField"]:checked')]
+      .map(input => Number(input.value));
+    const list = form.querySelector('#custom-fields-list');
+    const configuredNames = new Set([...form.querySelectorAll('.custom-field-name')]
+      .map(input => input.value.trim().toLocaleLowerCase()).filter(Boolean));
+    let added = 0;
+    selectedIndexes.forEach(index => {
+      const candidate = candidates[index];
+      if (!candidate || configuredNames.has(candidate.name.trim().toLocaleLowerCase())) {
+        return;
+      }
+      list.insertAdjacentHTML('beforeend', this.collectionFieldRow({
+        label: candidate.label?.trim() || this.title(candidate.name),
+        name: candidate.name,
+        type: candidate.type || 'text'
+      }, list.children.length));
+      configuredNames.add(candidate.name.trim().toLocaleLowerCase());
+      added += 1;
+    });
+    if (!added) {
+      this.notify('Choose at least one field to add.');
+      return;
+    }
+    discovery.hidden = true;
+    this.dirty();
+    this.refreshCollectionFields(form);
+    this.notify(`${added} custom field${added === 1 ? '' : 's'} added. Review and save the changes.`);
   }
 
   refreshCollectionFields(form) {
