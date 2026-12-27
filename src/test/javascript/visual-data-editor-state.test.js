@@ -806,7 +806,83 @@ describe('Visual data editor state', () => {
 
     expect(editor.renderDatasetTab).toHaveBeenCalledTimes(1);
     expect(editor.datasetSynchronizationRunning()).toBe(false);
+    document.getElementById('data-native-content').innerHTML = editor.datasetSync();
+    expect(document.querySelector('.dataset-sync-progress-track').getAttribute('aria-valuenow')).toBe('100');
+    expect(document.querySelector('.dataset-sync-progress').textContent).toContain('Synchronized 10 records');
     jest.useRealTimers();
+  });
+
+  test('keeps synchronization progress after completion without a server message', () => {
+    const editor = new VisualDataEditor({});
+    editor.selectedItem = {
+      id: 42,
+      rowCount: 10,
+      rowsProcessed: 4,
+      processStatus: 1,
+      syncStatus: 1,
+      syncMessage: ''
+    };
+
+    expect(editor.datasetSynchronizationProgress()).toContain('Synchronization in progress');
+
+    editor.selectedItem = {
+      ...editor.selectedItem,
+      rowsProcessed: 4,
+      processStatus: 0,
+      syncStatus: 0
+    };
+    const completed = editor.datasetSynchronizationProgress();
+
+    expect(completed).toContain('Synchronization complete');
+    expect(completed).toContain('aria-valuenow="100"');
+    expect(completed).toContain('10 of 10 rows processed');
+  });
+
+  test('dismisses dataset synchronization status across automatic refreshes', () => {
+    document.body.innerHTML = '<div id="data-native-content"></div>';
+    const editor = new VisualDataEditor({});
+    editor.selectedType = 'dataset';
+    editor.selectedItem = {
+      id: 42,
+      rowCount: 10,
+      rowsProcessed: 4,
+      processStatus: 1,
+      syncStatus: 1,
+      syncMessage: ''
+    };
+
+    document.getElementById('data-native-content').innerHTML = editor.datasetOverview();
+    editor.bindDatasetSynchronizationDismissal();
+    document.querySelector('.dataset-sync-dismiss').click();
+
+    expect(document.querySelector('.dataset-sync-progress')).toBeNull();
+    expect(editor.datasetOverview()).not.toContain('dataset-sync-progress');
+
+    editor.selectedItem.id = 43;
+    expect(editor.datasetOverview()).toContain('dataset-sync-progress');
+  });
+
+  test('shows synchronization status again when a new sync starts', async () => {
+    document.body.innerHTML = `
+      <form id="dataset-sync-form"></form>
+      <button id="sync-now-btn"></button>
+      <button id="remove-synced-btn"></button>`;
+    const editor = new VisualDataEditor({});
+    editor.selectedItem = {
+      id: 42,
+      collectionUniqueId: 'customers'
+    };
+    editor.dismissedDatasetSynchronizations.add(42);
+    editor.notify = jest.fn();
+    editor.postAndReload = jest.fn(async () => {});
+    window.confirm = jest.fn(() => true);
+
+    editor.bindDatasetSync();
+    document.getElementById('sync-now-btn').click();
+    await Promise.resolve();
+
+    expect(editor.dismissedDatasetSynchronizations.has(42)).toBe(false);
+    expect(editor.postAndReload).toHaveBeenCalledWith('/json/datasetSync', expect.any(FormData), 'Synchronization started');
   });
 
   test('configures multiple dataset transformations with values in a modal', () => {

@@ -32,6 +32,8 @@ class VisualDataEditor {
     this.datasetRecords = [];
     this.collectionDetails = new Map();
     this.datasetStatusRefreshTimer = null;
+    this.observedDatasetSynchronizations = new Set();
+    this.dismissedDatasetSynchronizations = new Set();
   }
 
   init() {
@@ -1296,6 +1298,7 @@ class VisualDataEditor {
     };
     document.getElementById('data-native-content').innerHTML = content[this.activeTab]();
     this.bindDirty();
+    this.bindDatasetSynchronizationDismissal();
     if (this.activeTab === 'details') {
       document.getElementById('dataset-details-form').addEventListener('submit', event => this.saveDatasetForm(event, 'details'));
     } else if (this.activeTab === 'source') {
@@ -1345,22 +1348,47 @@ class VisualDataEditor {
 
   datasetSynchronizationProgress() {
     const item = this.selectedItem;
+    if (this.dismissedDatasetSynchronizations.has(item.id)) {
+      return '';
+    }
     const running = this.datasetSynchronizationRunning();
+    if (running) {
+      this.observedDatasetSynchronizations.add(item.id);
+    }
     const total = Math.max(0, Number(item.rowCount) || 0);
     const processed = Math.min(total, Math.max(0, Number(item.rowsProcessed) || 0));
     const percent = total > 0 ? Math.round((processed / total) * 100) : 0;
     if (running) {
       return `<section class="data-editor-card dataset-sync-progress" aria-live="polite">
-        <div class="data-card-heading"><h4>Synchronization in progress</h4><span class="status-badge syncing">Syncing</span></div>
+        <div class="data-card-heading"><h4>Synchronization in progress</h4><div class="data-card-heading-actions"><span class="status-badge syncing">Syncing</span>${this.datasetSynchronizationDismissButton()}</div></div>
         <p class="help-text">${this.number(processed)} of ${this.number(total)} rows processed</p>
         <div class="dataset-sync-progress-track" role="progressbar" aria-label="Synchronization progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><div style="width:${percent}%"></div></div>
         <small>${percent}% complete. This page refreshes automatically.</small>
       </section>`;
     }
-    if (item.syncMessage) {
-      return `<section class="data-editor-card dataset-sync-progress complete"><div class="data-card-heading"><h4>Synchronization status</h4><span class="status-badge active">Complete</span></div><p>${this.escape(item.syncMessage)}</p></section>`;
+    if (item.syncMessage || this.observedDatasetSynchronizations.has(item.id)) {
+      const completedProcessed = total > 0 ? total : processed;
+      return `<section class="data-editor-card dataset-sync-progress complete" aria-live="polite">
+        <div class="data-card-heading"><h4>Synchronization complete</h4><div class="data-card-heading-actions"><span class="status-badge active">Complete</span>${this.datasetSynchronizationDismissButton()}</div></div>
+        <p class="help-text">${this.number(completedProcessed)} of ${this.number(total)} rows processed</p>
+        <div class="dataset-sync-progress-track" role="progressbar" aria-label="Synchronization progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div style="width:100%"></div></div>
+        <small>100% complete. ${this.escape(item.syncMessage || 'Synchronization finished.')}</small>
+      </section>`;
     }
     return '';
+  }
+
+  datasetSynchronizationDismissButton() {
+    return '<button class="dataset-sync-dismiss" type="button" aria-label="Dismiss synchronization status" title="Dismiss synchronization status"><i class="fa fa-times" aria-hidden="true"></i></button>';
+  }
+
+  bindDatasetSynchronizationDismissal() {
+    document.querySelector('.dataset-sync-dismiss')?.addEventListener('click', event => {
+      const card = event.currentTarget.closest('.dataset-sync-progress');
+      this.dismissedDatasetSynchronizations.add(this.selectedItem.id);
+      this.observedDatasetSynchronizations.delete(this.selectedItem.id);
+      card?.remove();
+    });
   }
 
   startDatasetStatusRefresh() {
@@ -2112,6 +2140,8 @@ class VisualDataEditor {
       form.set('token', this.token);
       form.set('datasetId', this.selectedItem.id);
       form.set('collectionUniqueId', this.selectedItem.collectionUniqueId || '');
+      this.observedDatasetSynchronizations.add(this.selectedItem.id);
+      this.dismissedDatasetSynchronizations.delete(this.selectedItem.id);
       await this.postAndReload('/json/datasetSync', form, 'Synchronization started');
     });
     document.getElementById('remove-synced-btn').addEventListener('click', async () => {
