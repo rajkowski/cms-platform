@@ -1571,7 +1571,9 @@ class VisualDataEditor {
   datasetMappingOptions(selected, sourceName) {
     const displaySourceName = this.escape(String(sourceName || 'source name').trim() || 'source name');
     const fields = [
-      ['', ''], ['name', 'Name (required)'], ['category', 'Category'], ['summary', 'HTML summary'],
+      ['', ''],
+      ['custom', `&lt;${displaySourceName}&gt;`],
+      ['name', 'Name (required)'], ['category', 'Category'], ['summary', 'HTML summary'],
       ['textSummary', 'Text summary'], ['description', 'HTML description'], ['textDescription', 'Text description'],
       ['keywords', 'Keywords'], ['tags', 'Tags'], ['geopoint', 'Geo point'], ['latitude', 'Latitude'],
       ['longitude', 'Longitude'], ['location', 'Location'], ['street', 'Street'], ['addressLine2', 'Address line 2'],
@@ -1579,7 +1581,7 @@ class VisualDataEditor {
       ['country', 'Country'], ['county', 'County'], ['phoneNumber', 'Phone'], ['email', 'Email'], ['cost', 'Cost'],
       ['startDate', 'Start date'], ['endDate', 'End date'], ['expectedDate', 'Expected date'], ['expirationDate', 'Expiration date'],
       ['url', 'URL'], ['imageUrl', 'Image URL'], ['barcode', 'Barcode'], ['assignedTo', 'Assigned to'],
-      ['privacyType', 'Privacy type'], ['custom', `${displaySourceName} (custom)`]
+      ['privacyType', 'Privacy type']
     ];
     return fields.map(([value, label]) => `<option value="${value}" ${value === selected ? 'selected' : ''}>${value === 'custom' ? label : this.escape(label)}</option>`).join('');
   }
