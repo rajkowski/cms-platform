@@ -248,6 +248,22 @@ The form definition supplies the fields, display text, CAPTCHA, spam checking, a
 
 ### Remote Content
 
+Remote content is always sanitized before it is included on the site. Use a CSS selector in the visual page editor to target the exact fragment needed:
+
+```xml
+<widget name="remoteContent">
+  <url>https://example.com/news</url>
+  <selector>main .latest-news</selector>
+  <selectorMatch>first</selectorMatch>
+  <includeSelector>true</includeSelector>
+  <adjustTable>true</adjustTable>
+</widget>
+```
+
+Leave `selector` empty to include the page body. Selectors can use HTML elements, IDs, classes, and descendant relationships such as `article`, `#content`, `.article-body`, or `main > article`. `selectorMatch` accepts `all` (the default) or `first`; `includeSelector` controls whether the matching container is retained. Relative links and images are resolved against the source page, links open in a new tab, scripts, embedded frames, event handlers, inline styles, and unsafe URL protocols are removed.
+
+The older `startTag`, `endTag`, and `includeTags` marker preferences remain supported for existing pages. A CSS selector takes priority when both selection methods are configured. The former `clean` preference is ignored because remote markup cannot bypass sanitization.
+
 ### Remote Course List
 
 These require Moodle Token and URL to be configured.

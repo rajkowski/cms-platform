@@ -28,6 +28,7 @@ import org.jsoup.nodes.Entities;
 import org.jsoup.safety.Cleaner;
 import org.jsoup.safety.Safelist;
 import org.jsoup.select.Elements;
+import org.jsoup.select.Selector;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.simisinc.platform.application.cms.UrlCommand;
@@ -58,10 +59,17 @@ public class RemoteContentWidget extends GenericWidget {
       return null;
     }
     boolean includeTags = Boolean.parseBoolean(context.getPreferences().getOrDefault("includeTags", "true"));
+    String selector = StringUtils.trimToNull(context.getPreferences().get("selector"));
+    String selectorMatch = context.getPreferences().getOrDefault("selectorMatch", "all");
+    boolean includeSelector = Boolean.parseBoolean(context.getPreferences().getOrDefault("includeSelector", "true"));
+    String startTag = StringUtils.trimToNull(context.getPreferences().get("startTag"));
+    String endTag = StringUtils.trimToNull(context.getPreferences().get("endTag"));
 
     // Check the cache
     Cache cache = CacheManager.getCache(CacheManager.CONTENT_REMOTE_URL_CACHE);
-    String content = (String) cache.getIfPresent(url);
+    String cacheKey = "v2:" + url + "|" + selector + "|" + selectorMatch + "|" + includeSelector + "|" + startTag + "|" + endTag + "|" + includeTags + "|"
+        + context.getPreferences().getOrDefault("adjustTable", "false");
+    String content = (String) cache.getIfPresent(cacheKey);
     if (content != null) {
       return useReturnType(context, content);
     }
@@ -73,7 +81,7 @@ public class RemoteContentWidget extends GenericWidget {
         return null;
       }
       content = "<img src=\"" + safeUrl + "\" />";
-      cache.put(url, content);
+      cache.put(cacheKey, content);
       return useReturnType(context, content);
     }
 
@@ -89,72 +97,104 @@ public class RemoteContentWidget extends GenericWidget {
       long totalTime = endRequestTime - startRequestTime;
       LOG.info("Remote request: " + url + " " + totalTime + "ms");
 
-      // Determine if the content can be returned as-is
-      boolean doClean = Boolean.parseBoolean(context.getPreferences().getOrDefault("clean", "true"));
-      if (!doClean) {
-        // Trusted content, like a micro-service
-        cache.put(url, remoteContent);
-        return useReturnType(context, remoteContent);
-      }
-
-      // Get a portion of the content
-      String start = context.getPreferences().get("startTag");
-      String end = context.getPreferences().get("endTag");
-      if (start != null && end != null) {
-        boolean trimSuccess = false;
-        int startIdx = remoteContent.indexOf(start);
-        if (startIdx > -1) {
-          int endIdx = remoteContent.indexOf(end, startIdx);
-          if (endIdx > -1) {
-            if (!includeTags) {
-              startIdx = startIdx + start.length();
-              endIdx = endIdx - end.length();
-            }
-            remoteContent = remoteContent.substring(startIdx, endIdx + end.length());
-            trimSuccess = true;
+      if (StringUtils.isNotBlank(selector)) {
+        try {
+          remoteContent = extractSelectedContent(remoteContent, url, selector, selectorMatch, includeSelector);
+          if (remoteContent == null) {
+            LOG.warn("The content selector '" + selector + "' did not match url: " + url);
+            return null;
           }
+        } catch (Selector.SelectorParseException e) {
+          LOG.warn("Invalid remote content selector '" + selector + "' for url: " + url, e);
+          return null;
         }
-        if (!trimSuccess) {
+      } else if (startTag != null && endTag != null) {
+        remoteContent = extractMarkedContent(remoteContent, startTag, endTag, includeTags);
+        if (remoteContent == null) {
           LOG.warn("The content could not be trimmed for url: " + url);
           return null;
         }
       }
 
-      // Clean the content
-      Safelist safelist = Safelist.relaxed();
-      safelist.addAttributes("span", "style");
-      Document dirty = Jsoup.parseBodyFragment(remoteContent, "");
-      Cleaner cleaner = new Cleaner(safelist);
-      Document clean = cleaner.clean(dirty);
-
-      // Make sure all elements target blank, add no follow
-      Elements select = clean.select("a");
-      for (Element e : select) {
-        // baseUri will be used by absUrl
-        //              String absUrl = e.absUrl("href");
-        //              e.attr("href", absUrl);
-        e.attr("target", "_blank");
-        e.attr("rel", "nofollow");
+      content = sanitizeRemoteContent(remoteContent, url);
+      if (StringUtils.isBlank(content)) {
+        return null;
       }
-
-      // Allow HTML entities
-      Document.OutputSettings settings = clean.outputSettings();
-      settings.prettyPrint(false);
-      settings.escapeMode(Entities.EscapeMode.extended);
-      settings.charset("ASCII");
-      content = clean.body().html();
 
       // Check for additional processing
       if ("true".equals(context.getPreferences().get("adjustTable"))) {
         content = Strings.CI.replace(content, "<table>", "<table class=\"scroll\">");
       }
 
-      cache.put(url, content);
+      cache.put(cacheKey, content);
       return useReturnType(context, content);
     } catch (Exception e) {
       LOG.warn("Could not get content from: " + url, e);
     }
     return null;
+  }
+
+  static String extractSelectedContent(String remoteContent, String baseUrl, String selector, String selectorMatch, boolean includeSelector) {
+    Document document = Jsoup.parse(remoteContent, baseUrl);
+    Elements matches = document.select(selector);
+    if (matches.isEmpty()) {
+      return null;
+    }
+    StringBuilder content = new StringBuilder();
+    int size = "first".equalsIgnoreCase(selectorMatch) ? 1 : matches.size();
+    for (int i = 0; i < size; i++) {
+      Element match = matches.get(i);
+      if (includeSelector) {
+        content.append(match.outerHtml());
+      } else {
+        content.append(match.html());
+      }
+    }
+    return content.toString();
+  }
+
+  static String extractMarkedContent(String remoteContent, String startTag, String endTag, boolean includeTags) {
+    int startIdx = remoteContent.indexOf(startTag);
+    if (startIdx < 0) {
+      return null;
+    }
+    int endIdx = remoteContent.indexOf(endTag, startIdx + startTag.length());
+    if (endIdx < 0) {
+      return null;
+    }
+    if (includeTags) {
+      endIdx += endTag.length();
+      return remoteContent.substring(startIdx, endIdx);
+    }
+    return remoteContent.substring(startIdx + startTag.length(), endIdx);
+  }
+
+  static String sanitizeRemoteContent(String remoteContent, String baseUrl) {
+    Document dirty = Jsoup.parseBodyFragment(remoteContent, baseUrl);
+    for (Element element : dirty.select("[href]")) {
+      String absoluteUrl = element.absUrl("href");
+      if (StringUtils.isNotBlank(absoluteUrl)) {
+        element.attr("href", absoluteUrl);
+      }
+    }
+    for (Element element : dirty.select("[src]")) {
+      String absoluteUrl = element.absUrl("src");
+      if (StringUtils.isNotBlank(absoluteUrl)) {
+        element.attr("src", absoluteUrl);
+      }
+    }
+
+    Document clean = new Cleaner(Safelist.relaxed()).clean(dirty);
+    for (Element link : clean.select("a[href]")) {
+      link.attr("target", "_blank");
+      link.attr("rel", "noopener noreferrer nofollow");
+    }
+
+    Document.OutputSettings settings = clean.outputSettings();
+    settings.prettyPrint(false);
+    settings.escapeMode(Entities.EscapeMode.extended);
+    settings.charset("ASCII");
+    return clean.body().html();
   }
 
   private WidgetContext useReturnType(WidgetContext context, String content) {

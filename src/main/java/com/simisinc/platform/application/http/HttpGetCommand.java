@@ -1,4 +1,5 @@
 /*
+ * Copyright 2026 Matt Rajkowski (https://github.com/rajkowski)
  * Copyright 2022 SimIS Inc. (https://www.simiscms.com)
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -21,12 +22,15 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.Map;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apache.commons.validator.routines.UrlValidator;
+import org.jsoup.Connection;
+import org.jsoup.Jsoup;
 
 /**
  * Functions for working with http requests
@@ -40,6 +44,7 @@ public class HttpGetCommand {
 
   public static final int GET = 1;
   public static final int DELETE = 2;
+  private static final int MAX_REDIRECTS = 5;
 
   /**
    * Validates that {@code url} is SSRF-safe, then fetches it. Returns null and logs a
@@ -51,7 +56,47 @@ public class HttpGetCommand {
       LOG.warn("Blocked an SSRF-unsafe user-supplied url: " + url);
       return null;
     }
-    return execute(url, GET);
+    return executeUserUrl(url, 0, new HashMap<>());
+  }
+
+  private static String executeUserUrl(String url, int redirectCount, Map<String, String> cookies) {
+    try {
+      Connection.Response response = Jsoup.connect(url)
+          .followRedirects(false)
+          .ignoreContentType(true)
+          .ignoreHttpErrors(true)
+          .maxBodySize(0)
+          .timeout(20000)
+          .cookies(cookies)
+          .execute();
+
+      int status = response.statusCode();
+      if (status >= 300 && status < 400) {
+        String location = response.header("Location");
+        if (StringUtils.isBlank(location) || redirectCount >= MAX_REDIRECTS) {
+          LOG.debug("Received status: " + status + (StringUtils.isBlank(location) ? "" : " with too many redirects"));
+          return null;
+        }
+        String redirectUrl = URI.create(url).resolve(location).toString();
+        RemoteUrlValidationCommand.ValidationResult validation = RemoteUrlValidationCommand.validate(redirectUrl);
+        if (!validation.isAllowed()) {
+          LOG.warn("Blocked an SSRF-unsafe redirected url: " + redirectUrl);
+          return null;
+        }
+        cookies.putAll(response.cookies());
+        return executeUserUrl(redirectUrl, redirectCount + 1, cookies);
+      }
+      if (status < 200 || status >= 300) {
+        LOG.debug("Received status: " + status);
+        return null;
+      }
+
+      String content = response.body();
+      return StringUtils.isEmpty(content) ? null : content;
+    } catch (Exception e) {
+      LOG.error("Http client exception", e);
+      return null;
+    }
   }
 
   public static String execute(String url) {

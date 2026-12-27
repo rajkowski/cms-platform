@@ -1378,6 +1378,105 @@ body.widget-chooser-open {
   margin-bottom: 10px;
 }
 
+.property-input-action {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.property-input-action .property-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.property-input-action .property-open-link {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.remote-selector-visual {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 6px 0 8px;
+  padding: 11px;
+  border: 1px solid var(--editor-border);
+  border-radius: 6px;
+  background: var(--editor-bg);
+}
+
+.remote-selector-page,
+.remote-selector-fragment {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 7px 9px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.remote-selector-page {
+  color: var(--editor-text-muted);
+  border: 1px solid var(--editor-border);
+  background: var(--editor-panel-bg);
+}
+
+.remote-selector-fragment {
+  color: var(--editor-text);
+  border: 2px dashed var(--editor-selected-border);
+  background: var(--editor-selected-bg);
+}
+
+.remote-selector-connector {
+  width: 1px;
+  height: 9px;
+  background: var(--editor-selected-border);
+}
+
+.remote-selector-fragment code {
+  min-width: 0;
+  overflow: hidden;
+  color: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remote-selector-input {
+  position: relative;
+}
+
+.remote-selector-input > i {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  z-index: 1;
+  color: var(--editor-text-muted);
+  transform: translateY(-50%);
+}
+
+.remote-selector-input .property-input {
+  padding-left: 30px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.remote-selector-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 5px;
+}
+
+.remote-selector-examples span {
+  padding: 2px 6px;
+  border-radius: 10px;
+  color: var(--editor-text-muted);
+  background: var(--editor-panel-bg);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+}
+
 .property-group.property-disabled {
   opacity: 0.6;
 }

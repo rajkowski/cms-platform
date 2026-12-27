@@ -1613,49 +1613,85 @@ class WidgetRegistry {
 
     this.register('remoteContent', {
       name: 'Remote Content',
-      description: 'Fetches and displays content from a remote URL.',
+      description: 'Securely fetch and display all or part of a remote web page.',
       category: 'Content',
       icon: 'fa-cloud-download-alt',
+      propertyGroups: [
+        { name: 'source', label: 'Remote Source', hint: 'Choose the page to load' },
+        { name: 'target', label: 'Content Target', hint: 'Visually mark the fragment to include' },
+        { name: 'presentation', label: 'Presentation', hint: 'Wrap and format the result' },
+        { name: 'legacy', label: 'Advanced Markers', hint: 'For older marker-based configurations' }
+      ],
       properties: {
         url: {
           type: 'text',
-          label: 'URL',
-          description: 'The URL of the content to fetch'
+          label: 'Page URL',
+          description: 'The public HTTP or HTTPS page to fetch.',
+          required: true,
+          openInNewTab: true,
+          group: 'source'
+        },
+        selector: {
+          type: 'cssSelector',
+          label: 'CSS Selector',
+          description: 'Choose a fragment such as main, article, #content, or .article-body. Leave blank to include the whole page.',
+          group: 'target'
+        },
+        selectorMatch: {
+          type: 'select',
+          label: 'Matching Elements',
+          description: 'Use every matching fragment or only the first one.',
+          options: [
+            { value: 'all', label: 'Include all matches' },
+            { value: 'first', label: 'Include the first match' }
+          ],
+          default: 'all',
+          group: 'target'
+        },
+        includeSelector: {
+          type: 'checkbox',
+          label: 'Include Matching Container',
+          description: 'Keep the selected element itself. Turn off to keep only its contents.',
+          default: true,
+          group: 'target'
         },
         title: {
           type: 'text',
           label: 'Title',
-          description: 'An optional title for the content block'
+          description: 'An optional title for the content block.',
+          group: 'presentation'
         },
         icon: {
-          type: 'text',
+          type: 'icon',
           label: 'Icon',
-          description: 'An optional icon for the title'
-        },
-        clean: {
-          type: 'boolean',
-          label: 'Clean HTML',
-          description: 'Whether to clean the fetched HTML content (default: true)'
+          description: 'An optional icon for the title.',
+          group: 'presentation'
         },
         includeTags: {
-          type: 'boolean',
-          label: 'Include Tags',
-          description: 'When using start/end tags, whether to include the tags themselves (default: true)'
+          type: 'checkbox',
+          label: 'Include Marker Text',
+          description: 'Include the start and end marker text in the legacy capture.',
+          default: true,
+          group: 'legacy'
         },
         startTag: {
           type: 'text',
-          label: 'Start Tag',
-          description: 'The starting HTML tag to begin capturing content from'
+          label: 'Start Marker',
+          description: 'Raw text that marks the beginning of the legacy fragment.',
+          group: 'legacy'
         },
         endTag: {
           type: 'text',
-          label: 'End Tag',
-          description: 'The ending HTML tag to stop capturing content at'
+          label: 'End Marker',
+          description: 'Raw text that marks the end of the legacy fragment.',
+          group: 'legacy'
         },
         adjustTable: {
-          type: 'boolean',
-          label: 'Adjust Table',
-          description: 'Add a scroll class to tables for responsiveness'
+          type: 'checkbox',
+          label: 'Make Tables Scrollable',
+          description: 'Add horizontal scrolling to wide tables.',
+          default: false,
+          group: 'presentation'
         }
       }
     });

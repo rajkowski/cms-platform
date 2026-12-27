@@ -478,7 +478,12 @@
   <div class="accordion-content" data-tab-content>
 <textarea rows="10">
 <widget name="remoteContent">
-  title, url, startTag, endTag
+  <url>https://example.com/news</url>
+  <selector>main .latest-news</selector>
+  <selectorMatch>first</selectorMatch>
+  <includeSelector>true</includeSelector>
+  <!-- <title>Latest News</title> -->
+  <!-- <adjustTable>true</adjustTable> -->
 </widget>
 </textarea>
   </div>

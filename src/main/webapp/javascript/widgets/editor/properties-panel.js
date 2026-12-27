@@ -1454,6 +1454,12 @@ class PropertiesPanel {
 
     // Initialize collection-driven category and filter properties
     this.initCollectionFilterProperties(rowId, columnId, widgetId, definition);
+
+    // Initialize visual content selector previews
+    this.initCssSelectorProperties(rowId, columnId, widgetId, definition);
+
+    // Initialize buttons that open property URLs
+    this.initOpenInNewTabProperties(rowId, columnId, widgetId, definition);
     
     // Initialize icon pickers
     this.initIconPickers(rowId, columnId, widgetId, definition);
@@ -2496,12 +2502,33 @@ class PropertiesPanel {
     switch (definition.type) {
       case 'text':
         html += `<div class="property-label">${definition.label}${definition.required ? ' *' : ''}</div>`;
+        if (definition.openInNewTab) {
+          html += '<div class="property-input-action">';
+        }
         html += `<input type="text" class="property-input" id="prop-${name}" value="${this.escapeHtml(displayValue)}" ${definition.required ? 'required' : ''} />`;
+        if (definition.openInNewTab) {
+          html += `<button type="button" class="button tiny radius property-open-link" data-open-link-input="${this.escapeHtml(name)}" title="Open ${this.escapeHtml(definition.label)} in a new tab" aria-label="Open ${this.escapeHtml(definition.label)} in a new tab"><i class="fa fa-external-link-alt" aria-hidden="true"></i></button>`;
+          html += '</div>';
+        }
         break;
       
       case 'textarea':
         html += `<div class="property-label">${definition.label}${definition.required ? ' *' : ''}</div>`;
         html += `<textarea class="property-input" id="prop-${name}" rows="5" ${definition.required ? 'required' : ''}>${this.escapeHtml(displayValue)}</textarea>`;
+        break;
+
+      case 'cssSelector':
+        html += `<label class="property-label" for="prop-${name}">${definition.label}${definition.required ? ' *' : ''}</label>`;
+        html += `<div class="remote-selector-visual" aria-label="Remote content target preview">`;
+        html += `<span class="remote-selector-page"><i class="fa fa-window-maximize" aria-hidden="true"></i> Remote page</span>`;
+        html += `<span class="remote-selector-connector" aria-hidden="true"></span>`;
+        html += `<span class="remote-selector-fragment"><i class="fa fa-object-group" aria-hidden="true"></i> <code data-css-selector-preview="${this.escapeHtml(name)}">${this.escapeHtml(displayValue || 'entire page')}</code></span>`;
+        html += '</div>';
+        html += `<div class="remote-selector-input">`;
+        html += `<i class="fa fa-crosshairs" aria-hidden="true"></i>`;
+        html += `<input type="text" class="property-input" id="prop-${name}" value="${this.escapeHtml(displayValue)}" placeholder="main, #content, or .article-body" ${definition.required ? 'required' : ''} />`;
+        html += '</div>';
+        html += '<div class="remote-selector-examples"><span>#section-id</span><span>.css-class</span><span>article &gt; main</span></div>';
         break;
         
       case 'html':
@@ -2666,6 +2693,57 @@ class PropertiesPanel {
     this.content.querySelectorAll('[data-property-views]').forEach(element => {
       const views = (element.dataset.propertyViews || '').split(',').filter(Boolean);
       element.hidden = views.length > 0 && !views.includes(String(view));
+    });
+  }
+
+  initCssSelectorProperties(rowId, columnId, widgetId, widgetDef) {
+    Object.entries(widgetDef.properties).forEach(([propName, propDef]) => {
+      if (propDef.type !== 'cssSelector') {
+        return;
+      }
+      const input = document.getElementById(`prop-${propName}`);
+      const preview = this.content.querySelector(`[data-css-selector-preview="${propName}"]`);
+      if (!input || !preview) {
+        return;
+      }
+      const updatePreview = () => {
+        preview.textContent = input.value.trim() || 'entire page';
+      };
+      input.addEventListener('input', updatePreview);
+      updatePreview();
+    });
+  }
+
+  initOpenInNewTabProperties(rowId, columnId, widgetId, widgetDef) {
+    Object.entries(widgetDef.properties).forEach(([propName, propDef]) => {
+      if (!propDef.openInNewTab) {
+        return;
+      }
+      const input = document.getElementById(`prop-${propName}`);
+      const button = this.content.querySelector(`[data-open-link-input="${propName}"]`);
+      if (!input || !button) {
+        return;
+      }
+
+      const getSafeUrl = () => {
+        try {
+          const url = new URL(input.value.trim());
+          return ['http:', 'https:'].includes(url.protocol) ? url.href : null;
+        } catch {
+          return null;
+        }
+      };
+      const updateButton = () => {
+        button.disabled = !getSafeUrl();
+      };
+      input.addEventListener('input', updateButton);
+      button.addEventListener('click', () => {
+        const url = getSafeUrl();
+        if (url) {
+          window.open(url, '_blank', 'noopener,noreferrer');
+        }
+      });
+      updateButton();
     });
   }
 
