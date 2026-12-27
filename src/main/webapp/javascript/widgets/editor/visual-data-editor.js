@@ -569,7 +569,7 @@ class VisualDataEditor {
 
   collectionTabs() {
     const tabs = Array.isArray(this.selectedItem.tabs) ? this.selectedItem.tabs : [];
-    return `<section class="data-panel-body data-editor-card"><div class="data-card-heading"><h4>Navigation Menu Tabs</h4><button id="add-collection-tab" class="button tiny primary radius no-gap" type="button">Add Tab</button></div>
+    return `<section class="data-panel-body data-editor-card"><div class="data-card-heading"><h4>Collection Item Menu Tabs</h4><button id="add-collection-tab" class="button tiny primary radius no-gap" type="button">Add Tab</button></div>
       <div id="collection-tabs-list">${tabs.map(tab => this.collectionTabRow(tab)).join('')}</div>
       <div id="collection-tabs-empty" class="collection-tabs-empty" ${tabs.length ? 'hidden' : ''}>
         <i class="fa fa-th-list"></i>
@@ -584,7 +584,7 @@ class VisualDataEditor {
       <input class="tab-enabled" type="checkbox" title="Enabled" ${tab.enabled !== false ? 'checked' : ''}>
       <input class="tab-order" type="number" min="0" value="${tab.order || ''}" title="Order">
       <input class="tab-name" type="text" value="${this.escape(tab.name || '')}" placeholder="Tab name">
-      <input class="tab-link" type="text" value="${this.escape(tab.link || '')}" placeholder="/tab-link">
+      <input class="tab-link" type="text" value="${this.escape(tab.link || '')}" placeholder="/documents, /videos, /chat, /members">
       <button class="button tiny alert remove-row no-gap" type="button"><i class="fa fa-trash"></i></button>
     </div>`;
   }
