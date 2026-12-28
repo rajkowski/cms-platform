@@ -117,13 +117,14 @@ class PropertiesPanel {
    * Show properties for selected element
    * @param {Object} context - Context object with type, rowId, columnId, widgetId
    * @param {boolean} skipPreviewRefresh - If true, don't auto-refresh preview when showing (useful for preview mode selections)
+   * @param {boolean} preserveActiveTab - If true, refresh the panel without activating it
    */
-  show(context, skipPreviewRefresh) {
+  show(context, skipPreviewRefresh, preserveActiveTab) {
     // Remove editors before replacing their host DOM, including row and column transitions.
     this.cleanupHtmlEditors();
 
     // Switch to Properties tab when showing element properties
-    if (this.rightPanelTabs) {
+    if (this.rightPanelTabs && !preserveActiveTab) {
       this.rightPanelTabs.switchTab('properties');
     }
     

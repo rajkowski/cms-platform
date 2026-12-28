@@ -319,7 +319,7 @@ class CSSTabManager {
    * Replace the current in-memory CSS without saving it.
    * @param {string} css - The generated or imported CSS
    */
-  setCSS(css) {
+  setCSS(css, statusText = 'Imported CSS - not saved') {
     if (!this.aceEditor) {
       return;
     }
@@ -329,7 +329,7 @@ class CSSTabManager {
     this.aceEditor.clearSelection();
     this.isLoading = false;
     this.rightPanelTabs.markDirty('css');
-    this.updateStatusText('AI draft - not saved');
+    this.updateStatusText(statusText);
   }
   
   /**

@@ -16,6 +16,8 @@ const HoverOverlay = new Function(`${hoverOverlaySource}\nreturn HoverOverlay;`)
 const previewHoverManagerSource = readFileSync(join(editorRoot, 'javascript/widgets/editor/preview-hover-manager.js'), 'utf8');
 const propertiesPanelSource = readFileSync(join(editorRoot, 'javascript/widgets/editor/properties-panel.js'), 'utf8');
 const PropertiesPanel = new Function(`${propertiesPanelSource}\nreturn PropertiesPanel;`)();
+const xmlTabManagerSource = readFileSync(join(editorRoot, 'javascript/widgets/editor/xml-tab-manager.js'), 'utf8');
+const XMLTabManager = new Function(`${xmlTabManagerSource}\nreturn XMLTabManager;`)();
 const propertyEditorBridgeSource = readFileSync(join(editorRoot, 'javascript/widgets/editor/property-editor-bridge.js'), 'utf8');
 const PropertyEditorBridge = new Function(`${propertyEditorBridgeSource}\nreturn PropertyEditorBridge;`)();
 const pageEditorSource = readFileSync(join(editorRoot, 'javascript/widgets/editor/editor-main.js'), 'utf8');
@@ -58,6 +60,37 @@ describe('Visual page editor selection controls', () => {
     expect(structure.cssClass).toBe('landing-page');
     expect(layoutManager.updatePageClass).toHaveBeenCalledWith('landing-page');
     expect(editor.saveToHistory).toHaveBeenCalled();
+  });
+
+  test('refreshes properties without changing the active tab when requested', () => {
+    document.body.innerHTML = '<div id="properties-content"></div>';
+    const editor = {
+      getLayoutManager: () => ({ getStructure: () => ({ cssClass: '', rows: [] }) })
+    };
+    const rightPanelTabs = { switchTab: jest.fn() };
+    const panel = new PropertiesPanel(editor);
+    panel.content = document.getElementById('properties-content');
+    panel.setRightPanelTabs(rightPanelTabs);
+
+    panel.show({ type: 'page' }, false, true);
+
+    expect(panel.currentContext).toEqual({ type: 'page' });
+    expect(rightPanelTabs.switchTab).not.toHaveBeenCalled();
+  });
+
+  test('keeps the XML tab active while refreshing selected element properties', () => {
+    const context = { type: 'widget', rowId: 'row-1', columnId: 'column-1', widgetId: 'widget-1' };
+    const propertiesPanel = {
+      currentContext: context,
+      show: jest.fn()
+    };
+    const manager = new XMLTabManager({
+      getPropertiesPanel: () => propertiesPanel
+    }, {});
+
+    manager.updatePropertiesPanel();
+
+    expect(propertiesPanel.show).toHaveBeenCalledWith(context, false, true);
   });
 
   test('navigates up the widget property hierarchy from breadcrumbs', () => {

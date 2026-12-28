@@ -66,7 +66,7 @@ class AIPageTabManager {
       }
 
       this.editor.loadExistingLayout(result.xml);
-      this.editor.getCSSTabManager().setCSS(result.css);
+      this.editor.getCSSTabManager().setCSS(result.css, 'AI draft - not saved');
       this.editor.saveToHistory();
       this.editor.updateSaveIndicator();
       if (typeof window.setPreviewState === 'function') {

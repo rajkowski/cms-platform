@@ -389,7 +389,7 @@ class XMLTabManager {
     
     // Re-show the properties for the currently selected element
     // This will refresh the panel with updated data from the layout manager
-    propertiesPanel.show(propertiesPanel.currentContext);
+    propertiesPanel.show(propertiesPanel.currentContext, false, true);
   }
   
   /**
