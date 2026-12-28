@@ -56,6 +56,31 @@ describe('WidgetRegistry featured widgets', () => {
     expect(registry.get('image').properties.image.type).toBe('image');
   });
 
+  test('registers user profile widgets for the editor palette and properties panel', () => {
+    const registry = new WidgetRegistry();
+
+    expect(registry.getEntriesByCategory('User Profile').map(([type]) => type)).toEqual([
+      'myInfo',
+      'myActivity',
+      'mySiteInfo',
+      'emailSubscribe'
+    ]);
+    expect(registry.get('myInfo').properties).toMatchObject({
+      showName: { type: 'checkbox', default: true },
+      showNickname: { type: 'checkbox', default: false },
+      showEmail: { type: 'checkbox', default: false },
+      showJoinDate: { type: 'checkbox', default: true }
+    });
+    expect(registry.get('myActivity').properties.showWhenEmpty).toMatchObject({
+      type: 'checkbox',
+      default: true
+    });
+    expect(registry.get('mySiteInfo').properties).toMatchObject({
+      icon: { type: 'icon' },
+      title: { type: 'text' }
+    });
+  });
+
   test('configures form repository selection before legacy form fields', () => {
     const properties = new WidgetRegistry().get('form').properties;
     const propertyNames = Object.keys(properties);
