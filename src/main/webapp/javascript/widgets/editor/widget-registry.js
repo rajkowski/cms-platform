@@ -44,6 +44,12 @@ class WidgetRegistry {
         'blogPost',
         'form',
         'upcomingCalendarEvents'
+      ]],
+      ['User Profile', [
+        'myInfo',
+        'myActivity',
+        'mySiteInfo',
+        'emailSubscribe'
       ]]
     ]);
     this.loadWidgetDefinitions();
@@ -612,6 +618,44 @@ class WidgetRegistry {
     });
 
     // User Profile widgets
+    this.register('myInfo', {
+      name: 'My Info',
+      category: 'User Profile',
+      icon: 'fa-user-circle',
+      description: 'Displays profile details for the logged-in user',
+      properties: {
+        icon: { type: 'icon', label: 'Widget Icon', required: false },
+        title: { type: 'text', label: 'Widget Title', required: false },
+        showName: { type: 'checkbox', label: 'Show Name', default: true },
+        showNickname: { type: 'checkbox', label: 'Show Nickname', default: false },
+        showEmail: { type: 'checkbox', label: 'Show Email', default: false },
+        showJoinDate: { type: 'checkbox', label: 'Show Join Date', default: true }
+      }
+    });
+
+    this.register('myActivity', {
+      name: 'My Activity',
+      category: 'User Profile',
+      icon: 'fa-history',
+      description: 'Displays recent activity and contribution statistics for the logged-in user',
+      properties: {
+        icon: { type: 'icon', label: 'Widget Icon', required: false },
+        title: { type: 'text', label: 'Widget Title', required: false },
+        showWhenEmpty: { type: 'checkbox', label: 'Show When Empty', default: true }
+      }
+    });
+
+    this.register('mySiteInfo', {
+      name: 'My Site Info',
+      category: 'User Profile',
+      icon: 'fa-users',
+      description: 'Displays the site roles and groups for the logged-in user',
+      properties: {
+        icon: { type: 'icon', label: 'Widget Icon', required: false },
+        title: { type: 'text', label: 'Widget Title', required: false }
+      }
+    });
+
     this.register('emailSubscribe', {
       name: 'Email Subscribe',
       category: 'User Profile',
