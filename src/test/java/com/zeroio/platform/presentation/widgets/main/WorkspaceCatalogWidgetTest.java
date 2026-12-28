@@ -113,6 +113,50 @@ class WorkspaceCatalogWidgetTest {
   }
 
   @Test
+  void catalogExposesDefaultRequestPreferences() {
+    WidgetContext context = createCatalogContext(false, "mine");
+    PageRequest request = context.getRequest();
+
+    try (var workspaceContext = mockStatic(WorkspaceContextManager.class);
+        var workspaces = mockStatic(WorkspaceRepository.class);
+        var requests = mockStatic(WorkspaceProvisioningRequestRepository.class)) {
+      workspaceContext.when(WorkspaceContextManager::isDefaultTenant).thenReturn(true);
+      workspaces.when(() -> WorkspaceRepository.findAll(any(WorkspaceSpecification.class))).thenReturn(List.of());
+      requests.when(() -> WorkspaceProvisioningRequestRepository.findByRequestedBy(7L)).thenReturn(List.of());
+
+      new WorkspaceCatalogWidget().execute(context);
+
+      verify(request).setAttribute("showRequestButton", true);
+      verify(request).setAttribute("showRequestedWorkspaces", true);
+      verify(request).setAttribute("requestWorkspaceLink", "/workspaces/requests");
+    }
+  }
+
+  @Test
+  void hiddenRequestedWorkspacesCannotBeSelected() {
+    WidgetContext context = createCatalogContext(false, "requested",
+        Map.of("showRequestButton", "false", "showRequestedWorkspaces", "false",
+            "requestWorkspaceLink", "/help/workspaces"));
+    PageRequest request = context.getRequest();
+
+    try (var workspaceContext = mockStatic(WorkspaceContextManager.class);
+        var workspaces = mockStatic(WorkspaceRepository.class);
+        var requests = mockStatic(WorkspaceProvisioningRequestRepository.class)) {
+      workspaceContext.when(WorkspaceContextManager::isDefaultTenant).thenReturn(true);
+      workspaces.when(() -> WorkspaceRepository.findAll(any(WorkspaceSpecification.class))).thenReturn(List.of());
+
+      new WorkspaceCatalogWidget().execute(context);
+
+      verify(request).setAttribute("showRequestButton", false);
+      verify(request).setAttribute("showRequestedWorkspaces", false);
+      verify(request).setAttribute("requestWorkspaceLink", "/help/workspaces");
+      verify(request).setAttribute("workspaceCatalogFilter", "mine");
+      verify(request).setAttribute("workspaceRequestedCount", 0);
+      requests.verifyNoInteractions();
+    }
+  }
+
+  @Test
   void systemAdministratorCanGrantWorkspaceAdminRole() {
     WidgetContext context = mock(WidgetContext.class);
     UserSession userSession = mock(UserSession.class);
@@ -155,10 +199,14 @@ class WorkspaceCatalogWidgetTest {
   }
 
   private static WidgetContext createCatalogContext(boolean administrator, String filter) {
+    return createCatalogContext(administrator, filter, Map.of());
+  }
+
+  private static WidgetContext createCatalogContext(boolean administrator, String filter, Map<String, String> preferences) {
     WidgetContext context = mock(WidgetContext.class);
     UserSession userSession = mock(UserSession.class);
     PageRequest request = mock(PageRequest.class);
-    when(context.getPreferences()).thenReturn(Map.of());
+    when(context.getPreferences()).thenReturn(preferences);
     when(context.getRequest()).thenReturn(request);
     when(context.getUserSession()).thenReturn(userSession);
     when(userSession.isLoggedIn()).thenReturn(true);

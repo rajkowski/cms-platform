@@ -20,6 +20,9 @@
       <column class="small-12 cell">
         <widget name="workspaceCatalog">
           <mode>catalog</mode>
+          <showRequestButton>true</showRequestButton>
+          <showRequestedWorkspaces>true</showRequestedWorkspaces>
+          <requestWorkspaceLink>/workspaces/requests</requestWorkspaceLink>
         </widget>
       </column>
     </section>

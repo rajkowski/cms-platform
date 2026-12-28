@@ -34,6 +34,7 @@ import com.simisinc.platform.infrastructure.persistence.RoleRepository;
 import com.simisinc.platform.infrastructure.persistence.UserRepository;
 import com.simisinc.platform.presentation.controller.WidgetContext;
 import com.simisinc.platform.presentation.widgets.GenericWidget;
+import com.zeroio.platform.application.cms.ResolveHeaderLinkCommand;
 import com.zeroio.platform.application.tenant.WorkspacePublicAccessCommand;
 import com.zeroio.platform.domain.model.tenant.Workspace;
 import com.zeroio.platform.domain.model.tenant.WorkspaceAccessGrant;
@@ -75,6 +76,7 @@ public class WorkspaceCatalogWidget extends GenericWidget {
       context.setJsp(USERS_JSP);
     } else {
       context.setJsp(CATALOG_JSP);
+      prepareCatalogPreferences(context);
     }
     if (context.getUserSession() == null || !context.getUserSession().isLoggedIn()) {
       return context;
@@ -172,8 +174,11 @@ public class WorkspaceCatalogWidget extends GenericWidget {
   }
 
   private void prepareCatalogView(WidgetContext context) {
+    boolean showRequestedWorkspaces = Boolean.parseBoolean(
+        context.getPreferences().getOrDefault("showRequestedWorkspaces", "true"));
     String filter = context.getParameter("filter", FILTER_MINE);
-    if (!FILTER_REQUESTED.equals(filter) && !FILTER_ALL.equals(filter)) {
+    if ((!showRequestedWorkspaces && FILTER_REQUESTED.equals(filter))
+        || (!FILTER_REQUESTED.equals(filter) && !FILTER_ALL.equals(filter))) {
       filter = FILTER_MINE;
     }
     // Get the search query parameter from the request
@@ -195,9 +200,12 @@ public class WorkspaceCatalogWidget extends GenericWidget {
 
     // Find all workspaces in the catalog
     List<Workspace> allWorkspaces = WorkspaceRepository.findAll(allSpecification);
-    List<WorkspaceProvisioningRequest> requests = administrator
-        ? WorkspaceProvisioningRequestRepository.findAll()
-        : WorkspaceProvisioningRequestRepository.findByRequestedBy(context.getUserId());
+    List<WorkspaceProvisioningRequest> requests = List.of();
+    if (showRequestedWorkspaces) {
+      requests = administrator
+          ? WorkspaceProvisioningRequestRepository.findAll()
+          : WorkspaceProvisioningRequestRepository.findByRequestedBy(context.getUserId());
+    }
     Set<Long> accessibleWorkspaceIds = new HashSet<>();
     for (Workspace workspace : accessibleWorkspaces) {
       accessibleWorkspaceIds.add(workspace.getId());
@@ -228,6 +236,17 @@ public class WorkspaceCatalogWidget extends GenericWidget {
     context.getRequest().setAttribute("workspaceList", workspaces);
     context.getRequest().setAttribute("workspaceCanManage", canManageMap);
     context.getRequest().setAttribute("workspaceCanLaunch", canLaunchMap);
+  }
+
+  private void prepareCatalogPreferences(WidgetContext context) {
+    context.getRequest().setAttribute("showRequestButton",
+        Boolean.parseBoolean(context.getPreferences().getOrDefault("showRequestButton", "true")));
+    context.getRequest().setAttribute("showRequestedWorkspaces",
+        Boolean.parseBoolean(context.getPreferences().getOrDefault("showRequestedWorkspaces", "true")));
+    context.getRequest().setAttribute("requestWorkspaceLink",
+        ResolveHeaderLinkCommand.resolveLink(
+            context.getPreferences().getOrDefault("requestWorkspaceLink", "/workspaces/requests"),
+            context.getContextPath()));
   }
 
   private List<Workspace> filterWorkspaces(List<Workspace> workspaces, String query) {
