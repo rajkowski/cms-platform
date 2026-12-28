@@ -126,8 +126,13 @@ public class XMLWebPageTemplateLoader implements Serializable {
     String image = docEl.getAttribute("image");
     String pageXml = getXmlContent(pageEl);
     String css = null;
+    NodeList styleObjectTags = document.getElementsByTagName("style");
+    if (styleObjectTags.getLength() > 0) {
+      Element styleEl = (Element) styleObjectTags.item(0);
+      css = styleEl.getTextContent();
+    }
     NodeList cssObjectTags = document.getElementsByTagName("css");
-    if (cssObjectTags.getLength() > 0) {
+    if (css == null && cssObjectTags.getLength() > 0) {
       Element cssEl = (Element) cssObjectTags.item(0);
       css = cssEl.getTextContent();
     }
