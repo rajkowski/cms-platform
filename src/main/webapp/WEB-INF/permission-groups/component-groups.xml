@@ -40,6 +40,9 @@
   <component action="cms.content.preview" group="visual-content-editor" type="SERVICE" />
   <component action="cms.content.save-draft" group="visual-content-editor" type="SERVICE" />
   <component action="cms.content.publish" group="visual-content-editor" type="SERVICE" />
+  <component action="cms.content-quality.read" group="visual-content-editor" type="SERVICE" />
+  <component action="cms.documentation-workflow.read" group="visual-content-editor" type="SERVICE" />
+  <component action="cms.documentation-workflow.save" group="visual-content-editor" type="SERVICE" />
   <component action="cms.page.children" group="visual-content-editor" type="SERVICE" />
   <component action="cms.page.reorder" group="visual-content-editor" type="SERVICE" />
   <component action="cms.page.add-to-hierarchy" group="visual-content-editor" type="SERVICE" />

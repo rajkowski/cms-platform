@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the [Common Changelog](https://common-changelog.org/).
 
+## 2026-12-28
+
+- Added a central documentation workflow for any CMS element, including lifecycle stages, approval and obsolescence dates, periodic review scheduling, stage history, and review notifications
+- Renovated the visual content editor into a Hub-first quality workspace with unified content filtering, content and documentation-workflow sorting, calendar/hierarchy/menu views, page previews, and in-context workflow properties
+
 ## 2026-11-21
 
 - Expanded unified search with result categories, related resources, custom field values, consolidated ranking, hybrid lexical/vector retrieval, re-ranking, and Ollama or Azure OpenAI-backed chat
