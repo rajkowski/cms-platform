@@ -16,7 +16,7 @@
   -->
 <template name="Bio Page" image="Bio Page.png">
   <page>
-    <section class="grid-x grid-margin-x platform-no-margin align-center callout header">
+    <section class="align-center callout header">
       <column class="small-12 cell">
         <widget name="content">
           <uniqueId>${webPageName}-content-area-1</uniqueId>

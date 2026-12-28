@@ -47,6 +47,7 @@ class WidgetRegistry {
       ]],
       ['User Profile', [
         'myInfo',
+        'myActivityDashboard',
         'myActivity',
         'mySiteInfo',
         'emailSubscribe'
@@ -633,11 +634,19 @@ class WidgetRegistry {
       }
     });
 
+    this.register('myActivityDashboard', {
+      name: 'My Activity Dashboard',
+      category: 'User Profile',
+      icon: 'fa-chart-bar',
+      description: 'Displays recent activity statistics for the logged-in user',
+      properties: {}
+    });
+
     this.register('myActivity', {
       name: 'My Activity',
       category: 'User Profile',
       icon: 'fa-history',
-      description: 'Displays recent activity and contribution statistics for the logged-in user',
+      description: 'Displays recent activity history for the logged-in user',
       properties: {
         icon: { type: 'icon', label: 'Widget Icon', required: false },
         title: { type: 'text', label: 'Widget Title', required: false },

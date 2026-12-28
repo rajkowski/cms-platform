@@ -66,7 +66,7 @@ window.fileBasedTemplateMetadata = {
   "legacy-cms-banner-with-blocks": {
     "category": "cms",
     "imagePath": "Banner With Blocks.png",
-    "pageClass": "full-page"
+    "pageClass": "full-page platform-bleed-page"
   },
   "legacy-cms-bio-page": {
     "category": "cms",
@@ -158,6 +158,7 @@ window.fileBasedTemplateMetadata = {
   "legacy-documents-my-account-activity": {
     "category": "documents",
     "imagePath": "",
+    "pageClass": "full-page platform-bleed-page",
     "pageRole": [
       "users"
     ]
@@ -401,10 +402,10 @@ window.fileBasedTemplates = {
               }
             }
           ],
-          "cssClass": "small-12 text-center cell callout header"
+          "cssClass": "small-12 text-center cell padding-top-40"
         }
       ],
-      "cssClass": "grid-x grid-margin-x platform-no-margin"
+      "cssClass": "platform-bleed-section margin-bottom-50"
     },
     {
       "layout": [
@@ -436,7 +437,8 @@ window.fileBasedTemplates = {
           ],
           "cssClass": "medium-6 text-center cell"
         }
-      ]
+      ],
+      "cssClass": "margin-bottom-50"
     },
     {
       "layout": [
@@ -456,7 +458,8 @@ window.fileBasedTemplates = {
           "cssClass": "small-12 text-center cell"
         }
       ],
-      "hr": true
+      "hr": true,
+      "cssClass": "margin-50"
     }
   ],
   "legacy-cms-bio-page": [
@@ -478,7 +481,7 @@ window.fileBasedTemplates = {
           "cssClass": "small-12 cell"
         }
       ],
-      "cssClass": "grid-x grid-margin-x platform-no-margin align-center callout header"
+      "cssClass": "align-center callout header"
     },
     {
       "layout": [
@@ -1952,90 +1955,107 @@ window.fileBasedTemplates = {
   "legacy-documents-my-account-activity": [
     {
       "layout": [
-        "small-12 medium-8 large-6 cell callout radius box margin-bottom-20",
-        "small-12 medium-4 large-3 cell",
-        "small-12 medium-12 large-3 cell callout radius margin-bottom-20"
+        "small-12 medium-8 cell",
+        "small-12 medium-4 cell align-self-middle"
       ],
       "columns": [
         {
           "widgets": [
             {
               "type": "content",
+              "cssClass": "platform-bleed-section-content",
               "properties": {
-                "uniqueId": "my-page-content",
-                "html": "<h2><i class=\"fa fa-home\"></i> Welcome Back</h2>\n            <p>Access your account information, files, and favorite spaces from your personalized dashboard.</p>"
-              }
-            },
-            {
-              "type": "fileList",
-              "cssClass": "callout radius margin-bottom-20",
-              "properties": {
-                "icon": "folder",
-                "title": "User Files",
-                "showWhenEmpty": "false",
-                "folderUniqueId": "user-files"
+                "uniqueId": "my-page-activity-welcome",
+                "html": "<p class=\"eyebrow\"><i class=\"fa fa-dashboard\" aria-hidden=\"true\"></i> Your personal dashboard</p>\n            <h1>Welcome back, ${user.firstName:html}.</h1>\n            <p class=\"lead\">See your latest contributions, pick up where you left off, and keep track of the spaces that matter to you.</p>"
               }
             }
           ],
-          "cssClass": "small-12 medium-8 large-6 cell callout radius box margin-bottom-20"
+          "cssClass": "small-12 medium-8 cell"
         },
         {
           "widgets": [
             {
               "type": "myInfo",
-              "cssClass": "callout primary radius margin-bottom-20",
-              "properties": {}
-            },
-            {
-              "type": "mySiteInfo",
-              "cssClass": "callout secondary radius margin-bottom-20",
-              "properties": {}
-            },
-            {
-              "type": "itemsList",
-              "cssClass": "callout success radius margin-bottom-20",
+              "cssClass": "platform-bleed-section-panel",
               "properties": {
-                "icon": "star",
-                "title": "Favorite Spaces",
-                "message": "Areas you can access...",
-                "showWhenEmpty": "false",
-                "collectionUniqueId": "member-spaces"
+                "icon": "fa-user-circle",
+                "title": "Your profile",
+                "showJoinDate": "true"
               }
             }
           ],
-          "cssClass": "small-12 medium-4 large-3 cell"
-        },
-        {
-          "widgets": [
-            {
-              "type": "tableOfContents",
-              "properties": {
-                "uniqueId": "user-portal"
-              }
-            }
-          ],
-          "cssClass": "small-12 medium-12 large-3 cell callout radius margin-bottom-20"
+          "cssClass": "small-12 medium-4 cell align-self-middle"
         }
       ],
-      "cssClass": "padding-20"
+      "cssClass": "platform-bleed-section align-middle margin-bottom-30"
     },
     {
       "layout": [
-        "small-12 callout box radius cell"
+        "small-12 medium-8 cell",
+        "small-12 medium-4 cell"
       ],
       "columns": [
         {
           "widgets": [
             {
+              "type": "myActivityDashboard",
+              "properties": {}
+            },
+            {
               "type": "myActivity",
+              "cssClass": "callout box radius margin-bottom-20",
               "properties": {
-                "title": "Your Latest Activity"
+                "icon": "fa-history",
+                "title": "Activity",
+                "showWhenEmpty": "true"
               }
             }
           ],
-          "cssClass": "small-12 callout box radius cell"
+          "cssClass": "small-12 medium-8 cell"
+        },
+        {
+          "widgets": [
+            {
+              "type": "mySiteInfo",
+              "cssClass": "callout box radius margin-bottom-20",
+              "properties": {
+                "icon": "fa-users",
+                "title": "Your access"
+              }
+            },
+            {
+              "type": "itemsList",
+              "cssClass": "callout box radius margin-bottom-20",
+              "properties": {
+                "icon": "star",
+                "title": "Favorite Spaces",
+                "message": "Your most relevant spaces...",
+                "showWhenEmpty": "false",
+                "collectionUniqueId": "member-spaces"
+              }
+            },
+            {
+              "type": "fileList",
+              "cssClass": "callout box radius margin-bottom-20",
+              "properties": {
+                "icon": "folder-open",
+                "title": "Recent Files",
+                "showWhenEmpty": "false",
+                "folderUniqueId": "user-files"
+              }
+            },
+            {
+              "type": "tableOfContents",
+              "cssClass": "callout box radius margin-bottom-20",
+              "properties": {
+                "uniqueId": "user-portal"
+              }
+            }
+          ],
+          "cssClass": "small-12 medium-4 cell"
         }
-      ]
+      ],
+      "cssClass": ""
     }
   ],
   "legacy-e-commerce-my-account-e-commerce": [
@@ -2589,7 +2609,7 @@ window.fileBasedTemplates = {
           "cssClass": "small-12 cell column-container"
         }
       ],
-      "cssClass": "grid-x grid-margin-x align-center banner-hello"
+      "cssClass": "align-center"
     },
     {
       "layout": [

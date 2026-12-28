@@ -15,6 +15,7 @@
  */
 package com.zeroio.platform.presentation.widgets.userprofile;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -83,7 +84,7 @@ public class MyActivityWidget extends GenericWidget {
     }
 
     statementList.addAll(mergedStatements.values());
-    statementList.sort(Comparator.comparing(XapiStatement::getOccurredAt, Comparator.nullsLast(Comparator.naturalOrder())).reversed());
+    statementList.sort(Comparator.comparing(MyActivityWidget::getActivityInstant, Comparator.nullsLast(Comparator.naturalOrder())).reversed());
     if (statementList.size() > 50) {
       statementList = statementList.subList(0, 50);
     }
@@ -97,5 +98,15 @@ public class MyActivityWidget extends GenericWidget {
 
     context.setJsp(JSP);
     return context;
+  }
+
+  static Instant getActivityInstant(XapiStatement statement) {
+    if (statement.getOccurredAt() != null) {
+      return statement.getOccurredAt().toInstant();
+    }
+    if (statement.getCreated() != null) {
+      return statement.getCreated().toInstant();
+    }
+    return null;
   }
 }

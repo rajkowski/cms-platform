@@ -662,6 +662,84 @@ table td .input-group {
   text-align: center;
 }
 
+/* Bleed Section */
+
+.platform-bleed-page {
+  background: var(--theme-body-background-color);
+  color: var(--theme-body-text-color);
+}
+.platform-bleed-section {
+  --platform-bleed-start-color: var(--theme-primary-background-color);
+  --platform-bleed-middle-color: color-mix(in srgb, var(--theme-primary-background-color) 70%, var(--theme-success-background-color));
+  --platform-bleed-end-color: var(--theme-success-background-color);
+  --platform-bleed-text-color: var(--theme-primary-text-color);
+  --platform-bleed-glow-color: color-mix(in srgb, var(--theme-primary-text-color) 15%, transparent);
+  --platform-bleed-panel-background: color-mix(in srgb, var(--theme-primary-text-color) 12%, transparent);
+  --platform-bleed-panel-border: color-mix(in srgb, var(--theme-primary-text-color) 18%, transparent);
+  background: linear-gradient(135deg, var(--platform-bleed-start-color) 0%, var(--platform-bleed-middle-color) 45%, var(--platform-bleed-end-color) 100%);
+  color: var(--platform-bleed-text-color);
+  overflow: hidden;
+  padding: 2.5rem 1rem 2rem;
+  margin-left: -32px;
+  margin-right: -32px;
+  position: relative;
+}
+html[data-theme="light"] .platform-bleed-section {
+  color-scheme: light;
+}
+html[data-theme="dark"] .platform-bleed-section {
+  --platform-bleed-start-color: color-mix(in srgb, var(--theme-primary-background-color) 58%, var(--theme-body-background-color));
+  --platform-bleed-middle-color: color-mix(in srgb, var(--theme-primary-background-color) 38%, var(--theme-success-background-color) 28%, var(--theme-body-background-color));
+  --platform-bleed-end-color: color-mix(in srgb, var(--theme-success-background-color) 52%, var(--theme-body-background-color));
+  --platform-bleed-glow-color: color-mix(in srgb, var(--theme-primary-text-color) 10%, transparent);
+  --platform-bleed-panel-background: color-mix(in srgb, var(--theme-primary-text-color) 8%, transparent);
+  --platform-bleed-panel-border: color-mix(in srgb, var(--theme-primary-text-color) 14%, transparent);
+  color-scheme: dark;
+}
+.platform-bleed-section::after {
+  background: radial-gradient(circle, var(--platform-bleed-glow-color), transparent 68%);
+  content: "";
+  height: 18rem;
+  position: absolute;
+  right: -5rem;
+  top: -10rem;
+  width: 28rem;
+}
+.platform-bleed-section > .cell {
+  position: relative;
+  z-index: 1;
+}
+.platform-bleed-section-content .eyebrow {
+  color: color-mix(in srgb, var(--platform-bleed-text-color) 85%, transparent);
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  margin-bottom: .65rem;
+  text-transform: uppercase;
+}
+.platform-bleed-section-content h1 {
+  color: inherit;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  line-height: 1.05;
+  margin-bottom: .75rem;
+}
+.platform-bleed-section-content .lead {
+  color: color-mix(in srgb, var(--platform-bleed-text-color) 85%, transparent);
+  margin-bottom: 0;
+  max-width: 42rem;
+}
+.platform-bleed-section-panel {
+  background: var(--platform-bleed-panel-background);
+  border: 1px solid var(--platform-bleed-panel-border);
+  border-radius: 1rem;
+  padding: 1.25rem;
+  backdrop-filter: blur(0.5rem);
+}
+.platform-bleed-section-panel h4,
+.platform-bleed-section-panel .subheader {
+  color: var(--platform-bleed-text-color);
+}
+
 @media print, screen and (max-width: 39.99875em) {
   .platform-hero {
     min-height: 18rem;
@@ -676,6 +754,11 @@ table td .input-group {
   }
   .dashboard-banner {
     padding: 1.25rem;
+  }
+  .platform-bleed-section {
+    margin-left: 0;
+    margin-right: 0;
+    padding-top: 2rem;
   }
 }
 
@@ -1482,7 +1565,6 @@ ul.pagination li.pagination-next a:hover {
 
 .platform-blog-cards-container .card-section.blog-title {
   padding-top: 2rem;
-  padding-bottom: 0;
 }
 .platform-blog-cards-container .card-section.blog-info {
   padding-top: 0;
@@ -2456,6 +2538,8 @@ a.read-more {
   background-color: color-mix(in srgb, var(--theme-body-text-color) 50%, transparent);
   -webkit-box-shadow: 0 0 1px rgba(255,255,255,.5);
 }
+
+/* Item Chat */
 
 .item-chat-back {
   display: inline-flex;

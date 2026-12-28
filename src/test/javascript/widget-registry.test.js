@@ -61,6 +61,7 @@ describe('WidgetRegistry featured widgets', () => {
 
     expect(registry.getEntriesByCategory('User Profile').map(([type]) => type)).toEqual([
       'myInfo',
+      'myActivityDashboard',
       'myActivity',
       'mySiteInfo',
       'emailSubscribe'

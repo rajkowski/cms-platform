@@ -124,6 +124,7 @@
   <widget name="myEmailPreferences" class="com.simisinc.platform.presentation.widgets.userProfile.MyEmailPreferencesWidget" />
   <widget name="myOrderHistory" class="com.simisinc.platform.presentation.widgets.userProfile.MyOrderHistoryWidget" />
   <widget name="myProfileInfo" class="com.simisinc.platform.presentation.widgets.userProfile.MyProfileInfoWidget" />
+  <widget name="myActivityDashboard" class="com.zeroio.platform.presentation.widgets.userprofile.MyActivityDashboardWidget" />
   <widget name="myActivity" class="com.zeroio.platform.presentation.widgets.userprofile.MyActivityWidget" />
 <!--  <widget name="myProfileImage" class="com.simisinc.platform.presentation.widgets.userProfile.MyProfileImageWidget" />-->
   <widget name="editMyProfile" class="com.simisinc.platform.presentation.widgets.userProfile.EditMyProfileFormWidget" />

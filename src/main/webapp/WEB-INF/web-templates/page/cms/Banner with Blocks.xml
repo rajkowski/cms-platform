@@ -1,5 +1,6 @@
 <?xml version="1.0" ?>
 <!--
+  ~ Copyright 2026 Matt Rajkowski (https://github.com/rajkowski)
   ~ Copyright 2022 SimIS Inc. (https://www.simiscms.com)
   ~
   ~ Licensed under the Apache License, Version 2.0 (the "License");
@@ -15,16 +16,16 @@
   ~ limitations under the License.
   -->
 <template name="Banner With Blocks" image="Banner With Blocks.png">
-  <page class="full-page">
-    <section class="grid-x grid-margin-x platform-no-margin">
-      <column class="small-12 text-center cell callout header">
+  <page class="full-page platform-bleed-page">
+    <section class="platform-bleed-section margin-bottom-50">
+      <column class="small-12 text-center cell padding-top-40">
         <widget name="content">
           <uniqueId>${webPageName}-welcome</uniqueId>
           <html><![CDATA[<h1>Welcome to a better starting point</h1><p class="lead">Introduce your organization, explain the value you provide, and guide visitors toward their next step.</p><a class="button primary radius" href="/contact-us">Start a conversation</a>]]></html>
         </widget>
       </column>
     </section>
-    <section>
+    <section class="margin-bottom-50">
       <column class="medium-6 text-center cell">
         <widget name="content">
           <uniqueId>${webPageName}-benefits-1</uniqueId>
@@ -38,7 +39,7 @@
         </widget>
       </column>
     </section>
-    <section hr="true">
+    <section hr="true" class="margin-50">
       <column class="small-12 text-center cell">
         <widget name="content">
           <uniqueId>${webPageName}-features</uniqueId>
