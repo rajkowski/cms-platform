@@ -27,7 +27,7 @@
         <div class="workspace-catalog-title-summary">
           <h2>Workspace Catalog</h2>
           <div class="workspace-catalog-counts" aria-label="Workspace counts">
-            <c:if test="${workspaceRequestedCount > 0}">
+            <c:if test="${showRequestedWorkspaces && workspaceRequestedCount > 0}">
               <span class="workspace-catalog-count"><strong><c:out value="${workspaceRequestedCount}"/></strong> Requested</span>
             </c:if>
             <%-- <c:if test="${workspaceMineCount > 0}">
@@ -40,7 +40,9 @@
         </div>
         <p class="workspace-catalog-intro">View, discover, manage, or request a workspace.</p>
       </div>
-      <a class="button primary radius" href="${ctx}/workspaces/requests"><i class="fa fa-plus"></i> Request a Workspace</a>
+      <c:if test="${showRequestButton}">
+        <a class="button primary radius" href="<c:out value="${requestWorkspaceLink}"/>"><i class="fa fa-plus"></i> Request a Workspace</a>
+      </c:if>
     </div>
     <div class="workspace-catalog-toolbar">
       <form class="workspace-catalog-filters" method="get">
@@ -49,7 +51,9 @@
           <select name="filter" onchange="this.form.submit()">
             <option value="mine" <c:if test="${workspaceCatalogFilter == 'mine'}">selected</c:if>>My Workspaces (<c:out value="${workspaceMineCount}"/>)</option>
             <option value="all" <c:if test="${workspaceCatalogFilter == 'all'}">selected</c:if>>All Workspaces (<c:out value="${workspaceAllCount}"/>)</option>
-            <option value="requested" <c:if test="${workspaceCatalogFilter == 'requested'}">selected</c:if>>Requested Workspaces (<c:out value="${workspaceRequestedCount}"/>)</option>
+            <c:if test="${showRequestedWorkspaces}">
+              <option value="requested" <c:if test="${workspaceCatalogFilter == 'requested'}">selected</c:if>>Requested Workspaces (<c:out value="${workspaceRequestedCount}"/>)</option>
+            </c:if>
           </select>
         </label>
         <label class="workspace-catalog-search">
