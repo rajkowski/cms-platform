@@ -200,14 +200,14 @@
                   <div class="workspace-catalog-meta-item">
                     <c:choose>
                       <c:when test="${workspaceCanManage[workspace.id]}">
-                        <span class="workspace-catalog-meta-label">Users</span>
+                        <%-- <span class="workspace-catalog-meta-label">Users</span> --%>
                         <span class="workspace-catalog-meta-value">
                           <i class="fa fa-users" aria-hidden="true"></i>
                           <c:out value="${workspace.userCount}"/>
                         </span>
                       </c:when>
                       <c:otherwise>
-                        <span class="workspace-catalog-meta-label">Users</span>
+                        <%-- <span class="workspace-catalog-meta-label">Users</span> --%>
                         <span class="workspace-catalog-meta-value"><i class="fa fa-lock" aria-hidden="true"></i> Restricted</span>
                       </c:otherwise>
                     </c:choose>
