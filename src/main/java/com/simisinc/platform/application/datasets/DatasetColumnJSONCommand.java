@@ -52,24 +52,28 @@ public class DatasetColumnJSONCommand {
 
     // Use the records path
     String recordsPathValue = dataset.getRecordsPath();
-    if (StringUtils.isBlank(recordsPathValue)) {
-      recordsPathValue = "/";
-      dataset.setRecordsPath(recordsPathValue);
-    }
 
     try {
       // Load the file
       JsonNode json = JsonCommand.fromFile(file);
-      // Advance to the records path, if known
-      String[] recordsPath = recordsPathValue.split("/");
-      for (String fieldName : recordsPath) {
-        if (json.has(fieldName)) {
-          json = json.get(fieldName);
+      if (StringUtils.isBlank(recordsPathValue)) {
+        recordsPathValue = ValidateJSONDatasetCommand.detectRecordsPath(json);
+        if (StringUtils.isBlank(recordsPathValue)) {
+          return null;
         }
+        dataset.setRecordsPath(recordsPathValue);
+      }
+      // Advance to the records path, if known
+      json = ValidateJSONDatasetCommand.findJsonPath(json, recordsPathValue);
+      if (json == null) {
+        return null;
       }
       // Find the first record in the array
-      if (json.isArray()) {
+      if (json.isArray() && !json.isEmpty()) {
         json = json.elements().next();
+      }
+      if (!json.isObject()) {
+        return null;
       }
       StringBuilder sb = new StringBuilder();
       Iterator<String> fields = json.fieldNames();

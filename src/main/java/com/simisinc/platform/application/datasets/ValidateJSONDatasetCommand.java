@@ -19,7 +19,9 @@ package com.simisinc.platform.application.datasets;
 
 import java.io.File;
 import java.nio.file.Files;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -74,23 +76,19 @@ public class ValidateJSONDatasetCommand {
     try {
       json = JsonCommand.fromFile(datasetFile);
 
-      // If an array, use the document node
+      // Detect the records path for newly imported JSON documents.
       if (StringUtils.isBlank(datasetBean.getRecordsPath())) {
-        if (json.isArray()) {
-          datasetBean.setRecordsPath("/");
+        String detectedPath = detectRecordsPath(json);
+        if (detectedPath != null) {
+          datasetBean.setRecordsPath(detectedPath);
         }
       }
 
       // Verify the specified data path
       if (StringUtils.isNotBlank(datasetBean.getRecordsPath())) {
-        String[] recordsPath = datasetBean.getRecordsPath().split("/");
-        for (String fieldName : recordsPath) {
-          if (json.has(fieldName)) {
-            json = json.get(fieldName);
-          }
-        }
-        if (json.isArray()) {
-          datasetBean.setRowCount(json.size());
+        JsonNode records = findJsonPath(json, datasetBean.getRecordsPath());
+        if (records != null && records.isArray()) {
+          datasetBean.setRowCount(records.size());
         }
       }
     } catch (Exception e) {
@@ -108,6 +106,69 @@ public class ValidateJSONDatasetCommand {
     if (datasetBean.getColumnCount() == -1) {
       datasetBean.setColumnCount(0);
     }
+  }
+
+  static String detectRecordsPath(JsonNode json) {
+    if (json == null) {
+      return null;
+    }
+    if (isRecordsArray(json)) {
+      return "/";
+    }
+    return findRecordsPath(json, "");
+  }
+
+  private static String findRecordsPath(JsonNode node, String parentPath) {
+    if (node == null || !node.isObject()) {
+      return null;
+    }
+
+    Iterator<Map.Entry<String, JsonNode>> directFields = node.properties().iterator();
+    while (directFields.hasNext()) {
+      Map.Entry<String, JsonNode> entry = directFields.next();
+      if (isRecordsArray(entry.getValue())) {
+        return parentPath + "/" + entry.getKey();
+      }
+    }
+
+    Iterator<Map.Entry<String, JsonNode>> nestedFields = node.properties().iterator();
+    while (nestedFields.hasNext()) {
+      Map.Entry<String, JsonNode> entry = nestedFields.next();
+      if (!entry.getValue().isObject()) {
+        continue;
+      }
+      String path = findRecordsPath(entry.getValue(), parentPath + "/" + entry.getKey());
+      if (path != null) {
+        return path;
+      }
+    }
+    return null;
+  }
+
+  private static boolean isRecordsArray(JsonNode node) {
+    if (node == null || !node.isArray()) {
+      return false;
+    }
+    for (JsonNode element : node) {
+      if (element != null && element.isObject()) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  static JsonNode findJsonPath(JsonNode json, String path) {
+    JsonNode current = json;
+    for (String fieldName : path.split("/")) {
+      if (StringUtils.isBlank(fieldName)) {
+        continue;
+      }
+      if (current == null || !current.has(fieldName)) {
+        return null;
+      }
+      current = current.get(fieldName);
+    }
+    return current;
   }
 
   public static boolean validateAllRows(Dataset dataset) throws DataException {
