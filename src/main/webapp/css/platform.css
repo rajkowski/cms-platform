@@ -696,6 +696,43 @@ html[data-theme="dark"] .platform-bleed-section {
   --platform-bleed-panel-border: color-mix(in srgb, var(--theme-primary-text-color) 14%, transparent);
   color-scheme: dark;
 }
+.platform-bleed-section.primary {
+  --platform-bleed-variant-background-color: var(--theme-primary-background-color);
+  --platform-bleed-variant-text-color: var(--theme-primary-text-color);
+}
+.platform-bleed-section.secondary {
+  --platform-bleed-variant-background-color: var(--theme-secondary-background-color);
+  --platform-bleed-variant-text-color: var(--theme-secondary-text-color);
+}
+.platform-bleed-section.success {
+  --platform-bleed-variant-background-color: var(--theme-success-background-color);
+  --platform-bleed-variant-text-color: var(--theme-success-text-color);
+}
+.platform-bleed-section.warning {
+  --platform-bleed-variant-background-color: var(--theme-warning-background-color);
+  --platform-bleed-variant-text-color: var(--theme-warning-text-color);
+}
+.platform-bleed-section.alert {
+  --platform-bleed-variant-background-color: var(--theme-alert-background-color);
+  --platform-bleed-variant-text-color: var(--theme-alert-text-color);
+}
+.platform-bleed-section:is(.primary, .secondary, .success, .warning, .alert) {
+  --platform-bleed-start-color: var(--platform-bleed-variant-background-color);
+  --platform-bleed-middle-color: color-mix(in srgb, var(--platform-bleed-variant-background-color) 78%, var(--theme-body-text-color));
+  --platform-bleed-end-color: color-mix(in srgb, var(--platform-bleed-variant-background-color) 58%, var(--theme-body-text-color));
+  --platform-bleed-text-color: var(--platform-bleed-variant-text-color);
+  --platform-bleed-glow-color: color-mix(in srgb, var(--platform-bleed-variant-text-color) 15%, transparent);
+  --platform-bleed-panel-background: color-mix(in srgb, var(--platform-bleed-variant-text-color) 12%, transparent);
+  --platform-bleed-panel-border: color-mix(in srgb, var(--platform-bleed-variant-text-color) 18%, transparent);
+}
+html[data-theme="dark"] .platform-bleed-section:is(.primary, .secondary, .success, .warning, .alert) {
+  --platform-bleed-start-color: color-mix(in srgb, var(--platform-bleed-variant-background-color) 70%, var(--theme-body-background-color));
+  --platform-bleed-middle-color: color-mix(in srgb, var(--platform-bleed-variant-background-color) 52%, var(--theme-body-background-color));
+  --platform-bleed-end-color: color-mix(in srgb, var(--platform-bleed-variant-background-color) 40%, var(--theme-body-background-color));
+  --platform-bleed-glow-color: color-mix(in srgb, var(--platform-bleed-variant-text-color) 10%, transparent);
+  --platform-bleed-panel-background: color-mix(in srgb, var(--platform-bleed-variant-text-color) 8%, transparent);
+  --platform-bleed-panel-border: color-mix(in srgb, var(--platform-bleed-variant-text-color) 14%, transparent);
+}
 .platform-bleed-section::after {
   background: radial-gradient(circle, var(--platform-bleed-glow-color), transparent 68%);
   content: "";

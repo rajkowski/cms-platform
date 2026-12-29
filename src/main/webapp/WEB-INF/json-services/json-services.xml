@@ -56,6 +56,8 @@
   <service endpoint="/json/content/save-draft" class="com.simisinc.platform.presentation.widgets.cms.ContentSaveDraftJsonService" />
   <service endpoint="/json/content/publish" class="com.simisinc.platform.presentation.widgets.cms.ContentPublishJsonService" />
   <service endpoint="/json/content/versions" class="com.zeroio.platform.presentation.services.ContentVersionJsonService" />
+  <service endpoint="/json/content/quality" class="com.zeroio.platform.presentation.widgets.cms.ContentQualityJsonService" />
+  <service endpoint="/json/content/documentation-workflow" class="com.zeroio.platform.presentation.widgets.cms.DocumentationWorkflowJsonService" />
   <!-- Editor Templates -->
   <service endpoint="/json/templateList" class="com.zeroio.platform.presentation.services.TemplateListAjax" />
   <service endpoint="/json/templateContent" class="com.zeroio.platform.presentation.services.TemplateContentAjax" />

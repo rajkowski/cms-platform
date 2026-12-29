@@ -71,8 +71,8 @@
     // Setup right panel resize
     setupRightPanelResize();
 
-    // Activate the default tab (Content)
-    activateTab('content-tab');
+    // The Hub is the sole left-panel workspace.
+    activateTab('hub-tab');
 
     console.log('Visual Content Editor initialized');
   }
@@ -367,10 +367,12 @@
             if (data.status === 'ok' && data.data) {
               showNotification('success', 'Content Created', 'Draft content created successfully.');
               newContentModal.style.display = 'none';
-              ensureContentReady();
-              contentListManager.refresh();
+              ensureHubReady();
               contentEditorBridge.loadContent(data.data.id, data.data.unique_id);
-              activateTab('content-tab');
+              const contentTools = document.getElementById('content-tools');
+              const dashboard = document.getElementById('quality-dashboard');
+              if (contentTools) contentTools.style.display = 'flex';
+              if (dashboard) dashboard.style.display = 'none';
             } else {
               showNotification('error', 'Create Failed', data.error || 'Failed to create content');
             }
@@ -553,7 +555,7 @@
   }
 
   function activateTab(tabId) {
-    const tabContent = document.getElementById(tabId);
+    const tabContent = document.getElementById('hub-tab');
     if (!tabContent) return;
 
     // Only manage left panel tab content
@@ -567,49 +569,16 @@
     });
 
     tabContent.classList.add('active');
-    document.querySelector(`.left-panel-tabs-container .tabs-nav a[href="#${tabId}"]`)?.classList.add('active');
+    document.querySelector('.left-panel-tabs-container .tabs-nav a[href="#hub-tab"]')?.classList.add('active');
 
-    // Update middle panel header and tools
     const middlePanelIcon = document.getElementById('middle-panel-icon');
     const middlePanelTitleText = document.getElementById('middle-panel-title-text');
-    const pagesTools = document.getElementById('pages-tools');
-    const contentTools = document.getElementById('content-tools');
     const hubTools = document.getElementById('hub-tools');
-
-    // Hide all tools first
-    if (pagesTools) pagesTools.style.display = 'none';
-    if (contentTools) contentTools.style.display = 'none';
-    if (hubTools) hubTools.style.display = 'none';
-
-    if (tabId === 'pages-tab') {
-      if (middlePanelIcon) middlePanelIcon.className = 'fas fa-folder-tree';
-      if (middlePanelTitleText) middlePanelTitleText.textContent = 'Site Navigation';
-      if (pagesTools) pagesTools.style.display = 'flex';
-      ensurePagesReady();
-      // Reset button group to Pages Library
-      const navBtn = document.getElementById('view-site-navigation-btn');
-      const libBtn = document.getElementById('view-page-library-btn');
-      if (navBtn) libBtn.classList.add('active');
-      if (libBtn) navBtn.classList.remove('active');
-      showPagesView('library');
-    } else if (tabId === 'content-tab') {
-      if (middlePanelIcon) middlePanelIcon.className = 'fas fa-edit';
-      if (middlePanelTitleText) middlePanelTitleText.textContent = 'Edit Content';
-      if (contentTools) contentTools.style.display = 'flex';
-      ensureContentReady();
-      setMiddlePanelView('content');
-    } else if (tabId === 'hub-tab') {
-      if (middlePanelIcon) middlePanelIcon.className = 'fas fa-calendar';
-      if (middlePanelTitleText) middlePanelTitleText.textContent = 'Hub';
-      if (hubTools) hubTools.style.display = 'flex';
-      ensureHubReady();
-      setMiddlePanelView('calendar');
-      // Show calendar if there's an active hubType
-      if (hubContentManager && hubContentManager.currentHubType) {
-        const calendar = document.getElementById('calendar-view');
-        if (calendar) calendar.style.display = 'block';
-      }
-    }
+    if (middlePanelIcon) middlePanelIcon.className = 'fas fa-layer-group';
+    if (middlePanelTitleText) middlePanelTitleText.textContent = 'All Content';
+    if (hubTools) hubTools.style.display = 'flex';
+    ensureHubReady();
+    hubContentManager.showDashboard();
   }
 
   function ensurePagesReady() {
@@ -641,6 +610,7 @@
     if (!hubReady) {
       hubContentManager.init();
       hubReady = true;
+      return;
     }
     hubContentManager.refresh();
   }

@@ -78,62 +78,48 @@
   <!-- Main Editor Container -->
   <div id="visual-content-editor-container">
     
-    <!-- Left Panel: Tabs -->
+    <!-- Left Panel: Content Hub -->
     <div id="left-panel">
       <div class="left-panel-tabs-container">
         <ul class="tabs-nav">
-          <li><a href="#content-tab" class="active">Content</a></li>
-          <li><a href="#hub-tab">Hub</a></li>
-          <li><a href="#pages-tab">Pages</a></li>
+          <li><a href="#hub-tab" class="active">Hub</a></li>
         </ul>
 
-        <div id="pages-tab" class="tab-content">
-          <div style="margin-bottom: 15px;">
-            <div class="search-input-wrapper">
-              <input type="text" id="pages-search" class="property-input no-gap" placeholder="Search pages..." style="width: 100%; padding: 10px; font-size: 14px;" />
-              <button type="button" class="search-reset-btn" title="Clear search" style="display:none;"><i class="${font:far()} fa-times-circle"></i></button>
-            </div>
-            <div id="pages-search-indicator" style="margin-top: 6px; font-size: 12px; color: var(--editor-text-muted); display: none;"></div>
-          </div>
-          <div id="pages-error" style="display: none;"></div>
-          <div id="pages-empty" style="display: none;">
-            <p>No pages available</p>
-          </div>
-          <ul id="page-tree">
-            <!-- Page tree will be dynamically inserted here -->
-          </ul>
-        </div>
-
-        <div id="content-tab" class="tab-content active">
-          <div style="margin-bottom: 15px;">
-            <div class="search-input-wrapper">
-              <input type="text" id="content-search" class="property-input" placeholder="Search content..." style="width: 100%; padding: 10px; font-size: 14px;" />
-              <button type="button" class="search-reset-btn" title="Clear search" style="display:none;"><i class="${font:far()} fa-times-circle"></i></button>
-            </div>
-          </div>
-          <div style="margin-bottom: 15px; display: flex; gap: 8px; align-items: center;">
-            <label style="font-size: 12px; color: var(--editor-text-muted); margin: 0; white-space: nowrap;">Sort by:</label>
-            <div class="button-group" style="flex: 1;">
-              <button id="content-sort-recent" class="button tiny secondary no-gap active" data-sort="recent" style="flex: 1;">Most Recent</button>
-              <button id="content-sort-alphabetical" class="button tiny secondary no-gap" data-sort="alphabetical" style="flex: 1;">A-Z</button>
-            </div>
-          </div>
-          <div id="content-error" style="display: none;"></div>
-          <div id="content-empty" style="display: none;">
-            <p>No content available</p>
-          </div>
-          <div id="content-list">
-            <!-- Content list will be dynamically inserted here -->
-          </div>
-        </div>
-
-        <div id="hub-tab" class="tab-content">
+        <div id="hub-tab" class="tab-content active">
           <div id="hub-list-container">
+            <button type="button" class="hub-item hub-all-content selected" data-hub-type="all">
+              <div class="hub-item-icon"><i class="${font:far()} fa-layer-group"></i></div>
+              <div class="hub-item-info">
+                <div class="hub-item-title">All Content</div>
+                <div class="hub-item-desc">Quality dashboard</div>
+              </div>
+            </button>
             <div class="hub-item" data-hub-type="blogs">
               <div class="hub-item-icon"><i class="${font:far()} fa-blog"></i></div>
               <div class="hub-item-info">
                 <div class="hub-item-title">Blogs</div>
                 <div class="hub-item-desc">View blog posts on calendar</div>
+              </div>
+            </div>
+            <div class="hub-item" data-hub-type="files">
+              <div class="hub-item-icon"><i class="${font:far()} fa-file"></i></div>
+              <div class="hub-item-info">
+                <div class="hub-item-title">Files</div>
+                <div class="hub-item-desc">Documents and downloads</div>
+              </div>
+            </div>
+            <div class="hub-item" data-hub-type="images">
+              <div class="hub-item-icon"><i class="${font:far()} fa-image"></i></div>
+              <div class="hub-item-info">
+                <div class="hub-item-title">Images</div>
+                <div class="hub-item-desc">Visual media</div>
+              </div>
+            </div>
+            <div class="hub-item" data-hub-type="items">
+              <div class="hub-item-icon"><i class="${font:far()} fa-boxes-stacked"></i></div>
+              <div class="hub-item-info">
+                <div class="hub-item-title">Items</div>
+                <div class="hub-item-desc">Collection records</div>
               </div>
             </div>
             <div class="hub-item" data-hub-type="calendars">
@@ -193,46 +179,57 @@
         <h3 id="middle-panel-title"><i id="middle-panel-icon" class="far"></i> <span id="middle-panel-title-text">Visual Content Editor</span></h3>
         <div id="middle-panel-tools">
           <!-- Pages Tab Tools -->
-          <div id="pages-tools" class="panel-tools" style="display:none;">
-            <button id="add-menu-tab-btn" class="button tiny primary no-gap radius" style="display:none;"><i class="${font:far()} fa-plus"></i> Add Menu Tab</button>
-            <button id="refresh-sitemap-btn" class="button tiny secondary no-gap radius" style="display:none;"><i class="${font:far()} fa-refresh"></i> Refresh</button>
-            <div class="button-group">
-              <button id="view-page-library-btn" class="button tiny secondary no-gap active" data-view="library">Page Library</button>
-              <button id="view-site-navigation-btn" class="button tiny secondary no-gap" data-view="navigation">Site Navigation</button>
-            </div>
-          </div>
-          
-          <!-- Content Tab Tools -->
           <div id="content-tools" class="panel-tools" style="display:none;">
             <button id="save-draft-btn" class="button tiny secondary no-gap radius"><i class="${font:far()} fa-save"></i> Save Draft</button>
             <button id="publish-btn" class="button tiny success no-gap radius"><i class="${font:far()} fa-check"></i> Publish</button>
           </div>
           
           <!-- Hub Tab Tools -->
-          <div id="hub-tools" class="panel-tools" style="display:none;">
-            <label style="display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; white-space: nowrap;">
-              <input type="checkbox" id="toggle-us-holidays" style="margin: 0" />
-              <span>US Holidays</span>
-            </label>
+          <div id="hub-tools" class="panel-tools">
+            <div class="button-group" id="hub-view-buttons">
+              <button id="hub-view-list" class="button tiny secondary no-gap active" data-view="list">List</button>
+              <button id="hub-view-calendar" class="button tiny secondary no-gap" data-view="calendar">Calendar</button>
+              <button id="hub-view-hierarchy" class="button tiny secondary no-gap" data-view="hierarchy">Hierarchy</button>
+              <button id="hub-view-navigation" class="button tiny secondary no-gap" data-view="navigation">Menu Navigation</button>
+            </div>
           </div>
         </div>
       </div>
       
-      <!-- Pages Tab Views -->
-      <div id="sitemap-explorer" style="display:none;">
-        <!-- Site Navigation will be rendered here -->
-      </div>
-      
-      <div id="page-library-explorer" style="display:none; flex-direction: column;">
-        <div style="padding: 15px 20px; background: var(--editor-panel-bg); border-bottom: 1px solid var(--editor-border); flex: 0 0 auto;">
-          <div class="search-input-wrapper">
-            <input type="text" id="page-library-search" class="property-input no-gap" placeholder="Search pages to add to navigation..." style="width: 100%; padding: 10px; font-size: 14px;" />
-            <button type="button" class="search-reset-btn" title="Clear search" style="display:none;"><i class="${font:far()} fa-times-circle"></i></button>
+      <div id="quality-dashboard" class="quality-dashboard">
+        <section class="quality-cards" aria-label="Content quality summary">
+          <article class="quality-card"><span>Total Content</span><strong id="quality-total">-</strong><small>across the CMS</small></article>
+          <article class="quality-card"><span>Workflow Tracked</span><strong id="quality-tracked">-</strong><small>with lifecycle controls</small></article>
+          <article class="quality-card quality-card-warning"><span>Review Due</span><strong id="quality-review-due">-</strong><small>ready for periodic review</small></article>
+          <article class="quality-card"><span>Needs Attention</span><strong id="quality-stale">-</strong><small>unchanged for a year</small></article>
+        </section>
+        <div class="quality-controls">
+          <div class="quality-search">
+            <i class="${font:far()} fa-search" aria-hidden="true"></i>
+            <input type="search" id="quality-search" placeholder="Search content..." aria-label="Search content" />
           </div>
+          <select id="quality-sort" class="property-input" aria-label="Sort content">
+            <optgroup label="General">
+              <option value="recent">Most recently updated</option>
+              <option value="oldest">Least recently updated</option>
+              <option value="title">Title A-Z</option>
+            </optgroup>
+            <optgroup label="Documentation workflow">
+              <option value="tracked">Tracked items first</option>
+              <option value="untracked">Untracked items first</option>
+              <option value="review">Next review date (soonest)</option>
+              <option value="stage">Workflow stage A-Z</option>
+            </optgroup>
+          </select>
+          <button type="button" id="quality-refresh" class="button tiny secondary no-gap radius">
+            <i class="${font:far()} fa-refresh"></i> Refresh
+          </button>
         </div>
-        <div id="page-library-content" style="padding: 20px; flex: 1 1 auto; overflow-y: auto;">
-          <!-- Page Library will be rendered here -->
-        </div>
+        <div id="quality-list" class="quality-list" aria-live="polite"></div>
+        <button type="button" id="quality-load-more" class="button tiny secondary radius" style="display:none;">Load more</button>
+        <div id="quality-hierarchy" class="quality-structure-view" style="display:none;"></div>
+        <div id="quality-navigation" class="quality-structure-view" style="display:none;"></div>
+        <div id="quality-status" class="quality-status" aria-live="polite"></div>
       </div>
       
       <div id="content-editor" style="display:none;">
@@ -240,9 +237,6 @@
       </div>
       
       <div id="calendar-view" style="display:none;">
-        <div id="calendar-selector">
-          <!-- Blog/Calendar checkboxes will be rendered here -->
-        </div>
         <div id="calendar-container">
           <!-- FullCalendar will be rendered here -->
         </div>
