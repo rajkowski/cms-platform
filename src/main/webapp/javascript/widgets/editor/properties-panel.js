@@ -232,7 +232,13 @@ class PropertiesPanel {
       { value: 'callout secondary', label: 'Secondary' },
       { value: 'callout success', label: 'Success' },
       { value: 'callout warning', label: 'Warning' },
-      { value: 'callout header', label: 'Header' }
+      { value: 'callout header', label: 'Header' },
+      { value: 'platform-bleed-section', label: 'Bleed' },
+      { value: 'platform-bleed-section primary', label: 'Bleed Primary' },
+      { value: 'platform-bleed-section secondary', label: 'Bleed Secondary' },
+      { value: 'platform-bleed-section success', label: 'Bleed Success' },
+      { value: 'platform-bleed-section warning', label: 'Bleed Warning' },
+      { value: 'platform-bleed-section alert', label: 'Bleed Alert' }
     ];
     const borderStyleOptions = [
       { value: '', label: 'Default' },
@@ -601,7 +607,9 @@ class PropertiesPanel {
       { value: 'callout secondary', label: 'Secondary' },
       { value: 'callout success', label: 'Success' },
       { value: 'callout warning', label: 'Warning' },
-      { value: 'header', label: 'Header' }
+      { value: 'header', label: 'Header' },
+      { value: 'platform-bleed-section-content', label: 'Bleed Content' },
+      { value: 'platform-bleed-section-panel', label: 'Bleed Panel' }
     ];
 
     const calloutBorderOptions = [
@@ -1038,7 +1046,9 @@ class PropertiesPanel {
       { value: 'callout primary', label: 'Primary' },
       { value: 'callout secondary', label: 'Secondary' },
       { value: 'callout success', label: 'Success' },
-      { value: 'callout warning', label: 'Warning' }
+      { value: 'callout warning', label: 'Warning' },
+      { value: 'platform-bleed-section-content', label: 'Bleed Content' },
+      { value: 'platform-bleed-section-panel', label: 'Bleed Panel' }
     ];
     const widgetBorderStyleOptions = [
       { value: '', label: 'Default' },
