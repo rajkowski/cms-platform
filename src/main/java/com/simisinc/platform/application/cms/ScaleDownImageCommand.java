@@ -22,6 +22,7 @@ import java.io.File;
 
 import javax.imageio.ImageIO;
 
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
@@ -92,13 +93,10 @@ public class ScaleDownImageCommand {
 
       // Generate a new unique filename for the scaled image
       File scaledImageFile = FileSystemCommand.generateTempFile(FileModulesConstants.IMAGES, image.getModifiedBy(), fileType);
-      File fileServerRoot = FileSystemCommand.getFileServerRootPath();
-      if (fileServerRoot == null) {
-        throw new DataException("The image file storage location is not configured");
+      String newFileServerPath = FileSystemCommand.getFileServerRelativePath(scaledImageFile);
+      if (StringUtils.isBlank(newFileServerPath)) {
+        throw new DataException("The scaled image could not be resolved within file storage");
       }
-      String newFileServerPath = fileServerRoot.toPath().toAbsolutePath().normalize()
-          .relativize(scaledImageFile.toPath().toAbsolutePath().normalize())
-          .toString();
 
       // Use shared utility to scale and write the image
       ImageScalingUtility.scaleAndWriteImage(

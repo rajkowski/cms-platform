@@ -69,9 +69,10 @@ class ScaleDownImageCommandTest {
         MockedStatic<ImageRepository> imageRepository = mockStatic(ImageRepository.class)) {
       fileSystem.when(() -> FileSystemCommand.getFileServerRootPath(image.getFileServerPath()))
           .thenReturn(originalFile);
-      fileSystem.when(FileSystemCommand::getFileServerRootPath).thenReturn(tempDirectory.toFile());
       fileSystem.when(() -> FileSystemCommand.generateTempFile(FileModulesConstants.IMAGES, 3L, "jpg"))
           .thenReturn(scaledFile);
+      fileSystem.when(() -> FileSystemCommand.getFileServerRelativePath(scaledFile))
+          .thenReturn(Path.of("images", "2026", "12", "23", "scaled.jpg").toString());
 
       ArgumentCaptor<ImageVersion> versionCaptor = ArgumentCaptor.forClass(ImageVersion.class);
       saveVersion.when(() -> SaveImageVersionCommand.addNewVersion(

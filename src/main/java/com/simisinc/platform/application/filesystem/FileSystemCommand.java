@@ -238,14 +238,39 @@ public class FileSystemCommand {
     int day = localDate.getDayOfMonth();
     String monthValue = (month < 10 ? "0" : "") + month;
     String dayValue = (day < 10 ? "0" : "") + day;
-    String subPath = module + File.separator + year + File.separator + monthValue + File.separator + dayValue
-        + File.separator;
-
     // Make sure the path exists
-    File directory = new File(getFileServerRootPath(), subPath);
-    directory.mkdirs();
+    File directory = getFileServerRootPath(module, String.valueOf(year), monthValue, dayValue);
+    if (directory == null) {
+      throw new IllegalStateException("The file storage location is not configured or the module path is invalid");
+    }
+    if (!directory.exists() && !directory.mkdirs()) {
+      throw new IllegalStateException("Could not create the file storage directory: " + directory.getAbsolutePath());
+    }
 
-    return subPath;
+    return Paths.get(module, String.valueOf(year), monthValue, dayValue).toString() + File.separator;
+  }
+
+  /**
+   * Return a file's path relative to the configured file storage root.
+   *
+   * @param file a file within the configured file storage root
+   * @return the relative server path, or null if the file is outside the root
+   */
+  public static String getFileServerRelativePath(File file) {
+    if (file == null) {
+      return null;
+    }
+    File fileServerRoot = getFileServerRootPath();
+    if (fileServerRoot == null) {
+      throw new IllegalStateException("The file storage location is not configured");
+    }
+    Path rootPath = fileServerRoot.toPath().toAbsolutePath().normalize();
+    Path filePath = file.toPath().toAbsolutePath().normalize();
+    if (!filePath.startsWith(rootPath)) {
+      LOG.error("Requested file is outside the configured file root: " + filePath);
+      return null;
+    }
+    return rootPath.relativize(filePath).toString();
   }
 
   /**
@@ -323,15 +348,17 @@ public class FileSystemCommand {
   }
 
   public static File generateTempFile(String folderName, String filePrefix, long userId, String extension) {
-    String serverRootPath = FileSystemCommand.getFileServerRootPathValue();
     String serverSubPath = FileSystemCommand.generateFileServerSubPath(folderName);
-    String serverCompletePath = serverRootPath + serverSubPath;
     String uniqueFilename = (filePrefix != null ? filePrefix : "") + FileSystemCommand.generateUniqueFilename(userId);
     String cleanExtension = FileSystemCommand.cleanExtension(extension);
     if (StringUtils.isNotBlank(cleanExtension)) {
       cleanExtension = "." + cleanExtension;
     }
-    return new File(serverCompletePath + uniqueFilename + cleanExtension);
+    File file = FileSystemCommand.getFileServerRootPath(serverSubPath, uniqueFilename + cleanExtension);
+    if (file == null) {
+      throw new IllegalStateException("Could not generate a file path within the configured file storage root");
+    }
+    return file;
   }
 
   public static boolean isModified(File file, long previousModifiedValue) {

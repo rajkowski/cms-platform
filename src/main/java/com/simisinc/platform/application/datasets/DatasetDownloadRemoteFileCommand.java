@@ -99,7 +99,10 @@ public class DatasetDownloadRemoteFileCommand {
 
     // Prepare to save the file
     File tempFile = FileSystemCommand.generateTempFile(FileModulesConstants.DATASETS, userId, extension);
-    String dataPath = FileModulesConstants.DATASETS + tempFile.getName();
+    String dataPath = FileSystemCommand.getFileServerRelativePath(tempFile);
+    if (StringUtils.isBlank(dataPath)) {
+      throw new DataException("The downloaded file could not be resolved within file storage");
+    }
 
     // Parse request configuration for headers
     Map<String, String> requestHeaders = parseRequestHeaders(dataset.getRequestConfig());

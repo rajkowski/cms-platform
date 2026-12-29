@@ -74,7 +74,6 @@ public class SaveFilePartCommand {
     }
 
     // Write the file to the specified path
-    String serverModulePath = FileSystemCommand.generateFileServerSubPath(serverModule);
     String submittedFilename = null;
     String extension = null;
     File tempFile = null;
@@ -97,12 +96,16 @@ public class SaveFilePartCommand {
     if (tempFile == null || tempFile.length() <= 0) {
       throw new DataException("The uploaded file could not be saved");
     }
+    String fileServerPath = FileSystemCommand.getFileServerRelativePath(tempFile);
+    if (StringUtils.isBlank(fileServerPath)) {
+      throw new DataException("The uploaded file could not be resolved within file storage");
+    }
 
     // Populate the fields
     FileItem fileItemBean = new FileItem();
     fileItemBean.setFilename(submittedFilename);
     fileItemBean.setFileLength(tempFile.length());
-    fileItemBean.setFileServerPath(serverModulePath + tempFile.getName());
+    fileItemBean.setFileServerPath(fileServerPath);
     fileItemBean.setExtension(extension);
     fileItemBean.setFileHash(FileSystemCommand.getFileChecksum(tempFile));
     fileItemBean.setCreatedBy(userId);

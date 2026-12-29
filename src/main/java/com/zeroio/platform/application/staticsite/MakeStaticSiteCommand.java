@@ -28,6 +28,7 @@ import org.apache.commons.logging.LogFactory;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.granule.CSSFastMin;
+import com.simisinc.platform.application.DataException;
 import com.simisinc.platform.application.admin.LoadSitePropertyCommand;
 import com.simisinc.platform.application.admin.SaveTextFileCommand;
 import com.simisinc.platform.application.cms.LoadBlogCommand;
@@ -284,9 +285,11 @@ public class MakeStaticSiteCommand {
     // @todo export the redirects file
 
     // Prepare to save the static-site zip file
-    String serverModulePath = FileSystemCommand.generateFileServerSubPath(FileModulesConstants.STATIC_SITES);
     File zipFile = FileSystemCommand.generateTempFile(FileModulesConstants.STATIC_SITES, "static-site-", -1, "zip");
-    String exportedFile = serverModulePath + zipFile.getName();
+    String exportedFile = FileSystemCommand.getFileServerRelativePath(zipFile);
+    if (StringUtils.isBlank(exportedFile)) {
+      throw new DataException("The exported file could not be resolved within file storage");
+    }
 
     // Compress the site directory
     ZipCommand.zipDirectory(exportDir, zipFile);

@@ -174,6 +174,20 @@ public class FileSystemCommandTest {
   }
 
   @Test
+  void generatedFilesUseRelativePathsWithinTheFileServerRoot() throws Exception {
+    setStaticField("filesPath", temporaryDirectory + File.separator);
+    File generatedFile = FileSystemCommand.generateTempFile("datasets", 7L, "json");
+    String relativePath = FileSystemCommand.getFileServerRelativePath(generatedFile);
+
+    Assertions.assertNotNull(relativePath);
+    Assertions.assertTrue(relativePath.startsWith("datasets" + File.separator));
+    Assertions.assertTrue(relativePath.endsWith("-7.json"));
+    Assertions.assertEquals(generatedFile.toPath().toAbsolutePath().normalize(),
+        FileSystemCommand.getFileServerRootPath(relativePath).toPath().toAbsolutePath().normalize());
+    Assertions.assertNull(FileSystemCommand.getFileServerRelativePath(new File("outside.json")));
+  }
+
+  @Test
   void workspaceContextUsesItsConfiguredFileRoot() throws Exception {
     Path workspaceRoot = Files.createDirectory(temporaryDirectory.resolve("workspace-one"));
     Path filesRoot = Files.createDirectory(workspaceRoot.resolve("files"));

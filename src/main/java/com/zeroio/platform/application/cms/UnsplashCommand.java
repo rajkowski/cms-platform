@@ -108,13 +108,10 @@ public class UnsplashCommand {
     try {
       downloadImage(downloadUrl, tempFile);
 
-      File fileRoot = FileSystemCommand.getFileServerRootPath();
-      if (fileRoot == null) {
-        throw new DataException("The image file storage location is not configured");
+      String relativePath = FileSystemCommand.getFileServerRelativePath(tempFile);
+      if (StringUtils.isBlank(relativePath)) {
+        throw new DataException("The downloaded image could not be resolved within file storage");
       }
-      String relativePath = fileRoot.toPath().toAbsolutePath().normalize()
-          .relativize(tempFile.toPath().toAbsolutePath().normalize())
-          .toString();
 
       String description = text(photo, "description");
       String altDescription = text(photo, "alt_description");
