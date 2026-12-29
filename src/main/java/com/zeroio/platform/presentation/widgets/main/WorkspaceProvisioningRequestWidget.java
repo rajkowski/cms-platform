@@ -80,7 +80,6 @@ public class WorkspaceProvisioningRequestWidget extends GenericWidget {
     }
     if (!context.hasRole("admin")) {
       context.setErrorMessage("Only a system administrator can review workspace requests.");
-      context.setRedirect("/workspaces/requests");
       return context;
     }
     if ("approveWorkspace".equals(command)) {
@@ -93,11 +92,9 @@ public class WorkspaceProvisioningRequestWidget extends GenericWidget {
       } else {
         context.setErrorMessage("The workspace request could not be updated.");
       }
-      context.setRedirect("/admin/workspace-requests");
       return context;
     }
     context.setErrorMessage("The workspace request action was not recognized.");
-    context.setRedirect("/admin/workspace-requests");
     return context;
   }
 
@@ -107,20 +104,17 @@ public class WorkspaceProvisioningRequestWidget extends GenericWidget {
     String uniqueId = StringUtils.lowerCase(StringUtils.trimToNull(context.getParameter("uniqueId")));
     if (name == null || description == null) {
       context.setErrorMessage("Enter a workspace name and description.");
-      context.setRedirect("/workspaces/requests");
       return context;
     }
     if (uniqueId == null) {
       uniqueId = GenerateWorkspaceUniqueIdCommand.generateUniqueId(name);
     } else if (!GenerateWorkspaceUniqueIdCommand.isValid(uniqueId)) {
       context.setErrorMessage("The unique id must be 3-63 characters of lowercase letters, numbers, and hyphens, and cannot start or end with a hyphen.");
-      context.setRedirect("/workspaces/requests");
       return context;
     }
     if (WorkspaceRepository.findByUniqueId(uniqueId) != null
         || WorkspaceProvisioningRequestRepository.findPendingByUniqueId(uniqueId) != null) {
       context.setErrorMessage("That workspace unique id is already in use.");
-      context.setRedirect("/workspaces/requests");
       return context;
     }
     WorkspaceProvisioningRequest request = new WorkspaceProvisioningRequest();
@@ -134,7 +128,6 @@ public class WorkspaceProvisioningRequestWidget extends GenericWidget {
     } else {
       context.setSuccessMessage("Workspace request was submitted for administrator review.");
     }
-    context.setRedirect("/workspaces/requests");
     return context;
   }
 
@@ -142,7 +135,6 @@ public class WorkspaceProvisioningRequestWidget extends GenericWidget {
     WorkspaceProvisioningRequest request = WorkspaceProvisioningRequestRepository.findById(context.getParameterAsLong("workspaceRequestId"));
     if (request == null || !WorkspaceProvisioningRequest.STATUS_PENDING.equals(request.getStatus())) {
       context.setErrorMessage("The workspace request is no longer pending.");
-      context.setRedirect("/admin/workspace-requests");
       return context;
     }
     Workspace workspace = new Workspace();
@@ -164,7 +156,6 @@ public class WorkspaceProvisioningRequestWidget extends GenericWidget {
         context.setErrorMessage("The workspace was created, but its request status could not be updated.");
       }
     }
-    context.setRedirect("/admin/workspace-requests");
     return context;
   }
 

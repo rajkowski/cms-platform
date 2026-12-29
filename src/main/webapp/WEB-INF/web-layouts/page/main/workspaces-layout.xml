@@ -58,7 +58,7 @@
     </section>
   </page>
 
-  <page name="/admin/workspace-requests" role="admin" title="Workspace Requests" noindex="true">
+  <page name="/workspaces/admin" role="admin" title="Workspace Admin" noindex="true">
     <section class="margin-bottom-50">
       <column class="small-12 cell">
         <widget name="workspaceProvisioningRequests">
