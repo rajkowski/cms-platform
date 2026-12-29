@@ -41,6 +41,8 @@ public abstract class HeaderActionsMenuWidget extends GenericWidget {
   protected static final Set<String> ALL_MANAGERS_ROLES = Set.of("admin", "community-manager", "content-manager", "data-manager");
   protected static final Set<String> CONTENT_ROLES = Set.of("admin", "content-manager");
   protected static final Set<String> COMMUNITY_ROLES = Set.of("admin", "community-manager");
+  protected static final Set<String> DATA_ROLES = Set.of("admin", "data-manager");
+  protected static final Set<String> FORMS_ROLES = Set.of("admin", "content-manager", "community-manager");
   protected static final Set<String> ANALYTICS_ROLES = Set.of("admin", "content-manager", "community-manager");
 
   protected abstract Map<String, Set<String>> permissions();
@@ -181,7 +183,17 @@ public abstract class HeaderActionsMenuWidget extends GenericWidget {
         break;
       case "hierarchy":
         destination = "/admin/visual-hierarchy-editor";
-        parameter = "webPage";
+        parameter = "returnPage";
+        value = pagePath;
+        break;
+      case "data":
+        destination = "/admin/visual-data-editor";
+        parameter = "returnPage";
+        value = pagePath;
+        break;
+      case "forms":
+        destination = "/admin/visual-forms-editor";
+        parameter = "returnPage";
         value = pagePath;
         break;
       case "instructions":

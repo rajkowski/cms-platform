@@ -141,6 +141,39 @@ class HeaderAccountMenuWidgetTest extends WidgetBase {
   }
 
   @Test
+  void dataAndFormsActionsUseTheirDestinationRoles() {
+    when(pageRequest.getPagePath()).thenReturn("/current page");
+    when(pageRequest.getContextPath()).thenReturn("/cms");
+    addPreferencesFromWidgetXml(widgetContext,
+        "<widget name='headerSiteTools'><links><link action='data' name='Data'/><link action='forms' name='Forms'/></links></widget>");
+    for (String role : List.of("admin", "content-manager", "community-manager", "data-manager", "ordinary")) {
+      login(widgetContext);
+      widgetContext.getUserSession().setRoleList(List.of(new Role(role, role)));
+      pageRequest.setAttribute("headerSiteToolsSections", null);
+      widgetContext.setJsp(null);
+
+      new HeaderSiteToolsWidget().execute(widgetContext);
+
+      Set<String> expected = switch (role) {
+        case "admin" -> Set.of("data", "forms");
+        case "content-manager", "community-manager" -> Set.of("forms");
+        case "data-manager" -> Set.of("data");
+        default -> Set.of();
+      };
+      assertEquals(expected, actionNames("headerSiteToolsSections"), role);
+      if (!expected.isEmpty()) {
+        List<?> sections = (List<?>) pageRequest.getAttribute("headerSiteToolsSections");
+        List<?> actions = entries(record(sections.get(0)).get("actions"));
+        for (Object action : actions) {
+          String name = text(action, "action");
+          String destination = "data".equals(name) ? "/admin/visual-data-editor" : "/admin/visual-forms-editor";
+          assertEquals("/cms" + destination + "?returnPage=%2Fcurrent+page", text(action, "link"), role);
+        }
+      }
+    }
+  }
+
+  @Test
   void announcementActionOpensAnnouncementWorkspaceTab() {
     admin();
     when(pageRequest.getContextPath()).thenReturn("/cms");

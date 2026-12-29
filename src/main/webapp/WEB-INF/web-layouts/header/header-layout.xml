@@ -50,9 +50,11 @@
             <link action="pageInfo" section="page" sectionLabel="Page Tools" name="Page Info" icon="fa-info-circle" />
             <link action="pageAnalytics" section="page" sectionLabel="Page Tools" name="Page Analytics" icon="fa-chart-area" />
             <link action="pageDesign" section="page" sectionLabel="Page Tools" name="Page Design" icon="fa-file-lines" />
-            <link action="files" section="content" sectionLabel="Content Tools" name="All Files" icon="fa-folder-open" />
-            <link action="images" section="content" sectionLabel="Content Tools" name="All Images" icon="fa-image" />
+            <link action="files" section="content" sectionLabel="Content Tools" name="Files" icon="fa-folder-open" />
+            <link action="images" section="content" sectionLabel="Content Tools" name="Images" icon="fa-image" />
             <link action="hierarchy" section="content" sectionLabel="Content Tools" name="Site Navigation" icon="fa-sitemap" />
+            <link action="forms" section="content" sectionLabel="Content Tools" name="Forms" icon="fa-file-alt" />
+            <link action="data" section="content" sectionLabel="Content Tools" name="Data" icon="fa-database" />
             <link action="instructions" section="admin" sectionLabel="Admin Tools" name="Instructions" icon="fa-circle-info" />
             <link action="siteAnalytics" section="admin" sectionLabel="Admin Tools" name="Site Analytics" icon="fa-chart-line" />
             <link action="users" section="admin" sectionLabel="Admin Tools" name="Users" icon="fa-users" />
