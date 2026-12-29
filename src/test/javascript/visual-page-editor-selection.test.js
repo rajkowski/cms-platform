@@ -1263,6 +1263,8 @@ describe('Visual page editor selection controls', () => {
     expect(document.querySelectorAll('#properties-content .property-range')).toHaveLength(5);
     expect(document.querySelector('[data-property-choice="column-alignment"]')).not.toBeNull();
     expect(document.querySelector('[data-property-choice="column-callout"] [data-value="header"]')).not.toBeNull();
+    expect(document.querySelector('[data-property-choice="column-callout"] [data-value="platform-bleed-section-content"]')).not.toBeNull();
+    expect(document.querySelector('[data-property-choice="column-callout"] [data-value="platform-bleed-section-panel"]')).not.toBeNull();
     expect(document.querySelector('[data-property-choice="column-text"]')).toBeNull();
     expect(document.getElementById('column-callout').value).toBe('callout primary');
     expect(document.getElementById('column-callout-border').value).toBe('radius');
@@ -1298,6 +1300,14 @@ describe('Visual page editor selection controls', () => {
       'row-1',
       'col-1',
       'small-4 small-order-2 padding-top-20 callout primary no-border text-right align-right text-bold'
+    );
+
+    document.querySelector('[data-property-choice="column-callout"] [data-value="platform-bleed-section-panel"]').click();
+
+    expect(updateColumnClass).toHaveBeenLastCalledWith(
+      'row-1',
+      'col-1',
+      'small-4 small-order-2 padding-top-20 platform-bleed-section-panel no-border text-right align-right text-bold'
     );
   });
 
@@ -1431,6 +1441,44 @@ describe('Visual page editor selection controls', () => {
     );
   });
 
+  test('row appearance controls manage bleed variations', () => {
+    document.body.innerHTML = `
+      <div id="properties-content"></div>
+      <div data-row-id="row-1"></div>
+    `;
+    const row = {
+      id: 'row-1',
+      cssClass: 'platform-bleed-section primary custom-row',
+      columns: []
+    };
+    const updateRowClass = jest.fn();
+    const editor = {
+      getLayoutManager: () => ({
+        getRow: () => row,
+        updateRowClass
+      }),
+      getCanvasController: () => ({
+        renderRow: jest.fn()
+      }),
+      saveToHistory: jest.fn(),
+      updateSaveIndicator: jest.fn()
+    };
+    const panel = new PropertiesPanel(editor);
+    panel.content = document.getElementById('properties-content');
+
+    panel.showRowProperties('row-1');
+
+    expect(document.getElementById('row-box-style').value).toBe('platform-bleed-section primary');
+    expect(document.getElementById('row-css-class').value).toBe('custom-row');
+
+    document.querySelector('[data-property-choice="row-box-style"] [data-value="platform-bleed-section secondary"]').click();
+
+    expect(updateRowClass).toHaveBeenLastCalledWith(
+      'row-1',
+      'platform-bleed-section secondary custom-row'
+    );
+  });
+
   test('widget appearance controls update managed classes and preserve custom classes', () => {
     document.body.innerHTML = `
       <div id="properties-content"></div>
@@ -1470,14 +1518,17 @@ describe('Visual page editor selection controls', () => {
     expect(document.getElementById('widget-border-style').value).toBe('round');
     expect(document.querySelector('[data-property-toggle="widget-text-style"] [data-value="text-bold"]').classList.contains('active')).toBe(true);
     expect(document.querySelector('[data-property-toggle="widget-text-style"] [data-value="text-middle"]')).toBeNull();
+    expect(document.querySelector('[data-property-choice="widget-box-style"] [data-value="platform-bleed-section-content"]')).not.toBeNull();
+    expect(document.querySelector('[data-property-choice="widget-box-style"] [data-value="platform-bleed-section-panel"]')).not.toBeNull();
     expect(document.getElementById('widget-alignment').value).toBe('text-center');
     expect(document.getElementById('widget-css-class').value).toBe('custom-widget');
 
     document.querySelector('[data-property-choice="widget-box-style"] [data-value="callout primary"]').click();
+    document.querySelector('[data-property-choice="widget-box-style"] [data-value="platform-bleed-section-panel"]').click();
     document.querySelector('[data-property-toggle="widget-text-style"] [data-value="text-underline"]').click();
     document.querySelector('[data-property-choice="widget-alignment"] [data-value="text-right"]').click();
 
-    expect(widget.cssClass).toBe('callout primary round text-bold text-underline text-right custom-widget');
+    expect(widget.cssClass).toBe('platform-bleed-section-panel round text-bold text-underline text-right custom-widget');
   });
 
   test('image properties can browse and upload an image', () => {

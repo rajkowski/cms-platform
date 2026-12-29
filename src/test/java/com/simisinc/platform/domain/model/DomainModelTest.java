@@ -16,13 +16,14 @@
 
 package com.simisinc.platform.domain.model;
 
-import org.junit.jupiter.api.Test;
-import org.meanbean.test.BeanVerifier;
-import org.meanbean.util.ClassPathUtils;
-
+import java.sql.Date;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.meanbean.test.BeanVerifier;
+import org.meanbean.util.ClassPathUtils;
 
 /**
  * @author matt rajkowski
@@ -47,6 +48,7 @@ class DomainModelTest {
       }
       BeanVerifier.forClass(k)
           .editSettings()
+          .registerFactory(Date.class, () -> Date.valueOf("2026-01-15"))
           .registerFactory(Timestamp.class, () -> new Timestamp(System.currentTimeMillis()))
           .edited()
           .verifyGettersAndSetters();

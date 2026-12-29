@@ -97,6 +97,11 @@
   display: none;
 }
 
+#visual-page-editor-container.layout-only #editor-canvas {
+  margin-left: 20px !important;
+  margin-right: 20px !important;
+}
+
 #editor-titlebar {
   background: var(--editor-panel-bg);
   border-bottom: 1px solid var(--editor-border);
