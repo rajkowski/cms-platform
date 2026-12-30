@@ -2391,6 +2391,25 @@ a.read-more {
 
 /* Cards */
 
+.card {
+  border-color: color-mix(in srgb, var(--theme-surface-text-color) 18%, transparent);
+  background-color: var(--theme-surface-background-color);
+  color: var(--theme-surface-text-color);
+}
+
+.card-section {
+  background-color: transparent;
+  color: inherit;
+}
+
+html[data-theme="light"] .card {
+  color-scheme: light;
+}
+
+html[data-theme="dark"] .card {
+  color-scheme: dark;
+}
+
 .cms-icon-card,
 .content-card-item {
   height: 100%;

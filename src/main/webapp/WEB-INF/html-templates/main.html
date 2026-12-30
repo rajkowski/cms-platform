@@ -197,6 +197,25 @@
         color: [[${sitePropertyMap['site.newsletter.color']}]];
         font-weight: bolder;
       }
+      html[data-theme="dark"] #site-newsletter-overlay, html[data-theme="dark"] #site-promo-overlay {
+        background-color: [[${themePropertyMap['theme.callout.dark.box.backgroundColor']}]];
+        border-color: color-mix(in srgb, currentColor 20%, transparent);
+      }
+      html[data-theme="dark"] #site-newsletter-overlay input, html[data-theme="dark"] #site-promo-overlay input {
+        background-color: [[${themePropertyMap['theme.callout.dark.box.backgroundColor']}]];
+      }
+      html[data-theme="dark"] #site-newsletter-overlay,
+      html[data-theme="dark"] #site-newsletter-overlay h4,
+      html[data-theme="dark"] #site-newsletter-overlay p,
+      html[data-theme="dark"] #site-newsletter-overlay input,
+      html[data-theme="dark"] #site-newsletter-overlay .close-button,
+      html[data-theme="dark"] #site-promo-overlay,
+      html[data-theme="dark"] #site-promo-overlay h4,
+      html[data-theme="dark"] #site-promo-overlay p,
+      html[data-theme="dark"] #site-promo-overlay input,
+      html[data-theme="dark"] #site-promo-overlay .close-button {
+        color: [[${themePropertyMap['theme.callout.dark.box.text.color']}]];
+      }
       #site-newsletter-overlay {
         display: none;
       }

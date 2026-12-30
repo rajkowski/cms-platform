@@ -357,6 +357,29 @@
           color: <c:out value="${sitePropertyMap['site.newsletter.color']}" />;
           font-weight: bolder;
         }
+        <c:if test="${!empty themePropertyMap['theme.callout.dark.box.backgroundColor']}">
+          html[data-theme="dark"] #site-newsletter-overlay, html[data-theme="dark"] #site-promo-overlay {
+            background-color: <c:out value="${themePropertyMap['theme.callout.dark.box.backgroundColor']}" />;
+            border-color: color-mix(in srgb, currentColor 20%, transparent);
+          }
+          html[data-theme="dark"] #site-newsletter-overlay input, html[data-theme="dark"] #site-promo-overlay input {
+            background-color: <c:out value="${themePropertyMap['theme.callout.dark.box.backgroundColor']}" />;
+          }
+        </c:if>
+        <c:if test="${!empty themePropertyMap['theme.callout.dark.box.text.color']}">
+          html[data-theme="dark"] #site-newsletter-overlay,
+          html[data-theme="dark"] #site-newsletter-overlay h4,
+          html[data-theme="dark"] #site-newsletter-overlay p,
+          html[data-theme="dark"] #site-newsletter-overlay input,
+          html[data-theme="dark"] #site-newsletter-overlay .close-button,
+          html[data-theme="dark"] #site-promo-overlay,
+          html[data-theme="dark"] #site-promo-overlay h4,
+          html[data-theme="dark"] #site-promo-overlay p,
+          html[data-theme="dark"] #site-promo-overlay input,
+          html[data-theme="dark"] #site-promo-overlay .close-button {
+            color: <c:out value="${themePropertyMap['theme.callout.dark.box.text.color']}" />;
+          }
+        </c:if>
         #site-newsletter-overlay {
           display: none;
         }
@@ -517,32 +540,142 @@
     <style>
       #site-sticky-footer {
         position: fixed;
-        bottom: 0;
-        right: 0;
-        text-align: right;
-        padding-right: 30px;
-        z-index: 4;
+        bottom: 1.25rem;
+        left: 50%;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        gap: .375rem;
+        width: max-content;
+        max-width: calc(100% - 2rem);
+        padding: .5rem;
+        color: var(--theme-body-text-color, CanvasText);
+        background: var(--theme-surface-background-color, Canvas);
+        background: color-mix(in srgb, var(--theme-surface-background-color, Canvas) 92%, transparent);
+        border: 1px solid color-mix(in srgb, var(--theme-body-text-color, CanvasText) 16%, transparent);
+        border-radius: 999px;
+        box-shadow: 0 .75rem 2rem color-mix(in srgb, var(--theme-body-text-color, CanvasText) 24%, transparent);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        transform: translateX(-50%);
+        transition: opacity .2s ease, transform .2s ease;
+        animation: site-sticky-footer-enter .35s ease-out both;
+      }
+      .site-sticky-footer-links {
+        display: flex;
+        min-width: 0;
+        gap: .375rem;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .site-sticky-footer-links::-webkit-scrollbar {
+        display: none;
+      }
+      #site-sticky-footer.site-sticky-footer-dismissed {
+        opacity: 0;
+        pointer-events: none;
+        transform: translate(-50%, calc(100% + 2rem));
+        animation: none;
       }
       .site-sticky-footer-button {
-        margin: 0 10px -12px 0;
-        padding: 24px 20px 30px 20px;
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        min-height: 2.5rem;
+        margin: 0;
+        padding: .65rem 1rem;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+      .site-sticky-footer-close {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: center;
+        width: 2.5rem;
+        height: 2.5rem;
+        padding: 0;
+        color: var(--theme-body-text-color, CanvasText);
+        background: transparent;
+        border: 0;
+        border-radius: 50%;
+        cursor: pointer;
+        opacity: .65;
+      }
+      .site-sticky-footer-close:hover,
+      .site-sticky-footer-close:focus {
+        color: var(--theme-body-text-color, CanvasText);
+        background: color-mix(in srgb, var(--theme-body-text-color, CanvasText) 10%, transparent);
+        opacity: 1;
+      }
+      @keyframes site-sticky-footer-enter {
+        from {
+          opacity: 0;
+          transform: translate(-50%, calc(100% + 2rem));
+        }
+        to {
+          opacity: 1;
+          transform: translateX(-50%);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #site-sticky-footer {
+          animation: none;
+          transition: none;
+        }
       }
     </style>
-    <div id="site-sticky-footer" class="animated slideInUp faster delay-1s hide-for-print">
-    <c:forEach items="${footerStickyLinks.entries}" var="link">
-      <c:choose>
-        <c:when test="${fn:startsWith(pageRenderInfo.name, link.link)}">
+    <nav id="site-sticky-footer" class="hide-for-print" aria-label="Featured pages">
+      <div class="site-sticky-footer-links">
+        <c:forEach items="${footerStickyLinks.entries}" var="link">
+          <c:choose>
+            <c:when test="${fn:startsWith(pageRenderInfo.name, link.link)}">
 
-        </c:when>
-        <c:when test="${fn:startsWith(link.link, 'http://') || fn:startsWith(link.link, 'https://')}">
-          <a class="button secondary site-sticky-footer-button" href="<c:out value="${link.link}"/>" target="_blank"><c:out value="${link.name}"/></a>
-        </c:when>
-        <c:otherwise>
-          <a class="button secondary site-sticky-footer-button" href="<c:out value="${ctx}${link.link}"/>"><c:out value="${link.name}"/></a>
-        </c:otherwise>
-      </c:choose>
-    </c:forEach>
-    </div>
+            </c:when>
+            <c:when test="${fn:startsWith(link.link, 'http://') || fn:startsWith(link.link, 'https://')}">
+              <a class="button secondary site-sticky-footer-button" href="<c:out value="${link.link}"/>" target="_blank" rel="noopener noreferrer"><c:out value="${link.name}"/></a>
+            </c:when>
+            <c:otherwise>
+              <a class="button secondary site-sticky-footer-button" href="<c:out value="${ctx}${link.link}"/>"><c:out value="${link.name}"/></a>
+            </c:otherwise>
+          </c:choose>
+        </c:forEach>
+      </div>
+      <button id="site-sticky-footer-close" class="site-sticky-footer-close" type="button" aria-label="Dismiss featured pages">
+        <i class="${font:fas()} fa-xmark" aria-hidden="true"></i>
+      </button>
+    </nav>
+    <script>
+      (function () {
+        var footer = document.getElementById('site-sticky-footer');
+        var storageKey = 'site-sticky-footer-dismissed';
+        var dismissed = false;
+        try {
+          dismissed = window.sessionStorage.getItem(storageKey) === 'true';
+        } catch (error) {
+          console.warn('Unable to restore the sticky footer toolbar state.', error);
+        }
+        if (!footer.querySelector('.site-sticky-footer-button') || dismissed) {
+          footer.remove();
+          return;
+        }
+        document.getElementById('site-sticky-footer-close').addEventListener('click', function () {
+          try {
+            window.sessionStorage.setItem(storageKey, 'true');
+          } catch (error) {
+            console.warn('Unable to save the sticky footer toolbar state.', error);
+          }
+          footer.querySelectorAll('a, button').forEach(function (element) {
+            element.setAttribute('tabindex', '-1');
+          });
+          footer.setAttribute('aria-hidden', 'true');
+          footer.classList.add('site-sticky-footer-dismissed');
+          window.setTimeout(function () {
+            footer.remove();
+          }, 250);
+        });
+      }());
+    </script>
   </c:if>
 
   <%-- Javascript after content--%>
