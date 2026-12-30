@@ -26,49 +26,28 @@
         <widget name="pageBreadcrumb" />
       </column>
     </section>
-    <section id="sticky-gallery" class="margin-top-30 hide-for-small-only">
-      <column class="small-12 medium-5 cell">
-        <widget name="content">
-          <uniqueId>${webPageName}-welcome</uniqueId>
-          <html><![CDATA[<h1>Photo and video library</h1><p class="lead">Browse albums from recent events, projects, and community moments.</p>]]></html>
-        </widget>
-        <widget class="color-cards" name="albumGallery">
-          <folderUniqueId>photo-and-video-library</folderUniqueId>
-          <smallCardCount>3</smallCardCount>
-          <limit>24</limit>
-          <controlId>1</controlId>
-        </widget>
-      </column>
-      <column class="small-12 medium-7 cell">
-        <widget name="photoGallery">
-          <folderUniqueId>photo-and-video-library</folderUniqueId>
-          <showCaption>false</showCaption>
-          <isSticky>true</isSticky>
-          <marginTop>8</marginTop>
-          <controlId>1</controlId>
-        </widget>
-      </column>
-    </section>
-    <section class="show-for-small-only">
-      <column class="small-12 margin-30 cell">
+    <section class="margin-top-30 align-top align-middle">
+      <column class="small-12 cell margin-bottom-30">
         <widget name="content">
           <uniqueId>${webPageName}-welcome</uniqueId>
           <html><![CDATA[<h1>Photo and video library</h1><p class="lead">Browse albums from recent events, projects, and community moments.</p>]]></html>
         </widget>
       </column>
-      <column class="small-12 margin-30 cell">
+      <column class="small-12 medium-4 large-3 cell small-order-2 medium-order-1">
+        <widget name="albumGallery" sticky="true">
+          <folderUniqueId>photo-and-video-library</folderUniqueId>
+          <smallCardCount>1</smallCardCount>
+          <mediumCardCount>1</mediumCardCount>
+          <largeCardCount>1</largeCardCount>
+          <limit>24</limit>
+          <controlId>1</controlId>
+        </widget>
+      </column>
+      <column class="small-12 medium-8 large-9 cell small-order-1 medium-order-2">
         <widget name="photoGallery">
           <folderUniqueId>photo-and-video-library</folderUniqueId>
           <showCaption>false</showCaption>
-          <controlId>2</controlId>
-        </widget>
-      </column>
-      <column class="small-12 margin-30 cell">
-        <widget name="albumGallery" class="color-cards">
-          <folderUniqueId>photo-and-video-library</folderUniqueId>
-          <smallCardCount>3</smallCardCount>
-          <limit>24</limit>
-          <controlId>2</controlId>
+          <controlId>1</controlId>
         </widget>
       </column>
     </section>

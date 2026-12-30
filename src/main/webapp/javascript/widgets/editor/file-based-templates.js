@@ -1344,55 +1344,9 @@ window.fileBasedTemplates = {
     },
     {
       "layout": [
-        "small-12 medium-5 cell",
-        "small-12 medium-7 cell"
-      ],
-      "columns": [
-        {
-          "widgets": [
-            {
-              "type": "content",
-              "properties": {
-                "uniqueId": "${webPageName}-welcome",
-                "html": "<h1>Photo and video library</h1><p class=\"lead\">Browse albums from recent events, projects, and community moments.</p>"
-              }
-            },
-            {
-              "type": "albumGallery",
-              "cssClass": "color-cards",
-              "properties": {
-                "folderUniqueId": "photo-and-video-library",
-                "smallCardCount": "3",
-                "limit": "24",
-                "controlId": "1"
-              }
-            }
-          ],
-          "cssClass": "small-12 medium-5 cell"
-        },
-        {
-          "widgets": [
-            {
-              "type": "photoGallery",
-              "properties": {
-                "folderUniqueId": "photo-and-video-library",
-                "showCaption": "false",
-                "isSticky": "true",
-                "marginTop": "8",
-                "controlId": "1"
-              }
-            }
-          ],
-          "cssClass": "small-12 medium-7 cell"
-        }
-      ],
-      "cssClass": "margin-top-30 hide-for-small-only"
-    },
-    {
-      "layout": [
-        "small-12 margin-30 cell",
-        "small-12 margin-30 cell",
-        "small-12 margin-30 cell"
+        "small-12 cell margin-bottom-30",
+        "small-12 medium-4 large-3 cell small-order-2 medium-order-1",
+        "small-12 medium-8 large-9 cell small-order-1 medium-order-2"
       ],
       "columns": [
         {
@@ -1405,7 +1359,24 @@ window.fileBasedTemplates = {
               }
             }
           ],
-          "cssClass": "small-12 margin-30 cell"
+          "cssClass": "small-12 cell margin-bottom-30"
+        },
+        {
+          "widgets": [
+            {
+              "type": "albumGallery",
+              "sticky": true,
+              "properties": {
+                "folderUniqueId": "photo-and-video-library",
+                "smallCardCount": "1",
+                "mediumCardCount": "1",
+                "largeCardCount": "1",
+                "limit": "24",
+                "controlId": "1"
+              }
+            }
+          ],
+          "cssClass": "small-12 medium-4 large-3 cell small-order-2 medium-order-1"
         },
         {
           "widgets": [
@@ -1414,29 +1385,14 @@ window.fileBasedTemplates = {
               "properties": {
                 "folderUniqueId": "photo-and-video-library",
                 "showCaption": "false",
-                "controlId": "2"
+                "controlId": "1"
               }
             }
           ],
-          "cssClass": "small-12 margin-30 cell"
-        },
-        {
-          "widgets": [
-            {
-              "type": "albumGallery",
-              "cssClass": "color-cards",
-              "properties": {
-                "folderUniqueId": "photo-and-video-library",
-                "smallCardCount": "3",
-                "limit": "24",
-                "controlId": "2"
-              }
-            }
-          ],
-          "cssClass": "small-12 margin-30 cell"
+          "cssClass": "small-12 medium-8 large-9 cell small-order-1 medium-order-2"
         }
       ],
-      "cssClass": "show-for-small-only"
+      "cssClass": "margin-top-30 align-top align-middle"
     }
   ],
   "legacy-cms-web-search": [
