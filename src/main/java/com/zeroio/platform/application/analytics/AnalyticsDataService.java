@@ -269,6 +269,7 @@ public class AnalyticsDataService {
     // Get devices and browsers data from sessions
     List<StatisticsData> devices = SessionRepository.findTopDevices(days);
     List<StatisticsData> browsers = SessionRepository.findTopBrowsers(days);
+    List<StatisticsData> referrals = SessionRepository.findTopReferrals(days, 'd', 10);
 
     // Get average session duration
     double avgSessionDuration = SessionRepository.findAverageSessionDuration(days);
@@ -286,6 +287,10 @@ public class AnalyticsDataService {
     // Browsers
     ArrayNode browsersArray = MAPPER.valueToTree(browsers);
     response.putArray("browsers").addAll(browsersArray);
+
+    // Referrals
+    ArrayNode referralsArray = MAPPER.valueToTree(referrals);
+    response.putArray("referrals").addAll(referralsArray);
 
     // Average session duration (in seconds)
     response.put("avgSessionDuration", Math.round(avgSessionDuration));

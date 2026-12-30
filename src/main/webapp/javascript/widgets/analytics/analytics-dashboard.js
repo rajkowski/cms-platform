@@ -825,6 +825,29 @@ const AnalyticsDashboard = (function() {
       };
       AnalyticsCharts.renderPieChart('browser-chart', browserData, 'Browsers');
     }
+
+    // Render Referrals
+    const referralsTable = document.getElementById('referrals-table');
+    const referralsBody = document.getElementById('referrals-tbody');
+    if (referralsTable) {
+      referralsTable.classList.remove('skeleton');
+    }
+    if (referralsBody) {
+      if (data.referrals && data.referrals.length > 0) {
+        referralsBody.innerHTML = '';
+        data.referrals.forEach(referral => {
+          const row = document.createElement('tr');
+          const referrer = referral.label || 'Unknown';
+          row.innerHTML = `
+            <td class="referral-source">${escapeHtml(referrer)}</td>
+            <td>${formatNumber(referral.value)}</td>
+          `;
+          referralsBody.appendChild(row);
+        });
+      } else {
+        referralsBody.innerHTML = '<tr><td colspan="2" class="text-muted text-center">No referrals captured</td></tr>';
+      }
+    }
   }
 
   /**

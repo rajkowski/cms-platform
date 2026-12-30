@@ -327,6 +327,23 @@
             </div>
           </div>
 
+          <!-- Referrals -->
+          <div class="section-header" style="margin-top: 30px;">
+            <h3><i class="${font:far()} fa-arrow-up-right-from-square"></i> Referrals</h3>
+          </div>
+          <div id="referrals-table" class="data-table skeleton">
+            <table>
+              <thead>
+                <tr>
+                  <th>Referrer</th>
+                  <th>Sessions</th>
+                </tr>
+              </thead>
+              <tbody id="referrals-tbody">
+              </tbody>
+            </table>
+          </div>
+
           <!-- Empty State -->
           <div id="audience-empty-state" class="empty-state" style="display: none;">
             <i class="${font:far()} fa-inbox"></i>

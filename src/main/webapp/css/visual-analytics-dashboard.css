@@ -507,6 +507,11 @@
   border: none;
 }
 
+.data-table .referral-source {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 [data-theme="dark"] .data-table {
   background: var(--dashboard-card-bg);
 }
