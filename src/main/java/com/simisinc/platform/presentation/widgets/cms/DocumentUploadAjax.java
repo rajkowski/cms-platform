@@ -26,11 +26,14 @@ import org.apache.commons.logging.LogFactory;
 
 import com.simisinc.platform.application.DataException;
 import com.simisinc.platform.application.cms.CheckFolderPermissionCommand;
+import com.simisinc.platform.application.cms.LoadFolderCommand;
+import com.simisinc.platform.application.cms.LoadSubFolderCommand;
 import com.simisinc.platform.application.cms.SaveFileCommand;
 import com.simisinc.platform.application.cms.SaveFilePartCommand;
 import com.simisinc.platform.application.cms.ValidateFileCommand;
 import com.simisinc.platform.application.json.JsonCommand;
 import com.simisinc.platform.domain.model.cms.FileItem;
+import com.simisinc.platform.domain.model.cms.SubFolder;
 import com.simisinc.platform.presentation.controller.WidgetContext;
 import com.simisinc.platform.presentation.widgets.GenericWidget;
 
@@ -59,6 +62,21 @@ public class DocumentUploadAjax extends GenericWidget {
     // Check permissions
     long folderId = context.getParameterAsLong("folderId", -1);
     long subFolderId = context.getParameterAsLong("subFolderId", -1);
+
+    if (folderId <= 0 || LoadFolderCommand.loadFolderById(folderId) == null) {
+      context.setJson("{\"success\": false, \"error\": \"A valid folder is required\"}");
+      context.setSuccess(false);
+      return context;
+    }
+
+    if (subFolderId > 0) {
+      SubFolder subFolder = LoadSubFolderCommand.loadSubFolderById(subFolderId);
+      if (subFolder == null || subFolder.getFolderId() != folderId) {
+        context.setJson("{\"success\": false, \"error\": \"The subfolder does not belong to the selected folder\"}");
+        context.setSuccess(false);
+        return context;
+      }
+    }
 
     if (!context.hasRole("admin") && 
         !CheckFolderPermissionCommand.userHasAddPermission(folderId, context.getUserId())) {
@@ -97,6 +115,7 @@ public class DocumentUploadAjax extends GenericWidget {
           FileItem fileItem = SaveFileCommand.saveFile(fileItemBean);
           if (fileItem == null) {
             LOG.warn("Failed to save file: " + fileItemBean.getFilename());
+            SaveFilePartCommand.cleanupFile(fileItemBean);
             continue;
           }
 
@@ -121,6 +140,10 @@ public class DocumentUploadAjax extends GenericWidget {
           SaveFilePartCommand.cleanupFile(fileItemBean);
           // Continue with next file
         }
+      }
+
+      if (firstFile) {
+        throw new DataException("The files could not be saved");
       }
 
       jsonResponse.append("]");

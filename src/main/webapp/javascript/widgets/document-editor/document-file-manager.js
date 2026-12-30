@@ -55,7 +55,7 @@ class DocumentFileManager {
   }
 
   get currentFolderId() {
-    return this.folderId;
+    return this.subFolderId > -1 ? this.parentFolderId : this.folderId;
   }
 
   get currentSubFolderId() {
@@ -150,7 +150,10 @@ class DocumentFileManager {
     try {
       const formData = new FormData();
       formData.append('token', this.token);
-      formData.append('folderId', this.folderId);
+      formData.append('folderId', this.currentFolderId);
+      if (this.subFolderId > -1) {
+        formData.append('subFolderId', this.subFolderId);
+      }
       for (const file of files) {
         formData.append('file', file);
       }
