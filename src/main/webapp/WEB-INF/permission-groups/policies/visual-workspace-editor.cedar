@@ -1,5 +1,5 @@
 // Permission policy for the Visual Workspace Editor.
-// Only administrators and content managers may edit workspace site settings.
+// Managers may access the workspace settings module; section-level permissions apply in the widget.
 
 permit (
   principal,
@@ -8,5 +8,6 @@ permit (
 )
 when {
   "admin" in principal.roles ||
-  "content-manager" in principal.roles
+  "content-manager" in principal.roles ||
+  "community-manager" in principal.roles
 };

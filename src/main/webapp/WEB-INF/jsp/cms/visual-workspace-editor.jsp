@@ -36,9 +36,11 @@
       <%@include file="editor-app-switcher.jspf" %>
     </div>
     <div class="toolbar-section left">
-      <span id="workspace-editor-dirty-status" role="status" aria-live="polite">All changes saved</span>
-      <button id="workspace-editor-discard" type="button" class="button tiny secondary no-gap radius" disabled>Discard</button>
-      <button id="workspace-editor-save" type="submit" form="workspace-editor-form" class="button tiny success no-gap radius" disabled><i class="${font:far()} fa-floppy-disk"></i> Save</button>
+      <c:if test="${canEditSiteSettings}">
+        <span id="workspace-editor-dirty-status" role="status" aria-live="polite">All changes saved</span>
+        <button id="workspace-editor-discard" type="button" class="button tiny secondary no-gap radius" disabled>Discard</button>
+        <button id="workspace-editor-save" type="submit" form="workspace-editor-form" class="button tiny success no-gap radius" disabled><i class="${font:far()} fa-floppy-disk"></i> Save Site Settings</button>
+      </c:if>
     </div>
     <div class="titlebar-right">
       <%@include file="editor-site-exit.jspf" %>
@@ -54,12 +56,7 @@
   </div>
 
   <div id="visual-workspace-editor">
-    <form id="workspace-editor-form" method="post">
-      <input type="hidden" name="widget" value="${widgetContext.uniqueId}"/>
-      <input type="hidden" name="token" value="${userSession.formToken}"/>
-      <input type="hidden" name="action" value="save"/>
-      <%@include file="visual-workspace-editor-properties.jspf" %>
-    </form>
+    <%@include file="visual-workspace-editor-properties.jspf" %>
   </div>
 </div>
 
@@ -68,6 +65,7 @@
 </div>
 
 <g:compress>
+  <script src="${ctx}/javascript/page-link-picker-modal.js"></script>
   <script src="${ctx}/javascript/widgets/editor/visual-workspace-editor-state.js"></script>
   <script src="${ctx}/javascript/widgets/editor/visual-workspace-editor-properties.js"></script>
   <script src="${ctx}/javascript/widgets/editor/visual-workspace-editor-actions.js"></script>

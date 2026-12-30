@@ -1,11 +1,12 @@
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 
 <div class="workspace-editor-properties-layout">
   <aside class="workspace-property-sidebar">
     <div class="workspace-property-sidebar-heading">
       <span class="workspace-editor-panel-eyebrow">Site settings</span>
       <h2>Choose a section</h2>
-      <p>Configure how your site identifies itself and communicates with visitors.</p>
+      <p>Configure site-wide content collections and visitor-facing shortcuts.</p>
     </div>
     <nav class="workspace-property-categories" aria-label="Site setting categories">
       <c:set var="firstCategory" value="true"/>
@@ -32,127 +33,383 @@
         <c:set var="firstCategory" value="false"/>
         <c:set var="categoryIndex" value="${categoryIndex + 1}"/>
       </c:forEach>
+      <c:if test="${canEditSiteSettings}">
+        <button type="button" class="workspace-property-category<c:if test='${firstCategory}'> active</c:if>"
+                data-property-category-select="Footer Shortcuts" data-property-category-error="false"
+                aria-controls="workspace-property-group-footer-shortcuts" aria-pressed="<c:out value="${firstCategory}"/>">
+          <span class="workspace-property-category-marker" aria-hidden="true"></span>
+          <span class="workspace-property-category-copy">
+            <span class="workspace-property-category-title">Footer Shortcuts</span>
+            <span class="workspace-property-category-count"><c:out value="${footerShortcuts.entries.size()}"/> links</span>
+          </span>
+          <i class="${font:far()} fa-chevron-right workspace-property-category-arrow" aria-hidden="true"></i>
+        </button>
+        <c:set var="firstCategory" value="false"/>
+      </c:if>
+      <c:if test="${canManageBlogs}">
+        <button type="button" class="workspace-property-category<c:if test='${firstCategory}'> active</c:if>"
+                data-property-category-select="Blogs" data-property-category-error="false"
+                aria-controls="workspace-property-group-blogs" aria-pressed="<c:out value="${firstCategory}"/>">
+          <span class="workspace-property-category-marker" aria-hidden="true"></span>
+          <span class="workspace-property-category-copy">
+            <span class="workspace-property-category-title">Blogs</span>
+            <span class="workspace-property-category-count"><c:out value="${blogs.size()}"/> collections</span>
+          </span>
+          <i class="${font:far()} fa-chevron-right workspace-property-category-arrow" aria-hidden="true"></i>
+        </button>
+        <c:set var="firstCategory" value="false"/>
+      </c:if>
+      <c:if test="${canManageCalendarsAndWikis}">
+        <button type="button" class="workspace-property-category<c:if test='${firstCategory}'> active</c:if>"
+                data-property-category-select="Calendars" data-property-category-error="false"
+                aria-controls="workspace-property-group-calendars" aria-pressed="<c:out value="${firstCategory}"/>">
+          <span class="workspace-property-category-marker" aria-hidden="true"></span>
+          <span class="workspace-property-category-copy">
+            <span class="workspace-property-category-title">Calendars</span>
+            <span class="workspace-property-category-count"><c:out value="${calendars.size()}"/> collections</span>
+          </span>
+          <i class="${font:far()} fa-chevron-right workspace-property-category-arrow" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="workspace-property-category"
+                data-property-category-select="Wikis" data-property-category-error="false"
+                aria-controls="workspace-property-group-wikis" aria-pressed="false">
+          <span class="workspace-property-category-marker" aria-hidden="true"></span>
+          <span class="workspace-property-category-copy">
+            <span class="workspace-property-category-title">Wikis</span>
+            <span class="workspace-property-category-count"><c:out value="${wikis.size()}"/> collections</span>
+          </span>
+          <i class="${font:far()} fa-chevron-right workspace-property-category-arrow" aria-hidden="true"></i>
+        </button>
+      </c:if>
     </nav>
   </aside>
 
   <div class="workspace-property-catalog">
-    <c:set var="firstCategory" value="true"/>
-    <c:set var="categoryIndex" value="0"/>
-    <c:forEach items="${sitePropertyGroups}" var="category">
-      <section class="workspace-property-group" id="workspace-property-group-${categoryIndex}"
-               data-property-category="<c:out value="${category.key}"/>"
-               aria-labelledby="workspace-property-group-title-${categoryIndex}"
-               <c:if test="${not firstCategory}">hidden</c:if>>
-        <header class="workspace-property-group-header">
-          <span class="workspace-editor-panel-eyebrow">Configuration</span>
-          <h1 id="workspace-property-group-title-${categoryIndex}"><c:out value="${fn:replace(category.key, 'Site: ', '')}"/></h1>
-          <p>Update these values for the active site. Changes take effect after you save.</p>
-        </header>
-        <c:forEach items="${category.value}" var="property">
-          <c:set var="inputValue" value="${property.value}"/>
-          <c:if test="${propertyDraftValues.containsKey(property.name)}">
-            <c:set var="inputValue" value="${propertyDraftValues[property.name]}"/>
-          </c:if>
-          <c:set var="settingHasError" value="${not empty propertyErrors[property.name]}"/>
-          <div class="workspace-editor-setting<c:if test='${settingHasError}'> has-error</c:if>">
-            <div class="workspace-editor-setting-heading">
-              <label for="site-setting-${property.id}"><c:out value="${property.label}"/></label>
-              <span class="workspace-editor-setting-name"><c:out value="${property.name}"/></span>
-            </div>
-            <c:choose>
-              <c:when test="${property.type eq 'boolean'}">
-                <div class="workspace-editor-boolean-input">
-                  <input type="hidden" id="site-setting-${property.id}" name="<c:out value="${property.name}"/>"
-                         value="<c:out value="${inputValue}"/>" data-property-input
-                         data-saved-value="<c:out value="${property.value}"/>"/>
-                  <input type="checkbox" class="workspace-editor-boolean-checkbox" id="site-setting-${property.id}-toggle"
-                         data-boolean-toggle-for="site-setting-${property.id}"
-                         <c:if test="${inputValue eq 'true'}">checked</c:if>
-                         aria-label="<c:out value="${property.label}"/>"
-                         aria-invalid="<c:out value="${settingHasError}"/>"
-                         <c:if test="${settingHasError}">aria-describedby="site-setting-error-${property.id}"</c:if>/>
-                  <label class="workspace-editor-boolean-switch" for="site-setting-${property.id}-toggle">
-                    <span class="workspace-editor-boolean-knob" aria-hidden="true"></span>
-                    <span class="workspace-editor-boolean-state workspace-editor-boolean-state-on" aria-hidden="true">Yes</span>
-                    <span class="workspace-editor-boolean-state workspace-editor-boolean-state-off" aria-hidden="true">No</span>
-                  </label>
+    <c:if test="${canEditSiteSettings}">
+      <form id="workspace-editor-form" method="post">
+        <input type="hidden" name="widget" value="${widgetContext.uniqueId}"/>
+        <input type="hidden" name="token" value="${userSession.formToken}"/>
+        <input type="hidden" name="action" value="save"/>
+        <c:set var="firstCategory" value="true"/>
+        <c:set var="categoryIndex" value="0"/>
+        <c:forEach items="${sitePropertyGroups}" var="category">
+          <section class="workspace-property-group" id="workspace-property-group-${categoryIndex}"
+                   data-property-category="<c:out value="${category.key}"/>"
+                   aria-labelledby="workspace-property-group-title-${categoryIndex}"
+                   <c:if test="${not firstCategory}">hidden</c:if>>
+            <header class="workspace-property-group-header">
+              <span class="workspace-editor-panel-eyebrow">Configuration</span>
+              <h1 id="workspace-property-group-title-${categoryIndex}"><c:out value="${fn:replace(category.key, 'Site: ', '')}"/></h1>
+              <p>Update these values for the active site. Changes take effect after you save.</p>
+            </header>
+            <c:forEach items="${category.value}" var="property">
+              <c:set var="inputValue" value="${property.value}"/>
+              <c:if test="${propertyDraftValues.containsKey(property.name)}">
+                <c:set var="inputValue" value="${propertyDraftValues[property.name]}"/>
+              </c:if>
+              <c:set var="settingHasError" value="${not empty propertyErrors[property.name]}"/>
+              <div class="workspace-editor-setting<c:if test='${settingHasError}'> has-error</c:if>">
+                <div class="workspace-editor-setting-heading">
+                  <label for="site-setting-${property.id}"><c:out value="${property.label}"/></label>
+                  <span class="workspace-editor-setting-name"><c:out value="${property.name}"/></span>
                 </div>
-              </c:when>
-              <c:when test="${property.type eq 'color'}">
-                <div class="workspace-editor-color-inputs">
-                  <input type="color" data-color-picker-for="site-setting-${property.id}" value="<c:out value="${property.value}"/>"
-                         aria-label="Choose color"/>
-                  <input type="text" id="site-setting-${property.id}" name="<c:out value="${property.name}"/>"
-                         data-property-input value="<c:out value="${inputValue}"/>"
-                         data-saved-value="<c:out value="${property.value}"/>"
-                         aria-invalid="<c:out value="${settingHasError}"/>"
-                         <c:if test="${settingHasError}">aria-describedby="site-setting-error-${property.id}"</c:if>/>
-                </div>
-              </c:when>
-              <c:when test="${property.type eq 'image'}">
-                <div class="workspace-editor-image-input">
-                  <div class="input-group">
-                    <input class="input-group-field" type="text" id="site-setting-${property.id}" name="<c:out value="${property.name}"/>"
+                <c:choose>
+                  <c:when test="${property.type eq 'boolean'}">
+                    <div class="workspace-editor-boolean-input">
+                      <input type="hidden" id="site-setting-${property.id}" name="<c:out value="${property.name}"/>"
+                             value="<c:out value="${inputValue}"/>" data-property-input
+                             data-saved-value="<c:out value="${property.value}"/>"/>
+                      <input type="checkbox" class="workspace-editor-boolean-checkbox" id="site-setting-${property.id}-toggle"
+                             data-boolean-toggle-for="site-setting-${property.id}"
+                             <c:if test="${inputValue eq 'true'}">checked</c:if>
+                             aria-label="<c:out value="${property.label}"/>"
+                             aria-invalid="<c:out value="${settingHasError}"/>"
+                             <c:if test="${settingHasError}">aria-describedby="site-setting-error-${property.id}"</c:if>/>
+                      <label class="workspace-editor-boolean-switch" for="site-setting-${property.id}-toggle">
+                        <span class="workspace-editor-boolean-knob" aria-hidden="true"></span>
+                        <span class="workspace-editor-boolean-state workspace-editor-boolean-state-on" aria-hidden="true">Yes</span>
+                        <span class="workspace-editor-boolean-state workspace-editor-boolean-state-off" aria-hidden="true">No</span>
+                      </label>
+                    </div>
+                  </c:when>
+                  <c:when test="${property.type eq 'color'}">
+                    <div class="workspace-editor-color-inputs">
+                      <input type="color" data-color-picker-for="site-setting-${property.id}" value="<c:out value="${property.value}"/>"
+                             aria-label="Choose color"/>
+                      <input type="text" id="site-setting-${property.id}" name="<c:out value="${property.name}"/>"
+                             data-property-input value="<c:out value="${inputValue}"/>"
+                             data-saved-value="<c:out value="${property.value}"/>"
+                             aria-invalid="<c:out value="${settingHasError}"/>"
+                             <c:if test="${settingHasError}">aria-describedby="site-setting-error-${property.id}"</c:if>/>
+                    </div>
+                  </c:when>
+                  <c:when test="${property.type eq 'image'}">
+                    <div class="workspace-editor-image-input">
+                      <div class="input-group">
+                        <input class="input-group-field" type="text" id="site-setting-${property.id}" name="<c:out value="${property.name}"/>"
+                               data-property-input value="<c:out value="${inputValue}"/>"
+                               data-saved-value="<c:out value="${property.value}"/>"
+                               aria-invalid="<c:out value="${settingHasError}"/>"
+                               <c:if test="${settingHasError}">aria-describedby="site-setting-error-${property.id}"</c:if>
+                               placeholder="Image path or URL"/>
+                        <div class="input-group-button">
+                          <button type="button" class="button primary no-gap" data-open="imageBrowserReveal"
+                                  data-image-browser-input="site-setting-${property.id}"
+                                  data-image-browser-preview="site-setting-${property.id}-preview">Browse Images</button>
+                        </div>
+                      </div>
+                      <div class="workspace-editor-image-upload">
+                        <label for="site-setting-${property.id}-upload" class="button small secondary">
+                          <i class="${font:far()} fa-upload" aria-hidden="true"></i> Upload Image File...
+                        </label>
+                        <input type="file" id="site-setting-${property.id}-upload" class="show-for-sr"
+                               accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                               data-image-upload-input="site-setting-${property.id}"
+                               data-image-upload-preview="site-setting-${property.id}-preview"/>
+                        <span class="workspace-editor-image-upload-status" data-image-upload-status-for="site-setting-${property.id}"
+                              role="status" aria-live="polite"></span>
+                      </div>
+                      <img id="site-setting-${property.id}-preview" class="workspace-property-image-preview"
+                           data-image-preview-for="site-setting-${property.id}"
+                           <c:if test="${not empty inputValue}">src="<c:out value="${inputValue}"/>"</c:if>
+                           alt="<c:out value="${property.label}"/> preview"/>
+                    </div>
+                  </c:when>
+                  <c:when test="${property.type eq 'timezone'}">
+                    <select id="site-setting-${property.id}" name="<c:out value="${property.name}"/>"
+                            data-property-input data-saved-value="<c:out value="${property.value}"/>"
+                            aria-invalid="<c:out value="${settingHasError}"/>"
+                            <c:if test="${settingHasError}">aria-describedby="site-setting-error-${property.id}"</c:if>>
+                      <c:forEach items="${timeZoneOptions}" var="timeZoneOption">
+                        <option value="<c:out value="${timeZoneOption}"/>"<c:if test="${inputValue eq timeZoneOption}"> selected</c:if>><c:out value="${timeZoneOption}"/></option>
+                      </c:forEach>
+                    </select>
+                  </c:when>
+                  <c:otherwise>
+                    <input type="text" id="site-setting-${property.id}" name="<c:out value="${property.name}"/>"
                            data-property-input value="<c:out value="${inputValue}"/>"
                            data-saved-value="<c:out value="${property.value}"/>"
                            aria-invalid="<c:out value="${settingHasError}"/>"
-                           <c:if test="${settingHasError}">aria-describedby="site-setting-error-${property.id}"</c:if>
-                           placeholder="Image path or URL"/>
-                    <div class="input-group-button">
-                      <button type="button" class="button primary no-gap"
-                              data-open="imageBrowserReveal"
-                              data-image-browser-input="site-setting-${property.id}"
-                              data-image-browser-preview="site-setting-${property.id}-preview">
-                        Browse Images
-                      </button>
-                    </div>
-                  </div>
-                  <div class="workspace-editor-image-upload">
-                    <label for="site-setting-${property.id}-upload" class="button small secondary">
-                      <i class="${font:far()} fa-upload" aria-hidden="true"></i> Upload Image File...
-                    </label>
-                    <input type="file" id="site-setting-${property.id}-upload" class="show-for-sr"
-                           accept=".jpg,.jpeg,.png,image/jpeg,image/png"
-                           data-image-upload-input="site-setting-${property.id}"
-                           data-image-upload-preview="site-setting-${property.id}-preview"/>
-                    <span class="workspace-editor-image-upload-status" data-image-upload-status-for="site-setting-${property.id}"
-                          role="status" aria-live="polite"></span>
-                  </div>
-                  <img id="site-setting-${property.id}-preview" class="workspace-property-image-preview"
-                       data-image-preview-for="site-setting-${property.id}"
-                       <c:if test="${not empty inputValue}">src="<c:out value="${inputValue}"/>"</c:if>
-                       alt="<c:out value="${property.label}"/> preview"/>
-                </div>
-              </c:when>
-              <c:when test="${property.type eq 'timezone'}">
-                <select id="site-setting-${property.id}" name="<c:out value="${property.name}"/>"
-                        data-property-input data-saved-value="<c:out value="${property.value}"/>"
-                        aria-invalid="<c:out value="${settingHasError}"/>"
-                        <c:if test="${settingHasError}">aria-describedby="site-setting-error-${property.id}"</c:if>>
-                  <c:forEach items="${timeZoneOptions}" var="timeZoneOption">
-                    <option value="<c:out value="${timeZoneOption}"/>"<c:if test="${inputValue eq timeZoneOption}"> selected</c:if>><c:out value="${timeZoneOption}"/></option>
-                  </c:forEach>
-                </select>
-              </c:when>
-              <c:otherwise>
-                <input type="text" id="site-setting-${property.id}" name="<c:out value="${property.name}"/>"
-                       data-property-input value="<c:out value="${inputValue}"/>"
-                       data-saved-value="<c:out value="${property.value}"/>"
-                       aria-invalid="<c:out value="${settingHasError}"/>"
-                       <c:if test="${settingHasError}">aria-describedby="site-setting-error-${property.id}"</c:if>/>
-              </c:otherwise>
-            </c:choose>
-            <c:if test="${settingHasError}">
-              <span class="workspace-editor-field-error" id="site-setting-error-${property.id}" role="alert">
-                <i class="${font:far()} fa-circle-exclamation" aria-hidden="true"></i>
-                <c:out value="${propertyErrors[property.name]}"/>
-              </span>
-            </c:if>
-          </div>
+                           <c:if test="${settingHasError}">aria-describedby="site-setting-error-${property.id}"</c:if>/>
+                  </c:otherwise>
+                </c:choose>
+                <c:if test="${settingHasError}">
+                  <span class="workspace-editor-field-error" id="site-setting-error-${property.id}" role="alert">
+                    <i class="${font:far()} fa-circle-exclamation" aria-hidden="true"></i>
+                    <c:out value="${propertyErrors[property.name]}"/>
+                  </span>
+                </c:if>
+              </div>
+            </c:forEach>
+          </section>
+          <c:set var="firstCategory" value="false"/>
+          <c:set var="categoryIndex" value="${categoryIndex + 1}"/>
         </c:forEach>
+      </form>
+    </c:if>
+
+    <c:if test="${canEditSiteSettings}">
+      <section class="workspace-property-group" id="workspace-property-group-footer-shortcuts" data-property-category="Footer Shortcuts"
+               aria-labelledby="workspace-property-group-footer-shortcuts-title" hidden>
+        <header class="workspace-property-group-header">
+          <span class="workspace-editor-panel-eyebrow">Visitor navigation</span>
+          <h1 id="workspace-property-group-footer-shortcuts-title">Footer Shortcuts</h1>
+          <p>Choose the prominent links shown in the sticky footer. Leave a name blank to remove a shortcut.</p>
+        </header>
+        <form method="post" class="workspace-management-form">
+          <input type="hidden" name="widget" value="${widgetContext.uniqueId}"/>
+          <input type="hidden" name="token" value="${userSession.formToken}"/>
+          <input type="hidden" name="action" value="saveFooterShortcuts"/>
+          <div class="workspace-shortcut-list">
+            <c:forEach var="i" begin="1" end="10">
+              <c:set var="footerEntry" value="${footerShortcuts.entries[i - 1]}"/>
+              <div class="workspace-shortcut-row">
+                <label>Order<input type="number" min="1" name="footerOrder${i}" value="${i}"/></label>
+                <label>Button label<input type="text" name="footerName${i}" value="<c:out value="${footerEntry.name}"/>" maxlength="255"/></label>
+                <label>Destination
+                  <span class="input-group workspace-shortcut-destination">
+                    <input class="input-group-field" type="text" id="footer-link-${i}" name="footerLink${i}"
+                           value="<c:out value="${footerEntry.link}"/>" placeholder="/page" maxlength="500"/>
+                    <span class="input-group-button">
+                      <button type="button" class="button primary no-gap" data-page-browser-input="footer-link-${i}">
+                        <i class="${font:far()} fa-folder-open" aria-hidden="true"></i> Browse Pages
+                      </button>
+                    </span>
+                  </span>
+                </label>
+              </div>
+            </c:forEach>
+          </div>
+          <div class="workspace-management-actions">
+            <button class="button success radius"><i class="${font:far()} fa-floppy-disk" aria-hidden="true"></i> Save Footer Shortcuts</button>
+          </div>
+        </form>
       </section>
-      <c:set var="firstCategory" value="false"/>
-      <c:set var="categoryIndex" value="${categoryIndex + 1}"/>
-    </c:forEach>
+    </c:if>
+
+    <c:if test="${canManageBlogs}">
+      <section class="workspace-property-group" id="workspace-property-group-blogs" data-property-category="Blogs"
+               aria-labelledby="workspace-property-group-blogs-title" hidden>
+        <header class="workspace-property-group-header">
+          <span class="workspace-editor-panel-eyebrow">Content collections</span>
+          <h1 id="workspace-property-group-blogs-title">Blogs</h1>
+          <p>Review and manage the site-wide blog, news, and press release collections.</p>
+        </header>
+        <div class="workspace-management-body">
+          <details class="workspace-record-card workspace-record-add">
+            <summary><i class="${font:far()} fa-plus" aria-hidden="true"></i> Add a Blog</summary>
+            <form method="post" class="workspace-record-form">
+              <input type="hidden" name="widget" value="${widgetContext.uniqueId}"/><input type="hidden" name="token" value="${userSession.formToken}"/>
+              <input type="hidden" name="action" value="saveBlog"/><input type="hidden" name="id" value="-1"/>
+              <label>Name <input type="text" name="name" required maxlength="255"/></label>
+              <label>Description <input type="text" name="description" maxlength="255"/></label>
+              <label class="workspace-record-enabled"><input type="checkbox" name="enabled" value="true" checked/> Online</label>
+              <button class="button success radius">Create Blog</button>
+            </form>
+          </details>
+          <c:forEach items="${blogs}" var="blog">
+            <details class="workspace-record-card">
+              <summary>
+                <span><strong><c:out value="${blog.name}"/></strong><small><span class="workspace-record-id">Unique Id: <code><c:out value="${blog.uniqueId}"/></code></span> &middot; <fmt:formatNumber value="${blogPostCount[blog.id]}"/> posts</small></span>
+                <span><c:if test="${!blog.enabled}"><span class="label warning">offline</span></c:if><i class="${font:far()} fa-chevron-down" aria-hidden="true"></i></span>
+              </summary>
+              <form method="post" class="workspace-record-form">
+                <input type="hidden" name="widget" value="${widgetContext.uniqueId}"/><input type="hidden" name="token" value="${userSession.formToken}"/>
+                <input type="hidden" name="action" value="saveBlog"/><input type="hidden" name="id" value="${blog.id}"/>
+                <label>Name <input type="text" name="name" value="<c:out value="${blog.name}"/>" required maxlength="255"/></label>
+                <label>Description <input type="text" name="description" value="<c:out value="${blog.description}"/>" maxlength="255"/></label>
+                <label class="workspace-record-enabled"><input type="checkbox" name="enabled" value="true"<c:if test="${blog.enabled}"> checked</c:if>/> Online</label>
+                <button class="button success radius">Save Blog</button>
+              </form>
+              <c:if test="${userSession.hasRole('admin')}">
+                <form method="post" class="workspace-record-delete" onsubmit="return confirm('Delete this blog and all its posts?')">
+                  <input type="hidden" name="widget" value="${widgetContext.uniqueId}"/><input type="hidden" name="token" value="${userSession.formToken}"/>
+                  <input type="hidden" name="action" value="deleteBlog"/><input type="hidden" name="id" value="${blog.id}"/>
+                  <button class="button hollow alert small">Delete Blog</button>
+                </form>
+              </c:if>
+            </details>
+          </c:forEach>
+          <c:if test="${empty blogs}"><p class="workspace-management-empty">No blogs have been created yet.</p></c:if>
+        </div>
+      </section>
+    </c:if>
+
+    <c:if test="${canManageCalendarsAndWikis}">
+      <section class="workspace-property-group" id="workspace-property-group-calendars" data-property-category="Calendars"
+               aria-labelledby="workspace-property-group-calendars-title" hidden>
+        <header class="workspace-property-group-header">
+          <span class="workspace-editor-panel-eyebrow">Content collections</span>
+          <h1 id="workspace-property-group-calendars-title">Calendars</h1>
+          <p>Review and manage the site-wide calendars available to visitors and editors.</p>
+        </header>
+        <div class="workspace-management-body">
+          <details class="workspace-record-card workspace-record-add">
+            <summary><i class="${font:far()} fa-plus" aria-hidden="true"></i> Add a Calendar</summary>
+            <form method="post" class="workspace-record-form">
+              <input type="hidden" name="widget" value="${widgetContext.uniqueId}"/><input type="hidden" name="token" value="${userSession.formToken}"/>
+              <input type="hidden" name="action" value="saveCalendar"/><input type="hidden" name="id" value="-1"/>
+              <label>Name <input type="text" name="name" required maxlength="255"/></label>
+              <label>Description <input type="text" name="description" maxlength="255"/></label>
+              <label>Color
+                <span class="workspace-editor-color-inputs workspace-record-color-input">
+                  <input type="color" data-color-picker-for="calendar-new-color" value="#1779ba" aria-label="Choose calendar color"/>
+                  <input type="text" id="calendar-new-color" name="color" placeholder="#1779ba" pattern="#[0-9a-fA-F]{6}"/>
+                </span>
+              </label>
+              <label class="workspace-record-enabled"><input type="checkbox" name="enabled" value="true" checked/> Online</label>
+              <button class="button success radius">Create Calendar</button>
+            </form>
+          </details>
+          <c:forEach items="${calendars}" var="calendar">
+            <details class="workspace-record-card">
+              <summary>
+                <span>
+                  <span class="workspace-calendar-summary-title">
+                    <input type="color" class="workspace-calendar-color-swatch"
+                           value="<c:out value="${not empty calendar.color ? calendar.color : '#1779ba'}"/>"
+                           aria-label="Calendar color" disabled/>
+                    <strong><c:out value="${calendar.name}"/></strong>
+                  </span>
+                  <small><span class="workspace-record-id">Unique Id: <code><c:out value="${calendar.uniqueId}"/></code></span> &middot; <fmt:formatNumber value="${calendarEventCount[calendar.id]}"/> events</small>
+                </span>
+                <span><c:if test="${!calendar.enabled}"><span class="label warning">offline</span></c:if><i class="${font:far()} fa-chevron-down" aria-hidden="true"></i></span>
+              </summary>
+              <form method="post" class="workspace-record-form">
+                <input type="hidden" name="widget" value="${widgetContext.uniqueId}"/><input type="hidden" name="token" value="${userSession.formToken}"/>
+                <input type="hidden" name="action" value="saveCalendar"/><input type="hidden" name="id" value="${calendar.id}"/>
+                <label>Name <input type="text" name="name" value="<c:out value="${calendar.name}"/>" required maxlength="255"/></label>
+                <label>Description <input type="text" name="description" value="<c:out value="${calendar.description}"/>" maxlength="255"/></label>
+                <label>Color
+                  <span class="workspace-editor-color-inputs workspace-record-color-input">
+                    <input type="color" data-color-picker-for="calendar-${calendar.id}-color"
+                           value="<c:out value="${not empty calendar.color ? calendar.color : '#1779ba'}"/>"
+                           aria-label="Choose calendar color"/>
+                    <input type="text" id="calendar-${calendar.id}-color" name="color"
+                           value="<c:out value="${calendar.color}"/>" placeholder="#1779ba" pattern="#[0-9a-fA-F]{6}"/>
+                  </span>
+                </label>
+                <label class="workspace-record-enabled"><input type="checkbox" name="enabled" value="true"<c:if test="${calendar.enabled}"> checked</c:if>/> Online</label>
+                <button class="button success radius">Save Calendar</button>
+              </form>
+              <c:if test="${userSession.hasRole('admin')}">
+                <form method="post" class="workspace-record-delete" onsubmit="return confirm('Delete this calendar and all its events?')">
+                  <input type="hidden" name="widget" value="${widgetContext.uniqueId}"/><input type="hidden" name="token" value="${userSession.formToken}"/>
+                  <input type="hidden" name="action" value="deleteCalendar"/><input type="hidden" name="id" value="${calendar.id}"/>
+                  <button class="button hollow alert small">Delete Calendar</button>
+                </form>
+              </c:if>
+            </details>
+          </c:forEach>
+          <c:if test="${empty calendars}"><p class="workspace-management-empty">No calendars have been created yet.</p></c:if>
+        </div>
+      </section>
+
+      <section class="workspace-property-group" id="workspace-property-group-wikis" data-property-category="Wikis"
+               aria-labelledby="workspace-property-group-wikis-title" hidden>
+        <header class="workspace-property-group-header">
+          <span class="workspace-editor-panel-eyebrow">Content collections</span>
+          <h1 id="workspace-property-group-wikis-title">Wikis</h1>
+          <p>Review and manage the site-wide wikis used for shared documentation.</p>
+        </header>
+        <div class="workspace-management-body">
+          <details class="workspace-record-card workspace-record-add">
+            <summary><i class="${font:far()} fa-plus" aria-hidden="true"></i> Add a Wiki</summary>
+            <form method="post" class="workspace-record-form">
+              <input type="hidden" name="widget" value="${widgetContext.uniqueId}"/><input type="hidden" name="token" value="${userSession.formToken}"/>
+              <input type="hidden" name="action" value="saveWiki"/><input type="hidden" name="id" value="-1"/>
+              <label>Name <input type="text" name="name" required maxlength="255"/></label>
+              <label>Description <input type="text" name="description" maxlength="255"/></label>
+              <label class="workspace-record-enabled"><input type="checkbox" name="enabled" value="true" checked/> Online</label>
+              <button class="button success radius">Create Wiki</button>
+            </form>
+          </details>
+          <c:forEach items="${wikis}" var="wiki">
+            <details class="workspace-record-card">
+              <summary>
+                <span><strong><c:out value="${wiki.name}"/></strong><small><span class="workspace-record-id">Unique Id: <code><c:out value="${wiki.uniqueId}"/></code></span> &middot; <fmt:formatNumber value="${wikiPageCount[wiki.id]}"/> pages</small></span>
+                <span><c:if test="${!wiki.enabled}"><span class="label warning">offline</span></c:if><i class="${font:far()} fa-chevron-down" aria-hidden="true"></i></span>
+              </summary>
+              <form method="post" class="workspace-record-form">
+                <input type="hidden" name="widget" value="${widgetContext.uniqueId}"/><input type="hidden" name="token" value="${userSession.formToken}"/>
+                <input type="hidden" name="action" value="saveWiki"/><input type="hidden" name="id" value="${wiki.id}"/>
+                <label>Name <input type="text" name="name" value="<c:out value="${wiki.name}"/>" required maxlength="255"/></label>
+                <label>Description <input type="text" name="description" value="<c:out value="${wiki.description}"/>" maxlength="255"/></label>
+                <label class="workspace-record-enabled"><input type="checkbox" name="enabled" value="true"<c:if test="${wiki.enabled}"> checked</c:if>/> Online</label>
+                <button class="button success radius">Save Wiki</button>
+              </form>
+              <c:if test="${userSession.hasRole('admin')}">
+                <form method="post" class="workspace-record-delete" onsubmit="return confirm('Delete this wiki and all its pages?')">
+                  <input type="hidden" name="widget" value="${widgetContext.uniqueId}"/><input type="hidden" name="token" value="${userSession.formToken}"/>
+                  <input type="hidden" name="action" value="deleteWiki"/><input type="hidden" name="id" value="${wiki.id}"/>
+                  <button class="button hollow alert small">Delete Wiki</button>
+                </form>
+              </c:if>
+            </details>
+          </c:forEach>
+          <c:if test="${empty wikis}"><p class="workspace-management-empty">No wikis have been created yet.</p></c:if>
+        </div>
+      </section>
+    </c:if>
   </div>
 </div>

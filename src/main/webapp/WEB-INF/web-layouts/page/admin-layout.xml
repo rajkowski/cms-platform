@@ -1271,7 +1271,7 @@
     </section>
   </page>
 
-  <page name="/admin/visual-workspace-editor" role="admin,content-manager" title="Visual Workspace Editor" class="full-page">
+  <page name="/admin/visual-workspace-editor" role="admin,content-manager,community-manager" title="Visual Workspace Editor" class="full-page">
     <section class="grid-x">
       <column class="small-12 cell">
         <widget name="visualWorkspaceEditor">

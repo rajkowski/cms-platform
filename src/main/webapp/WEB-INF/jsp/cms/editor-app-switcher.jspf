@@ -96,7 +96,7 @@
         <span>Theme</span>
       </a>
     </c:if>
-    <c:if test="${activeApp == 'settings' || userSession.hasRole('admin') || userSession.hasRole('content-manager')}">
+    <c:if test="${activeApp == 'settings' || userSession.hasRole('admin') || userSession.hasRole('content-manager') || userSession.hasRole('community-manager')}">
       <a href="${ctx}/admin/visual-workspace-editor" class="editor-app-item ${activeApp == 'settings' ? 'active' : ''} confirm-exit" title="Edit Workspace Settings">
         <i class="${font:far()} fa-sliders"></i>
         <span>Settings</span>

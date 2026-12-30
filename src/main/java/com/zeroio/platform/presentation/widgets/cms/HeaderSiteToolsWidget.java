@@ -46,7 +46,7 @@ public class HeaderSiteToolsWidget extends HeaderActionsMenuWidget {
       Map.entry("users", COMMUNITY_ROLES),
       Map.entry("announcement", ADMIN_ROLE),
       Map.entry("theme", CONTENT_ROLES),
-      Map.entry("settings", COMMUNITY_ROLES),
+      Map.entry("settings", Set.of("admin", "content-manager", "community-manager")),
       Map.entry("siteCss", ADMIN_ROLE),
       Map.entry("setup", ADMIN_ROLE),
       Map.entry("workspaces", ADMIN_ROLE),

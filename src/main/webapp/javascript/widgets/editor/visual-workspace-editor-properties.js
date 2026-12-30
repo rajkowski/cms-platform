@@ -30,6 +30,10 @@
     categoryPanels.forEach((panel) => {
       panel.hidden = panel.dataset.propertyCategory !== category;
     });
+    const catalog = document.querySelector(".workspace-property-catalog");
+    if (catalog) {
+      catalog.scrollTop = 0;
+    }
   }
 
   function tabName(category) {
@@ -141,6 +145,24 @@
       if (/^#[0-9a-f]{6}$/i.test(input.value)) {
         picker.value = input.value;
       }
+    });
+  });
+
+  document.querySelectorAll("[data-page-browser-input]").forEach((button) => {
+    const input = document.getElementById(button.dataset.pageBrowserInput);
+    if (!input) {
+      return;
+    }
+    button.addEventListener("click", () => {
+      if (!window.pageLinkPickerModal) {
+        console.error("Page picker is unavailable.");
+        return;
+      }
+      window.pageLinkPickerModal.show((link) => {
+        input.value = link;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      }, input.value);
     });
   });
 
