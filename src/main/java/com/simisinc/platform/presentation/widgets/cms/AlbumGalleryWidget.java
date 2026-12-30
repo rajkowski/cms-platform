@@ -66,12 +66,6 @@ public class AlbumGalleryWidget extends GenericWidget {
     // Preferences
     context.getRequest().setAttribute("controlId", context.getPreferences().getOrDefault("controlId", "myAlbum"));
     context.getRequest().setAttribute("cardClass", context.getPreferences().get("cardClass"));
-    // Card size preferences
-    String smallCardCount = context.getPreferences().getOrDefault("smallCardCount", "6");
-    context.getRequest().setAttribute("smallCardCount", smallCardCount);
-    String mediumCardCount = context.getPreferences().getOrDefault("mediumCardCount", smallCardCount);
-    context.getRequest().setAttribute("mediumCardCount", mediumCardCount);
-    context.getRequest().setAttribute("largeCardCount", context.getPreferences().getOrDefault("largeCardCount", mediumCardCount));
 
     // Determine the folder, or all (access is checked, intent permissions are not)
     Folder folder = LoadFolderCommand.loadFolderByUniqueIdForAuthorizedUser(folderUniqueId, context.getUserId());

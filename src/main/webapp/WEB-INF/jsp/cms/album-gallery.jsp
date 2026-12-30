@@ -18,9 +18,6 @@
 <jsp:useBean id="widgetContext" class="com.simisinc.platform.presentation.controller.WidgetContext" scope="request"/>
 <jsp:useBean id="subFolderList" class="java.util.ArrayList" scope="request"/>
 <jsp:useBean id="cardClass" class="java.lang.String" scope="request"/>
-<jsp:useBean id="smallCardCount" class="java.lang.String" scope="request"/>
-<jsp:useBean id="mediumCardCount" class="java.lang.String" scope="request"/>
-<jsp:useBean id="largeCardCount" class="java.lang.String" scope="request"/>
 <jsp:useBean id="controlId" class="java.lang.String" scope="request"/>
 <style>
   .album-gallery {

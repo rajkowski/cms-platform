@@ -738,6 +738,21 @@ class WidgetRegistry {
       }
     });
 
+    this.register('albumGallery', {
+      name: 'Folder Album Gallery',
+      category: 'Content',
+      icon: 'fa-images',
+      description: 'A folder\'s list of albums (subfolders) to be used with the photo gallery',
+      properties: {
+        icon: { type: 'icon', label: 'Widget Icon', required: false },
+        title: { type: 'text', label: 'Widget Title', required: false },
+        folderUniqueId: { type: 'text', label: 'Folder Unique ID', required: true },
+        controlId: { type: 'text', label: 'Control Id', default: 'myAlbum' },
+        limit: { type: 'number', label: 'Items Per Page', default: 12, min: 1 },
+        cardClass: { type: 'text', label: 'Card CSS Class', required: false }
+      }
+    });
+
     this.register('photoGallery', {
       name: 'Folder Photo Gallery',
       category: 'Content',
