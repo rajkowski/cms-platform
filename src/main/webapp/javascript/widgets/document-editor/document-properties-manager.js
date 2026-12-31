@@ -335,7 +335,7 @@ class DocumentPropertiesManager {
 
     // If no URL but we have type info, show type-based message
     if (!fileUrl && !file.viewUrl) {
-      return '<div class="empty-state">No preview available</div>';
+      return this.renderUnsupportedPreview(file);
     }
 
     // Image preview
@@ -346,7 +346,7 @@ class DocumentPropertiesManager {
     // PDF preview
     else if (fileType === 'pdf' || mimeType === 'application/pdf') {
       const pdfSource = file.viewUrl || `/assets/view/${fileUrl}`;
-      return `<iframe src="${this.escapeHtml(pdfSource)}" type="application/pdf" style="width: 100%; height: 500px; border: none;"></iframe>`;
+      return `<iframe class="pdf-file-preview" src="${this.escapeHtml(pdfSource)}" type="application/pdf"></iframe>`;
     }
     // URL preview
     else if (fileType === 'url' || mimeType === 'text/uri-list') {
@@ -375,16 +375,24 @@ class DocumentPropertiesManager {
     }
     // Default message
     else {
-      const icon = this.getMimeIcon(mimeType, file.filename);
-      return `
-        <div class="empty-state">
-          ${icon}
-          <div style="margin-top: 0.5rem; font-size: 0.875rem; color: var(--text-muted);">${this.escapeHtml(mimeType || 'Unknown type')}</div>
-          <div style="margin-top: 0.5rem;">Preview not available for this file type</div>
-          <a href="${this.escapeHtml(file.downloadUrl || `/assets/file/${fileUrl}`)}" target="_blank" style="margin-top: 0.5rem; display: inline-block;">Download File</a>
-        </div>
-      `;
+      return this.renderUnsupportedPreview(file);
     }
+  }
+
+  renderUnsupportedPreview(file) {
+    const mimeType = file.mimeType || '';
+    const fileUrl = file.url || '';
+    const thumbnail = file.thumbnailUrl
+      ? `<img class="preview-thumbnail" src="${this.escapeHtml(file.thumbnailUrl)}" alt="${this.escapeHtml(file.title || file.filename || 'File thumbnail')}" />`
+      : this.getMimeIcon(mimeType, file.filename);
+    return `
+      <div class="empty-state preview-fallback">
+        ${thumbnail}
+        <div class="preview-fallback-type">${this.escapeHtml(mimeType || file.fileType || 'Unknown type')}</div>
+        <div class="preview-fallback-message">Preview not available for this file type</div>
+        <a href="${this.escapeHtml(file.downloadUrl || `/assets/file/${fileUrl}`)}" target="_blank" class="preview-fallback-download">Download File</a>
+      </div>
+    `;
   }
 
   async loadTextPreview(fileUrl) {

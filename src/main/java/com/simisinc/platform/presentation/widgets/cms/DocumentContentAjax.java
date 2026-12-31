@@ -83,6 +83,13 @@ public class DocumentContentAjax extends GenericJsonService {
     sb.append("\"fileType\":\"").append(JsonCommand.toJson(StringUtils.defaultString(fileItem.getFileType()))).append("\",");
     sb.append("\"fileLength\":").append(fileItem.getFileLength()).append(",");
     sb.append("\"url\":\"").append(JsonCommand.toJson(StringUtils.defaultString(fileItem.getUrl()))).append("\",");
+    sb.append("\"downloadUrl\":\"/assets/file/")
+        .append(JsonCommand.toJson(StringUtils.defaultString(fileItem.getUrl()))).append("\",");
+    sb.append("\"thumbnailUrl\":\"")
+        .append(fileItem.hasThumbnail()
+            ? JsonCommand.toJson("/assets/view/" + fileItem.getThumbnailUrl())
+            : "")
+        .append("\",");
     sb.append("\"versionCount\":").append(fileItem.getVersionCount()).append(",");
     sb.append("\"downloadCount\":").append(fileItem.getDownloadCount()).append(",");
     sb.append("\"summary\":\"").append(JsonCommand.toJson(StringUtils.defaultString(fileItem.getSummary()))).append("\",");
@@ -138,6 +145,11 @@ public class DocumentContentAjax extends GenericJsonService {
     sb.append("\"url\":\"").append(JsonCommand.toJson(fileUrl)).append("\",");
     sb.append("\"downloadUrl\":\"").append(JsonCommand.toJson(downloadUrl)).append("\",");
     sb.append("\"viewUrl\":\"").append(JsonCommand.toJson(viewUrl)).append("\",");
+    sb.append("\"thumbnailUrl\":\"")
+        .append(fileItem.hasThumbnail()
+            ? JsonCommand.toJson("/show/" + item.getUniqueId() + "/assets/view/" + fileItem.getThumbnailUrl())
+            : "")
+        .append("\",");
     sb.append("\"versionCount\":").append(fileItem.getVersionCount()).append(",");
     sb.append("\"downloadCount\":").append(fileItem.getDownloadCount()).append(",");
     sb.append("\"summary\":\"").append(JsonCommand.toJson(StringUtils.defaultString(fileItem.getSummary()))).append("\",");

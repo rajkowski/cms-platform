@@ -267,8 +267,22 @@
   justify-content: center;
   width: 40px;
   margin: 0;
+  border-color: var(--editor-border);
   border-radius: 0;
-  color: var(--editor-text-muted);
+  color: #343a40 !important;
+  background-color: #e9ecef;
+  box-shadow: none;
+}
+
+#file-view-toggle .button i {
+  color: inherit !important;
+}
+
+#file-view-toggle .button:hover:not(.active),
+#file-view-toggle .button:focus-visible:not(.active) {
+  color: #212529 !important;
+  background-color: #dee2e6;
+  border-color: var(--editor-border);
 }
 
 #file-view-toggle .button:first-child {
@@ -280,9 +294,27 @@
 }
 
 #file-view-toggle .button.active {
-  background: var(--editor-selected-bg);
+  color: #ffffff;
+  background: var(--editor-selected-border);
   border-color: var(--editor-selected-border);
-  color: var(--editor-text);
+}
+
+#file-view-toggle .button.active:hover,
+#file-view-toggle .button.active:focus-visible {
+  color: #ffffff;
+  background-color: var(--editor-primary);
+  border-color: var(--editor-selected-border);
+}
+
+[data-theme="dark"] #file-view-toggle .button:not(.active) {
+  color: #d0d0d0 !important;
+  background-color: #3d3d3d;
+}
+
+[data-theme="dark"] #file-view-toggle .button:hover:not(.active),
+[data-theme="dark"] #file-view-toggle .button:focus-visible:not(.active) {
+  color: #ffffff !important;
+  background-color: #4a4a4a;
 }
 
 #file-list-container {
@@ -598,6 +630,7 @@
 #file-properties-section {
   overflow: hidden;
   flex-direction: column;
+  padding-bottom: 0;
 }
 
 .properties-section {
@@ -765,7 +798,7 @@
   flex: 1;
   overflow: auto;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
 }
 
@@ -779,6 +812,7 @@
   flex-direction: column;
   min-height: 0;
   margin-bottom: 0;
+  overflow: hidden;
 }
 
 #document-properties-content > .property-section.active[data-tab="preview"] > .preview-toolbar {
@@ -800,10 +834,49 @@
   object-fit: contain;
 }
 
+#file-preview-content .preview-fallback {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#file-preview-content .preview-thumbnail {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 320px;
+  margin: 0 auto 0.75rem;
+  border: 1px solid var(--editor-border);
+  background-color: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  object-fit: contain;
+}
+
+#file-preview-content .preview-fallback-type {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--editor-text-muted);
+  overflow-wrap: anywhere;
+}
+
+#file-preview-content .preview-fallback-message {
+  margin-top: 0.5rem;
+}
+
+#file-preview-content .preview-fallback-download {
+  display: inline-block;
+  margin-top: 0.5rem;
+}
+
 #file-preview-content iframe {
   width: 100%;
   height: 600px;
   border: none;
+}
+
+#file-preview-content .pdf-file-preview {
+  min-height: 0;
+  height: 100%;
+  flex: 1 1 auto;
 }
 
 #file-preview-content pre {
