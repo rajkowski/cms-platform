@@ -37,6 +37,7 @@ import com.github.rajkowski.database.Insert;
 import com.github.rajkowski.database.Select;
 import com.github.rajkowski.database.Update;
 import com.simisinc.platform.domain.model.cms.Image;
+import com.simisinc.platform.presentation.controller.DataConstants;
 
 /**
  * Persists and retrieves image objects
@@ -70,6 +71,12 @@ public class ImageRepository {
         String searchValue = "%" + specification.getSearchTerm().toLowerCase() + "%";
         select.AND("(LOWER(filename) LIKE ? OR LOWER(title) LIKE ? OR LOWER(alt_text) LIKE ? OR LOWER(description) LIKE ?)",
             searchValue, searchValue, searchValue, searchValue);
+      }
+      if (specification.getIsProcessed() != DataConstants.UNDEFINED) {
+        select.AND(specification.getIsProcessed() == DataConstants.TRUE ? "processed IS NOT NULL" : "processed IS NULL");
+      }
+      if (specification.isThumbnailNeeded()) {
+        select.AND("processed IS NULL");
       }
     }
     if (constraints != null) {

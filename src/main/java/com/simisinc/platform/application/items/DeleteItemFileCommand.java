@@ -30,6 +30,7 @@ import com.simisinc.platform.domain.model.items.ItemFileVersion;
 import com.simisinc.platform.infrastructure.persistence.items.ItemFileItemRepository;
 import com.simisinc.platform.infrastructure.persistence.items.ItemFileVersionRepository;
 import com.simisinc.platform.infrastructure.persistence.items.ItemFileVersionSpecification;
+import com.zeroio.platform.application.cms.GenerateFileThumbnailCommand;
 
 /**
  * Methods to delete an item's file item
@@ -57,6 +58,7 @@ public class DeleteItemFileCommand {
 
     // Remove the file
     if (ItemFileItemRepository.remove(fileBean)) {
+      GenerateFileThumbnailCommand.deleteThumbnail(fileBean);
       // Delete all the files/versions
       for (ItemFileVersion fileVersion : fileVersionList) {
         String fileServerPath = fileVersion.getFileServerPath();

@@ -17,6 +17,7 @@
 package com.simisinc.platform.infrastructure.persistence.cms;
 
 import com.simisinc.platform.domain.model.Entity;
+import com.simisinc.platform.presentation.controller.DataConstants;
 
 /**
  * Properties for querying objects from the image repository
@@ -31,6 +32,8 @@ public class ImageSpecification extends Entity {
   private long createdBy = -1;
   private String fileType = null;
   private String searchTerm = null;
+  private int isProcessed = DataConstants.UNDEFINED;
+  private int thumbnailNeeded = DataConstants.UNDEFINED;
 
   public ImageSpecification() {
   }
@@ -73,6 +76,26 @@ public class ImageSpecification extends Entity {
 
   public void setSearchTerm(String searchTerm) {
     this.searchTerm = searchTerm;
+  }
+
+  public int getIsProcessed() {
+    return isProcessed;
+  }
+
+  public void setIsProcessed(int isProcessed) {
+    this.isProcessed = isProcessed;
+  }
+
+  public void setIsProcessed(boolean isProcessed) {
+    this.isProcessed = (isProcessed ? DataConstants.TRUE : DataConstants.FALSE);
+  }
+
+  public boolean isThumbnailNeeded() {
+    return thumbnailNeeded == DataConstants.TRUE;
+  }
+
+  public void setThumbnailNeeded(boolean thumbnailNeeded) {
+    this.thumbnailNeeded = (thumbnailNeeded ? DataConstants.TRUE : DataConstants.FALSE);
   }
 
 }

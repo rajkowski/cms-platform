@@ -57,12 +57,19 @@ public class FileSystemCommand {
   private static String filesPath = null;
   private static String staticSitePath = null;
 
+  /** 
+   * This method is used during the first installation of the CMS to return the environment variable
+   * or a default path based on the operating system.
+   * 
+   * @return the CMS root directory as a File object
+   */
   public static File getCMSPath() {
     // Check for environment variable first
     String envPath = System.getenv(CMS_PATH);
     if (StringUtils.isNotBlank(envPath)) {
       return new File(envPath);
     }
+
     // Determine the base path based on the operating system
     File basePath = null;
     if (SystemUtils.IS_OS_LINUX) {
@@ -145,18 +152,33 @@ public class FileSystemCommand {
 
   private static String getWorkspacePathValue(WorkspaceContext workspaceContext, String directoryName,
       boolean requireDirectory) {
-    if (StringUtils.isBlank(workspaceContext.fileRoot())) {
-      LOG.error("Workspace " + workspaceContext.workspaceId() + " has no configured file root");
+    File workspaceRoot = getWorkspaceRoot(workspaceContext);
+    if (workspaceRoot == null) {
       return null;
     }
     try {
-      Path rootPath = Paths.get(workspaceContext.fileRoot()).toAbsolutePath().normalize().resolve(directoryName)
+      Path rootPath = workspaceRoot.toPath().toAbsolutePath().normalize().resolve(directoryName)
           .normalize();
       if (requireDirectory && !Files.isDirectory(rootPath)) {
         LOG.error("Workspace " + workspaceContext.workspaceId() + " file root is unavailable for: " + rootPath);
         return null;
       }
       return rootPath + File.separator;
+    } catch (InvalidPathException e) {
+      LOG.error("Workspace " + workspaceContext.workspaceId() + " file root is invalid", e);
+      return null;
+    }
+  }
+
+  private static File getWorkspaceRoot(WorkspaceContext workspaceContext) {
+    if (workspaceContext == null || StringUtils.isBlank(workspaceContext.fileRoot())) {
+      if (workspaceContext != null) {
+        LOG.error("Workspace " + workspaceContext.workspaceId() + " has no configured file root");
+      }
+      return null;
+    }
+    try {
+      return Paths.get(workspaceContext.fileRoot()).toAbsolutePath().normalize().toFile();
     } catch (InvalidPathException e) {
       LOG.error("Workspace " + workspaceContext.workspaceId() + " file root is invalid", e);
       return null;

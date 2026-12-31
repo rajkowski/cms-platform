@@ -56,6 +56,7 @@ import com.zeroio.platform.infrastructure.scheduler.cms.RefreshAllDocumentTextIn
 import com.zeroio.platform.infrastructure.scheduler.cms.RefreshAllWebPageTextIndexesJob;
 import com.zeroio.platform.infrastructure.scheduler.cms.RefreshSearchVectorJob;
 import com.zeroio.platform.infrastructure.scheduler.cms.RefreshUnifiedSearchJob;
+import com.zeroio.platform.infrastructure.scheduler.cms.ThumbnailGeneratorJob;
 
 import tools.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
 
@@ -90,6 +91,7 @@ public class SchedulerManager {
   public static final String REFRESH_ALL_DOCUMENT_TEXT_INDEXES_JOB = "RefreshAllDocumentTextIndexes";
   public static final String REFRESH_SEARCH_VECTORS_JOB = "RefreshSearchVectors";
   public static final String REFRESH_UNIFIED_SEARCH_JOB = "RefreshUnifiedSearch";
+  public static final String THUMBNAIL_GENERATOR_JOB = "ThumbnailGenerator";
 
   // Jobs which can be run by multiple clients
   public static final String DATASETS_DOWNLOAD_AND_SYNC_JOB = "DatasetsDownloadAndSync";
@@ -180,6 +182,7 @@ public class SchedulerManager {
             RefreshAllDocumentTextIndexesJob::execute);
         BackgroundJob.scheduleRecurrently(REFRESH_UNIFIED_SEARCH_JOB, Cron.every15seconds(), RefreshUnifiedSearchJob::execute);
         BackgroundJob.scheduleRecurrently(REFRESH_SEARCH_VECTORS_JOB, Cron.every5minutes(), RefreshSearchVectorJob::execute);
+        BackgroundJob.scheduleRecurrently(THUMBNAIL_GENERATOR_JOB, Cron.minutely(), ThumbnailGeneratorJob::execute);
         BackgroundJob.scheduleRecurrently(INSTAGRAM_MEDIA_SNAPSHOT_JOB, Cron.hourly(), InstagramMediaSnapshotJob::execute);
         BackgroundJob.scheduleRecurrently(DATASETS_DOWNLOAD_AND_SYNC_JOB, Cron.minutely(), DatasetsDownloadAndSyncJob::execute);
         BackgroundJob.scheduleRecurrently(ORDER_MANAGEMENT_PROCESS_NEW_ORDERS_JOB, Cron.minutely(),

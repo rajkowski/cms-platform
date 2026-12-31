@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.simisinc.platform.application.cms;
+package com.zeroio.platform.application.cms;
 
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;

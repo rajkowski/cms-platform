@@ -46,6 +46,7 @@ public class ItemFileSpecification extends Entity {
   private int withinLastDays = -1;
   private int inASubFolder = DataConstants.UNDEFINED;
   private int isProcessed = DataConstants.UNDEFINED;
+  private int isThumbnailProcessed = DataConstants.UNDEFINED;
 
   public ItemFileSpecification() {
   }
@@ -212,5 +213,17 @@ public class ItemFileSpecification extends Entity {
 
   public void setIsProcessed(boolean isProcessed) {
     this.isProcessed = (isProcessed ? DataConstants.TRUE : DataConstants.FALSE);
+  }
+
+  public int getIsThumbnailProcessed() {
+    return isThumbnailProcessed;
+  }
+
+  public void setIsThumbnailProcessed(int isThumbnailProcessed) {
+    this.isThumbnailProcessed = isThumbnailProcessed;
+  }
+
+  public void setIsThumbnailProcessed(boolean isThumbnailProcessed) {
+    this.isThumbnailProcessed = (isThumbnailProcessed ? DataConstants.TRUE : DataConstants.FALSE);
   }
 }

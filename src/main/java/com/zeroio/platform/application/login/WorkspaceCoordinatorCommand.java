@@ -31,7 +31,6 @@ import org.apache.commons.logging.LogFactory;
 import com.simisinc.platform.application.CreateSessionCommand;
 import com.simisinc.platform.application.SaveSessionCommand;
 import com.simisinc.platform.application.cms.UrlCommand;
-import com.simisinc.platform.application.filesystem.FileSystemCommand;
 import com.simisinc.platform.domain.model.User;
 import com.simisinc.platform.domain.model.login.UserLogin;
 import com.simisinc.platform.domain.model.login.UserToken;
@@ -106,8 +105,11 @@ public class WorkspaceCoordinatorCommand {
     }
 
     // Ensure the directories are available and writable for the workspace
-    File cmsRootDir = FileSystemCommand.getCMSPath();
-    File workspaceRootDir = new File(cmsRootDir, "workspaces" + File.separator + workspace.getUniqueId());
+    if (StringUtils.isBlank(workspace.getFileRoot())) {
+      LOG.error("Workspace " + workspace.getId() + " has no configured file root");
+      return defaultTenantRedirect("?error=WORKSPACE_FILEPATH_NOT_WRITABLE");
+    }
+    File workspaceRootDir = new File(workspace.getFileRoot());
     File workspaceFilesDir = new File(workspaceRootDir, "files");
     if (!workspaceFilesDir.exists() && !workspaceFilesDir.mkdirs()) {
       LOG.error("Workspace file server root path is not writable: " + workspaceFilesDir.getPath());

@@ -56,6 +56,12 @@ public class ItemFileItem extends Entity {
   private Timestamp created = null;
   private Timestamp modified = null;
   private Timestamp processed = null;
+  private Timestamp thumbnailProcessed = null;
+  private String processedPath = null;
+  private long processedFileLength = -1;
+  private String processedFileType = null;
+  private int processedWidth = -1;
+  private int processedHeight = -1;
   private Timestamp expirationDate = null;
   private int privacyType = PrivacyType.UNDEFINED;
   private String defaultToken = null;
@@ -265,6 +271,58 @@ public class ItemFileItem extends Entity {
     this.processed = processed;
   }
 
+  public Timestamp getThumbnailProcessed() {
+    return thumbnailProcessed;
+  }
+
+  public void setThumbnailProcessed(Timestamp thumbnailProcessed) {
+    this.thumbnailProcessed = thumbnailProcessed;
+  }
+
+  public String getProcessedPath() {
+    return processedPath;
+  }
+
+  public void setProcessedPath(String processedPath) {
+    this.processedPath = processedPath;
+  }
+
+  public long getProcessedFileLength() {
+    return processedFileLength;
+  }
+
+  public void setProcessedFileLength(long processedFileLength) {
+    this.processedFileLength = processedFileLength;
+  }
+
+  public String getProcessedFileType() {
+    return processedFileType;
+  }
+
+  public void setProcessedFileType(String processedFileType) {
+    this.processedFileType = processedFileType;
+  }
+
+  public int getProcessedWidth() {
+    return processedWidth;
+  }
+
+  public void setProcessedWidth(int processedWidth) {
+    this.processedWidth = processedWidth;
+  }
+
+  public int getProcessedHeight() {
+    return processedHeight;
+  }
+
+  public void setProcessedHeight(int processedHeight) {
+    this.processedHeight = processedHeight;
+  }
+
+  public boolean hasThumbnail() {
+    return processedPath != null && processedWidth > 0 && processedHeight > 0;
+  }
+
   public Timestamp getExpirationDate() {
     return expirationDate;
   }
@@ -315,5 +373,12 @@ public class ItemFileItem extends Entity {
 
   public String getUrl() {
     return webPath + "-" + id + "/" + UrlCommand.encodeUri(filename);
+  }
+
+  public String getThumbnailUrl() {
+    if (!hasThumbnail()) {
+      return null;
+    }
+    return webPath + "-" + id + "/thumb-" + UrlCommand.encodeUri(filename);
   }
 }

@@ -77,7 +77,7 @@ public class TenantAwareJobRunner {
         continue;
       }
       try {
-        WorkspaceContextManager.withWorkspace(workspace.getId(), workspace.getCanonicalDomain(),
+        WorkspaceContextManager.withWorkspace(workspace.getId(), workspace.getCanonicalDomain(), workspace.getFileRoot(),
             () -> workspaceWork.execute(workspace));
         outcomes.add(new Outcome(workspace.getId(), true, null));
         LOG.trace("Completed background work for workspace: " + workspace.getUniqueId());

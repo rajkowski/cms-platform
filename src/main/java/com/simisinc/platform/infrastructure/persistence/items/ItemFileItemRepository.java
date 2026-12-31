@@ -82,6 +82,12 @@ public class ItemFileItemRepository {
         TABLE_NAME + ".modified_by",
         TABLE_NAME + ".modified",
         TABLE_NAME + ".processed",
+        TABLE_NAME + ".thumbnail_processed",
+        TABLE_NAME + ".processed_path",
+        TABLE_NAME + ".processed_file_length",
+        TABLE_NAME + ".processed_file_type",
+        TABLE_NAME + ".processed_width",
+        TABLE_NAME + ".processed_height",
         TABLE_NAME + ".expiration_date",
         TABLE_NAME + ".privacy_type",
         TABLE_NAME + ".default_token",
@@ -147,6 +153,11 @@ public class ItemFileItemRepository {
       }
       if (specification.getIsProcessed() != DataConstants.UNDEFINED) {
         select.AND(specification.getIsProcessed() == DataConstants.TRUE ? "processed IS NOT NULL" : "processed IS NULL");
+      }
+      if (specification.getIsThumbnailProcessed() != DataConstants.UNDEFINED) {
+        select.AND(specification.getIsThumbnailProcessed() == DataConstants.TRUE
+            ? "thumbnail_processed IS NOT NULL"
+            : "thumbnail_processed IS NULL");
       }
 
       // User must be in a user group with folder access
@@ -273,6 +284,12 @@ public class ItemFileItemRepository {
         .FIELD("created_by", record.getCreatedBy())
         .FIELD("modified_by", record.getModifiedBy())
         .FIELD("processed", record.getProcessed())
+        .FIELD("thumbnail_processed", record.getThumbnailProcessed())
+        .FIELD("processed_path", StringUtils.trimToNull(record.getProcessedPath()))
+        .FIELD("processed_file_length", Math.max(0, record.getProcessedFileLength()))
+        .FIELD("processed_file_type", StringUtils.trimToNull(record.getProcessedFileType()))
+        .FIELD("processed_width", Math.max(0, record.getProcessedWidth()))
+        .FIELD("processed_height", Math.max(0, record.getProcessedHeight()))
         .FIELD("expiration_date", record.getExpirationDate())
         .FIELD("privacy_type", record.getPrivacyType())
         .FIELD("default_token", StringUtils.trimToNull(record.getDefaultToken()));
@@ -365,6 +382,12 @@ public class ItemFileItemRepository {
           .SET("modified_by", record.getModifiedBy())
           .SET("modified", new Timestamp(System.currentTimeMillis()))
           .SET("processed", record.getProcessed())
+          .SET("thumbnail_processed", record.getThumbnailProcessed())
+          .SET("processed_path", StringUtils.trimToNull(record.getProcessedPath()))
+          .SET("processed_file_length", record.getProcessedFileLength() >= 0 ? record.getProcessedFileLength() : 0)
+          .SET("processed_file_type", StringUtils.trimToNull(record.getProcessedFileType()))
+          .SET("processed_width", record.getProcessedWidth() >= 0 ? record.getProcessedWidth() : 0)
+          .SET("processed_height", record.getProcessedHeight() >= 0 ? record.getProcessedHeight() : 0)
           .SET("expiration_date", record.getExpirationDate())
           .SET("privacy_type", record.getPrivacyType())
           .SET("default_token", StringUtils.trimToNull(record.getDefaultToken()));
@@ -387,6 +410,18 @@ public class ItemFileItemRepository {
     }
     LOG.error("The version update failed!");
     return null;
+  }
+
+  public static boolean saveThumbnail(ItemFileItem record) {
+    return DB.UPDATE(TABLE_NAME)
+        .SET("thumbnail_processed", record.getThumbnailProcessed())
+        .SET("processed_path", StringUtils.trimToNull(record.getProcessedPath()))
+        .SET("processed_file_length", record.getProcessedFileLength() >= 0 ? record.getProcessedFileLength() : 0)
+        .SET("processed_file_type", StringUtils.trimToNull(record.getProcessedFileType()))
+        .SET("processed_width", record.getProcessedWidth() >= 0 ? record.getProcessedWidth() : 0)
+        .SET("processed_height", record.getProcessedHeight() >= 0 ? record.getProcessedHeight() : 0)
+        .WHERE("file_id = ?", record.getId())
+        .execute();
   }
 
   public static boolean updateDocumentText(ItemFileItem record, String documentText) {
@@ -488,6 +523,12 @@ public class ItemFileItemRepository {
       record.setModifiedBy(rs.getLong("modified_by"));
       record.setModified(rs.getTimestamp("modified"));
       record.setProcessed(rs.getTimestamp("processed"));
+      record.setThumbnailProcessed(rs.getTimestamp("thumbnail_processed"));
+      record.setProcessedPath(rs.getString("processed_path"));
+      record.setProcessedFileLength(rs.getLong("processed_file_length"));
+      record.setProcessedFileType(rs.getString("processed_file_type"));
+      record.setProcessedWidth(rs.getInt("processed_width"));
+      record.setProcessedHeight(rs.getInt("processed_height"));
       record.setExpirationDate(rs.getTimestamp("expiration_date"));
       record.setPrivacyType(rs.getInt("privacy_type"));
       record.setDefaultToken(rs.getString("default_token"));

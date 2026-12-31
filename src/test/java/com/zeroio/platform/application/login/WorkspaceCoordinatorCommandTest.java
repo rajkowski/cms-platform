@@ -18,14 +18,18 @@ package com.zeroio.platform.application.login;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import com.github.rajkowski.database.DB;
 import com.github.rajkowski.database.TenantRegistry;
@@ -38,6 +42,9 @@ import com.zeroio.platform.infrastructure.database.WorkspaceContextManager;
 import com.zeroio.platform.infrastructure.persistence.tenant.WorkspaceRepository;
 
 class WorkspaceCoordinatorCommandTest {
+
+  @TempDir
+  Path temporaryDirectory;
 
   @AfterEach
   void clearWorkspace() {
@@ -96,6 +103,29 @@ class WorkspaceCoordinatorCommandTest {
       workspaceAccess.when(() -> WorkspaceAccessCommand.findAuthorizedWorkspaces(42L)).thenReturn(List.of(workspace));
 
       assertEquals(List.of(workspace), WorkspaceCoordinatorCommand.findAuthorizedWorkspaces(userSession));
+    }
+  }
+
+  @Test
+  void prepareForLaunchUsesWorkspaceFileRoot() {
+    Workspace workspace = mock(Workspace.class);
+    UserSession userSession = mock(UserSession.class);
+    Path workspaceRoot = temporaryDirectory.resolve("portsmouth");
+    when(workspace.getId()).thenReturn(42L);
+    when(workspace.getFileRoot()).thenReturn(workspaceRoot.toString());
+    when(workspace.getSiteUrl()).thenReturn("https://portsmouth.example.com");
+    when(userSession.getUserId()).thenReturn(7L);
+
+    try (var workspaceRepository = mockStatic(WorkspaceRepository.class);
+        var workspaceAccess = mockStatic(WorkspaceAccessCommand.class);
+        var handoffCommand = mockStatic(WorkspaceSessionHandoffCommand.class)) {
+      workspaceRepository.when(() -> WorkspaceRepository.findByUniqueId("portsmouth")).thenReturn(workspace);
+      workspaceAccess.when(() -> WorkspaceAccessCommand.hasAccess(7L, workspace)).thenReturn(true);
+      handoffCommand.when(() -> WorkspaceSessionHandoffCommand.issueToken(7L, 42L, "/")).thenReturn("token");
+
+      assertEquals("https://portsmouth.example.com/workspace-handoff?token=token",
+          WorkspaceCoordinatorCommand.prepareForLaunch(userSession, "portsmouth"));
+      assertTrue(Files.isDirectory(workspaceRoot.resolve("files")));
     }
   }
 

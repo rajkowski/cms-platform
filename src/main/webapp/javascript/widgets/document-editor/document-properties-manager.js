@@ -126,6 +126,7 @@ class DocumentPropertiesManager {
         <div class="preview-toolbar" style="padding: 0.5rem; display: flex; gap: 0.5rem;">
           <button id="preview-download-btn" class="button tiny success no-gap radius" title="Download this file"><i class="fas fa-download"></i> Download</button>
           <button id="preview-add-version-btn" class="button tiny primary no-gap radius" title="Add a new version of this file"><i class="fas fa-plus"></i> Add Version</button>
+          ${file.fileType !== 'url' && file.mimeType !== 'text/uri-list' ? '<button id="preview-thumbnail-btn" class="button tiny primary no-gap radius" title="Generate a thumbnail from this file"><i class="fas fa-image"></i> Generate Thumbnail</button>' : ''}
           ${supportsMove ? '<button id="preview-move-file-btn" class="button tiny secondary no-gap radius" title="Move file to another folder"><i class="fas fa-folder"></i> Move...</button>' : ''}
           <button id="preview-delete-file-btn" class="button tiny alert no-gap radius" title="Delete this file"><i class="fas fa-trash"></i> Delete File</button>
         </div>
@@ -584,6 +585,7 @@ class DocumentPropertiesManager {
   wirePreviewButtons() {
     const downloadBtn = document.getElementById('preview-download-btn');
     const addVersionBtn = document.getElementById('preview-add-version-btn');
+    const thumbnailBtn = document.getElementById('preview-thumbnail-btn');
     const moveFileBtn = document.getElementById('preview-move-file-btn');
     const deleteFileBtn = document.getElementById('preview-delete-file-btn');
 
@@ -592,6 +594,9 @@ class DocumentPropertiesManager {
     }
     if (addVersionBtn) {
       addVersionBtn.addEventListener('click', () => this.editor.fileManager.addVersion());
+    }
+    if (thumbnailBtn) {
+      thumbnailBtn.addEventListener('click', () => this.editor.fileManager.generateThumbnail());
     }
     if (moveFileBtn) {
       moveFileBtn.addEventListener('click', () => this.editor.fileManager.moveFile());

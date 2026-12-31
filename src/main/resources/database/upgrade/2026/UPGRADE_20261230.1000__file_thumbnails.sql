@@ -1,0 +1,16 @@
+-- Copyright 2026 Matt Rajkowski
+-- File and item file thumbnails
+
+ALTER TABLE files ADD COLUMN IF NOT EXISTS thumbnail_processed TIMESTAMP(3);
+ALTER TABLE files ADD COLUMN IF NOT EXISTS processed_path VARCHAR(255);
+ALTER TABLE files ADD COLUMN IF NOT EXISTS processed_file_length BIGINT DEFAULT 0;
+ALTER TABLE files ADD COLUMN IF NOT EXISTS processed_file_type VARCHAR(100);
+ALTER TABLE files ADD COLUMN IF NOT EXISTS processed_width INTEGER DEFAULT 0;
+ALTER TABLE files ADD COLUMN IF NOT EXISTS processed_height INTEGER DEFAULT 0;
+
+ALTER TABLE item_files ADD COLUMN IF NOT EXISTS thumbnail_processed TIMESTAMP(3);
+ALTER TABLE item_files ADD COLUMN IF NOT EXISTS processed_path VARCHAR(255);
+ALTER TABLE item_files ADD COLUMN IF NOT EXISTS processed_file_length BIGINT DEFAULT 0;
+ALTER TABLE item_files ADD COLUMN IF NOT EXISTS processed_file_type VARCHAR(100);
+ALTER TABLE item_files ADD COLUMN IF NOT EXISTS processed_width INTEGER DEFAULT 0;
+ALTER TABLE item_files ADD COLUMN IF NOT EXISTS processed_height INTEGER DEFAULT 0;

@@ -128,6 +128,11 @@ public class DocumentFileListAjax extends GenericJsonService {
           .append("\",");
       sb.append("\"fileLength\":").append(file.getFileLength()).append(",");
       sb.append("\"url\":\"").append(JsonCommand.toJson(StringUtils.defaultString(file.getUrl()))).append("\",");
+      sb.append("\"thumbnailUrl\":\"")
+          .append(file.hasThumbnail()
+              ? JsonCommand.toJson("/assets/view/" + file.getThumbnailUrl())
+              : "")
+          .append("\",");
       sb.append("\"downloadUrl\":\"").append("/assets/file/").append(JsonCommand.toJson(StringUtils.defaultString(file.getUrl()))).append("\",");
       sb.append("\"downloadCount\":").append(file.getDownloadCount()).append(",");
       sb.append("\"error\":")
@@ -212,6 +217,11 @@ public class DocumentFileListAjax extends GenericJsonService {
       sb.append("\"url\":\"").append(JsonCommand.toJson(fileUrl)).append("\",");
       sb.append("\"downloadUrl\":\"").append(JsonCommand.toJson(downloadUrl)).append("\",");
       sb.append("\"viewUrl\":\"").append(JsonCommand.toJson(viewUrl)).append("\",");
+      sb.append("\"thumbnailUrl\":\"")
+          .append(file.hasThumbnail()
+              ? JsonCommand.toJson("/show/" + item.getUniqueId() + "/assets/view/" + file.getThumbnailUrl())
+              : "")
+          .append("\",");
       sb.append("\"downloadCount\":").append(file.getDownloadCount()).append(",");
       sb.append("\"error\":")
           .append(isMissingOnServer(file.getFileType(), file.getMimeType(), file.getFileServerPath())).append(",");

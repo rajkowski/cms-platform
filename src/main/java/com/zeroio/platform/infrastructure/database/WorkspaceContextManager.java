@@ -47,10 +47,6 @@ public class WorkspaceContextManager {
     DB.setTenant(String.valueOf(workspaceId));
   }
 
-  public static void withWorkspace(long workspaceId, String sourceHost, Runnable runnable) {
-    withWorkspace(workspaceId, sourceHost, null, runnable);
-  }
-
   public static void withWorkspace(long workspaceId, String sourceHost, String fileRoot, Runnable runnable) {
     if (workspaceId < 1) {
       throw new IllegalArgumentException("Workspace id must be greater than zero");

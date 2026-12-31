@@ -48,6 +48,7 @@ class TenantAwareJobRunnerTest {
     registry.register("2", dataSource);
     DB.setTenantRegistry(registry);
     List<TenantAwareJobRunner.Outcome> outcomes = TenantAwareJobRunner.run(List.of(workspace(1), workspace(2)), workspace -> {
+      assertEquals("/workspace/" + workspace.getId(), WorkspaceContextManager.getCurrentContext().fileRoot());
       if (workspace.getId() == 1) {
         throw new IllegalStateException("expected failure");
       }
@@ -84,6 +85,7 @@ class TenantAwareJobRunnerTest {
     Workspace workspace = new Workspace();
     workspace.setId(id);
     workspace.setActive(true);
+    workspace.setFileRoot("/workspace/" + id);
     return workspace;
   }
 }

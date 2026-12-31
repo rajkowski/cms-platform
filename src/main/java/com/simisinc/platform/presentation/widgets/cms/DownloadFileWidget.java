@@ -103,6 +103,8 @@ public class DownloadFileWidget extends GenericWidget {
       return null;
     }
 
+    boolean isThumbnail = context.getUri().contains("/thumb-");
+
     // Determine if this file is a remote URL
     if (record.getFileType() != null && record.getFileType().equals("url")) {
       String url = record.getFilename();
@@ -116,17 +118,29 @@ public class DownloadFileWidget extends GenericWidget {
     }
 
     // Make sure it exists
-    File file = FileSystemCommand.getFileServerRootPath(record.getFileServerPath());
+    String filePath = record.getFileServerPath();
+    String mimeType = record.getMimeType();
+    if (isThumbnail && record.hasThumbnail()) {
+      filePath = record.getProcessedPath();
+      mimeType = record.getProcessedFileType();
+    }
+    File file = FileSystemCommand.getFileServerRootPath(filePath);
     if (!file.isFile()) {
-      LOG.warn("Server file does not exist: " + record.getFileServerPath());
-      return null;
+      LOG.warn("Server file does not exist: " + filePath);
+      // 
+      if (isThumbnail && record.getFileServerPath() != null && !record.getFileServerPath().equals(filePath)) {
+        file = FileSystemCommand.getFileServerRootPath(record.getFileServerPath());
+        mimeType = record.getMimeType();
+      }
+      if (!file.isFile()) {
+        return null;
+      }
     }
 
     // Determine if the file should be sent with the mime type
     boolean doView = "true".equals(context.getPreferences().get("view"));
 
     // Determine if the file is being viewed or downloaded
-    String mimeType = record.getMimeType();
     long lastModified = record.getModified().getTime();
     if (doView && StringUtils.isNotBlank(mimeType)) {
 
@@ -194,7 +208,9 @@ public class DownloadFileWidget extends GenericWidget {
     }
 
     // Update the download counter
-    FileItemRepository.incrementDownloadCount(record);
+    if (!isThumbnail) {
+      FileItemRepository.incrementDownloadCount(record);
+    }
 
     // Return success
     context.setHandledResponse(true);

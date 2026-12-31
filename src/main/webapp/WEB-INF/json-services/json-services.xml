@@ -117,6 +117,7 @@
   <service endpoint="/json/documentAddUrlVersion" class="com.simisinc.platform.presentation.widgets.cms.DocumentAddUrlVersionAjax" />
   <service endpoint="/json/documentMoveFile" class="com.simisinc.platform.presentation.widgets.cms.DocumentMoveFileAjax" />
   <service endpoint="/json/documentDeleteFile" class="com.simisinc.platform.presentation.widgets.cms.DocumentDeleteFileAjax" />
+  <service endpoint="/json/documentThumbnail" class="com.zeroio.platform.presentation.widgets.cms.DocumentThumbnailAjax" />
   <service endpoint="/json/documentAnalytics" class="com.simisinc.platform.presentation.widgets.cms.DocumentAnalyticsAjax" />
   <service endpoint="/json/documentFileAnalytics" class="com.simisinc.platform.presentation.widgets.cms.DocumentFileAnalyticsAjax" />
   <service endpoint="/json/documentUserGroups" class="com.simisinc.platform.presentation.widgets.cms.DocumentUserGroupsAjax" />

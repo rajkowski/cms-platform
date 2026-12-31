@@ -82,6 +82,9 @@ public class ActivateWorkspaceCommand {
 
         // Determine the file root for the workspace
         File cmsRootDir = FileSystemCommand.getCMSPath();
+        if (cmsRootDir == null) {
+            return "The main CMS file root is not configured.";
+        }
         File workspaceRootDir = new File(cmsRootDir, "workspaces" + File.separator + uniqueId);
         File workspaceFilesDir = new File(workspaceRootDir, "files");
         if (!workspaceFilesDir.exists() && !workspaceFilesDir.mkdirs()) {

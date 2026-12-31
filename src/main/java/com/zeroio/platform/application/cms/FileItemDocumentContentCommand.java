@@ -54,15 +54,15 @@ public class FileItemDocumentContentCommand {
 
     // Process PDF files
     if (fileItem.getExtension().equalsIgnoreCase("pdf")) {
-      String text = ExtractTextFromPDFCommand.textFromFile(file);
+      String text = DocumentTextCommand.sanitizeForDatabase(ExtractTextFromPDFCommand.textFromFile(file));
       FileItemRepository.updateDocumentText(fileItem, text);
       return true;
     } else if (fileItem.getExtension().equalsIgnoreCase("docx")) {
-      String text = ExtractTextFromWordCommand.textFromFile(file);
+      String text = DocumentTextCommand.sanitizeForDatabase(ExtractTextFromWordCommand.textFromFile(file));
       FileItemRepository.updateDocumentText(fileItem, text);
       return true;
     } else if (fileItem.getExtension().equalsIgnoreCase("pptx")) {
-      String text = ExtractTextFromPowerPointCommand.textFromFile(file);
+      String text = DocumentTextCommand.sanitizeForDatabase(ExtractTextFromPowerPointCommand.textFromFile(file));
       FileItemRepository.updateDocumentText(fileItem, text);
       return true;
     }

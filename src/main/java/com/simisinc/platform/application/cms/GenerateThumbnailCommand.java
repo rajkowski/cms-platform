@@ -30,10 +30,11 @@ import com.simisinc.platform.application.DataException;
 import com.simisinc.platform.application.filesystem.FileSystemCommand;
 import com.simisinc.platform.domain.model.cms.Image;
 import com.simisinc.platform.infrastructure.persistence.cms.ImageRepository;
+import com.zeroio.platform.application.cms.ImageScalingUtility;
 
 /**
  * Generates thumbnails for images with optimal quality compression
- * Thumbnails are maximum 240x240 pixels while maintaining aspect ratio
+ * Thumbnails are maximum 512x512 pixels while maintaining aspect ratio
  *
  * @author matt rajkowski
  * @created 1/31/26 4:30 PM
@@ -42,7 +43,7 @@ public class GenerateThumbnailCommand {
 
   private static Log LOG = LogFactory.getLog(GenerateThumbnailCommand.class);
 
-  private static final int MAX_THUMBNAIL_SIZE = 240;
+  private static final int MAX_THUMBNAIL_SIZE = 512;
   private static final float THUMBNAIL_QUALITY = 0.85f; // 85% quality for good compression
 
   /**
@@ -57,39 +58,37 @@ public class GenerateThumbnailCommand {
       throw new DataException("Invalid image");
     }
 
-    // Check if original dimensions are smaller than thumbnail size
-    if (image.getWidth() <= MAX_THUMBNAIL_SIZE && image.getHeight() <= MAX_THUMBNAIL_SIZE) {
-      LOG.debug("Image is already smaller than thumbnail size, no need to create thumbnail");
-      return image;
-    }
-
+    String thumbnailPathToFile = null;
     try {
-      // Determine the web path names
       String pathToFile = image.getFileServerPath();
-      // Input path: images/2026/01/31/1769895281482-f983693b-a31f-4f24-8e4c-d841c7e4277c-1.png
-      // Output path: images/2026/01/31/1769895281482-f983693b-a31f-4f24-8e4c-d841c7e4277c-1-thumb.png
-      String thumbnailPathToFile = pathToFile.substring(0, pathToFile.lastIndexOf(".")) + "-thumb" +
-          pathToFile.substring(pathToFile.lastIndexOf("."));
-
-      // Find the original image
       File originalFile = FileSystemCommand.getFileServerRootPath(pathToFile);
-      if (!originalFile.exists()) {
+      if (originalFile == null || !originalFile.isFile()) {
         throw new DataException("Original image file not found for id: " + image.getId());
       }
 
-      // Prepare the thumbnail file
-      File thumbnailFile = FileSystemCommand.getFileServerRootPath(thumbnailPathToFile);
-
-      // Extract and normalize file type
-      String fileType = ImageScalingUtility.extractFileType(image.getFileType());
-
-      // Read the original image
       BufferedImage originalImage = ImageIO.read(originalFile);
       if (originalImage == null) {
         throw new DataException("Could not read image file");
       }
 
-      // Calculate new dimensions maintaining aspect ratio
+      if (originalImage.getWidth() <= MAX_THUMBNAIL_SIZE && originalImage.getHeight() <= MAX_THUMBNAIL_SIZE) {
+        LOG.debug("Image is already smaller than thumbnail size, no need to create thumbnail");
+        image.setProcessedPath(pathToFile);
+        image.setProcessedFileLength(originalFile.length());
+        image.setProcessedFileType(image.getFileType());
+        image.setProcessedWidth(originalImage.getWidth());
+        image.setProcessedHeight(originalImage.getHeight());
+        return saveThumbnail(image);
+      }
+
+      int extensionIndex = pathToFile.lastIndexOf('.');
+      String basePath = extensionIndex > pathToFile.lastIndexOf('/') ? pathToFile.substring(0, extensionIndex) : pathToFile;
+      thumbnailPathToFile = basePath + "-thumb" + (extensionIndex > pathToFile.lastIndexOf('/') ? pathToFile.substring(extensionIndex) : "");
+      File thumbnailFile = FileSystemCommand.getFileServerRootPath(thumbnailPathToFile);
+      if (thumbnailFile == null) {
+        throw new DataException("Thumbnail file path could not be resolved for id: " + image.getId());
+      }
+
       int originalWidth = originalImage.getWidth();
       int originalHeight = originalImage.getHeight();
       int thumbnailWidth;
@@ -105,36 +104,52 @@ public class GenerateThumbnailCommand {
 
       LOG.debug("Creating thumbnail: " + thumbnailWidth + "x" + thumbnailHeight + " from " + originalWidth + "x" + originalHeight);
 
-      // Use shared utility to scale and write the thumbnail image
       ImageScalingUtility.scaleAndWriteImage(
           originalImage,
           thumbnailWidth,
           thumbnailHeight,
-          fileType,
+          ImageScalingUtility.extractFileType(image.getFileType()),
           THUMBNAIL_QUALITY,
           thumbnailFile,
           RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 
-      // Update image record with thumbnail information
       image.setProcessedPath(thumbnailPathToFile);
       image.setProcessedFileLength(thumbnailFile.length());
       image.setProcessedFileType(image.getFileType());
       image.setProcessedWidth(thumbnailWidth);
       image.setProcessedHeight(thumbnailHeight);
-      image.setProcessed(new Timestamp(System.currentTimeMillis()));
-
-      // Save to database
-      Image savedImage = ImageRepository.save(image);
-      if (savedImage == null) {
-        throw new DataException("Failed to save thumbnail information to database");
-      }
+      Image savedImage = saveThumbnail(image);
 
       LOG.info("Thumbnail generated successfully: " + thumbnailFile.getAbsolutePath() + " (" + thumbnailFile.length() + " bytes)");
       return savedImage;
-
     } catch (Exception e) {
+      if (thumbnailPathToFile != null) {
+        deleteThumbnailFile(thumbnailPathToFile);
+      }
+      markFailed(image);
       LOG.error("Error generating thumbnail for image " + image.getId(), e);
       throw new DataException("Failed to generate thumbnail: " + e.getMessage());
+    }
+  }
+
+  private static Image saveThumbnail(Image image) throws DataException {
+    image.setProcessed(new Timestamp(System.currentTimeMillis()));
+    Image savedImage = ImageRepository.save(image);
+    if (savedImage == null) {
+      throw new DataException("Failed to save thumbnail processing status to database");
+    }
+    return savedImage;
+  }
+
+  private static void markFailed(Image image) {
+    image.setProcessed(new Timestamp(System.currentTimeMillis()));
+    image.setProcessedPath(null);
+    image.setProcessedFileLength(0);
+    image.setProcessedFileType(null);
+    image.setProcessedWidth(0);
+    image.setProcessedHeight(0);
+    if (ImageRepository.save(image) == null) {
+      LOG.error("Failed to record thumbnail processing failure for image " + image.getId());
     }
   }
 
@@ -147,18 +162,21 @@ public class GenerateThumbnailCommand {
     if (image == null || image.getProcessedPath() == null) {
       return;
     }
+    deleteThumbnailFile(image.getProcessedPath());
+  }
 
+  private static void deleteThumbnailFile(String path) {
     try {
-      File thumbnailFile = FileSystemCommand.getFileServerRootPath(image.getProcessedPath());
-      if (thumbnailFile.exists()) {
+      File thumbnailFile = FileSystemCommand.getFileServerRootPath(path);
+      if (thumbnailFile != null && thumbnailFile.exists()) {
         if (thumbnailFile.delete()) {
-          LOG.debug("Deleted thumbnail file: " + image.getProcessedPath());
+          LOG.debug("Deleted thumbnail file: " + path);
         } else {
-          LOG.warn("Failed to delete thumbnail file: " + image.getProcessedPath());
+          LOG.warn("Failed to delete thumbnail file: " + path);
         }
       }
     } catch (Exception e) {
-      LOG.error("Error deleting thumbnail for image " + image.getId(), e);
+      LOG.error("Error deleting thumbnail file " + path, e);
     }
   }
 }

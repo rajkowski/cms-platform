@@ -35,6 +35,7 @@ import com.simisinc.platform.domain.model.items.PrivacyType;
 import com.simisinc.platform.infrastructure.persistence.GroupRepository;
 import com.simisinc.platform.infrastructure.persistence.items.ItemFileItemRepository;
 import com.simisinc.platform.infrastructure.persistence.items.ItemFolderRepository;
+import com.zeroio.platform.application.cms.GenerateFileThumbnailCommand;
 import com.zeroio.platform.application.cms.GenerateFileWebPath;
 
 /**
@@ -185,6 +186,7 @@ public class SaveItemFileCommand {
       LOG.warn("Could not find previous file");
       return null;
     }
+    String previousProcessedPath = fileItem.getProcessedPath();
     fileItem.setItemId(fileItemBean.getItemId());
     fileItem.setFolderId(fileItemBean.getFolderId());
     fileItem.setSubFolderId(fileItemBean.getSubFolderId());
@@ -205,6 +207,12 @@ public class SaveItemFileCommand {
     fileItem.setCreatedBy(fileItemBean.getCreatedBy());
     fileItem.setModifiedBy(fileItemBean.getModifiedBy());
     fileItem.setProcessed(null);
+    fileItem.setThumbnailProcessed(null);
+    fileItem.setProcessedPath(null);
+    fileItem.setProcessedFileLength(0);
+    fileItem.setProcessedFileType(null);
+    fileItem.setProcessedWidth(0);
+    fileItem.setProcessedHeight(0);
     fileItem.setExpirationDate(fileItemBean.getExpirationDate());
     fileItem.setPrivacyType(fileItemBean.getPrivacyType());
     fileItem.setDefaultToken(fileItemBean.getDefaultToken());
@@ -213,7 +221,11 @@ public class SaveItemFileCommand {
     }
     // Determine the web path for downloads, can randomize, etc.
     fileItem.setWebPath(GenerateFileWebPath.getWebPath());
-    return ItemFileItemRepository.saveVersion(fileItem);
+    ItemFileItem saved = ItemFileItemRepository.saveVersion(fileItem);
+    if (saved != null && previousProcessedPath != null) {
+      GenerateFileThumbnailCommand.deleteThumbnail(previousProcessedPath);
+    }
+    return saved;
   }
 
 }

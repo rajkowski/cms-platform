@@ -31,6 +31,7 @@ import com.simisinc.platform.application.filesystem.FileSystemCommand;
 import com.simisinc.platform.domain.model.cms.Image;
 import com.simisinc.platform.domain.model.cms.ImageVersion;
 import com.simisinc.platform.infrastructure.persistence.cms.ImageRepository;
+import com.zeroio.platform.application.cms.ImageScalingUtility;
 import com.zeroio.platform.presentation.controller.FileModulesConstants;
 
 /**

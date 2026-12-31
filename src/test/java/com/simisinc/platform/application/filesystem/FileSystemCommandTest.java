@@ -191,10 +191,27 @@ public class FileSystemCommandTest {
   void workspaceContextUsesItsConfiguredFileRoot() throws Exception {
     Path workspaceRoot = Files.createDirectory(temporaryDirectory.resolve("workspace-one"));
     Path filesRoot = Files.createDirectory(workspaceRoot.resolve("files"));
-    WorkspaceContextManager.activate(1, "one.example.com", workspaceRoot.toString());
+    Path mainCmsRoot = FileSystemCommand.getCMSPath().toPath().toAbsolutePath().normalize();
+    String configuredMainFilesPath = System.getenv("CMS_PATH");
+    if (configuredMainFilesPath == null || configuredMainFilesPath.isBlank()) {
+      configuredMainFilesPath = ".";
+    }
+    Path mainFilesRoot = Path.of(configuredMainFilesPath).toAbsolutePath().normalize();
+    try (MockedStatic<CacheManager> cacheManager = mockStatic(CacheManager.class)) {
+      cacheManager.when(() -> CacheManager.getCurrentWorkspaceLoadingValue(anyString(), anyString()))
+          .thenReturn(sitePropertyListCache.get("system"));
+      WorkspaceContextManager.activate(1, "one.example.com", workspaceRoot.toString());
 
-    Assertions.assertEquals(filesRoot.toAbsolutePath() + File.separator, FileSystemCommand.getFileServerRootPathValue());
-    Assertions.assertEquals(filesRoot.resolve("uploads").toFile(), FileSystemCommand.getFileServerRootPath("uploads"));
+      Assertions.assertEquals(mainCmsRoot, FileSystemCommand.getCMSPath().toPath().toAbsolutePath().normalize());
+      Assertions.assertEquals(workspaceRoot.resolve("config").toFile(),
+          FileSystemCommand.getFileServerConfigPath());
+      Assertions.assertEquals(workspaceRoot.resolve("static-site").toFile(),
+          FileSystemCommand.getFileServerStaticSitePath());
+      Assertions.assertEquals(filesRoot.toAbsolutePath() + File.separator, FileSystemCommand.getFileServerRootPathValue());
+      Assertions.assertEquals(filesRoot.resolve("uploads").toFile(), FileSystemCommand.getFileServerRootPath("uploads"));
+      Assertions.assertEquals(mainFilesRoot.resolve("models").resolve("embedding").toFile(),
+          FileSystemCommand.getFileServerModelsPath("embedding"));
+    }
   }
 
   @Test

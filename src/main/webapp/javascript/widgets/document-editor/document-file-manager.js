@@ -466,14 +466,17 @@ class DocumentFileManager {
 
     files.forEach((file) => {
       const hasError = file.error === true || file.error === 'true';
-      const isImage = file.fileType === 'image' || (file.mimeType || '').startsWith('image/');
       const fileType = this.getFileTypeLabel(file);
       const fileSize = file.fileLength ? this.formatSize(file.fileLength) : '';
       const item = this.createIconItem({
         icon: this.getMimeIcon(file.mimeType, file.filename),
         title: file.title || file.filename || 'Untitled',
         meta: [fileType, fileSize].filter(Boolean).join(' · '),
-        imageUrl: isImage && file.url ? (file.viewUrl || `/assets/view/${file.url}`) : '',
+        imageUrl: file.thumbnailUrl || (
+          (file.fileType === 'image' || (file.mimeType || '').startsWith('image/')) && file.url
+            ? (file.viewUrl || `/assets/view/${file.url}`)
+            : ''
+        ),
         itemClass: hasError ? 'file-error-item' : '',
         data: { fileId: file.id, sourceType: file.sourceType || this.sourceType },
         onClick: () => this.selectFile(file)
@@ -620,6 +623,39 @@ class DocumentFileManager {
     }
     // Open download in new window/tab
     window.open(downloadUrl, '_blank');
+  }
+
+  async generateThumbnail() {
+    if (!this.currentFile) {
+      alert('No file selected');
+      return;
+    }
+    try {
+      this.editor.showLoading();
+      const formData = new FormData();
+      formData.append('token', this.token);
+      formData.append('fileId', this.currentFile.id);
+      formData.append('sourceType', this.currentFile.sourceType || this.sourceType);
+      const response = await fetch(`${this.editor.config.apiBaseUrl}/documentThumbnail`, {
+        method: 'POST',
+        body: formData,
+        credentials: 'same-origin'
+      });
+      const result = await response.json();
+      if (!result.success) {
+        throw new Error(result.message || 'Thumbnail generation failed');
+      }
+      this.currentFile.thumbnailUrl = result.thumbnail ? result.thumbnail.url : '';
+      await this.reload();
+      if (this.editor.properties) {
+        await this.editor.properties.loadFile(this.currentFile.id, this.currentFile.sourceType || this.sourceType);
+      }
+    } catch (err) {
+      console.error('Unable to generate thumbnail', err);
+      alert(`Unable to generate thumbnail: ${err.message}`);
+    } finally {
+      this.editor.hideLoading();
+    }
   }
 
   addVersion() {
