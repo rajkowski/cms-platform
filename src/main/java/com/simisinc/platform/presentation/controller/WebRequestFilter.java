@@ -49,6 +49,7 @@ import org.apache.hc.core5.net.InetAddressUtils;
 
 import com.github.rajkowski.database.DB;
 import com.simisinc.platform.application.CreateSessionCommand;
+import com.simisinc.platform.application.LoadUserCommand;
 import com.simisinc.platform.application.LoadVisitorCommand;
 import com.simisinc.platform.application.SaveSessionCommand;
 import com.simisinc.platform.application.SaveVisitorCommand;
@@ -82,6 +83,7 @@ import com.zeroio.platform.application.login.WorkspaceCoordinatorCommand;
 import com.zeroio.platform.domain.model.tenant.Workspace;
 import com.zeroio.platform.domain.model.tenant.WorkspaceContext;
 import com.zeroio.platform.infrastructure.database.WorkspaceContextManager;
+import com.zeroio.platform.infrastructure.permission.Permission;
 import com.zeroio.platform.presentation.controller.RoleConstants;
 
 /**
@@ -630,13 +632,18 @@ public class WebRequestFilter implements Filter {
         List<Workspace> workspaces = WorkspaceCoordinatorCommand.findAuthorizedWorkspaces(userSession);
         WorkspaceContext workspaceContext = WorkspaceContextManager.getCurrentContext();
         long currentWorkspaceId = workspaceContext != null ? workspaceContext.workspaceId() : -1L;
-        boolean hasOtherWorkspace = workspaces.stream().anyMatch(workspace -> workspace.getId() != currentWorkspaceId);
+        boolean hasWorkspaceSwitcher = workspaces != null && !workspaces.isEmpty();
         httpServletRequest.setAttribute("editorWorkspaceList", workspaces);
         httpServletRequest.setAttribute("editorCurrentWorkspaceId", currentWorkspaceId);
-        httpServletRequest.setAttribute("editorWorkspaceLaunchBase",
-            workspaceContext != null ? WorkspaceResolutionCommand.getDefaultWorkspaceUrl() : "");
+        String defaultWorkspaceUrl = WorkspaceResolutionCommand.getDefaultWorkspaceUrl();
+        String editorWorkspaceDefaultUrl = defaultWorkspaceUrl;
+        if (canAccessMainVisualEditor(userSession, workspaceContext, resource) && StringUtils.isNotBlank(defaultWorkspaceUrl)) {
+          editorWorkspaceDefaultUrl = StringUtils.removeEnd(defaultWorkspaceUrl, "/") + resource;
+        }
+        httpServletRequest.setAttribute("editorWorkspaceDefaultUrl", editorWorkspaceDefaultUrl);
+        httpServletRequest.setAttribute("editorWorkspaceLaunchBase", workspaceContext != null && defaultWorkspaceUrl != null ? defaultWorkspaceUrl : "");
         httpServletRequest.setAttribute("editorWorkspaceResource", resource);
-        httpServletRequest.setAttribute("editorWorkspaceSwitcherAvailable", hasOtherWorkspace);
+        httpServletRequest.setAttribute("editorWorkspaceSwitcherAvailable", hasWorkspaceSwitcher);
       }
 
       // The user is fully initialized at this point
@@ -647,6 +654,53 @@ public class WebRequestFilter implements Filter {
         WorkspaceContextManager.clear();
       }
     }
+  }
+
+  static boolean canAccessMainVisualEditor(UserSession userSession, WorkspaceContext workspaceContext, String resource) {
+    if (userSession == null || !userSession.isLoggedIn()) {
+      return false;
+    }
+    if (workspaceContext == null) {
+      return canAccessVisualEditor(userSession, resource);
+    }
+
+    User workspaceUser = userSession.getUser();
+    String email = workspaceUser != null ? StringUtils.trimToNull(workspaceUser.getEmail()) : null;
+    if (email == null) {
+      return false;
+    }
+    return WorkspaceContextManager.withoutWorkspace(() -> {
+      User mainUser = LoadUserCommand.loadUserByEmailAddress(email);
+      if (mainUser == null) {
+        return false;
+      }
+      UserSession mainUserSession = new UserSession();
+      mainUserSession.login(mainUser);
+      return canAccessVisualEditor(mainUserSession, resource);
+    });
+  }
+
+  private static boolean canAccessVisualEditor(UserSession userSession, String resource) {
+    return switch (resource) {
+      case "/admin/visual-analytics-dashboard" ->
+          userSession.hasRole("admin") || userSession.hasRole("content-manager") || userSession.hasRole("community-manager");
+      case "/admin/visual-web-sync" -> userSession.hasRole("admin");
+      case "/admin/visual-forms-editor" ->
+          (userSession.hasRole("admin") || userSession.hasRole("content-manager") || userSession.hasRole("community-manager"))
+              && Permission.check("cms.visual-forms-editor.access", userSession);
+      case "/admin/visual-theme-editor", "/admin/visual-workspace-editor" ->
+          Permission.check("cms.visual-workspace-editor.access", userSession);
+      case "/admin/visual-content-editor" -> Permission.check("cms.visual-content-editor.access", userSession);
+      case "/admin/visual-crm-editor" -> Permission.check("cms.visual-crm-editor.access", userSession);
+      case "/admin/visual-data-editor" -> Permission.check("cms.visual-data-editor.access", userSession);
+      case "/admin/visual-document-editor" -> Permission.check("cms.visual-document-editor.access", userSession);
+      case "/admin/visual-hierarchy-editor" -> Permission.check("cms.visual-hierarchy-editor.access", userSession);
+      case "/admin/visual-image-editor" -> Permission.check("cms.visual-image-editor.access", userSession);
+      case "/admin/visual-page-editor" -> Permission.check("cms.visual-page-editor.access", userSession);
+      case "/admin/visual-scheduler-editor" -> Permission.check("cms.visual-scheduler-editor.access", userSession);
+      case "/admin/visual-workflow-editor" -> Permission.check("cms.visual-workflow-editor.access", userSession);
+      default -> false;
+    };
   }
 
   static boolean isPublicAssetGetRequest(String method, String resource) {

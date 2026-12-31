@@ -115,12 +115,20 @@
   display: block;
 }
 
+.editor-workspace-switcher-section {
+  border-bottom: 1px solid var(--editor-border, #dee2e6);
+}
+
+.editor-workspace-switcher-section:last-child {
+  border-bottom: 0;
+}
+
 .editor-workspace-switcher-heading {
-  padding: 0.4rem 1rem 0.5rem;
+  padding: 0.5rem 1rem 0.25rem;
   color: var(--editor-text-muted, #6c757d);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
   text-transform: uppercase;
 }
 
@@ -159,12 +167,6 @@
   margin-top: 0.125rem;
   color: var(--editor-text-muted, #6c757d);
   font-size: 0.75rem;
-}
-
-.editor-workspace-switcher-divider {
-  height: 1px;
-  margin: 0.4rem 0;
-  background: var(--editor-border, #dee2e6);
 }
 
 #editor-toolbar .titlebar-left img,
