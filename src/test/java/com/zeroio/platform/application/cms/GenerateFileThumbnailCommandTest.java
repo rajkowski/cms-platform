@@ -35,6 +35,7 @@ import javax.imageio.ImageIO;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.poi.xslf.usermodel.XMLSlideShow;
+import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.MockedStatic;
@@ -124,6 +125,38 @@ class GenerateFileThumbnailCommandTest {
   }
 
   @Test
+  void generatesThumbnailForPlainText(@TempDir Path tempDirectory) throws Exception {
+    File sourceFile = tempDirectory.resolve("notes.txt").toFile();
+    Files.writeString(sourceFile.toPath(), "First paragraph with enough words to wrap onto multiple lines.\n\n"
+        + "Second paragraph remains visible as a separate block of document text.");
+
+    assertTextThumbnail(tempDirectory, sourceFile, "uploads/notes.txt", "text", "text/plain", "txt");
+  }
+
+  @Test
+  void generatesThumbnailForMarkdown(@TempDir Path tempDirectory) throws Exception {
+    File sourceFile = tempDirectory.resolve("readme.md").toFile();
+    Files.writeString(sourceFile.toPath(), "# Project Overview\n\n"
+        + "This **formatted** paragraph is rendered as plain text.\n\n- First item\n- Second item");
+
+    assertTextThumbnail(tempDirectory, sourceFile, "uploads/readme.md", "text", "text/markdown", "md");
+  }
+
+  @Test
+  void generatesThumbnailForWordDocument(@TempDir Path tempDirectory) throws Exception {
+    File sourceFile = tempDirectory.resolve("document.docx").toFile();
+    try (XWPFDocument document = new XWPFDocument();
+        FileOutputStream output = new FileOutputStream(sourceFile)) {
+      document.createParagraph().createRun().setText("The first paragraph in a Word document.");
+      document.createParagraph().createRun().setText("A second paragraph provides more preview text.");
+      document.write(output);
+    }
+
+    assertTextThumbnail(tempDirectory, sourceFile, "uploads/document.docx", "document",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "docx");
+  }
+
+  @Test
   void marksFileProcessedWhenOriginalIsMissing() {
     FileItem fileItem = fileItem("uploads/missing.pdf", "pdf", "application/pdf", "pdf");
 
@@ -172,6 +205,38 @@ class GenerateFileThumbnailCommandTest {
     fileItem.setMimeType(mimeType);
     fileItem.setExtension(extension);
     return fileItem;
+  }
+
+  private void assertTextThumbnail(Path tempDirectory, File sourceFile, String sourcePath, String fileType,
+      String mimeType, String extension) throws Exception {
+    File thumbnailFile = tempDirectory.resolve(sourceFile.getName().replaceFirst("\\.[^.]+$", "") + "-thumb.png")
+        .toFile();
+    FileItem fileItem = fileItem(sourcePath, fileType, mimeType, extension);
+
+    try (MockedStatic<FileSystemCommand> fileSystem = mockStatic(FileSystemCommand.class);
+        MockedStatic<FileItemRepository> repository = mockStatic(FileItemRepository.class)) {
+      mockPaths(fileSystem, fileItem.getFileServerPath(), sourceFile, thumbnailFile);
+      repository.when(() -> FileItemRepository.saveThumbnail(fileItem)).thenReturn(true);
+
+      FileItem result = GenerateFileThumbnailCommand.generateThumbnail(fileItem);
+      BufferedImage thumbnail = ImageIO.read(thumbnailFile);
+
+      assertEquals(396, result.getProcessedWidth());
+      assertEquals(512, result.getProcessedHeight());
+      assertNotNull(thumbnail);
+      assertTrue(containsDocumentText(thumbnail));
+    }
+  }
+
+  private boolean containsDocumentText(BufferedImage image) {
+    for (int y = 0; y < image.getHeight(); y++) {
+      for (int x = 0; x < image.getWidth(); x++) {
+        if ((image.getRGB(x, y) & 0x00ffffff) != 0x00ffffff) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   private void mockPaths(MockedStatic<FileSystemCommand> fileSystem, String sourcePath, File sourceFile,

@@ -135,6 +135,8 @@ public class GenerateFileThumbnailCommand {
       sourceImage = renderPdf(sourceFile);
     } else if ("pptx".equals(normalizedExtension) || normalizedMimeType.contains("presentation")) {
       sourceImage = renderPowerPoint(sourceFile);
+    } else if (GenerateTextDocumentThumbnailCommand.supports(normalizedExtension, normalizedMimeType)) {
+      sourceImage = GenerateTextDocumentThumbnailCommand.generate(sourceFile, normalizedExtension, normalizedMimeType);
     } else {
       throw new DataException("Thumbnail generation is not supported for this file type");
     }
