@@ -399,7 +399,7 @@ class DocumentEditor {
     // Hide all sections
     document.getElementById('repository-properties-section').style.display = 'none';
     document.getElementById('subfolder-properties-section').style.display = 'none';
-    document.getElementById('file-properties-section').style.display = 'block';
+    document.getElementById('file-properties-section').style.display = 'flex';
 
     // Don't show properties-tabs here - render() will create its own tabs to avoid flickering
     // const tabsNav = document.getElementById('properties-tabs');
@@ -428,7 +428,7 @@ class DocumentEditor {
     // Show the old document-properties-content for file display
     const contentArea = document.getElementById('document-properties-content');
     if (contentArea) {
-      contentArea.style.display = 'block';
+      contentArea.style.display = 'flex';
     }
 
     document.getElementById('properties-panel-title').textContent = 'File: ' + (file.title || file.filename || 'Untitled');

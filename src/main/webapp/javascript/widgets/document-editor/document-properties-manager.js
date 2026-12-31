@@ -25,30 +25,6 @@ class DocumentPropertiesManager {
     if (this.contentEl) {
       this.infoSection = this.contentEl.querySelector('.property-section.info');
     }
-    this.setupResizeListener();
-  }
-
-  setupResizeListener() {
-    window.addEventListener('resize', () => this.resizePreviewContainer());
-    // Initial resize to set the correct height
-    setTimeout(() => this.resizePreviewContainer(), 100);
-  }
-
-  resizePreviewContainer() {
-    const previewContent = document.getElementById('file-preview-content');
-    if (!previewContent) {
-      return;
-    }
-
-    // Get the preview content element's position
-    const rect = previewContent.getBoundingClientRect();
-    const topOffset = rect.top;
-    
-    // Calculate available height: window height - top position - padding
-    const availableHeight = window.innerHeight - topOffset - 16; // 16px for bottom padding
-    
-    // Set the height
-    previewContent.style.height = Math.max(availableHeight, 200) + 'px';
   }
 
   async loadFile(fileId, sourceType = 'folder') {
@@ -101,7 +77,7 @@ class DocumentPropertiesManager {
       permissionsTab.style.display = 'none';
     }
 
-    this.contentEl.style.display = 'block';
+    this.contentEl.style.display = 'flex';
 
     // Title is set by showFileProperties() to avoid flickering
     // Don't update it here since it's already correct
@@ -153,7 +129,7 @@ class DocumentPropertiesManager {
           ${supportsMove ? '<button id="preview-move-file-btn" class="button tiny secondary no-gap radius" title="Move file to another folder"><i class="fas fa-folder"></i> Move...</button>' : ''}
           <button id="preview-delete-file-btn" class="button tiny alert no-gap radius" title="Delete this file"><i class="fas fa-trash"></i> Delete File</button>
         </div>
-        <div id="file-preview-content" style="padding: 1rem; overflow: auto; height: 300px;">
+        <div id="file-preview-content">
           ${this.renderPreviewContent(file)}
         </div>
       </div>
@@ -212,9 +188,6 @@ class DocumentPropertiesManager {
     this.wireTabs();
     this.wireButtons();
     this.wirePreviewButtons();
-    
-    // Resize preview container after render
-    setTimeout(() => this.resizePreviewContainer(), 50);
   }
 
   wireButtons() {
@@ -367,7 +340,7 @@ class DocumentPropertiesManager {
     // Image preview
     if (fileType === 'image' || mimeType.startsWith('image/')) {
       const imageSource = file.viewUrl || `/assets/view/${fileUrl}`;
-      return `<img src="${this.escapeHtml(imageSource)}" alt="${this.escapeHtml(file.title || file.filename)}" style="max-width: 100%; height: auto;" />`;
+      return `<img class="image-file-preview" src="${this.escapeHtml(imageSource)}" alt="${this.escapeHtml(file.title || file.filename)}" />`;
     }
     // PDF preview
     else if (fileType === 'pdf' || mimeType === 'application/pdf') {

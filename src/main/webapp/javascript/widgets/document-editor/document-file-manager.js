@@ -20,10 +20,11 @@ class DocumentFileManager {
     this.files = [];
     this.subfolders = [];
     this.tableBody = null;
+    this.iconGrid = document.getElementById('file-icon-grid');
     this.searchInput = document.getElementById('file-search');
     this.errorOnlyToggle = document.getElementById('file-error-toggle');
     this.showErrorsOnly = false;
-    this.viewMode = 'table'; // 'table' or 'preview'
+    this.viewMode = 'icons';
     this.currentFile = null;
   }
 
@@ -43,6 +44,10 @@ class DocumentFileManager {
         this.reload();
       });
     }
+    document.querySelectorAll('[data-view-mode]').forEach((button) => {
+      button.addEventListener('click', () => this.setViewMode(button.dataset.viewMode));
+    });
+    this.setViewMode('icons');
 
     // File upload
     const uploadInput = document.getElementById('file-upload-input');
@@ -249,11 +254,11 @@ class DocumentFileManager {
       const parentFolder = this.editor.library.folders.find(f => f.id === parentFolderId);
       if (parentFolder) {
         const repoIcon = '<i class="fas fa-book"></i>';
-        const subfolderIcon = '<i class="fa-regular fa-folder"></i>';
+        const subfolderIcon = '<i class="fas fa-folder folder-icon-colored"></i>';
         titleElement.innerHTML = `${repoIcon} ${parentFolder.name || 'Untitled'} <i class="fas fa-chevron-right" style="font-size: 0.8em; margin: 0 0.25em;"></i> ${subfolderIcon} ${folder.name || 'Untitled'}`;
       } else {
         // Fallback if parent not found
-        const subfolderIcon = '<i class="fa-regular fa-folder"></i>';
+        const subfolderIcon = '<i class="fas fa-folder folder-icon-colored"></i>';
         titleElement.innerHTML = `${subfolderIcon} ${folder.name || 'Untitled'}`;
       }
     } else {
@@ -334,10 +339,11 @@ class DocumentFileManager {
   }
 
   render() {
-    if (!this.tableBody) {
+    if (!this.tableBody || !this.iconGrid) {
       return;
     }
     this.tableBody.innerHTML = '';
+    this.iconGrid.innerHTML = '';
 
     const files = this.showErrorsOnly ? this.files.filter((file) => file.error === true || file.error === 'true') : this.files;
 
@@ -347,7 +353,7 @@ class DocumentFileManager {
       row.classList.add('parent-folder-row');
       row.innerHTML = `
         <td colspan="6">
-          <span class="file-icon"><i class="fa-regular fa-folder-open"></i></span>
+          <span class="file-icon folder-icon-colored"><i class="fas fa-folder-open"></i></span>
           <strong style="cursor: pointer;" class="parent-folder-link">.. (Parent Folder)</strong>
         </td>
       `;
@@ -370,7 +376,7 @@ class DocumentFileManager {
         const titleWithCount = `${subfolder.name || 'Untitled'} (${fileCountText} ${fileCountLabel})`;
 
         row.innerHTML = `
-          <td><span class="file-icon"><i class="fa-regular fa-folder"></i></span> <strong>${titleWithCount}</strong></td>
+          <td><span class="file-icon folder-icon-colored"><i class="fas fa-folder"></i></span> <strong>${titleWithCount}</strong></td>
           <td>—</td>
           <td>Folder</td>
           <td>—</td>
@@ -387,12 +393,16 @@ class DocumentFileManager {
     }
 
     // Then render files
-    if (!this.files.length && (!this.subfolders || this.subfolders.length === 0)) {
+    const hasVisibleSubfolders = this.sourceType === 'folder' &&
+      this.subFolderId === -1 &&
+      this.subfolders &&
+      this.subfolders.length > 0;
+    const hasParentNavigation = this.subFolderId > -1 && this.parentFolderId > -1;
+    if (!files.length && !hasVisibleSubfolders && !hasParentNavigation) {
       this.tableBody.innerHTML = '<tr><td colspan="6" class="empty-state">No files or folders in this folder</td></tr>';
-      return;
     }
 
-    this.files.forEach((file) => {
+    files.forEach((file) => {
       const row = document.createElement('tr');
       row.dataset.fileId = file.id;
       row.dataset.sourceType = file.sourceType || this.sourceType;
@@ -420,6 +430,119 @@ class DocumentFileManager {
       });
 
       this.tableBody.appendChild(row);
+    });
+
+    this.renderIconGrid(files);
+  }
+
+  renderIconGrid(files) {
+    if (!this.iconGrid) {
+      return;
+    }
+
+    if (this.subFolderId > -1 && this.parentFolderId > -1) {
+      this.iconGrid.appendChild(this.createIconItem({
+        icon: '<i class="fas fa-folder-open"></i>',
+        title: '..',
+        meta: 'Parent Folder',
+        itemClass: 'folder-icon-item',
+        onClick: () => this.navigateToParentFolder()
+      }));
+    }
+
+    if (this.sourceType === 'folder' && this.subfolders && this.subfolders.length > 0 && this.subFolderId === -1) {
+      this.subfolders.forEach((subfolder) => {
+        const fileCount = subfolder.fileCount || 0;
+        this.iconGrid.appendChild(this.createIconItem({
+          icon: '<i class="fas fa-folder"></i>',
+          title: subfolder.name || 'Untitled',
+          meta: `${fileCount} ${fileCount === 1 ? 'file' : 'files'}`,
+          itemClass: 'folder-icon-item',
+          data: { subFolderId: subfolder.id },
+          onClick: () => this.navigateToSubfolder(subfolder.id)
+        }));
+      });
+    }
+
+    files.forEach((file) => {
+      const hasError = file.error === true || file.error === 'true';
+      const isImage = file.fileType === 'image' || (file.mimeType || '').startsWith('image/');
+      const fileType = this.getFileTypeLabel(file);
+      const fileSize = file.fileLength ? this.formatSize(file.fileLength) : '';
+      const item = this.createIconItem({
+        icon: this.getMimeIcon(file.mimeType, file.filename),
+        title: file.title || file.filename || 'Untitled',
+        meta: [fileType, fileSize].filter(Boolean).join(' · '),
+        imageUrl: isImage && file.url ? (file.viewUrl || `/assets/view/${file.url}`) : '',
+        itemClass: hasError ? 'file-error-item' : '',
+        data: { fileId: file.id, sourceType: file.sourceType || this.sourceType },
+        onClick: () => this.selectFile(file)
+      });
+      if (hasError) {
+        const badge = document.createElement('span');
+        badge.className = 'missing-file-badge';
+        badge.innerHTML = '<i class="fas fa-triangle-exclamation"></i> Error';
+        item.appendChild(badge);
+      }
+      this.iconGrid.appendChild(item);
+    });
+
+    if (!this.iconGrid.children.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-state';
+      empty.textContent = 'No files or folders in this folder';
+      this.iconGrid.appendChild(empty);
+    }
+  }
+
+  createIconItem({ icon, title, meta, imageUrl, itemClass, data, onClick }) {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = `file-icon-item ${itemClass || ''}`;
+    if (data) {
+      Object.entries(data).forEach(([key, value]) => {
+        item.dataset[key] = value;
+      });
+    }
+    const iconElement = document.createElement('span');
+    iconElement.className = 'file-icon-preview';
+    if (imageUrl) {
+      const image = document.createElement('img');
+      image.src = imageUrl;
+      image.alt = '';
+      image.loading = 'lazy';
+      image.addEventListener('error', () => {
+        iconElement.innerHTML = icon;
+      }, { once: true });
+      iconElement.appendChild(image);
+    } else {
+      iconElement.innerHTML = icon;
+    }
+    const titleElement = document.createElement('span');
+    titleElement.className = 'file-icon-title';
+    titleElement.textContent = title;
+    titleElement.title = title;
+    const metaElement = document.createElement('span');
+    metaElement.className = 'file-icon-meta';
+    metaElement.textContent = meta;
+    item.append(iconElement, titleElement, metaElement);
+    item.addEventListener('click', onClick);
+    return item;
+  }
+
+  setViewMode(viewMode) {
+    this.viewMode = viewMode === 'icons' ? 'icons' : 'list';
+    const table = document.getElementById('file-table');
+    if (table) {
+      table.style.display = this.viewMode === 'list' ? '' : 'none';
+    }
+    if (this.iconGrid) {
+      this.iconGrid.style.display = this.viewMode === 'icons' ? 'grid' : 'none';
+    }
+    document.querySelectorAll('[data-view-mode]').forEach((button) => {
+      const active = button.dataset.viewMode === this.viewMode;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
     });
   }
 
@@ -463,6 +586,11 @@ class DocumentFileManager {
     if (this.tableBody) {
       this.tableBody.querySelectorAll('tr').forEach((row) => {
         row.classList.toggle('active', Number(row.dataset.fileId) === Number(fileId));
+      });
+    }
+    if (this.iconGrid) {
+      this.iconGrid.querySelectorAll('.file-icon-item').forEach((item) => {
+        item.classList.toggle('active', Number(item.dataset.fileId) === Number(fileId));
       });
     }
 
@@ -801,5 +929,18 @@ class DocumentFileManager {
     if (type.includes('xml') || type.includes('html') || type.includes('javascript')) return '<i class="fas fa-file-code"></i>';
     if (name.endsWith('.drawio')) return '<i class="fas fa-project-diagram"></i>';
     return '<i class="fas fa-file"></i>';
+  }
+
+  getFileTypeLabel(file) {
+    const filename = file.filename || '';
+    const extension = filename.includes('.') ? filename.split('.').pop() : '';
+    if (extension) {
+      return extension.toUpperCase();
+    }
+    const mimeType = file.mimeType || '';
+    if (mimeType.includes('/')) {
+      return mimeType.split('/').pop().toUpperCase();
+    }
+    return file.fileType ? file.fileType.toUpperCase() : '';
   }
 }

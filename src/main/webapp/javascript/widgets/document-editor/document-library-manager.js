@@ -145,6 +145,13 @@ class DocumentLibraryManager {
       return;
     }
 
+    if (this.parentFolderId === -1 && items.length > 0) {
+      const sectionHeader = document.createElement('div');
+      sectionHeader.className = 'folder-section-header';
+      sectionHeader.textContent = 'Folders';
+      this.listContainer.appendChild(sectionHeader);
+    }
+
     items.forEach((folder) => {
       const item = document.createElement('div');
       if (this.parentFolderId === -1) {
@@ -163,7 +170,7 @@ class DocumentLibraryManager {
       if (this.parentFolderId === -1) {
         icon.innerHTML = '<i class="fas fa-book"></i>';
       } else {
-        icon.innerHTML = '<i class="fa-regular fa-folder"></i>';
+        icon.innerHTML = '<i class="fas fa-folder"></i>';
       }
       header.appendChild(icon);
 

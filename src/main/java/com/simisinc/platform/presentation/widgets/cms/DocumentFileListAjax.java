@@ -76,7 +76,11 @@ public class DocumentFileListAjax extends GenericJsonService {
 
     FileSpecification specification = new FileSpecification();
     specification.setFolderId(folderId);
-    specification.setSubFolderId(subFolderId);
+    if (subFolderId > -1) {
+      specification.setSubFolderId(subFolderId);
+    } else {
+      specification.setInASubFolder(false);
+    }
     long userId = context.getUserId();
     if (userId > -1) {
       // Determine role which can see all document repositories

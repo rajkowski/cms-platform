@@ -118,11 +118,19 @@
           <button id="file-error-toggle" class="button tiny secondary no-gap radius" type="button" aria-pressed="false" title="Show only files with errors">
             <i class="${font:far()} fa-triangle-exclamation"></i> Errors only
           </button>
+          <div id="file-view-toggle" class="button-group small" role="group" aria-label="File view">
+            <button id="file-icon-view-btn" class="button tiny secondary active" type="button" data-view-mode="icons" aria-pressed="true" title="Icon view" aria-label="Icon view">
+              <i class="${font:fas()} fa-table-cells-large"></i>
+            </button>
+            <button id="file-list-view-btn" class="button tiny secondary" type="button" data-view-mode="list" aria-pressed="false" title="List view" aria-label="List view">
+              <i class="${font:fas()} fa-list"></i>
+            </button>
+          </div>
           <input type="text" id="file-search" class="property-input" placeholder="Search files..." />
         </div>
       </div>
       <div id="file-list-container">
-        <table id="file-table" class="file-table">
+        <table id="file-table" class="file-table" style="display: none;">
           <thead>
             <tr>
               <th>Title</th>
@@ -137,6 +145,7 @@
             <tr><td colspan="6" class="empty-state">Select a folder to view files</td></tr>
           </tbody>
         </table>
+        <div id="file-icon-grid" class="file-icon-grid" style="display: grid;" aria-label="Files and folders"></div>
       </div>
     </div>
 
@@ -235,7 +244,7 @@
 <input type="file" id="file-upload-input" style="display: none;" multiple />
 
 <!-- New Folder (Repository) Modal -->
-<div id="new-folder-modal" class="reveal" data-reveal>
+<div id="new-folder-modal" class="reveal editor-themed-modal" data-reveal>
   <h3>Create Repository</h3>
   <form id="new-folder-form">
     <div class="form-group">
@@ -295,7 +304,7 @@
 </div>
 
 <!-- New Subfolder Modal -->
-<div id="new-subfolder-modal" class="reveal" data-reveal>
+<div id="new-subfolder-modal" class="reveal editor-themed-modal" data-reveal>
   <h3>Create Folder</h3>
   <form id="new-subfolder-form">
     <div class="form-group">
@@ -399,7 +408,7 @@
 </div>
 
 <!-- Add URL Modal -->
-<div id="add-url-modal" class="reveal" data-reveal>
+<div id="add-url-modal" class="reveal editor-themed-modal" data-reveal>
   <h3>Add URL Link</h3>
   <form id="add-url-form">
     <div class="form-group">
